@@ -600,8 +600,8 @@ const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase
 const MAPH=['hollow','gorge','ocean'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
 /* ---------- map layout ---------- */
 const MAP=MAPH==='gorge'?'gorge':MAPH==='ocean'?'ocean':'meadow';
-/* Lighthouse test (#ocean only): where the Hi3D lighthouse stands on the headland; null on every other map */
-let LH=null;
+/* Lighthouse (#ocean only): LH = where the Hi3D lighthouse stands, LHS = its sea stack, arch and shore trail. null on every other map */
+let LH=null,LHS=null;
 let TENTMESH=null;const CAMP={state:'set',home:null};
 /* WORLD: Oregon Wilds, the full map, and the default when there is no #map in the address (a shared link opens it).
    '#hollow' loads only Ember Hollow, the original home map, for quick testing. */
@@ -923,12 +923,33 @@ if(MAP==='meadow'){
   const top=(x,z)=>Math.max(0,0.5*noise(x*0.6,z*0.6)+0.2)*smooth(3.5,8,hyp(x+2,z+1))+1.8*Math.exp(-((x+12.5)**2+(z+12.5)**2)/26)+0.9*Math.exp(-((x-11)**2+(z+5)**2)/16);
   const strata=k=>{const s=clamp(k,0,1)*3,f=Math.floor(Math.min(s,2.999));return (f+smooth(0.45,1,s-f))/3;};
   const ease=k=>{k=clamp(k,0,1);return 0.5*(k+k*k*(3-2*k));};
-  const surf0=(x,z)=>{const d=coastD(x,z),a=Math.atan2(z,x),c=cliffK(x,z),b=beachW(a),T=top(x,z),foot=SEA+0.45+0.35*b;
+  const surfB=(x,z)=>{const d=coastD(x,z),a=Math.atan2(z,x),c=cliffK(x,z),b=beachW(a),T=top(x,z),foot=SEA+0.45+0.35*b;
     if(d>=0){const yc=foot+(T-foot)*strata(d/CWc),ys=foot+(T-foot)*ease(d/CWs)+0.12*Math.sin(x*1.3+z*0.7)*Math.sin(Math.PI*clamp(d/CWs,0,1));return ys+(yc-ys)*c;}
     const e=-d,wb=benchW(a)*(1-b)+12*b,sl=0.05*(1-b)+0.11*b,yB=foot-sl*e+0.06*noise(x*2.1,z*2.1)*(1-b);
     const floor=SEA-1.4-1.8*smooth(0,8,e-wb)+0.25*noise(x*0.9,z*0.9);return Math.max(floor,yB-2.4*smooth(wb,wb+0.9,e));};
+  /* the lighthouse stack, off the north-west headland. Its own frame: u points out to sea, v along the coast (+v = north-east).
+     A flat top (lighthouse at the north-east end, room for a cabin at the south-west end), sheer sides, a ledge ramp that climbs
+     round the south-west end from the stack's foot, and a low causeway (the shore trail) from the rock bench to that foot.
+     The causeway sits just above mean sea level: it floods at high tide (see TIDE). The arch from the headland is walked as a deck. */
+  {const a0=HEAD,ux=Math.cos(a0),uz=Math.sin(a0),vx=-uz,vz=ux,RU=8,RV=12.5,rf=Rb(a0)+benchW(a0),r0=rf+9+RU,cx=ux*r0,cz=uz*r0;
+    const TOPY=-0.7,W=2.6,TS=Math.PI+0.5,TE=2*Math.PI-0.15,R0=SEA+0.5;
+    const loc=(x,z)=>{const dx=x-cx,dz=z-cz;return [dx*ux+dz*uz,dx*vx+dz*vz];},wpt=(pu,pv)=>[cx+ux*pu+vx*pv,cz+uz*pu+vz*pv];
+    const Rth=t=>1/Math.sqrt((Math.cos(t)/RU)**2+(Math.sin(t)/RV)**2);
+    const polar=(x,z)=>{const[pu,pv]=loc(x,z);let t=Math.atan2(pv,pu);if(t<0)t+=2*Math.PI;return [t,hyp(pu,pv)-Rth(t)];};
+    const rp=(f,d)=>{const t=TS+(TE-TS)*f,R=Rth(t)+d;return wpt(Math.cos(t)*R,Math.sin(t)*R);};
+    const C0=(()=>{const a=a0-0.3,r=Rb(a)+1.1;return [Math.cos(a)*r,Math.sin(a)*r];})(),C1=rp(0,W*0.6);
+    const segP=(x,z)=>{const dx=C1[0]-C0[0],dz=C1[1]-C0[1],s=clamp(((x-C0[0])*dx+(z-C0[1])*dz)/(dx*dx+dz*dz),0,1);return [s,hyp(x-C0[0]-s*dx,z-C0[1]-s*dz)];};
+    const shape=(x,z,h)=>{if(hyp(x-cx,z-cz)>RV+W+4){const[s_,d_]=segP(x,z);if(d_>3)return h;}
+      const[t,d]=polar(x,z);let y=h;
+      if(d<W+2){const top=TOPY+0.12*noise(x*0.8,z*0.8);y=Math.max(y,d<=0?top:top+(SEA-2.6-top)*smooth(0,1.3,d));
+        const f=(t-TS)/(TE-TS);if(f>-0.1&&f<1.15){const hr=R0+(TOPY-R0)*clamp(f,0,1);y=Math.max(y,hr-3.2*smooth(W,W+0.7,d)-4*smooth(0,0.04,-f)-4*smooth(0.06,0.1,f-1));}}
+      const[s,dd]=segP(x,z);if(dd<3)y=Math.max(y,SEA+0.02+0.48*smooth(0.8,1,s)+0.03*noise(x*2,z*2)-2.8*smooth(1.2,2.1,dd));
+      return y;};
+    LHS={a0,ux,uz,vx,vz,RU,RV,cx,cz,TOPY,W,TS,TE,loc,wpt,polar,rp,C0,C1,segP,shape,arch:null,open:true,tide:0,px:1e9,pz:1e9,py:-1e9,
+      near:(x,z)=>polar(x,z)[1]<W+0.3||segP(x,z)[1]<2,pad:wpt(0,-6.5)};}
+  const surf0=(x,z)=>LHS.shape(x,z,surfB(x,z));
   /* baked height + slope grid */
-  const GR=0.25,GE=34,GN=Math.round(2*GE/GR)+1,HG=new Float32Array(GN*GN),SG=new Float32Array(GN*GN);
+  const GR=0.25,GE=42,GN=Math.round(2*GE/GR)+1,HG=new Float32Array(GN*GN),SG=new Float32Array(GN*GN);
   for(let j=0;j<GN;j++)for(let i=0;i<GN;i++)HG[j*GN+i]=surf0(-GE+i*GR,-GE+j*GR);
   for(let j=1;j<GN-1;j++)for(let i=1;i<GN-1;i++){const k=j*GN+i;SG[k]=hyp((HG[k+1]-HG[k-1])/(2*GR),(HG[k+GN]-HG[k-GN])/(2*GR));}
   const bil=(A,x,z)=>{const fx=clamp((x+GE)/GR,0,GN-1.001),fz=clamp((z+GE)/GR,0,GN-1.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,k=j*GN+i;
@@ -947,18 +968,28 @@ if(MAP==='meadow'){
   const STACKS=[];for(const[a,o,r,t]of STK){const R_=footR(a)+o;STACKS.push({x:Math.cos(a)*R_,z:Math.sin(a)*R_,r,top:t,k:'stack'});}
   {let s_=77;const h=()=>{s_=(Math.imul(s_,1664525)+1013904223)>>>0;return s_/4294967296;};
     for(let i=0;i<30;i++){const a=h()*6.283;if(beachW(a)>0.25)continue;const R_=footR(a)+0.3+h()*3.2;STACKS.push({x:Math.cos(a)*R_,z:Math.sin(a)*R_,r:0.5+h()*0.7,top:SEA+0.2+h()*1.3,k:'skerry'});}}
-  const ARCH=[];{const a=HEAD,R0=Rb(a)-CWc-0.3,R1=footR(a)+6.5,ax=Math.cos(a)*R0,az=Math.sin(a)*R0;
-    ARCH.push({A:[ax,az],B:[Math.cos(a)*R1,Math.sin(a)*R1],yA:top(ax,az)-0.15,yB:-0.6,rA:0,rB:1.9,land:true});
+  const ARCH=[];{const a=HEAD,R0=Rb(a)-CWc-0.4,ax=Math.cos(a)*R0,az=Math.sin(a)*R0;
+    ARCH.push({A:[ax,az],B:LHS.wpt(-LHS.RU+0.7,0),yA:hAt(ax,az)-0.12,yB:LHS.TOPY-0.12,rA:0,rB:0,land:true,walk:true});LHS.arch=ARCH[0];
     const b=2.12,Rb2=footR(b)+6.8,cx=Math.cos(b)*Rb2,cz=Math.sin(b)*Rb2,tx=-Math.sin(b),tz=Math.cos(b);
     ARCH.push({A:[cx-tx*3,cz-tz*3],B:[cx+tx*3,cz+tz*3],yA:-1.4,yB:-2.2,rA:1.7,rB:1.5,land:false});}
-  ARCH.forEach(A=>{if(A.rA)STACKS.push({x:A.A[0],z:A.A[1],r:A.rA,top:A.yA,k:'leg'});STACKS.push({x:A.B[0],z:A.B[1],r:A.rB,top:A.yB,k:'leg'});});
+  ARCH.forEach(A=>{if(A.rA)STACKS.push({x:A.A[0],z:A.A[1],r:A.rA,top:A.yA,k:'leg'});if(A.rB)STACKS.push({x:A.B[0],z:A.B[1],r:A.rB,top:A.yB,k:'leg'});});
+  /* the arch deck: t along it (0 headland, 1 stack), l sideways; walking height follows the rock spine drawn in coastDeco */
+  LHS.archP=(x,z)=>{const A=LHS.arch,dx=A.B[0]-A.A[0],dz=A.B[1]-A.A[1],L2=dx*dx+dz*dz,t=((x-A.A[0])*dx+(z-A.A[1])*dz)/L2,ex=x-A.A[0]-t*dx,ez=z-A.A[1]-t*dz;return [t,hyp(ex,ez)];};
+  LHS.deckAt=(x,z)=>{const[t,l]=LHS.archP(x,z);if(t<0||t>1||l>1.05)return null;const A=LHS.arch;return A.yA+(A.yB-A.yA)*t+0.7*Math.sin(Math.PI*t)+0.12;};
+  for(let i=STACKS.length-1;i>=0;i--){const S_=STACKS[i],[t,l]=LHS.archP(S_.x,S_.z);
+    if(LHS.polar(S_.x,S_.z)[1]<LHS.W+S_.r+1.5||LHS.segP(S_.x,S_.z)[1]<S_.r+2.5||(t>-0.05&&t<1.05&&l<S_.r+2))STACKS.splice(i,1);}
   const shoreD=(x,z)=>{let s=bil(SD,x,z);for(const S_ of STACKS){const d=hyp(x-S_.x,z-S_.z)-S_.r*1.05;if(d<s)s=d;}return s;};
-  const onStack=(x,z,m)=>STACKS.some(S_=>hyp(x-S_.x,z-S_.z)<S_.r*1.08+m)||hyp(x-ARCH[0].A[0],z-ARCH[0].A[1])<1.3+m;
+  const onStack=(x,z,m)=>STACKS.some(S_=>hyp(x-S_.x,z-S_.z)<S_.r*1.08+m)||ARCH.some(A=>A.land&&!A.walk&&hyp(x-A.A[0],z-A.A[1])<1.3+m);
   const SLOPE_MAX=1.1;
   rx=()=>0;
-  inWater=(x,z)=>hAt(x,z)<SEA-0.05;
-  walkable=(x,z,lim=LIM)=>Math.abs(x)<lim&&Math.abs(z)<lim&&hAt(x,z)>SEA-0.55&&slopeAt(x,z)<SLOPE_MAX&&!onStack(x,z,0.25);
-  heightAt=(x,z)=>hAt(x,z);
+  const onDeck=(x,z)=>{const y=LHS.deckAt(x,z);return y!==null&&LHS.py>y-1.2?y:null;};
+  const offDeck=(x,z)=>{const py=LHS.py,pd=LHS.deckAt(LHS.px,LHS.pz);if(pd===null||py<pd-1.2)return false;const[t,l]=LHS.archP(x,z);return t>-0.1&&t<1.1&&l<4&&py>hAt(x,z)+1.6;};
+  const inCause=(x,z)=>{const[s,d]=LHS.segP(x,z);return s>0&&s<1&&d<2.3;};
+  LHS.flooded=(x,z)=>!LHS.open&&inCause(x,z)&&hAt(x,z)<SEA+LHS.tide+0.04;
+  inWater=(x,z)=>hAt(x,z)<SEA-0.05&&onDeck(x,z)===null;
+  walkable=(x,z,lim=LIM)=>{if(onDeck(x,z)!==null)return true;if(offDeck(x,z))return false;if(LHS.flooded(x,z)&&!LHS.flooded(LHS.px,LHS.pz))return false;
+    return (Math.abs(x)<lim&&Math.abs(z)<lim||LHS.near(x,z))&&hAt(x,z)>SEA-0.55&&slopeAt(x,z)<SLOPE_MAX&&!onStack(x,z,0.25);};
+  heightAt=(x,z)=>{const y=onDeck(x,z);return y===null?hAt(x,z):Math.max(y,hAt(x,z));};
   gh=hAt;
   terrainY=(x,z,j)=>surf0(x,z)+j*(slopeAt(x,z)>1.2?3:1);
   groundCol=(cx,cy,cz,ny,n)=>{const a=Math.atan2(cz,cx),b=beachW(a),c=cliffK(cx,cz),d=coastD(cx,cz);
@@ -975,20 +1006,18 @@ if(MAP==='meadow'){
     if(onStack(x,z,1+m))return false;for(const[dx,dz]of[[m,0],[-m,0],[0,m],[0,-m]])if(slopeAt(x+dx,z+dz)>0.9)return false;return true;};
   sampleWater=()=>{for(let i=0;i<30;i++){const a=rng()*6.283,R_=Rb(a)+rng()*16,x=Math.cos(a)*R_,z=Math.sin(a)*R_;if(!inWater(x,z)||onStack(x,z,0.4))continue;return [x,SEA+0.06,z];}return [0,SEA,26];};
   FIRE={x:-2,z:-1};TENT={x:0.3,z:-2.9};START={x:-2.6,z:2.2};DEER={x:-6,z:4};
-  /* lighthouse test: out on the headland among the sea stacks, its rock base (r≈6 m) kept just inside the cliff brink;
-     it sits a little into the lowest ground under it so the rock never floats. The hiker starts on the trail, facing it. */
-  {const a=HEAD,r=Rb(a)-CWc-6.3,x=Math.cos(a)*r,z=Math.sin(a)*r;let lo=1e9;
+  /* lighthouse: on the stack's north-east end, its keeper's house facing the arch; it sits a little into the lowest rock under it.
+     The hiker starts on the headland at the foot of the arch, facing it. */
+  {const[x,z]=LHS.wpt(0.2,5.3);let lo=1e9;
     for(let k=0;k<24;k++)for(const q of[0,2,4.2]){const t=k/24*6.283;lo=Math.min(lo,hAt(x+Math.cos(t)*q,z+Math.sin(t)*q));}
-    /* the hiker: about 2 m from the rock, on open ground to one side of it, clear of the camp */
-    let sx=x-Math.cos(a)*7.8,sz=z-Math.sin(a)*7.8;for(const o of[0.7,-0.7,1.0,-1.0,1.3,-1.3]){const b=a+Math.PI+o,px=x+Math.cos(b)*7.8,pz=z+Math.sin(b)*7.8;
-      if(freeMap(px,pz,0.6)&&hyp(px-FIRE.x,pz-FIRE.z)>3.5&&hyp(px-TENT.x,pz-TENT.z)>3){sx=px;sz=pz;break;}}
-    LH={x,z,y:lo-0.35,rot:Math.atan2(-(sz-z),sx-x),r:5.7};START={x:sx,z:sz};}
+    LH={x,z,y:lo-0.35,rot:Math.atan2(LHS.uz,-LHS.ux),r:5.7};const A=LHS.arch.A;START={x:A[0]-LHS.ux*2.4,z:A[1]-LHS.uz*2.4};}
   BUSH_POS=[[-6.5,3.5],[3.5,-5],[-9,-3],[3,4.5],[-4,-9],[8.5,1.5],[6,7.5]];
   /* trails: down the slope to the beach, down to the north-east bench, out to the headland, and down the west gully */
   const along=(a,ks,wig)=>ks.map((k,i)=>{const aa=a+wig*Math.sin(i*1.9),r=Rb(aa)-(k>0?CWs*k:k);return [Math.cos(aa)*r,Math.sin(aa)*r];});
   TRAILS=[[[FIRE.x,FIRE.z],...along(COVE,[0.95,0.7,0.45,0.2,-2.5],0.05)],[[FIRE.x,FIRE.z],...along(NESL,[0.9,0.6,0.3,0.05,-1.2],0.04)],
-    [[FIRE.x,FIRE.z],[-5.5,-5],[-9.5,-10.2],[Math.cos(HEAD)*(Rb(HEAD)-CWc-2.4),Math.sin(HEAD)*(Rb(HEAD)-CWc-2.4)]],
-    [[FIRE.x,FIRE.z],[-6,0.8],...along(GULLY,[0.75,0.45,0.15,-1.0],0)],[[START.x,START.z],[-2.2,0.6]]];
+    [[FIRE.x,FIRE.z],[-5.5,-5],[-9.5,-10.2],[Math.cos(HEAD)*(Rb(HEAD)-CWc-2.4),Math.sin(HEAD)*(Rb(HEAD)-CWc-2.4)],[LHS.arch.A[0],LHS.arch.A[1]]],
+    [[FIRE.x,FIRE.z],[-6,0.8],...along(GULLY,[0.75,0.45,0.15,-1.0],0)],[[START.x,START.z],[-2.2,0.6]],
+    [...[2.85,2.95,3.05,3.15,3.25,3.35,3.45,3.55].map(a=>[Math.cos(a)*(Rb(a)+1.1),Math.sin(a)*(Rb(a)+1.1)]),LHS.C0,LHS.C1,...[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1].map(f=>LHS.rp(f,LHS.W*0.6)),LHS.rp(1,-1.5)]];
   MIST_BASE=-10.5;
   OC={SEA,CWc,CWs,Rb,coastD,cliffK,beachW,slopeW,benchW,top,hAt,slopeAt,gradAt,surf0,STACKS,ARCH,shoreD,footR,COVE,HEAD,NESL,GULLY,gau,SLOPE_MAX,onStack};
 }
@@ -1171,7 +1200,7 @@ const colliders=[],edges=[];
 
 /* ---------- ground ---------- */
 {
-  const SEG=MAP==='gorge'?96:OC?(isTouch?170:224):WORLD?130:128,GW=WORLD?65:OC?68:64,gg=new THREE.PlaneGeometry(GW,GW,SEG,SEG);gg.rotateX(-Math.PI/2);
+  const SEG=MAP==='gorge'?96:OC?(isTouch?200:270):WORLD?130:128,GW=WORLD?65:OC?84:64,gg=new THREE.PlaneGeometry(GW,GW,SEG,SEG);gg.rotateX(-Math.PI/2);
   const gp=gg.attributes.position;
   for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,terrainY(x,z,(rng()-0.5)*0.07));}
   gg.computeVertexNormals();
@@ -1239,8 +1268,8 @@ function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;
   for(const A of O.ARCH){const n=16,dx=A.B[0]-A.A[0],dz=A.B[1]-A.A[1],ry=Math.atan2(-dz,dx),al=hyp(dx,dz)||1,px=-dz/al,pz=dx/al;
     for(let i=0;i<=n;i++){const t=i/n,x=A.A[0]+dx*t,z=A.A[1]+dz*t,y=A.yA+(A.yB-A.yA)*t+0.7*Math.sin(Math.PI*t);
       for(let k=0;k<2;k++){const s=rr(0.9,1.25),off=(k?1:-1)*rr(0.2,0.45);Sx.add(G.dod,pick(ROCK),M(x+px*off,y-0.75+rr(-0.15,0.1),z+pz*off,ry+rr(-.3,.3),s*1.1,s*0.85,s));}
-      Sx.add(G.dod,P.fern,M(x,y+0.05,z,RN()*6,0.85,0.18,0.85));if(i%3===0)for(let q=0;q<3;q++)Sx.add(G.cone4,q?P.sage:P.birch,M(x+rr(-.4,.4),y+0.3,z+rr(-.4,.4),RN()*6,0.06,0.45,0.06));}
-    if(A.land&&o.coll)o.coll(A.A[0],A.A[1],1.2);}
+      Sx.add(G.dod,P.fern,M(x,y+0.05,z,RN()*6,0.85,0.18,0.85));if(A.walk){const th=1+4*Math.pow(Math.abs(2*t-1),3);for(let q=1;q<th;q++)Sx.add(G.dod,pick(ROCK),M(x+rr(-.3,.3),y-0.75-q*0.95,z+rr(-.3,.3),RN()*6,1.25,1,1.15));}if(i%3===0)for(let q=0;q<3;q++)Sx.add(G.cone4,q?P.sage:P.birch,M(x+rr(-.4,.4),y+0.3,z+rr(-.4,.4),RN()*6,0.06,0.45,0.06));}
+    if(A.land&&!A.walk&&o.coll)o.coll(A.A[0],A.A[1],1.2);}
   /* plants everywhere there is soil: what grows depends on where you are (exposed brink, open top, sheltered slopes, dune) */
   const tuft=(x,y,z,c1,c2,h)=>{for(let q=0;q<3;q++)Sx.add(G.cone4,q?c1:c2,M(x+rr(-.15,.15),y+h*0.4,z+rr(-.15,.15),RN()*6,0.065,h*rr(0.8,1.2),0.065,rr(-.35,.35),rr(-.35,.35)));};
   const PLANTS={
@@ -1480,8 +1509,8 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   /* one piece of the ring: columns i0..i1 of nA round the circle, rows at the given distances out from the shore line */
   const piece=(i0,i1,nA,rho,y0)=>{const nc=i1-i0+1,NR=rho.length,pos=new Float32Array(nc*NR*3),col=new Float32Array(nc*NR*3),sh=new Float32Array(nc*NR),sk=new Float32Array(nc*NR);
     for(let c=0;c<nc;c++){const a=-Math.PI+((i0+c)%nA)/nA*Math.PI*2,R0=O.Rb(a)-0.6,ca=Math.cos(a),sa=Math.sin(a),w=O.beachW(a);
-      for(let j=0;j<NR;j++){const r=R0+rho[j],x=ca*r,z=sa*r,k=c*NR+j,s=rho[j]<34?O.shoreD(x,z):rho[j];
-        pos[k*3]=x;pos[k*3+1]=y0;pos[k*3+2]=z;sh[k]=s;sk[k]=rho[j]<34&&s<7?skD(x,z):99;
+      for(let j=0;j<NR;j++){const r=R0+rho[j],x=ca*r,z=sa*r,k=c*NR+j,s=rho[j]<(WLD?34:42)?O.shoreD(x,z):rho[j];
+        pos[k*3]=x;pos[k*3+1]=y0;pos[k*3+2]=z;sh[k]=s;sk[k]=rho[j]<(WLD?34:42)&&s<7?skD(x,z):99;
         _c.copy(NEAR).lerp(DEEP,smooth(0.3,6,s));
         const kn=0.5+0.5*Math.sin(x*0.45+Math.sin(z*0.3)*2)*Math.cos(z*0.38-x*0.12);
         if(s>2&&s<16)_c.lerp(KELP,0.6*smooth(0.45,0.75,kn)*smooth(2,4,s)*(1-smooth(11,16,s)));
@@ -1576,7 +1605,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
 const avoid=[[FIRE.x,FIRE.z,5],[TENT.x,TENT.z,3],[START.x,START.z,2],[DEER.x,DEER.z,3]];
 if(TRUCK)avoid.push([TRUCK.x,TRUCK.z,3.6]);if(BEAR)avoid.push([BEAR.x,BEAR.z,3.4]);if(DEN)avoid.push([DEN.x,DEN.z,2.6]);
 BUSH_POS.forEach(b=>avoid.push([b[0],b[1],1.8]));
-if(LH){avoid.push([LH.x,LH.z,LH.r+1.6]);colliders.push(LH.col={x:LH.x,z:LH.z,r:LH.r});}
+if(LH){avoid.push([LH.x,LH.z,LH.r+1.6],[LHS.pad[0],LHS.pad[1],6]);colliders.push(LH.col={x:LH.x,z:LH.z,r:LH.r});}
 const free=(x,z,m)=>{if(!freeMap(x,z,m))return false;if(trailDist(x,z)<1.4)return false;for(const a of avoid)if(hyp(x-a[0],z-a[1])<a[2])return false;return true;};
 
 /* trees are separate meshes (shared geometry, own material) so each can fade, be chopped and regrow */
@@ -1748,7 +1777,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   else if(OC){const O=OC,SEA=O.SEA,hA=O.hAt;
   const pick=a=>a[(rng()*a.length)|0];O.stackTrees=[];
   coastDeco(O,S,rng,{plants:isTouch?650:1100,spot:()=>[rr(-LIM+1,LIM-1),rr(-LIM+1,LIM-1)],trails:true,coll:(x,z,r)=>colliders.push({x,z,r}),stackTree:(x,y,z)=>O.stackTrees.push([x,y,z]),
-    skip:(x,z)=>trailDist(x,z)<0.8||hyp(x-FIRE.x,z-FIRE.z)<3.2||hyp(x-TENT.x,z-TENT.z)<2});
+    skip:(x,z)=>trailDist(x,z)<0.8||hyp(x-FIRE.x,z-FIRE.z)<3.2||hyp(x-TENT.x,z-TENT.z)<2||(LHS&&hyp(x-LHS.pad[0],z-LHS.pad[1])<6)});
   /* trees: wind-bent cypress and shore pine on the exposed top and brink; Sitka spruce and alder in the shelter of the slopes */
   const WIND=[0.95,0.3],wy=Math.atan2(-WIND[1],WIND[0]);
   const BENT=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];O.BENT=BENT;
@@ -3725,11 +3754,64 @@ function vanLoadHQ(old){VAN.old=old;if(!car)return;hqLoad('van',r=>{const geo=r.
   const hous=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.12,0.28),new THREE.MeshPhongMaterial({color:0x2a2622,flatShading:true}));hous.position.x=-0.03;
   const lens=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.08,0.22),new THREE.MeshBasicMaterial({color:0x3a3228}));lens.position.set(-0.095,-0.02,0);lamp.add(hous,lens);car.g.add(lamp);
   Object.assign(VAN,{me:m,mat,win:w,lamp,lens,doorAt:new THREE.Vector3(d[0]-0.6,d[1]-0.6,d[2])});vanApply();});}
-/* Lighthouse test (#ocean only): the Hi3D lighthouse, full size on the headland so it can be judged next to the hiker */
+/* ---------- Lighthouse (#ocean only): the Hi3D model on its stack, and its working light ----------
+   One big campfire-coloured beam sweeps round (12 s a turn) at every hour and in every weather. It is drawn after the fog/post pass,
+   so fog, rain and snow can't swallow it; it reads the scene depth itself, so land and the tower in front still hide it. A flare at the
+   lantern flashes when the beam swings past you, and a spot light sweeps the island with the beam. */
+const LHB={on:false,sc:new THREE.Scene(),ang:0,PERIOD:12,LANT:[-0.5,15.3,-0.25]};
+const TIDE={h:0,snow:0,msgT:0,wetT:0,mesh:null};
 function lhLoadHQ(){if(!LH)return;hqLoad('lighthouse',r=>{const geo=r.geo;geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0}));m.castShadow=m.receiveShadow=true;
   m.position.set(LH.x,LH.y,LH.z);m.rotation.y=LH.rot;scene.add(m);LH.mesh=m;});}
-lhLoadHQ();
+function lhLight(){if(!LH)return;const[lx,ly,lz]=LHB.LANT,c=Math.cos(LH.rot),s_=Math.sin(LH.rot);
+  const P0=new THREE.Vector3(LH.x+lx*c+lz*s_,LH.y+ly,LH.z-lx*s_+lz*c);LHB.P=P0;
+  const beamMat=k=>new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    uniforms:{tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(1,1)},cN:{value:1},cF:{value:100},uI:{value:1},uCol:{value:new THREE.Color(0xff9a45)},uHot:{value:k}},
+    vertexShader:`varying vec3 vN,vV;varying float vT;void main(){vT=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vV=mv.xyz;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform sampler2D tDepth;uniform vec2 res;uniform float cN,cF,uI,uHot;uniform vec3 uCol;varying vec3 vN,vV;varying float vT;
+float lin(float d){float z=d*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
+void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=smoothstep(0.,2.5,sd+0.5-(-vV.z));
+  float e=abs(dot(normalize(vN),normalize(-vV))),core=pow(e,2.2),along=pow(1.-vT,1.4)*smoothstep(0.,0.015,vT+0.004);
+  vec3 col=mix(uCol,vec3(1.,.93,.78),uHot*core*core*(1.-vT));gl_FragColor=vec4(col,clamp(uI*core*along*occ,0.,1.));}`});
+  const cone=(r0,r1,L,mat)=>{const g=new THREE.CylinderGeometry(r1,r0,L,48,1,true);g.translate(0,L/2,0);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;return m;};
+  const G_=new THREE.Group();G_.position.copy(P0);G_.rotation.order='YXZ';G_.rotation.x=0.045;
+  const core=cone(0.35,9,95,beamMat(1)),halo=cone(0.9,21,90,beamMat(0));G_.add(halo,core);LHB.sc.add(G_);
+  /* flare: a soft disc plus a white-hot centre, always facing you */
+  const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.12,'rgba(255,214,160,0.95)');gr.addColorStop(0.4,'rgba(255,154,69,0.35)');gr.addColorStop(1,'rgba(255,154,69,0)');
+  x.fillStyle=gr;x.fillRect(0,0,128,128);const tex=new THREE.CanvasTexture(cv);
+  const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xffffff,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));fl.position.copy(P0);LHB.sc.add(fl);
+  /* real light on the world: a spot that sweeps with the beam, and a warm glow on the tower and stack */
+  const sp=new THREE.SpotLight(0xff9a45,0,85,0.2,0.75,1.0);sp.position.copy(P0);scene.add(sp,sp.target);
+  const pl=new THREE.PointLight(0xffa860,0,22,1.4);pl.position.copy(P0);scene.add(pl);
+  Object.assign(LHB,{on:true,G:G_,core,halo,fl,sp,pl});
+  /* the snow-packed shore trail: a white strip over the causeway, shown in heavy snow */
+  const[a,b]=[LHS.C0,LHS.C1],L=hyp(b[0]-a[0],b[1]-a[1]),gm=new THREE.PlaneGeometry(2.6,L+1,1,8);gm.rotateX(-Math.PI/2);
+  const sm=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:0xf4f6f6,transparent:true,opacity:0,depthWrite:false}));
+  sm.position.set((a[0]+b[0])/2,OC.SEA+0.1,(a[1]+b[1])/2);sm.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);sm.visible=false;sm.receiveShadow=true;scene.add(sm);TIDE.mesh=sm;}
+const _lhC=new THREE.Vector3();
+function lhTick(dt,night){if(!LHB.on)return;
+  /* tide: two highs a day (it drifts a little each day), ±0.42 m; the shore trail is open when the water is below its crest */
+  const ph=(st.t*2+st.day*0.13)%1;TIDE.h=0.42*Math.sin(ph*2*Math.PI);
+  const heavy=W.kind==='snow'&&W.I>0.55?1:0;TIDE.snow+=(heavy-TIDE.snow)*Math.min(1,dt*0.4);
+  LHS.tide=TIDE.h;LHS.open=TIDE.h<-0.08||TIDE.snow>0.5;LHS.px=player.x;LHS.pz=player.z;LHS.py=player.y;
+  if(OCM&&OCM.sea)OCM.sea.position.y=TIDE.h;
+  const sm=TIDE.mesh;sm.visible=TIDE.snow>0.02;sm.material.opacity=Math.min(0.92,TIDE.snow*1.1);sm.position.y=OC.SEA+Math.max(TIDE.h,0.02)+0.08;
+  /* tell the hiker how the shore trail stands when they reach either end of it, and warn them if the tide catches them on it */
+  TIDE.msgT=Math.max(0,TIDE.msgT-dt);TIDE.wetT=Math.max(0,TIDE.wetT-dt);
+  const nearC=Math.min(hyp(player.x-LHS.C0[0],player.z-LHS.C0[1]),hyp(player.x-LHS.C1[0],player.z-LHS.C1[1]))<3.2;
+  if(nearC&&TIDE.msgT===0){TIDE.msgT=14;toast(TIDE.snow>0.5?'Heavy snow has packed the shore trail. You can cross at any tide.':LHS.open?'Low tide: the shore trail to the lighthouse is open.':'High tide: the shore trail is under water. Take the arch from the headland.',3.4);}
+  if(LHS.flooded(player.x,player.z)&&TIDE.wetT===0){TIDE.wetT=8;toast('The tide is coming in! Get off the shore trail.',3);}
+  /* the light */
+  LHB.ang=(LHB.ang+dt*2*Math.PI/LHB.PERIOD)%(2*Math.PI);LHB.G.rotation.y=LHB.ang;
+  const fog=clamp(U.fogDensity.value*3+U.mist.value*0.5+(W.I||0)*0.6,0,1),day=1-clamp(night,0,1);
+  const I=(0.85+0.15*clamp(night,0,1))*(1+0.5*fog);   /* strong by day too, strongest at night and in fog */
+  for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.set(rtB.width,rtB.height);u.cN.value=camera.near;u.cF.value=camera.far;}
+  LHB.core.material.uniforms.uI.value=I*1.15;LHB.halo.material.uniforms.uI.value=I*(0.16+0.45*fog);
+  const bx=Math.sin(LHB.ang),bz=Math.cos(LHB.ang);_lhC.copy(camera.position).sub(LHB.P);_lhC.y=0;_lhC.normalize();
+  const flash=Math.pow(Math.max(0,bx*_lhC.x+bz*_lhC.z),10);LHB.fl.scale.setScalar(3.2+2*fog+16*flash);LHB.fl.material.opacity=0.75+0.25*clamp(night+flash,0,1);
+  LHB.sp.target.position.set(LHB.P.x+bx*40,LHB.P.y-14,LHB.P.z+bz*40);LHB.sp.intensity=(0.9+2.6*clamp(night,0,1))*(1-0.3*fog);LHB.pl.intensity=0.4+1.4*clamp(night,0,1);}
+lhLoadHQ();lhLight();
 function vanApply(){const hq=!!(VAN.me&&VCFG.hq);if(VAN.me){VAN.me.visible=hq;VAN.win.visible=hq;VAN.lamp.visible=hq;}if(VAN.old)VAN.old.visible=!hq;
   if(car){for(const h of car.lights)h.visible=!hq;for(const h of car.tails)h.visible=!hq;}}
 const _vd=new THREE.Vector3(),_vOff=new THREE.Color(0x3a3228),_vOn=new THREE.Color(0xffe2b0);
@@ -5371,10 +5453,10 @@ function renderReflection(){const h=WATER_Y,c=camera;
 let last=performance.now(),night=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);
-  night=visuals(dt);
+  night=visuals(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);}
 
 /* ===== Build 51: unified glass menu ===== */
