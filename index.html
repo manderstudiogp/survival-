@@ -1285,6 +1285,7 @@ function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;
     berry:(x,y,z)=>{const s=rr(0.35,0.55);Sx.add(G.ico,P.fern,M(x,y+s*0.6,z,RN()*6,s,s*0.8,s));for(let k=0;k<4;k++)Sx.add(G.ico,pick([P.pumpkin,P.rust]),M(x+rr(-s,s)*0.7,y+s*rr(0.4,1.1),z+rr(-s,s)*0.7,0,0.045));},
     log:(x,y,z)=>{Sx.add(G.cyl6,P.earth,M(x,y+0.15,z,RN()*6,0.15,rr(1.2,2.4),0.15,0,Math.PI/2));Sx.add(G.dod,P.fern,M(x,y+0.3,z,RN()*6,0.2,0.08,0.3));},
     rock:(x,y,z)=>{const s=rr(0.2,0.55);Sx.add(G.dod,pick(ROCK),M(x,y+s*0.2,z,RN()*6,s,s*rr(.5,.8),s));if(RN()<0.5)Sx.add(G.dod,P.fern,M(x,y+s*0.6,z,RN()*6,s*0.8,s*0.18,s*0.8));}};
+  if(o.onPlants)o.onPlants(PLANTS);
   const MIX={brink:['grass','grass','thrift','grass','poppy','sedge'],top:['grass','salal','lupine','yarrow','coyote','poppy','grass','rock','berry'],
     slope:['salal','salal','fern','fern','coyote','berry','sedge','lupine','yarrow','log','rock','grass'],dune:['grass','grass','grass','sedge','thrift']};
   for(let i=0,n=0;i<o.plants*8&&n<o.plants;i++){const[x,z]=o.spot();const y=hA(x,z),sl=O.slopeAt(x,z);if(y<SEA+0.9||sl>1.25)continue;
@@ -1776,7 +1777,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   }
   else if(OC){const O=OC,SEA=O.SEA,hA=O.hAt;
   const pick=a=>a[(rng()*a.length)|0];O.stackTrees=[];
-  coastDeco(O,S,rng,{plants:isTouch?650:1100,spot:()=>[rr(-LIM+1,LIM-1),rr(-LIM+1,LIM-1)],trails:true,coll:(x,z,r)=>colliders.push({x,z,r}),stackTree:(x,y,z)=>O.stackTrees.push([x,y,z]),
+  coastDeco(O,S,rng,{plants:isTouch?650:1100,spot:()=>[rr(-LIM+1,LIM-1),rr(-LIM+1,LIM-1)],trails:true,coll:(x,z,r)=>{if(r>0.6)colliders.push({x,z,r:r*0.6});},onPlants:pl=>{O.PLANTS=pl;},stackTree:(x,y,z)=>O.stackTrees.push([x,y,z]),
     skip:(x,z)=>trailDist(x,z)<0.8||hyp(x-FIRE.x,z-FIRE.z)<3.2||hyp(x-TENT.x,z-TENT.z)<2||(LHS&&hyp(x-LHS.pad[0],z-LHS.pad[1])<6)});
   /* trees: wind-bent cypress and shore pine on the exposed top and brink; Sitka spruce and alder in the shelter of the slopes */
   const WIND=[0.95,0.3],wy=Math.atan2(-WIND[1],WIND[0]);
@@ -1819,6 +1820,30 @@ const mtnPaper=new THREE.Group();scene.add(mtnPaper);const MTN=[];
 MTS.forEach(m=>{const mm=new Merger(),[sx,sy,sz]=m[3];mm.add(G.cone5,P.shale,M(0,2.9*sy-0.5,0,m[4],4.2*sx,5.8*sy,3.6*sz));mm.add(G.cone5,P.tent,M(0,5.0*sy,0,m[4],1.3*sx,1.7*sy,1.1*sz));
   const mt=matV.clone(),me=new THREE.Mesh(mm.build(),mt);me.position.set(m[1],-0.6*sy,m[2]);me.castShadow=me.receiveShadow=true;mtnPaper.add(me);
   MTN.push({mesh:me,mats:[mt],x:m[1],z:m[2],R:m.r*0.8,H:5.6*sy,o:1});});
+/* Lighthouse stack (#ocean): thick planting so the lighthouse sits in the landscape. Ferns and shrubs wherever there's a foothold:
+   the top (not the cabin pad or the paths), a dense ring round the tower's rock, the ramp's outer rim, tufts all over the cliff faces and
+   under the arch; a few wind-bent trees. None of it blocks walking. */
+if(LH&&OC.PLANTS){const PL=OC.PLANTS,O=OC,pk=a=>a[(rng()*a.length)|0],K=isTouch?0.6:1;
+  const TOP=['fern','fern','salal','salal','coyote','berry','sedge','grass','lupine','yarrow','fern','salal','thrift'],CLF=['fern','fern','salal','sedge','grass','thrift','salal','coyote'];
+  const clear=(x,z)=>trailDist(x,z)>0.9&&hyp(x-LHS.pad[0],z-LHS.pad[1])>4.6&&LHS.archP(x,z)[1]>1.3;
+  for(let i=0,n=0;i<9000&&n<700*K;i++){const[x,z]=LHS.wpt(rr(-LHS.RU,LHS.RU),rr(-LHS.RV,LHS.RV)),d=LHS.polar(x,z)[1],dl=hyp(x-LH.x,z-LH.z);
+    if(d>-0.15||dl<5.7||!clear(x,z))continue;PL[pk(TOP)](x,O.hAt(x,z),z);n++;}
+  for(let i=0,n=0;i<6000&&n<340*K;i++){const t=rng()*6.283,R=1/Math.sqrt((Math.cos(t)/LHS.RU)**2+(Math.sin(t)/LHS.RV)**2)+rr(-0.7,0.1),[x,z]=LHS.wpt(Math.cos(t)*R,Math.sin(t)*R);
+    if(hyp(x-LH.x,z-LH.z)<5.7||!clear(x,z))continue;PL[pk(CLF)](x,O.hAt(x,z),z);n++;}
+  for(let i=0;i<280*K;i++){const a=rng()*6.283,r=rr(5.7,7.6),x=LH.x+Math.cos(a)*r,z=LH.z+Math.sin(a)*r;if(LHS.polar(x,z)[1]>-0.15||!clear(x,z))continue;PL[pk(TOP)](x,O.hAt(x,z),z);}
+  for(let c=0,n=0;c<9000&&n<900*K;c++){const t0=rng()*6.283,d0=rr(0.02,LHS.W+1.2),m=3+((rng()*5)|0);
+    for(let q=0;q<m;q++){const t=t0+rr(-0.06,0.06),R=1/Math.sqrt((Math.cos(t)/LHS.RU)**2+(Math.sin(t)/LHS.RV)**2)+d0+rr(-0.25,0.25),[x,z]=LHS.wpt(Math.cos(t)*R,Math.sin(t)*R),y=O.hAt(x,z)+rr(-0.6,0.6);
+      if(O.slopeAt(x,z)<1.3||y<O.SEA+0.7||y>LHS.TOPY-0.15)continue;const[px,pz]=LHS.wpt(Math.cos(t)*(R+0.12),Math.sin(t)*(R+0.12));PL[pk(CLF)](px,y,pz);n++;}}
+  /* moss and ivy blankets hugging the cliff faces: flattened green blobs turned to face out from the rock */
+  for(let i=0,n=0;i<14000&&n<950*K;i++){const t=rng()*6.283,R=1/Math.sqrt((Math.cos(t)/LHS.RU)**2+(Math.sin(t)/LHS.RV)**2)+rr(0.05,LHS.W+1.2),[x,z]=LHS.wpt(Math.cos(t)*R,Math.sin(t)*R),y=O.hAt(x,z)+rr(-0.5,0.5);
+    if(O.slopeAt(x,z)<1.3||y<O.SEA+0.5||y>LHS.TOPY-0.05)continue;const[qx,qz]=LHS.wpt(Math.cos(t)*(R+1),Math.sin(t)*(R+1)),ry=Math.atan2(qx-x,qz-z),sz_=rr(0.35,0.85);
+    S.add(G.dod,pk([P.fern,P.fern,P.pine,P.sage,P.fern]),M(x,y,z,ry,sz_*rr(1,1.6),sz_*rr(0.8,1.3),sz_*0.35));n++;}
+  for(let f=0;f<=1;f+=0.018){const[x,z]=LHS.rp(f,LHS.W-0.05);PL[pk(['fern','sedge','grass','salal','thrift'])](x,O.hAt(x,z),z);}
+  {const A=LHS.arch;for(let t=0.04;t<0.97;t+=0.035)for(const sd of[-1,1]){const dx=A.B[0]-A.A[0],dz=A.B[1]-A.A[1],l=hyp(dx,dz),x=A.A[0]+dx*t+(-dz/l)*sd*rr(0.85,1.05),z=A.A[1]+dz*t+(dx/l)*sd*rr(0.85,1.05);
+    if(rng()<0.75)PL[pk(['fern','salal','sedge'])](x,LHS.deckAt(A.A[0]+dx*t,A.A[1]+dz*t)-rr(0.1,0.5),z);}}
+  const wy0=(trees.find(t=>t.yaw!==undefined)||{yaw:LHS.a0}).yaw;
+  for(let i=0,n=0;i<600&&n<9;i++){const[x,z]=LHS.wpt(rr(-LHS.RU,LHS.RU),rr(-LHS.RV,LHS.RV));if(LHS.polar(x,z)[1]>-1.2||hyp(x-LH.x,z-LH.z)<7.2||!clear(x,z)||hyp(x-LHS.pad[0],z-LHS.pad[1])<5.6||trees.some(t=>hyp(t.x-x,t.z-z)<3.2))continue;
+    addTree(x,z,rr(0.7,1.1),pk(OC.BENT),true);const tr=trees[trees.length-1],yw=wy0+rr(-0.3,0.3);tr.yaw=yw;tr.mesh.rotation.y=yw;n++;}}
 const staticMesh=new THREE.Mesh(S.build(),matV);staticMesh.castShadow=true;staticMesh.receiveShadow=true;scene.add(staticMesh);
 
 /* ---------- gorge: swinging rope bridge + waterfall ---------- */
@@ -3758,7 +3783,11 @@ function vanLoadHQ(old){VAN.old=old;if(!car)return;hqLoad('van',r=>{const geo=r.
    One big campfire-coloured beam sweeps round (12 s a turn) at every hour and in every weather. It is drawn after the fog/post pass,
    so fog, rain and snow can't swallow it; it reads the scene depth itself, so land and the tower in front still hide it. A flare at the
    lantern flashes when the beam swings past you, and a spot light sweeps the island with the beam. */
-const LHB={on:false,sc:new THREE.Scene(),ang:0,PERIOD:12,LANT:[-0.5,15.3,-0.25]};
+const LHB={on:false,sc:new THREE.Scene(),ang:0,LANT:[-0.5,15.3,-0.25]};
+/* lighthouse settings (Lighthouse dev panel); saved in this browser */
+const LHC_DEF={on:1,color:'#ff9a45',night:1,day:0.85,fog:0.5,length:95,width:9,halo:1,hot:1,turn:12,tilt:0.045,flare:1,flash:16,spot:1,reach:85,glow:1,gulls:1};
+const LHC=Object.assign({},LHC_DEF);try{Object.assign(LHC,JSON.parse(localStorage.getItem('plw-lh')||'{}'));}catch(e){}
+const LH_PANEL_ALL=false;   /* true shows the Lighthouse panel without the dev unlock (test pages) */
 const TIDE={h:0,snow:0,msgT:0,wetT:0,mesh:null};
 function lhLoadHQ(){if(!LH)return;hqLoad('lighthouse',r=>{const geo=r.geo;geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0}));m.castShadow=m.receiveShadow=true;
@@ -3770,7 +3799,7 @@ function lhLight(){if(!LH)return;const[lx,ly,lz]=LHB.LANT,c=Math.cos(LH.rot),s_=
     vertexShader:`varying vec3 vN,vV;varying float vT;void main(){vT=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vV=mv.xyz;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*mv;}`,
     fragmentShader:`uniform sampler2D tDepth;uniform vec2 res;uniform float cN,cF,uI,uHot;uniform vec3 uCol;varying vec3 vN,vV;varying float vT;
 float lin(float d){float z=d*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
-void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=smoothstep(0.,2.5,sd+0.5-(-vV.z));
+void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=max(smoothstep(0.,2.5,sd+0.5-(-vV.z)),1.-smoothstep(0.035,0.06,vT));
   float e=abs(dot(normalize(vN),normalize(-vV))),core=pow(e,2.2),along=pow(1.-vT,1.4)*smoothstep(0.,0.015,vT+0.004);
   vec3 col=mix(uCol,vec3(1.,.93,.78),uHot*core*core*(1.-vT));gl_FragColor=vec4(col,clamp(uI*core*along*occ,0.,1.));}`});
   const cone=(r0,r1,L,mat)=>{const g=new THREE.CylinderGeometry(r1,r0,L,48,1,true);g.translate(0,L/2,0);g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;return m;};
@@ -3784,7 +3813,12 @@ void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=smoothstep
   /* real light on the world: a spot that sweeps with the beam, and a warm glow on the tower and stack */
   const sp=new THREE.SpotLight(0xff9a45,0,85,0.2,0.75,1.0);sp.position.copy(P0);scene.add(sp,sp.target);
   const pl=new THREE.PointLight(0xffa860,0,22,1.4);pl.position.copy(P0);scene.add(pl);
-  Object.assign(LHB,{on:true,G:G_,core,halo,fl,sp,pl});
+  /* gulls: a few circle the tower, one or two wander out over the sea */
+  const gbM=new THREE.MeshLambertMaterial({color:0xf4f6f6}),gwM=new THREE.MeshLambertMaterial({color:0xc9d0d3}),gulls=[];
+  for(let i=0;i<7;i++){const g=new THREE.Group(),b=new THREE.Mesh(G.ico,gbM);b.scale.set(0.13,0.11,0.3);g.add(b);
+    const wing=s=>{const p=new THREE.Group(),w=new THREE.Mesh(G.box,gwM);w.scale.set(0.62,0.025,0.2);w.position.x=s*0.31;p.add(w);g.add(p);return p;};
+    const L_=wing(-1),R_=wing(1);scene.add(g);gulls.push({g,L:L_,R:R_,r:i<5?rr(7,15):rr(18,30),h:rr(10,19),w:(rng()<0.5?1:-1)*rr(0.25,0.45),a:rng()*6.28,f:rr(5,8),ph:rng()*6});}
+  Object.assign(LHB,{on:true,G:G_,core,halo,fl,sp,pl,gulls});lhPanel();
   /* the snow-packed shore trail: a white strip over the causeway, shown in heavy snow */
   const[a,b]=[LHS.C0,LHS.C1],L=hyp(b[0]-a[0],b[1]-a[1]),gm=new THREE.PlaneGeometry(2.6,L+1,1,8);gm.rotateX(-Math.PI/2);
   const sm=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:0xf4f6f6,transparent:true,opacity:0,depthWrite:false}));
@@ -3803,14 +3837,45 @@ function lhTick(dt,night){if(!LHB.on)return;
   if(nearC&&TIDE.msgT===0){TIDE.msgT=14;toast(TIDE.snow>0.5?'Heavy snow has packed the shore trail. You can cross at any tide.':LHS.open?'Low tide: the shore trail to the lighthouse is open.':'High tide: the shore trail is under water. Take the arch from the headland.',3.4);}
   if(LHS.flooded(player.x,player.z)&&TIDE.wetT===0){TIDE.wetT=8;toast('The tide is coming in! Get off the shore trail.',3);}
   /* the light */
-  LHB.ang=(LHB.ang+dt*2*Math.PI/LHB.PERIOD)%(2*Math.PI);LHB.G.rotation.y=LHB.ang;
+  for(const g of LHB.gulls){g.a+=g.w*dt;const x=LHB.P.x+Math.cos(g.a)*g.r,z=LHB.P.z+Math.sin(g.a)*g.r,fl=Math.sin(T*g.f+g.ph);g.g.visible=!!LHC.gulls;
+    g.g.position.set(x,LH.y+g.h+0.6*Math.sin(T*0.5+g.ph),z);g.g.rotation.set(0,Math.atan2(-Math.sin(g.a)*Math.sign(g.w),Math.cos(g.a)*Math.sign(g.w)),-g.w*0.8);
+    const k=fl>0.2&&(T*0.3+g.ph)%3<2?fl*0.5:0.08;g.L.rotation.z=k;g.R.rotation.z=-k;}
+  const on=!!LHC.on;LHB.G.visible=LHB.fl.visible=on;
+  LHB.ang=(LHB.ang+dt*2*Math.PI/Math.max(1,LHC.turn))%(2*Math.PI);LHB.G.rotation.y=LHB.ang;LHB.G.rotation.x=LHC.tilt;
+  LHB.G.scale.set(LHC.width/9,LHC.width/9,LHC.length/95);
+  for(const m of[LHB.core,LHB.halo])m.material.uniforms.uCol.value.set(LHC.color);LHB.core.material.uniforms.uHot.value=LHC.hot;
+  LHB.sp.color.set(LHC.color);LHB.pl.color.set(LHC.color);LHB.sp.distance=LHC.reach;
   const fog=clamp(U.fogDensity.value*3+U.mist.value*0.5+(W.I||0)*0.6,0,1),day=1-clamp(night,0,1);
-  const I=(0.85+0.15*clamp(night,0,1))*(1+0.5*fog);   /* strong by day too, strongest at night and in fog */
+  const nt=clamp(night,0,1),I=(LHC.day+(LHC.night-LHC.day)*nt)*(1+LHC.fog*fog);   /* strong by day too, strongest at night and in fog */
   for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.set(rtB.width,rtB.height);u.cN.value=camera.near;u.cF.value=camera.far;}
-  LHB.core.material.uniforms.uI.value=I*1.15;LHB.halo.material.uniforms.uI.value=I*(0.16+0.45*fog);
+  LHB.core.material.uniforms.uI.value=I*1.15;LHB.halo.material.uniforms.uI.value=I*LHC.halo*(0.16+0.45*fog);
   const bx=Math.sin(LHB.ang),bz=Math.cos(LHB.ang);_lhC.copy(camera.position).sub(LHB.P);_lhC.y=0;_lhC.normalize();
-  const flash=Math.pow(Math.max(0,bx*_lhC.x+bz*_lhC.z),10);LHB.fl.scale.setScalar(3.2+2*fog+16*flash);LHB.fl.material.opacity=0.75+0.25*clamp(night+flash,0,1);
-  LHB.sp.target.position.set(LHB.P.x+bx*40,LHB.P.y-14,LHB.P.z+bz*40);LHB.sp.intensity=(0.9+2.6*clamp(night,0,1))*(1-0.3*fog);LHB.pl.intensity=0.4+1.4*clamp(night,0,1);}
+  const flash=Math.pow(Math.max(0,bx*_lhC.x+bz*_lhC.z),10);LHB.fl.scale.setScalar(LHC.flare*(3.2+2*fog)+LHC.flash*flash);LHB.fl.material.opacity=0.75+0.25*clamp(night+flash,0,1);
+  LHB.sp.target.position.set(LHB.P.x+bx*40,LHB.P.y-14,LHB.P.z+bz*40);LHB.sp.intensity=on?LHC.spot*(0.9+2.6*nt)*(1-0.3*fog):0;LHB.pl.intensity=on?LHC.glow*(0.4+1.4*nt):0;}
+/* Lighthouse dev panel: dial in the light live; values are saved in this browser, Copy settings gives them to paste back */
+function lhPanel(){
+  const LH_ROWS=[['Beam',null],['night','Night brightness',0,3,0.05],['day','Day brightness',0,3,0.05],['fog','Fog & storm boost',0,2,0.05],['length','Beam length (m)',20,180,1],
+    ['width','Beam width at the end (m)',1,30,0.5],['halo','Soft halo',0,3,0.05],['hot','White-hot core',0,1,0.05],['turn','Seconds per turn',2,40,0.5],['tilt','Tilt down',-0.15,0.35,0.005],
+    ['Flare & world light',null],['flare','Flare size',0,4,0.05],['flash','Flash toward you',0,50,0.5],['spot','Sweep light on the ground',0,4,0.05],['reach','Sweep reach (m)',20,160,1],['glow','Glow on the tower',0,4,0.05]];
+  const btn=document.createElement('button');btn.id='lhBtn';btn.className='mini'+(LH_PANEL_ALL?'':' devOnly');btn.textContent='Lighthouse';btn.setAttribute('aria-expanded','false');
+  const wb=$('weatherBtn');wb.parentNode.insertBefore(btn,wb.nextSibling);
+  const pn=document.createElement('div');pn.id='lhp';pn.className='tag panel';pn.hidden=true;
+  pn.innerHTML='<div class="lpHead">Lighthouse<button class="pClose" id="lhpClose" aria-label="Close lighthouse menu">×</button></div>'+
+    '<div class="btns"><button id="lhOn"></button><button id="lhGulls"></button></div>'+
+    '<div class="row"><label>Colour <output id="lhColV"></output></label><input type="color" id="lhCol" aria-label="Beam colour"></div>'+
+    LH_ROWS.map(r=>r[1]===null?'<h4>'+r[0]+'</h4>':'<div class="row"><label>'+r[1]+' <output id="lhv_'+r[0]+'"></output></label><input type="range" id="lhr_'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'"></div>').join('')+
+    '<div class="btns"><button id="lhCopy">Copy settings</button><button id="lhReset">Reset</button></div><textarea id="lhOut" rows="3" readonly style="width:100%;font-size:11px;display:none"></textarea>';
+  document.body.appendChild(pn);
+  const save=()=>{try{localStorage.setItem('plw-lh',JSON.stringify(LHC));}catch(e){}};
+  const sync=()=>{for(const r of LH_ROWS)if(r[1]!==null){$('lhr_'+r[0]).value=LHC[r[0]];$('lhv_'+r[0]).textContent=(+LHC[r[0]]).toFixed(r[4]<0.01?3:r[4]<1?2:0);}
+    $('lhCol').value=LHC.color;$('lhColV').textContent=LHC.color;$('lhOn').textContent=LHC.on?'Light: on':'Light: off';$('lhGulls').textContent=LHC.gulls?'Gulls: on':'Gulls: off';};
+  for(const r of LH_ROWS)if(r[1]!==null)$('lhr_'+r[0]).addEventListener('input',e=>{LHC[r[0]]=+e.target.value;sync();save();});
+  $('lhCol').addEventListener('input',e=>{LHC.color=e.target.value;sync();save();});
+  $('lhOn').addEventListener('click',()=>{LHC.on=LHC.on?0:1;sync();save();});$('lhGulls').addEventListener('click',()=>{LHC.gulls=LHC.gulls?0:1;sync();save();});
+  $('lhReset').addEventListener('click',()=>{Object.assign(LHC,LHC_DEF);sync();save();});
+  $('lhCopy').addEventListener('click',()=>{const t=JSON.stringify(LHC),o=$('lhOut');o.value=t;o.style.display='block';o.select();try{navigator.clipboard.writeText(t).then(()=>toast('Lighthouse settings copied.',2),()=>{});}catch(e){}});
+  const show=v=>{pn.hidden=!v;btn.setAttribute('aria-expanded',v?'true':'false');if(v)sync();};
+  btn.addEventListener('click',()=>show(pn.hidden));$('lhpClose').addEventListener('click',()=>show(false));sync();}
 lhLoadHQ();lhLight();
 function vanApply(){const hq=!!(VAN.me&&VCFG.hq);if(VAN.me){VAN.me.visible=hq;VAN.win.visible=hq;VAN.lamp.visible=hq;}if(VAN.old)VAN.old.visible=!hq;
   if(car){for(const h of car.lights)h.visible=!hq;for(const h of car.tails)h.visible=!hq;}}
@@ -5224,7 +5289,7 @@ const wrapDeg=a=>((a+180)%360+360)%360-180;
 function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-11)*fl,y:L.camYaw};}
 function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.set(Math.sin(y)*Math.cos(p)*camCur.d,Math.sin(p)*camCur.d,Math.cos(y)*Math.cos(p)*camCur.d);}
 /* the camera follows the hiker; in Ember Hollow alone it stops short of the map edge, in Oregon Wilds it follows everywhere */
-const CX=WORLD?[-92,92]:[-12,12],CZ=WORLD?[-92,92]:[-13,12];
+const CX=WORLD||MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD||MAP==='ocean'?[-92,92]:[-13,12];
 function snapCam(){camT.set(clamp(player.x,CX[0],CX[1]),player.y,clamp(player.z,CZ[0],CZ[1]));Object.assign(camCur,camGoal());setCamOff();}
 let camDirty=false,camSaveT=0;
 function camAdj(dyaw,dpitch,dzoom){if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
