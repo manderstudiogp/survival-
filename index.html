@@ -394,6 +394,18 @@ body.touch #campBar{bottom:130px}
 #invBody table b{color:#E8EEEC}
 body:not(.dev) .devOnly{display:none!important}
 #devBox{margin:10px auto 0;text-align:center;font-size:12px}#devBox input{height:30px;width:150px;border-radius:5px;border:1px solid rgba(183,215,208,.35);background:rgba(25,32,30,.5);color:inherit;padding:0 8px}#devBox button{height:30px;margin-left:6px}
+
+/* actions panel + build bar (touch friendly) */
+#actBtn{right:30px;bottom:128px;width:66px;height:66px;font-size:14px}
+.dkActs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:4px 0 10px}
+.dkActs button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:8px 4px;border-radius:9px;border:1px solid rgba(183,215,208,.28);background:rgba(183,215,208,.07);color:#E8EEEC;font:700 11px Nunito,sans-serif;letter-spacing:.5px;text-transform:uppercase;cursor:pointer}
+.dkActs button:active{transform:scale(.95)}.dkActs button b{font:20px/1 'Iceland',sans-serif}.dkActs button img{width:28px;height:28px;border-radius:6px}
+.dkActs button[disabled]{opacity:.35}
+#kitBar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#kitBar[hidden]{display:none}.kbRow{display:flex;gap:6px;padding:6px;background:rgba(9,15,14,.8);border:1px solid rgba(183,215,208,.25);border-radius:10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto}
+.kbRow[hidden]{display:none}.kbRow button{min-width:74px;min-height:46px;padding:6px 12px;border-radius:7px;border:1px solid rgba(183,215,208,.4);background:rgba(183,215,208,.08);color:#E8EEEC;font:700 13px Nunito,sans-serif;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.kbRow button.on{background:#B7D7D0;color:#0b1412}.kbRow button.warn{background:#AB451C;border-color:#AB451C}
+body.touch #kitBar{bottom:150px}body.menuOpen #kitBar,body.photoMode #kitBar{display:none!important}
 </style>
 <link rel="icon" href="data:image/webp;base64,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">
 </head>
@@ -469,6 +481,7 @@ go();})();
 <nav id="dock" aria-label="Field kit"></nav>
 <section id="dockPane" hidden aria-live="polite"><div class="dkHead"><img id="dkIcon" alt=""><span id="dkTitle"></span><button id="dkX" aria-label="Close">×</button></div><div id="dkBody"></div></section>
 <div id="campBar" hidden><button id="campOk">Pitch camp here (E)</button><button id="campNo">Cancel</button></div>
+<div id="kitBar" hidden><div class="kbRow" id="kbCarry"><button data-k="turn">⟳ Turn</button><button data-k="place" class="on">✓ Place</button><button data-k="pile">Put in pile</button><button data-k="cancel">✕ Cancel</button></div><div class="kbRow" id="kbIdle"><button data-k="apart">Take apart</button><button data-k="tidy">Tidy piles</button><button data-k="down" id="kbDown">Tear down</button></div></div>
 <div id="popTxt" aria-hidden="true"></div>
 <div id="netLabels"></div>
 <div id="ip" class="tag panel" hidden>
@@ -541,6 +554,7 @@ go();})();
   <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
   <button id="runBtn" class="tbtn">Run</button>
   <button id="useBtn" class="tbtn">Use</button>
+  <button id="actBtn" class="tbtn">Actions</button>
 </div>
 
 <div id="fade"><p id="fadeTxt"></p></div>
@@ -3381,8 +3395,12 @@ function roofSlots(c){
 }
 function dropAtPlayer(items){if(!items.length)return;const p=P();addToStack(p.x+Math.sin(p.facing)*0.7,p.z+Math.cos(p.facing)*0.7,items);}
 function addToStack(x,z,items){
-  for(const it of items){let st=S.stacks.find(s=>Math.hypot(s.x-x,s.z-z)<1&&s.items.length<CFG.stackMax);
-    if(!st){st={id:nid(),x:+x.toFixed(2),z:+z.toFixed(2),items:[]};S.stacks.push(st);}st.items.push(it);}
+  for(const it of items){
+    let st=S.stacks.find(s=>Math.hypot(s.x-x,s.z-z)<3.2&&s.items.length<CFG.stackMax&&s.items.length&&s.items[0].type===it.type);
+    if(!st){let px=x,pz=z;for(let r=0,ok=false;r<6&&!ok;r++)for(let q=0;q<Math.max(1,r*6)&&!ok;q++){const a=q/Math.max(1,r*6)*Math.PI*2,tx=x+Math.cos(a)*r*1.05,tz=z+Math.sin(a)*r*1.05;
+        if(!S.stacks.some(s=>Math.hypot(s.x-tx,s.z-tz)<0.95)&&!(opts.blocked&&opts.blocked(tx,tz))){px=tx;pz=tz;ok=true;}}
+      st={id:nid(),x:+px.toFixed(2),z:+pz.toFixed(2),items:[]};S.stacks.push(st);}
+    st.items.push(it);}
 }
 function handleOrphans(){
   const ok={};cabins.forEach(c=>{if(c.slots)c.slots.forEach(s=>{(ok[s.key]=ok[s.key]||new Set()).add(s.sid);});});
@@ -3493,7 +3511,8 @@ function wallTarget(item){
       cands.push({axis,line,a,b,k:Math.max(k,0),joined,reason,score});}
   }
   cands.sort((p,q)=>p.score-q.score);
-  const c=cands.find(q=>!q.reason&&q.score<cands[0].score+1.6)||cands[0];
+  const jn=cands.filter(q=>q.joined&&!q.reason);
+  const c=(jn.length&&jn[0].score<cands[0].score+2.2?jn[0]:null)||cands.find(q=>!q.reason&&q.score<cands[0].score+1.6)||cands[0];
   const mid=(c.a+c.b)/2,xz=wp(c.axis,c.line,mid,0),y=H(xz[0],xz[2])+c.k*COURSE+T/2,lv=Math.floor(c.k/LEVEL)+1;
   return{kind:'wall',valid:!c.reason,reason:c.reason,axis:c.axis,line:c.line,a:c.a,b:c.b,k:c.k,item,ghost:{pos:wp(c.axis,c.line,mid,y),yaw:yawOf(c.axis),size:[L+T,T,T]},
     desc:label(item)+(c.joined?' joins your build':' starts a new wall')+' · level '+lv+', course '+(c.k%LEVEL+1)+' of '+LEVEL+' ('+(c.k*COURSE).toFixed(2)+' m up), running '+(c.axis==='x'?'east–west':'north–south')};
@@ -3709,6 +3728,29 @@ return{
     const g=fitToSlot(decodeModel(json),slot);storeSlot(slot,g);rebuild();return{ok:true,tris:g.attributes.position.count/3};},
   info(){return{mode,repeat:repeatType,roofStyle:S.roofStyle,carried:carried?{type:carried.type,len:carried.len,label:label(carried)}:null,target:target?{valid:target.valid,reason:target.reason||'',desc:target.desc||'',kind:target.kind}:null,msg:lastMsg,cabins:cabins.map(summary)};},
   save(){return JSON.parse(JSON.stringify(Object.assign({},S,{carried})));},
+  /* ---- take apart, tear down, tidy (touch friendly) ---- */
+  nearCabin(){const p=P();let best=null,bd=1e9;for(const c of cabins){if(!c.logs||!c.logs.length)continue;for(const l of c.logs){const d=distToSeg(p.x,p.z,l.axis,l.line,l.a,l.b);if(d<bd){bd=d;best=c;}}}return bd<CFG.reach+2.5?best:null;},
+  takeApart(){if(carried){say('Put down what you are carrying first.');return false;}const p=P(),c=this.nearCabin();
+    const itemOf=r=>r.part==='panel'?{type:'roofPlank',len:PIECES.roofPlank?PIECES.roofPlank.size[0]:1.2}:r.part==='floor'?{type:'floorPlank',len:PIECES.floorPlank?PIECES.floorPlank.size[0]:1.2}:{type:typeForLen(r.len||GRID),len:+(r.len||GRID).toFixed(3)};
+    if(c&&c.key){const rs=S.roof.filter(r=>r.key===c.key);if(rs.length){const r=rs.reduce((a,b)=>b.id>a.id?b:a);S.roof.splice(S.roof.indexOf(r),1);dropAtPlayer([itemOf(r)]);say('Took a roof piece down and stacked it.');target=null;rebuild();return true;}}
+    let best=null;for(const l of S.logs){if(distToSeg(p.x,p.z,l.axis,l.line,l.a,l.b)>CFG.reach+1.5)continue;
+      if(S.logs.some(q=>q!==l&&q.axis===l.axis&&near(q.line,l.line)&&q.k===l.k+1&&q.a<l.b-0.01&&q.b>l.a+0.01))continue;
+      if(!best||l.k>best.k||(l.k===best.k&&l.id>best.id))best=l;}
+    if(!best){say('Nothing to take apart here. Walk up to a wall.');return false;}
+    S.logs.splice(S.logs.indexOf(best),1);const len=+(best.b-best.a).toFixed(3);dropAtPlayer([{type:typeForLen(len),len}]);say('Took a log off and stacked it.');target=null;rebuild();return true;},
+  tearDown(){if(carried){say('Put down what you are carrying first.');return false;}const c=this.nearCabin();if(!c){say('Walk up to the building you want to take down.');return false;}
+    const logs=c.logs.slice(),items=[];for(const l of logs){const i=S.logs.indexOf(l);if(i>=0){S.logs.splice(i,1);const len=+(l.b-l.a).toFixed(3);items.push({type:typeForLen(len),len});}}
+    S.openings=S.openings.filter(o=>!logs.some(l=>l.axis===o.axis&&near(l.line,o.line)&&o.c>=l.a-0.01&&o.c<=l.b+0.01));
+    if(c.key){for(const r of S.roof.filter(r=>r.key===c.key)){S.roof.splice(S.roof.indexOf(r),1);items.push(r.part==='panel'?{type:'roofPlank',len:1.2}:r.part==='floor'?{type:'floorPlank',len:1.2}:{type:typeForLen(r.len||GRID),len:+(r.len||GRID).toFixed(3)});}}
+    dropAtPlayer(items);say('Took the whole building down: '+items.length+' pieces are stacked by kind, ready to build again.');target=null;rebuild();return true;},
+  tidy(){const p=P(),near_=S.stacks.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)<8);if(!near_.length){say('No piles nearby to tidy.');return false;}
+    const items=[].concat(...near_.map(s=>s.items));S.stacks=S.stacks.filter(s=>!near_.includes(s));
+    items.sort((a,b)=>a.type<b.type?-1:a.type>b.type?1:b.len-a.len);
+    const groups=[];for(const it of items){let g=groups[groups.length-1];if(!g||g[0].type!==it.type||g.length>=CFG.stackMax){g=[];groups.push(g);}g.push(it);}
+    const fx=Math.sin(p.facing),fz=Math.cos(p.facing),rx=fz,rz=-fx;
+    groups.forEach((g,i)=>{const o=(i-(groups.length-1)/2)*1.1,x=p.x+fx*1.8+rx*o,z=p.z+fz*1.8+rz*o;S.stacks.push({id:nid(),x:+x.toFixed(2),z:+z.toFixed(2),items:g});});
+    say('Tidied '+items.length+' pieces into '+groups.length+' neat pile'+(groups.length>1?'s':'')+'.');rebuild();return true;},
+  stacksNear(){const p=P();return S.stacks.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)<8).length;},
   /* quick build: lay whole walls / cabins / roofs at once, paid from your sticks (and logs) */
   quickCost(kind,w,d){const segCost=len=>{let c=0,r=len;while(r>0.01){const L=r>=3.6-1e-6?3.6:r>=2.4-1e-6?2.4:1.2;c+=CFG.cost[L>3?'logLong':L>2?'logMedium':'logShort'];r-=L;}return c;};
     if(kind==='wall')return segCost(w)*CFG.wallCourses;if(kind==='cabin')return (segCost(w)*2+segCost(d)*2)*CFG.wallCourses;return 0;},
@@ -5132,6 +5174,7 @@ function startVisit(){let w=null;
   if(DEN&&w&&hyp(w.x-player.x,w.z-player.z)>15){const sp=wolfSpot(11,15);if(sp){w.x=sp[0];w.z=sp[1];}}
   else{w=wolves[0];if(w.role!=='away')return null;const sp=wolfSpot(11,15);if(!sp)return null;w.x=sp[0];w.z=sp[1];w.lv=player.level;w.g.visible=true;}
   if(!w)return null;w.role='visitor';w.vt=60;w.state='visit';w.sit=0;toast('A lone wolf approaches… it looks curious, not hungry for trouble.',3.5);return w;}
+function wolfCmd(c){if(!pet){toast('You have no wolf companion yet. Win one over with a fish.',3);return;}if(c==='camp'&&CAMP.state!=='set'){toast('Pitch your camp first, then your wolf can guard it.',3);return;}pet.cmd=c;pet.guard=null;pet.cBest=1e9;pet.cStuck=0;toast(c==='camp'?'Your wolf trots back to watch over camp.':'You whistle. Your wolf comes running.',2.6);}
 function wolfLeave(w,msg){if(w===pet)pet=null;if(w===visitor)visitor=null;w.band.visible=false;w.sit=0;w.guard=null;
   if(DEN){w.role=undefined;w.state='retreat';w.timer=4;}
   else{w.role='leaving';const a=Math.atan2(w.x-player.x,w.z-player.z);w.tx=clamp(w.x+Math.sin(a)*20,-17.5,17.5);w.tz=clamp(w.z+Math.cos(a)*20,-17.5,17.5);w.lt=8;}
@@ -5148,6 +5191,12 @@ function updatePets(dt,night){
       w.bond-=dt*100/300;
       if(w.bond<30&&!w.warned){w.warned=true;toast('Your wolf is getting hungry. Feed it a fish.',3.5);}
       if(w.bond<=0){wolfLeave(w,DEN?'Your wolf got too hungry and went back to its pack.':'Your wolf got too hungry and wandered off.');continue;}
+      if(w.cmd==='camp'&&CAMP.state==='set'){const cx=FIRE.x+1.4,cz=FIRE.z-1.1,dc=hyp(w.x-cx,w.z-cz);
+        if(dc>45){w.x=cx;w.z=cz;}
+        if(!w.guard){const thr=wolves.find(o=>!o.role&&hyp(o.x-FIRE.x,o.z-FIRE.z)<11);if(thr){w.guard=thr;if(hyp(player.x-FIRE.x,player.z-FIRE.z)<25&&T-(w.gt||-99)>8){w.gt=T;toast('Your wolf drives the pack away from camp.',3);}}}
+        if(w.guard){const g=w.guard,gd=hyp(g.x-w.x,g.z-w.z);amove(w,g.x-w.x,g.z-w.z,6.2,dt);w.sit=0;if(gd<1.8){g.state='retreat';g.timer=4;w.guard=null;}else if(hyp(g.x-FIRE.x,g.z-FIRE.z)>16)w.guard=null;continue;}
+        if(dc>1.2){amove(w,cx-w.x,cz-w.z,dc>10?5:2.2,dt);w.sit=0;if(dc<(w.cBest||1e9)-0.5){w.cBest=dc;w.cStuck=0;}else if((w.cStuck=(w.cStuck||0)+dt)>2.5){const sp=[cx,cz];w.x=sp[0];w.z=sp[1];w.cStuck=0;w.cBest=0;}}else{w.spd=0;w.sit=Math.min(1,w.sit+dt*1.5);w.cBest=dc;}
+        continue;}
       if(player.climb){w.spd=0;continue;}
       if(w.lv!==player.level||d>22){w.lagT=(w.lagT||0)+dt;if(w.lagT>1.2){const sp=wolfSpot(1.5,2.6);if(sp){w.x=sp[0];w.z=sp[1];w.lv=player.level;w.lagT=0;w.guard=null;}}continue;}
       w.lagT=0;
@@ -6113,7 +6162,7 @@ function phCancelExp(){if(!PH.exp)return;PH.exp=null;$('phShut').classList.remov
 /* ===== Build 62: field-kit dock ===== */
 const ICO=window.PLW_ICONS||{},icon=n=>ICO[n]||'';
 $('dockBtn').style.backgroundImage='url('+icon('trail')+')';
-const DK=[['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['radio','radio','Radio'],['guide','lantern','Field guide']];
+const DK=[['actions','compass2','Actions'],['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['radio','radio','Radio'],['guide','lantern','Field guide']];
 $('dock').innerHTML=DK.filter(d=>DEV||d[0]!=='wp').map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 const DKS={cur:null,moved:null,home:null,t:0};
 function dockToggle(on){const o=on===undefined?!$('dock').classList.contains('open'):on;$('dock').classList.toggle('open',o);$('dockBtn').setAttribute('aria-expanded',o);if(!o)dockClose();}
@@ -6328,6 +6377,28 @@ const NG=(()=>{
     sl('ngG','ngGv',v=>dev.glowK=v/100,v=>v+'%');sl('ngL','ngLv',v=>dev.layer=v/10,v=>(v/10).toFixed(1)+' m');}
   return o;})();
 
+
+/* ===== Actions panel (every action one tap away) + build bar ===== */
+const pressKey=code=>{dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true})),80);};
+const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey('KeyX')],['lie','Lie down','Z',()=>pressKey('KeyZ')],['seat','Carry seat','C',()=>pressKey('KeyC')],
+  ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>pressKey('KeyP')],['setup','Set up camp','',()=>startCampPlace()],
+  ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
+  ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
+const ACTI={use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
+DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
+  $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set')b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
+    b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
+$('actBtn').addEventListener('click',()=>{dockToggle(true);if(DKS.cur!=='actions')dockOpen('actions');else dockClose();});
+{let downArm=0,kT=0;
+  $('kitBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+    if(k==='turn')CABINKIT.rotate();else if(k==='place')CABINKIT.place();else if(k==='pile')CABINKIT.drop();else if(k==='cancel')CABINKIT.cancel();
+    else if(k==='apart')CABINKIT.takeApart();else if(k==='tidy')CABINKIT.tidy();
+    else if(k==='down'){if(T-downArm<3.5){downArm=0;CABINKIT.tearDown();b.classList.remove('warn');b.textContent='Tear down';}else{downArm=T;b.classList.add('warn');b.textContent='Tap again to tear down';}}
+    kT=0;});
+  const _u=updMapCompass;updMapCompass=function(){_u();if((kT-=1/60)>0)return;kT=0.25;
+    const busy=st.playing&&CABINKIT.busy(),idle=st.playing&&!busy&&!(car&&car.occupied)&&(CABINKIT.nearCabin()||CABINKIT.stacksNear()>0);
+    $('kitBar').hidden=!(busy||idle);$('kbCarry').hidden=!busy;$('kbIdle').hidden=!idle;
+    if(idle){$('kbDown').hidden=!CABINKIT.nearCabin();$('kitBar').querySelector('[data-k="apart"]').hidden=!CABINKIT.nearCabin();if(T-downArm>3.5&&$('kbDown').classList.contains('warn')){$('kbDown').classList.remove('warn');$('kbDown').textContent='Tear down';}}};}
 hud();requestAnimationFrame(frame);
 })();
 </script>
