@@ -600,6 +600,8 @@ const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase
 const MAPH=['hollow','gorge','ocean'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
 /* ---------- map layout ---------- */
 const MAP=MAPH==='gorge'?'gorge':MAPH==='ocean'?'ocean':'meadow';
+/* Lighthouse test (#ocean only): where the Hi3D lighthouse stands on the headland; null on every other map */
+let LH=null;
 let TENTMESH=null;const CAMP={state:'set',home:null};
 /* WORLD: Oregon Wilds, the full map, and the default when there is no #map in the address (a shared link opens it).
    '#hollow' loads only Ember Hollow, the original home map, for quick testing. */
@@ -973,6 +975,14 @@ if(MAP==='meadow'){
     if(onStack(x,z,1+m))return false;for(const[dx,dz]of[[m,0],[-m,0],[0,m],[0,-m]])if(slopeAt(x+dx,z+dz)>0.9)return false;return true;};
   sampleWater=()=>{for(let i=0;i<30;i++){const a=rng()*6.283,R_=Rb(a)+rng()*16,x=Math.cos(a)*R_,z=Math.sin(a)*R_;if(!inWater(x,z)||onStack(x,z,0.4))continue;return [x,SEA+0.06,z];}return [0,SEA,26];};
   FIRE={x:-2,z:-1};TENT={x:0.3,z:-2.9};START={x:-2.6,z:2.2};DEER={x:-6,z:4};
+  /* lighthouse test: out on the headland among the sea stacks, its rock base (r≈6 m) kept just inside the cliff brink;
+     it sits a little into the lowest ground under it so the rock never floats. The hiker starts on the trail, facing it. */
+  {const a=HEAD,r=Rb(a)-CWc-6.3,x=Math.cos(a)*r,z=Math.sin(a)*r;let lo=1e9;
+    for(let k=0;k<24;k++)for(const q of[0,2,4.2]){const t=k/24*6.283;lo=Math.min(lo,hAt(x+Math.cos(t)*q,z+Math.sin(t)*q));}
+    /* the hiker: about 2 m from the rock, on open ground to one side of it, clear of the camp */
+    let sx=x-Math.cos(a)*7.8,sz=z-Math.sin(a)*7.8;for(const o of[0.7,-0.7,1.0,-1.0,1.3,-1.3]){const b=a+Math.PI+o,px=x+Math.cos(b)*7.8,pz=z+Math.sin(b)*7.8;
+      if(freeMap(px,pz,0.6)&&hyp(px-FIRE.x,pz-FIRE.z)>3.5&&hyp(px-TENT.x,pz-TENT.z)>3){sx=px;sz=pz;break;}}
+    LH={x,z,y:lo-0.35,rot:Math.atan2(-(sz-z),sx-x),r:5.7};START={x:sx,z:sz};}
   BUSH_POS=[[-6.5,3.5],[3.5,-5],[-9,-3],[3,4.5],[-4,-9],[8.5,1.5],[6,7.5]];
   /* trails: down the slope to the beach, down to the north-east bench, out to the headland, and down the west gully */
   const along=(a,ks,wig)=>ks.map((k,i)=>{const aa=a+wig*Math.sin(i*1.9),r=Rb(aa)-(k>0?CWs*k:k);return [Math.cos(aa)*r,Math.sin(aa)*r];});
@@ -1566,6 +1576,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
 const avoid=[[FIRE.x,FIRE.z,5],[TENT.x,TENT.z,3],[START.x,START.z,2],[DEER.x,DEER.z,3]];
 if(TRUCK)avoid.push([TRUCK.x,TRUCK.z,3.6]);if(BEAR)avoid.push([BEAR.x,BEAR.z,3.4]);if(DEN)avoid.push([DEN.x,DEN.z,2.6]);
 BUSH_POS.forEach(b=>avoid.push([b[0],b[1],1.8]));
+if(LH){avoid.push([LH.x,LH.z,LH.r+1.6]);colliders.push(LH.col={x:LH.x,z:LH.z,r:LH.r});}
 const free=(x,z,m)=>{if(!freeMap(x,z,m))return false;if(trailDist(x,z)<1.4)return false;for(const a of avoid)if(hyp(x-a[0],z-a[1])<a[2])return false;return true;};
 
 /* trees are separate meshes (shared geometry, own material) so each can fade, be chopped and regrow */
@@ -1836,6 +1847,7 @@ const truckLight=new THREE.SpotLight(0xffd99a,0,24,0.5,0.6,1.2);if(car){truckLig
 
 /* ---------- player (papercraft hiker) ---------- */
 const player={level:'rim',climb:null,x:START.x,z:START.z,y:0,rot:Math.PI,phase:0,g:new THREE.Group(),legs:[],arms:[],chopTree:null,cp:0};player.g.rotation.order='YXZ';
+if(LH)player.rot=Math.atan2(LH.x-START.x,LH.z-START.z);   /* lighthouse test: face it */
 {
   const g=player.g;
   const body=mesh(G.cyl6,P.truck);body.scale.set(0.24,0.55,0.2);body.position.y=0.78;g.add(body);
@@ -3713,6 +3725,11 @@ function vanLoadHQ(old){VAN.old=old;if(!car)return;hqLoad('van',r=>{const geo=r.
   const hous=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.12,0.28),new THREE.MeshPhongMaterial({color:0x2a2622,flatShading:true}));hous.position.x=-0.03;
   const lens=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.08,0.22),new THREE.MeshBasicMaterial({color:0x3a3228}));lens.position.set(-0.095,-0.02,0);lamp.add(hous,lens);car.g.add(lamp);
   Object.assign(VAN,{me:m,mat,win:w,lamp,lens,doorAt:new THREE.Vector3(d[0]-0.6,d[1]-0.6,d[2])});vanApply();});}
+/* Lighthouse test (#ocean only): the Hi3D lighthouse, full size on the headland so it can be judged next to the hiker */
+function lhLoadHQ(){if(!LH)return;hqLoad('lighthouse',r=>{const geo=r.geo;geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0}));m.castShadow=m.receiveShadow=true;
+  m.position.set(LH.x,LH.y,LH.z);m.rotation.y=LH.rot;scene.add(m);LH.mesh=m;});}
+lhLoadHQ();
 function vanApply(){const hq=!!(VAN.me&&VCFG.hq);if(VAN.me){VAN.me.visible=hq;VAN.win.visible=hq;VAN.lamp.visible=hq;}if(VAN.old)VAN.old.visible=!hq;
   if(car){for(const h of car.lights)h.visible=!hq;for(const h of car.tails)h.visible=!hq;}}
 const _vd=new THREE.Vector3(),_vOff=new THREE.Color(0x3a3228),_vOn=new THREE.Color(0xffe2b0);
@@ -5783,7 +5800,7 @@ function clearArea(cx,cz,Rr){let nT=0;
   for(const tr of trees)if(tr.state==='up'&&hyp(tr.x-cx,tr.z-cz)<Rr){tr.state='cleared';tr.mesh.visible=false;nT++;}
   if(typeof WTREES!=='undefined'&&WTREES){const Z=new THREE.Matrix4().makeScale(0,0,0);for(const im of WTREES.meshes){const L=im.userData.L;let ch=false;for(const it of L){if(it.gone)continue;if(hyp(it.x-cx,it.z-cz)<Rr){im.setMatrixAt(it.n,Z);it.gone=true;if(it.c)it.c[2]=0;ch=true;nT++;}}if(ch)im.instanceMatrix.needsUpdate=true;}}
   if(WORLDM&&WORLDM.clearC)WORLDM.clearC(cx,cz,Rr);
-  for(const c of colliders){if(c===fireCol||c===tentCol)continue;if(car&&hyp(c.x-car.x,c.z-car.z)<3)continue;if(CRATES.some(k=>k.x!==undefined&&hyp(c.x-k.x,c.z-k.z)<1.6))continue;if(hyp(c.x-cx,c.z-cz)<Rr)c.r=0;}
+  for(const c of colliders){if(c===fireCol||c===tentCol||(LH&&c===LH.col))continue;if(car&&hyp(c.x-car.x,c.z-car.z)<3)continue;if(CRATES.some(k=>k.x!==undefined&&hyp(c.x-k.x,c.z-k.z)<1.6))continue;if(hyp(c.x-cx,c.z-cz)<Rr)c.r=0;}
   /* rocks, logs and undergrowth are baked into big merged meshes: fold away every triangle above the ground inside the circle */
   for(const o of scene.children.concat(WORLDM?WORLDM.ug:[])){if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.index||o.material!==matV)continue;
     if(WORLDM&&o===WORLDM.ground)continue;if(o.position.lengthSq()>1e-6||o.rotation.y!==0||o.scale.x!==1)continue;
