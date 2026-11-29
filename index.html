@@ -622,6 +622,8 @@ if(DEV)document.body.classList.add('dev');
 /* the address: "#hollow" (dev picks a map), "#pn-k3m9qa" (invite, main map) or "#hollow.pn-k3m9qa" (invite to the host's map) */
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
 const MAPH=['hollow','gorge','ocean'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
+/* a picked test map lasts for this visit only: clear it from the address so the next open starts in Oregon Wilds */
+if(!HASHP.code&&location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
 /* ---------- map layout ---------- */
 const MAP=MAPH==='gorge'?'gorge':MAPH==='ocean'?'ocean':'meadow';
 /* Lighthouse (#ocean only): LH = where the Hi3D lighthouse stands, LHS = its sea stack, arch and shore trail. null on every other map */
