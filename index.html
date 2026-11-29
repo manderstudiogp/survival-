@@ -3871,9 +3871,7 @@ function lhLoadHQ(){if(!LH)return;hqLoad('lighthouse',r=>{const geo=r.geo;geo.co
   const wm=new THREE.MeshBasicMaterial({map:r.glow.windows||null,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
   const w=new THREE.Mesh(geo,wm);w.renderOrder=2;w.visible=!!r.glow.windows;w.position.copy(m.position);w.rotation.copy(m.rotation);scene.add(w);LH.win=w;
   /* ...and a soft halo just outside each one, so the light spreads into the air instead of stopping at the glass */
-  const cv=document.createElement('canvas');cv.width=cv.height=64;const g2=cv.getContext('2d'),gr=g2.createRadialGradient(32,32,0,32,32,32);
-  gr.addColorStop(0,'rgba(255,205,150,0.85)');gr.addColorStop(0.4,'rgba(255,170,95,0.3)');gr.addColorStop(1,'rgba(255,150,70,0)');g2.fillStyle=gr;g2.fillRect(0,0,64,64);
-  const ht=new THREE.CanvasTexture(cv),pts=((r.extras.glow||{}).windows||{}).points||[];LH.halos=[];
+  const ht=glowTex([[0,255,205,150,0.85],[0.4,255,170,95,0.3],[1,255,150,70,0]]),pts=((r.extras.glow||{}).windows||{}).points||[];LH.halos=[];
   for(const q of pts){const P_=m.localToWorld(new THREE.Vector3(...q)),out=new THREE.Vector3(P_.x-LH.x,0,P_.z-LH.z).normalize();P_.addScaledVector(out,0.35);
     const h=new THREE.Sprite(new THREE.SpriteMaterial({map:ht,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));h.position.copy(P_);h.scale.setScalar(q[1]<6.5?2.2:1.6);h.renderOrder=3;scene.add(h);LH.halos.push(h);}});}
 /* placeholder paths at the lighthouse base (until real stairs/fences are imported): rock steps winding up the rock base from the stack top
@@ -3914,9 +3912,7 @@ void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=max(smooth
   const G_=new THREE.Group();G_.position.copy(P0);G_.rotation.order='YXZ';G_.rotation.x=0.045;
   const core=cone(0.35,9,95,beamMat(1)),halo=cone(0.9,21,90,beamMat(0));G_.add(halo,core);LHB.sc.add(G_);
   /* flare: a soft disc plus a white-hot centre, always facing you */
-  const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.12,'rgba(255,214,160,0.95)');gr.addColorStop(0.4,'rgba(255,154,69,0.35)');gr.addColorStop(1,'rgba(255,154,69,0)');
-  x.fillStyle=gr;x.fillRect(0,0,128,128);const tex=new THREE.CanvasTexture(cv);
+  const tex=glowTex([[0,255,255,255,1],[0.12,255,214,160,0.95],[0.4,255,154,69,0.35],[1,255,154,69,0]],128);
   const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xffffff,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));fl.position.copy(P0);LHB.sc.add(fl);
   /* real light on the world: a spot that sweeps with the beam, and a warm glow on the tower and stack */
   const sp=new THREE.SpotLight(0xff9a45,0,85,0.2,0.75,1.0);sp.position.copy(P0);scene.add(sp,sp.target);
@@ -3932,6 +3928,13 @@ void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=max(smooth
   const sm=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:0xf4f6f6,transparent:true,opacity:0,depthWrite:false}));
   sm.position.set((a[0]+b[0])/2,OC.SEA+0.1,(a[1]+b[1])/2);sm.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);sm.visible=false;sm.receiveShadow=true;scene.add(sm);TIDE.mesh=sm;}
 const _lhC=new THREE.Vector3();
+/* a soft round glow as exact pixels: stops [[t,r,g,b,a],...] from the centre (t=0) to the edge (t=1); colour is pre-multiplied and alpha is 1,
+   so additive blending adds exactly this light. (A canvas gradient here showed cyan specks in Safari: it dithers gradients, and the faint
+   edge pixels' noise was blown up when the canvas became a texture.) */
+function glowTex(stops,N=64){const d=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const t=Math.min(1,Math.hypot(i+0.5-N/2,j+0.5-N/2)/(N/2));
+  let k=0;while(k<stops.length-2&&t>stops[k+1][0])k++;const A=stops[k],B=stops[k+1],f=clamp((t-A[0])/Math.max(1e-6,B[0]-A[0]),0,1),q=(j*N+i)*4,a=A[4]+(B[4]-A[4])*f;
+  for(let c=0;c<3;c++)d[q+c]=Math.round((A[c+1]+(B[c+1]-A[c+1])*f)*a);d[q+3]=255;}
+  const tx=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);tx.magFilter=tx.minFilter=THREE.LinearFilter;tx.needsUpdate=true;return tx;}
 function lhTick(dt,night){if(!LHB.on)return;
   /* tide: two highs a day (it drifts a little each day), ±0.42 m; the shore trail is open when the water is below its crest */
   const heavy=W.kind==='snow'&&W.I>0.55?1:0;TIDE.snow+=(heavy-TIDE.snow)*Math.min(1,dt*0.4);
@@ -3953,7 +3956,7 @@ function lhTick(dt,night){if(!LHB.on)return;
   LHB.sp.color.set(LHC.color);LHB.pl.color.set(LHC.color);LHB.sp.distance=LHC.reach;
   const fog=clamp(U.fogDensity.value*3+U.mist.value*0.5+(W.I||0)*0.6,0,1),day=1-clamp(night,0,1);
   const nt=clamp(night,0,1),I=(LHC.day+(LHC.night-LHC.day)*nt)*(1+LHC.fog*fog);   /* strong by day too, strongest at night and in fog */
-  for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.copy(LHB.res);u.cN.value=camera.near;u.cF.value=camera.far;}
+  for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.set(rtB.width,rtB.height);u.cN.value=camera.near;u.cF.value=camera.far;}
   LHB.core.material.uniforms.uI.value=I*1.15;LHB.halo.material.uniforms.uI.value=I*LHC.halo*(0.16+0.45*fog);
   const bx=Math.sin(LHB.ang),bz=Math.cos(LHB.ang);_lhC.copy(camera.position).sub(LHB.P);_lhC.y=0;_lhC.normalize();
   const flash=Math.pow(Math.max(0,bx*_lhC.x+bz*_lhC.z),10);LHB.fl.scale.setScalar(LHC.flare*(3.2+2*fog)+LHC.flash*flash);LHB.fl.material.opacity=0.75+0.25*clamp(night+flash,0,1);
@@ -5631,9 +5634,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
-  /* the lighthouse beam and flare go on last, straight to the screen: the depth-of-field pass turned their bright pixels into green specks */
-  if(LHB.on&&!PH.exp){renderer.setRenderTarget(null);renderer.getDrawingBufferSize(LHB.res);renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);}
 
 /* ---------- dev: spawn anywhere by clicking the map ---------- */
