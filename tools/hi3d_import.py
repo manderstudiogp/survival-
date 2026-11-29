@@ -7,7 +7,7 @@ Writes models/<name>.json (glTF, geometry embedded), <name>_color.jpg and, if th
 Steps: load -> detect the texture's v orientation -> simplify keeping UV seams (simplify_uv, C++) -> scale/centre to game
 size -> bake a gentle pull toward the 12-colour palette into the texture -> paint glow masks -> write.
 Config keys (see README "Adding Hi3D models"):
-  src, name, out_dir, tris (default 150000), tex (4096), palette (0..1, default 0.3)
+  src, name, out_dir, tris (default 150000), tex (4096), palette (0..1, default 0.3), glow_blur (px on the 2048 glow map, default 1; higher = softer, more diffused)
   size: {"axis":"y"|"z"|"x", "length": metres}   which extent to match, e.g. height 1.3 for a character, z 4.2 for the van
   align: "feet" (y=0 at the bottom, centred in x/z)          default
   glow: [ {"group":"lamps","kind":"disc","c":[x,y,z_side],"r":0.03,"face":"+z","rgb":[255,236,196]},
@@ -119,7 +119,7 @@ def main(cfg):
   col.save(os.path.join(out,name+'_color.jpg'),quality=92)
   imgs=[{'uri':name+'_color.jpg'}];texs=[{'source':0,'sampler':0}];extras={'glow':{},'anchors':{k:T(np.array(v,float)[None])[0].round(3).tolist() for k,v in cfg.get('anchors',{}).items()}}
   for gname,G in groups.items():
-    fn=f'{name}_glow_{gname}.png';G['img'].filter(ImageFilter.GaussianBlur(1.0)).save(os.path.join(out,fn),optimize=True)
+    fn=f'{name}_glow_{gname}.png';G['img'].filter(ImageFilter.GaussianBlur(cfg.get('glow_blur',1.0))).save(os.path.join(out,fn),optimize=True)
     imgs.append({'uri':fn});texs.append({'source':len(imgs)-1,'sampler':0});extras['glow'][gname]={'texture':len(texs)-1,'points':G['pts']}
   geo=N.tobytes()+PUV.astype('<f4').tobytes()+F.astype('<u4').tobytes();nb=len(N)*12;ub=len(N)*8
   J={'asset':{'version':'2.0','generator':'Paperland hi3d_import'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[{'name':name,'mesh':0,'extras':extras}],
