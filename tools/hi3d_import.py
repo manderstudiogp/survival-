@@ -89,6 +89,12 @@ def main(cfg):
       fa='xyz'.index(g['side'][1]);sg=1 if g['side'][0]=='+' else -1;o=[a for a in range(3) if a!=fa]
       ua,va=('xyz'.index(g.get('u_axis','z')),'xyz'.index(g.get('v_axis','y')))
       sel=(c3[:,fa]*sg>g.get('depth',0.7)*(V[:,fa]*sg).max())&(c3[:,ua]>g['u'][0])&(c3[:,ua]<g['u'][1])&(c3[:,va]>g['v'][0])&(c3[:,va]<g['v'][1])
+    elif g['kind']=='box':   # every source face whose centre is inside the box [lo,hi], optionally facing n (cos > ncos) or vertical (vert)
+      sel=np.all((c3>=np.array(g['lo']))&(c3<=np.array(g['hi'])),1)
+      if 'n' in g or 'vert' in g:
+        fn=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
+        if 'n' in g:nn=np.array(g['n'],float);sel&=fn@(nn/np.linalg.norm(nn))>g.get('ncos',0.5)
+        if 'vert' in g:sel&=np.abs(fn[:,1])<g['vert']
     else:   # 'color': every texel matching a colour rule glows in its own colour (e.g. cyan circuit lines)
       t=np.asarray(img.resize((ES,ES))).astype(np.int32);r,gg,b=t[...,0],t[...,1],t[...,2]
       m=((b>r+40)&(gg>r+30)&(gg+b>260)) if g.get('rule','cyan')=='cyan' else ((r>gg+60)&(r>b+60)&(r>150))
@@ -98,7 +104,11 @@ def main(cfg):
       base=np.asarray(img.resize((ES,ES))).astype(np.float32)
       for tri in I[sel]:
         pts=[(UVs[k,0]*ES,UVs[k,1]*ES) for k in tri]
-        if g.get('tex'):
+        if g.get('dark'):   # only the dark glass inside a frame glows
+          u=int(np.clip(np.mean([p[0] for p in pts]),0,ES-1));v=int(np.clip(np.mean([p[1] for p in pts]),0,ES-1))
+          if base[v,u].mean()/255>g['dark']:continue
+          col=tuple(g['rgb'])
+        elif g.get('tex'):
           u=int(np.clip(np.mean([p[0] for p in pts]),0,ES-1));v=int(np.clip(np.mean([p[1] for p in pts]),0,ES-1));L=base[v,u].mean()/255;col=tuple(int(x*(0.35+0.65*L)) for x in g['rgb'])
         else:col=tuple(g['rgb'])
         dr.polygon(pts,fill=col)
