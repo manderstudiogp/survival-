@@ -633,7 +633,7 @@ let TENTMESH=null;const CAMP={state:'set',home:null};
    '#hollow' loads only Ember Hollow, the original home map, for quick testing. */
 const WORLD=MAP==='meadow'&&MAPH!=='hollow';let WORLD_=null;
 const LIM=MAP==='ocean'?29:18, RHW=2.1, CYCLE=240;
-const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1];const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);return hyp(x-a[0]-t*dx,z-a[1]-t*dz);};
+const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1];const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1e-9),0,1);return hyp(x-a[0]-t*dx,z-a[1]-t*dz);};
 const noise=(x,z)=>Math.sin(x*0.31+1.3)*Math.cos(z*0.27)+0.5*Math.sin((x-z)*0.19+2);
 let TRAILS=[];
 const trailDist=(x,z)=>{let m=99;for(const L of TRAILS)for(let i=0;i<L.length-1;i++)m=Math.min(m,segD(x,z,L[i],L[i+1]));return m;};
@@ -1222,7 +1222,7 @@ try{const sv=JSON.parse(localStorage.getItem('plw-light-v3')||localStorage.getIt
 try{if(!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-lens1')){Object.assign(L,{tilt:0.98,tiltWidth:0.10,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.09,bokeh:1.59,catEye:1,camDist:37,camPitch:38});localStorage.setItem('plw-lens1','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-zoom80')){L.camDist=37;localStorage.setItem('plw-zoom80','1');}}catch(err){L.camDist=37;}
-L.camDist=Math.min(L.camDist,54);
+L.camDist=Math.min(L.camDist,54);L.camPitch=DEF.camPitch;
 let LITE=false;try{LITE=localStorage.getItem('plw-lite')==='1';}catch(err){}if(LITE)L.reflect=0;
 const saveL=()=>{try{localStorage.setItem('plw-light-v3',JSON.stringify(L));}catch(err){}};
 
@@ -1561,13 +1561,14 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   /* the coast: cliff slabs, the rock shelf, the long beach, stacks and arches, and shore plants, each into the 25 m chunk it stands in */
   {const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
     /* trails to the shore: down the long beach and every gentle slope, from well inland to the water's edge */
-    TRAILS=[C.BEACH,...C.SLB.map(s_=>s_.a!==undefined?s_.a:s_[0])].map((a,ti)=>[30,24,18,13,9,5.5,2.5,-1,-3].map((d,i)=>{const aa=a+0.035*Math.sin(i*1.9+ti),r=C.Rb(aa)-d;return [Math.cos(aa)*r,Math.sin(aa)*r];}));
+    const T0=TRAILS.length;   /* keep Ember Hollow's camp trails; the shore trails are added after them */
+    TRAILS.push(...[C.BEACH,...C.SLB.map(s_=>s_.a!==undefined?s_.a:s_[0])].map((a,ti)=>[30,24,18,13,9,5.5,2.5,-1,-3].map((d,i)=>{const aa=a+0.035*Math.sin(i*1.9+ti),r=C.Rb(aa)-d;return [Math.cos(aa)*r,Math.sin(aa)*r];})));
     heBuild(C,-2.05);   /* Hecteta, off the great north-west headland */
     coastDeco(C,Sx,wr,{K:C.Rm/17,KB:4.6,BS:0.79,plants:isTouch?1500:3200,trails:true,onPlants:pl=>{C.PLANTS=pl;},
       spot:()=>{const a=wrr(-Math.PI,Math.PI),R=C.Rb(a),c=Math.cos(a),s_=Math.sin(a),d0=C.slopeW(c*(R-8),s_*(R-8))>0.3?26:15,r=R-wrr(-2,d0);return [c*r,s_*r];},
       skip:(x,z)=>W_.roadD(x,z)<3||!!W_.wBridge(x,z)||(()=>{const q=W_.riverAt(x,z);return !!q&&q.dd<1;})(),
       coll:(x,z,r)=>addC(x,z,r,'rock'),stackTree:(x,y,z)=>C.coastTrees.push({x,y,z,k:'stack'})});
-    for(const L_ of TRAILS)for(let i=0;i<L_.length-1;i++){const[a,b]=[L_[i],L_[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.7);
+    for(const L_ of TRAILS.slice(T0))for(let i=0;i<L_.length-1;i++){const[a,b]=[L_[i],L_[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.7);
       for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n+wrr(-.15,.15),z=a[1]+(b[1]-a[1])*k/n+wrr(-.15,.15);Sx.add(G.cyl6,P.earth,M(x,C.hAt(x,z)+0.03,z,wr()*6,0.55,0.04,0.45));}}
     heDress(C,Sx,wr);stackAprons(C,Sx,wr);}
   const ugMeshes=[];for(const c of UG.values()){const me=new THREE.Mesh(c.m.build(),matV);me.receiveShadow=true;me.userData={cx:c.cx,cz:c.cz};scene.add(me);ugMeshes.push(me);}
@@ -1995,6 +1996,7 @@ const mtnPaper=new THREE.Group();scene.add(mtnPaper);const MTN=[];
 MTS.forEach(m=>{const mm=new Merger(),[sx,sy,sz]=m[3];mm.add(G.cone5,P.shale,M(0,2.9*sy-0.5,0,m[4],4.2*sx,5.8*sy,3.6*sz));mm.add(G.cone5,P.tent,M(0,5.0*sy,0,m[4],1.3*sx,1.7*sy,1.1*sz));
   const mt=matV.clone(),me=new THREE.Mesh(mm.build(),mt);me.position.set(m[1],-0.6*sy,m[2]);me.castShadow=me.receiveShadow=true;mtnPaper.add(me);
   MTN.push({mesh:me,mats:[mt],x:m[1],z:m[2],R:m.r*0.8,H:5.6*sy,o:1});});
+if(WORLD&&WORLD_)MTS.forEach((d,i)=>{const m=MTN[i],r=d.r;if(WORLD_.roadD(d[1],d[2])<r+2.6){m.gone=true;m.mesh.visible=false;return;}if(!(Math.abs(d[1])-r<19&&Math.abs(d[2])-r<19))colliders.push({x:d[1],z:d[2],r:r*0.92});});
 /* Lighthouse stack (#ocean): thick planting so the lighthouse sits in the landscape. Ferns and shrubs wherever there's a foothold:
    the top (not the cabin pad or the paths), a dense ring round the tower's rock, the ramp's outer rim, tufts all over the cliff faces and
    under the arch; a few wind-bent trees. None of it blocks walking. */
@@ -3822,7 +3824,7 @@ const CH3D=[];
 /* ---------- your world props: mountains (stretched and stacked), tent, van, pines ---------- */
 const PEAK={6:new THREE.Color(P.white)};
 function usePropModels(PR){
-  if(PR.MountainA||PR.MountainB){MTN.forEach((m,i)=>{const d=MTS[i],src=PR['Mountain'+d[0]]||PR.MountainA||PR.MountainB,me=KIT.propMesh(src,PEAK),[sx,sy,sz]=d[3];
+  if(PR.MountainA||PR.MountainB){MTN.forEach((m,i)=>{if(m.gone)return;const d=MTS[i],src=PR['Mountain'+d[0]]||PR.MountainA||PR.MountainB,me=KIT.propMesh(src,PEAK),[sx,sy,sz]=d[3];
       me.position.set(d[1],-0.6*sy,d[2]);me.rotation.y=d[4];me.scale.set(sx,sy,sz);me.castShadow=me.receiveShadow=true;scene.add(me);m.mats=[me.material];m.H=5.6*sy;});mtnPaper.visible=false;}
   if(WORLD_&&(PR.MountainA||PR.MountainB)){for(const m of WORLD_.WMT){const src=PR['Mountain'+m.m]||PR.MountainA||PR.MountainB,me=KIT.propMesh(src,PEAK);
       me.position.set(m.x,-0.6*m.s[1]+WORLD_.gridH(m.x,m.z)*0.5,m.z);me.rotation.y=m.rot;me.scale.set(...m.s);me.castShadow=me.receiveShadow=true;scene.add(me);}if(WORLDM)WORLDM.mtnPaper.visible=false;}
@@ -4725,7 +4727,7 @@ function updTrees(dt,simOn){
     if(tr.mat.transparent!==tr_){tr.mat.transparent=tr_;tr.mat.depthWrite=!tr_;tr.mat.needsUpdate=true;}
     tr.mat.opacity=tr_?o:1;
   }
-  for(const m of MTN){let target=1;const tx=m.x-px,tz=m.z-pz;let k=(tx*cx+tz*cz)/hl2;
+  for(const m of MTN){if(m.gone)continue;let target=1;const tx=m.x-px,tz=m.z-pz;let k=(tx*cx+tz*cz)/hl2;
     if(k>0){k=clamp(k,0,1);const y=py+k*cy,d=hyp(tx-k*cx,tz-k*cz);if(y<m.H+0.5&&d<m.R)target=0.35;}
     m.o+=(target-m.o)*Math.min(1,dt*0.7);const t_=m.o<0.995;for(const mt of m.mats){if(mt.transparent!==t_){mt.transparent=t_;mt.depthWrite=true;mt.needsUpdate=true;}mt.opacity=t_?m.o:1;}}
 }
