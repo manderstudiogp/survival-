@@ -3858,7 +3858,7 @@ function vanLoadHQ(old){VAN.old=old;if(!car)return;hqLoad('van',r=>{const geo=r.
    One big campfire-coloured beam sweeps round (12 s a turn) at every hour and in every weather. It is drawn after the fog/post pass,
    so fog, rain and snow can't swallow it; it reads the scene depth itself, so land and the tower in front still hide it. A flare at the
    lantern flashes when the beam swings past you, and a spot light sweeps the island with the beam. */
-const LHB={on:false,sc:new THREE.Scene(),ang:0,LANT:[-0.5,15.3,-0.25]};
+const LHB={on:false,sc:new THREE.Scene(),ang:0,res:new THREE.Vector2(1,1),LANT:[-0.5,15.3,-0.25]};
 /* lighthouse settings (Lighthouse dev panel); saved in this browser */
 const LHC_DEF={on:1,color:'#ff9a45',night:1,day:0.85,fog:0.5,length:95,width:9,halo:1,hot:1,turn:12,tilt:0.045,flare:1,flash:16,spot:1,reach:85,glow:1,gulls:1,win:1};
 const LHC=Object.assign({},LHC_DEF);try{Object.assign(LHC,JSON.parse(localStorage.getItem('plw-lh')||'{}'));}catch(e){}
@@ -3953,7 +3953,7 @@ function lhTick(dt,night){if(!LHB.on)return;
   LHB.sp.color.set(LHC.color);LHB.pl.color.set(LHC.color);LHB.sp.distance=LHC.reach;
   const fog=clamp(U.fogDensity.value*3+U.mist.value*0.5+(W.I||0)*0.6,0,1),day=1-clamp(night,0,1);
   const nt=clamp(night,0,1),I=(LHC.day+(LHC.night-LHC.day)*nt)*(1+LHC.fog*fog);   /* strong by day too, strongest at night and in fog */
-  for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.set(rtB.width,rtB.height);u.cN.value=camera.near;u.cF.value=camera.far;}
+  for(const m of[LHB.core,LHB.halo]){const u=m.material.uniforms;u.res.value.copy(LHB.res);u.cN.value=camera.near;u.cF.value=camera.far;}
   LHB.core.material.uniforms.uI.value=I*1.15;LHB.halo.material.uniforms.uI.value=I*LHC.halo*(0.16+0.45*fog);
   const bx=Math.sin(LHB.ang),bz=Math.cos(LHB.ang);_lhC.copy(camera.position).sub(LHB.P);_lhC.y=0;_lhC.normalize();
   const flash=Math.pow(Math.max(0,bx*_lhC.x+bz*_lhC.z),10);LHB.fl.scale.setScalar(LHC.flare*(3.2+2*fog)+LHC.flash*flash);LHB.fl.material.opacity=0.75+0.25*clamp(night+flash,0,1);
@@ -5392,9 +5392,9 @@ $('helpBtn').addEventListener('click',openHelp);
 
 /* ---------- camera ---------- */
 const camT=new THREE.Vector3(),camOff=new THREE.Vector3(),camCur={d:24,p:55,y:0};
-const CAMLIM={camDist:[17,54],camPitch:[38,70]};const pitchMin=d=>12;   /* tilt down to the horizon (12°) at every zoom level; zoom itself is unchanged */
+const CAMLIM={camDist:[17,54],camPitch:[38,70]};const pitchMin=d=>2;   /* tilt down almost level at every zoom (the camera is kept above the ground and water, see the follow code) */
 const wrapDeg=a=>((a+180)%360+360)%360-180;
-function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-11)*fl,y:L.camYaw};}
+function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-Math.min(cp,11))*fl,y:L.camYaw};}
 function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.set(Math.sin(y)*Math.cos(p)*camCur.d,Math.sin(p)*camCur.d,Math.cos(y)*Math.cos(p)*camCur.d);}
 /* the camera follows the hiker; in Ember Hollow alone it stops short of the map edge, in Oregon Wilds it follows everywhere */
 const CX=WORLD||MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD||MAP==='ocean'?[-92,92]:[-13,12];
@@ -5577,6 +5577,8 @@ function visuals(dt){
    compass.style.transform=`rotate(${camCur.y}deg)`;}
   if(camDirty){if((camSaveT-=dt)<=0){camDirty=false;saveL();if(!$('lp').hidden)syncLP();}}
   camera.position.copy(camT).add(camOff);
+  /* low tilts: never below the ground (or a climbable prop) or the water under the camera */
+  {const C=camera.position,w=waterAt(C.x,C.z),gy=Math.max(heightAt(C.x,C.z,'rim'),w===null||w===undefined?-1e9:w+TIDE.h)+0.8;if(C.y<gy)C.y=gy;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
   if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?95:72)**2,cx_=camT.x,cz_=camT.z;
@@ -5629,7 +5631,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  /* the lighthouse beam and flare go on last, straight to the screen: the depth-of-field pass turned their bright pixels into green specks */
+  if(LHB.on&&!PH.exp){renderer.setRenderTarget(null);renderer.getDrawingBufferSize(LHB.res);renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
   lpTick(dt);}
 
 /* ---------- dev: spawn anywhere by clicking the map ---------- */
