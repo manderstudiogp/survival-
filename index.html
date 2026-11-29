@@ -1071,18 +1071,21 @@ function stackAprons(O,Sx,RN){const SEA=O.SEA;APR.SEA=SEA;const rr_=(a,b)=>a+(b-
       if(y>SEA+0.3)PL[pk(['sedge','grass','thrift','salal','rock','fern','sedge','rock','berry'])](x,y,z);}if(RN()<0.35){const t_=RN()*6.283,d=s.r+s.ap.W*0.3;PL.log(s.x+Math.cos(t_)*d,apronH(s,s.x+Math.cos(t_)*d,s.z+Math.sin(t_)*d),s.z+Math.sin(t_)*d);}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
   const me=new THREE.Mesh(g,matV);me.receiveShadow=true;scene.add(me);
-  /* surf: a foam band rolls in to each apron's waterline and breaks in a splash; bigger, slower sets further out */
-  const fp=[],fs=[],fph=[];for(const s of L){const rE=s.r+0.62*s.ap.W,amp=0.35+s.ap.far*1.1+Math.min(0.4,s.r*0.1);
-    for(const k of[0,1]){const ph=RN();for(let q=0;q<NS;q++){const t0=q/NS*6.283,t1=(q+1)/NS*6.283;
-      const P_=(t,r)=>{fp.push(Math.cos(t),r+2*k,Math.sin(t));fs.push(s.x,s.z,rE,amp);fph.push(ph+k*0.5);};P_(t0,0);P_(t0,1);P_(t1,0);P_(t1,0);P_(t0,1);P_(t1,1);}}}
-  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('aS',new THREE.Float32BufferAttribute(fs,4));fg.setAttribute('aPh',new THREE.Float32BufferAttribute(fph,1));
+  /* surf, kept very subtle: faint, broken foam that follows each beach's own waterline, washes up a little and fades; mostly on the
+     side facing the open sea, a touch stronger for stacks further out */
+  const fp=[],fs=[],fw=[];for(const s of L){const amp=0.3+s.ap.far*0.7;
+    for(const k of[0,1]){const ph=RN();for(let q=0;q<NS*2;q++){const t0=q/(NS*2)*6.283,t1=(q+1)/(NS*2)*6.283;
+      const P_=(t,r)=>{fp.push(Math.cos(t),r,Math.sin(t));fs.push(s.x,s.z,s.r,amp);fw.push(s.ap.W,s.ap.p1,s.ap.p2,ph+k*0.5);};P_(t0,0);P_(t0,1);P_(t1,0);P_(t1,0);P_(t0,1);P_(t1,1);}}}
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('aS',new THREE.Float32BufferAttribute(fs,4));fg.setAttribute('aW',new THREE.Float32BufferAttribute(fw,4));
   const fm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uSea:{value:SEA}},
-    vertexShader:`attribute vec4 aS;attribute float aPh;uniform float uT,uSea;varying float vA,vR;
-void main(){float amp=aS.w,row=mod(position.y,2.),splash=step(1.5,position.y),p=fract(uT/(4.5+1.5*amp)+aPh);vR=row;vec3 wp;
-  if(splash<0.5){float r=aS.z+(1.-p)*(1.2+1.8*amp)+row*(0.3+0.4*amp);wp=vec3(aS.x+position.x*r,uSea+0.06,aS.y+position.z*r);vA=smoothstep(0.,0.25,p)*(1.-smoothstep(0.82,1.,p))*(0.3+0.45*amp);}
-  else{float k=clamp((p-0.8)/0.2,0.,1.),h=sin(k*3.1416)*(0.25+1.1*amp);float r=aS.z+0.1+0.25*k;wp=vec3(aS.x+position.x*r,uSea+row*h,aS.y+position.z*r);vA=sin(k*3.1416)*(0.25+0.5*amp)*(1.-row*0.7);}
-  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-    fragmentShader:`varying float vA,vR;void main(){gl_FragColor=vec4(0.95,0.97,0.98,vA*0.7*smoothstep(0.,0.6,1.-abs(vR*2.-1.)));}`});
+    vertexShader:`attribute vec4 aS,aW;uniform float uT,uSea;varying float vA,vR;varying vec2 vP;
+void main(){float th=atan(position.z,position.x),W=aW.x*(0.82+0.18*sin(3.*th+aW.y)+0.1*sin(5.*th+aW.z)),amp=aS.w,p=fract(uT/(6.+2.*amp)+aW.w);
+  float r=aS.z+0.62*W+(1.-p)*(0.25+0.3*amp)-0.05+position.y*(0.1+0.08*amp);vR=position.y;
+  vec3 wp=vec3(aS.x+position.x*r,uSea+0.03,aS.y+position.z*r);vec2 o=normalize(aS.xy+vec2(1e-4));
+  float sea=0.25+0.75*smoothstep(-0.2,0.8,dot(position.xz,o));vA=smoothstep(0.,0.35,p)*(1.-smoothstep(0.6,1.,p))*sea*(0.08+0.07*amp);
+  vP=vec2(th*(aS.z+0.62*aW.x)*1.4+aW.w*31.,uT*0.12+aW.w*7.);gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+    fragmentShader:`varying float vA,vR;varying vec2 vP;void main(){float n=(sin(vP.x*1.7+2.*sin(vP.x*0.6+vP.y))*0.5+0.5)*(sin(vP.x*4.3-vP.y*3.)*0.5+0.5);
+  gl_FragColor=vec4(0.95,0.97,0.98,vA*smoothstep(0.12,0.55,n)*smoothstep(0.,0.7,1.-abs(vR*2.-1.)));}`});
   const fmesh=new THREE.Mesh(fg,fm);fmesh.frustumCulled=false;fmesh.renderOrder=3;scene.add(fmesh);APR.mats.push(fm);}
 /* tides on every map with a sea: two highs a day (drifting a little each day), ±0.42 m */
 function apronTick(dt){const ph=(st.t*2+st.day*0.13)%1;TIDE.h=0.42*Math.sin(ph*2*Math.PI);if(OCM&&OCM.sea)OCM.sea.position.y=TIDE.h;
