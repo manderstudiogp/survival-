@@ -33,6 +33,15 @@ Only the dev sees the map picker and the Time, Light and Weather tabs. Unlock th
 password box on the start screen (lock again with the same button). Everyone else plays the main map unless
 invited to another, with the standard look; *Lighter graphics* is there for slow devices.
 Change the password: `python3 tools/set_dev_password.py "new password"` (only a hash is stored in the file).
+Also for the dev: **Spawn: click the map** (in the map panel) teleports you to any dry spot, and the **Lighthouse** tab dials in
+Hecteta's light (beam, flare, sweep light, window glow), saved per browser; *Copy settings* gives values to make the defaults.
+Everyone gets the **Controls** button in the top bar: every action, its key and touch gesture, and a button that does it.
+
+## Hecteta lighthouse
+On the great north-west headland of Oregon Wilds. Reach the sea stack over the arch from the headland, or by the shore trail
+along the rock shelf and the low causeway, which floods at high tide (two a day) and stays open in heavy snow. Rock steps climb
+to the doors of the keeper's houses. Its beam sweeps every 12 s, day and night, and shows through fog and storms. The Ocean test
+map (`#ocean`, dev only) has the same layout for experiments.
 
 ## Testing online play without two devices
 `python3 tools/online-test/two_hikers.py` runs two players in one headless Chrome on Ember Hollow
