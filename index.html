@@ -3815,7 +3815,10 @@ const CH3D=[];
     const tryOne=(name,fn)=>{try{fn();done.push(name+' ✓');}catch(e){done.push(name+' ✗');console.warn('Model '+name+' failed',e);}};
     if(J.Hiker)tryOne('Hiker',()=>{const C=KIT.buildModelChar('hiker',J.Hiker,KIT.buildHiker);
       attach(player.g,C,0.85,()=>{for(const c of player.g.children)if(c.isMesh||player.legs.includes(c)||player.arms.includes(c))c.visible=false;
-        rod.children.forEach(c=>{if(c.isMesh)c.visible=false;});},{kind:'hiker'});HIKER3D=C;calibChop(C);});
+        rod.children.forEach(c=>{if(c.isMesh)c.visible=false;});},{kind:'hiker'});HIKER3D=C;calibChop(C);
+      /* online: other players get the same hiker model as yours, animated from what they send */
+      window.netHikerModel=(host,o)=>{try{const C2=KIT.buildModelChar('hiker',J.Hiker,KIT.buildHiker);const e={C:C2,k:0.85,host,lx:null,lz:null,kind:'remote',o};
+        C2.rig.root.scale.setScalar(0.85);C2.rig.root.position.set(0,0,0);host.add(C2.rig.root);CH3D.push(e);return e;}catch(err){console.warn('remote hiker',err);return null;}};});
     const animalHide=a=>()=>{for(const c of a.g.children)if(c!==a.band)c.visible=false;};
     if(J.Stag)tryOne('Deer herd',()=>{const dropY=J.Stag.fit&&J.Stag.fit.head?J.Stag.fit.head[1]+0.155:1.3;
       for(const d of herd){const C=KIT.buildModelChar('deer',J.Stag,KIT.buildDeer,d.dk==='stag'?null:{dropY});attach(d.g,C,1,animalHide(d),{kind:'deer',a:d});}});
@@ -4257,7 +4260,7 @@ function sndTick(dt,night){const c=SND.ctx;if(!c||c.state!=='running')return;
   /* wading: splashes that keep time with your stride */
   {const d_=depthAt(player.x,player.z,player.level),wd=!inCar&&player.moving&&player.spd>0.15&&d_>0.04;sndSet('wade',wd?0.55*clamp(0.5+d_,0.5,1.1):0,0.12);if(SND.b.wade)SND.b.wade.playbackRate.value=clamp(player.spd/1.6,0.6,1.3);}
   /* the van: the starter cranks, then it settles into idle; the driving loop swells and rises in pitch with speed; brakes squeal when you brake hard */
-  if(car){const v=Math.abs(car.v),on=car.occupied,start=SND.carStart||0,running=on&&T-start>1.8,dr=clamp(v/4,0,1);
+  if(car){const v=Math.abs(car.v),on=car.occupied||!!netDriver(),start=SND.carStart||0,running=on&&T-start>1.8,dr=clamp(v/4,0,1);
     for(const n of['car_idleP','car_driveP']){const p=SND.n[n];if(!p)continue;if(p.positionX){p.positionX.value=car.x;p.positionY.value=car.y+0.6;p.positionZ.value=car.z;}else p.setPosition(car.x,car.y+0.6,car.z);}
     sndSet('car_idle',running?0.42*(1-0.65*dr):0,running?0.4:0.25);sndSet('car_drive',running?0.6*dr:0,0.3);
     if(SND.b.car_idle)SND.b.car_idle.playbackRate.value=1+0.12*dr;if(SND.b.car_drive)SND.b.car_drive.playbackRate.value=0.8+0.55*clamp(v/9,0,1);
@@ -4268,6 +4271,7 @@ function sndTick(dt,night){const c=SND.ctx;if(!c||c.state!=='running')return;
     if(owl&&owl.R.root.visible!==false){owl.R.root.getWorldPosition(_ov);const d=hyp(_ov.x-lx,_ov.z-lz);if(d<28){hoot(_ov.x,_ov.y,_ov.z,true);return;}}
     const a=Math.random()*6.283,r=rr(35,60);hoot(lx+Math.cos(a)*r,ly+6,lz+Math.sin(a)*r,false);}}
 /* ---------- online play hookup: other hikers appear in your world; the host keeps time, weather and the fire ---------- */
+{const css=document.createElement('style');css.textContent='body.netGuest #gmTabs [data-t=wp],body.netGuest #gmTabs [data-t=tp],body.netGuest #dock [data-k=wp]{display:none!important}';document.head.appendChild(css);}
 const NETC=[P.rust,P.truck,P.birch,P.fern,P.pumpkin,P.river,P.sage,P.white];
 const NET={others:new Map(),sendT:0,worldT:0,animT:0,wsig:'',name:'',color:P.rust,campCheck:false};
 try{NET.name=localStorage.getItem('plw-name')||'';NET.color=+localStorage.getItem('plw-color')||P.rust;}catch(e){}
@@ -4284,7 +4288,10 @@ const netMsg=t=>{$('onMsg').textContent=t;};
 const netBase=()=>location.href.split('#')[0].split('?')[0];
 const netLink=code=>netBase()+'#'+(MAPKEY==='meadow'?'':MAPKEY+'.')+code;
 const CAMPW=['','camp pitched','carrying the camp','camp in the van'];
-function netView(){const inS=NETKIT.inSession(),host=inS&&NETKIT.isHost();$('onOut').hidden=inS;$('onIn').hidden=!inS;$('onState').textContent=inS?(host?'Hosting':'Joined')+' · '+NETKIT.players().length+'/4':'Solo';
+function netView(){const inS=NETKIT.inSession(),host=inS&&NETKIT.isHost();
+  /* guests can't change the host's clock or weather: hide those tabs while in someone else's game (graphics settings stay) */
+  document.body.classList.toggle('netGuest',inS&&!host);try{if(inS&&!host&&(gmCur==='wp'||gmCur==='tp'))gmTab('status');}catch(e){}
+  $('onOut').hidden=inS;$('onIn').hidden=!inS;$('onState').textContent=inS?(host?'Hosting':'Joined')+' · '+NETKIT.players().length+'/4':'Solo';
   $('onCodeTx').textContent=inS&&host?NETKIT.code():'';$('onCopy').hidden=!host;
   $('onList').innerHTML=inS?NETKIT.players().map(p=>{const cs=p.isMe?netCampS():(p.state&&p.state.cs)|0;
     return `<li><i style="background:${p.color||'#84715C'}"></i>${String(p.name||'Hiker').replace(/[<>&]/g,'')}${p.isHost?' · host':''}${p.isMe?' (you)':''}${cs?' · '+CAMPW[cs]:''}</li>`;}).join(''):'';}
@@ -4307,17 +4314,29 @@ if(HASHP.code){$('onCode').value=HASHP.code;let auto=false;try{auto=sessionStora
 /* ---------- the host's world: map, clock, weather and snow ---------- */
 const WSYNC=['on','p','kind','dur','peak','frozen','season','manual','manualUntil','scrub'];
 function netWorld(){const w={};WSYNC.forEach(k=>{w[k]=typeof W[k]==='number'?+W[k].toFixed(4):W[k];});
-  return {map:MAPKEY,day:st.day,t:+st.t.toFixed(4),fr:st.frozen?1:0,sp:st.speed,snow:+(st.snow||0).toFixed(3),w,cr:CRATES.map(c=>Object.assign({},c.inv)),vn:car&&car.inv?Object.assign({},car.inv):null};}
+  return {map:MAPKEY,day:st.day,t:+st.t.toFixed(4),fr:st.frozen?1:0,sp:st.speed,snow:+(st.snow||0).toFixed(3),w,cr:CRATES.map(c=>Object.assign({},c.inv)),vn:car&&car.inv?Object.assign({},car.inv):null,lh:+LHB.ang.toFixed(3),vq:car?[+car.x.toFixed(2),+car.z.toFixed(2),+car.rot.toFixed(3)]:null};}
 NETKIT.on('world',w=>{if(NETKIT.isHost()||!w)return;
   if(w.map&&w.map!==MAPKEY){const code=NETKIT.code();try{sessionStorage.setItem('plw-autojoin',code);}catch(e){}toast('Moving to the host\'s map…',3);
     NETKIT.leave();setTimeout(()=>{location.replace(netBase()+'#'+(w.map==='meadow'?'':w.map+'.')+code);setTimeout(()=>location.reload(),60);},600);return;}
-  if(typeof w.day==='number'&&(w.day!==st.day||Math.abs(w.t-st.t)>0.01)){st.day=w.day;st.t=w.t;}
+  if(typeof w.day==='number'&&(w.day!==st.day||Math.abs(w.t-st.t)>0.01)){st.day=w.day;st.t=w.t;}else if(typeof w.t==='number')st.t+=(w.t-st.t)*0.5;
+  if(Array.isArray(w.vq)&&w.vq.length===3&&w.vq.every(v=>typeof v==='number'))NET.vq=w.vq;
+  if(typeof w.lh==='number'){const TAU=2*Math.PI;let d=((w.lh-LHB.ang)%TAU+TAU*1.5)%TAU-TAU/2;LHB.ang=Math.abs(d)>0.6?w.lh:((LHB.ang+d*0.6)%TAU+TAU)%TAU;}
   if(typeof w.fr==='number')st.frozen=!!w.fr;if(typeof w.sp==='number')st.speed=w.sp;
   if(w.w&&typeof w.w==='object')WSYNC.forEach(k=>{if(k in w.w)W[k]=w.w[k];});
   if(typeof w.snow==='number')st.snow=w.snow;
   const fresh=!(performance.now()<(NET.crHold||0));
   if(fresh&&Array.isArray(w.cr))w.cr.forEach((inv,i)=>{const c=CRATES[i];if(c&&inv&&typeof inv==='object')for(const k of c.holds)if(typeof inv[k]==='number')c.inv[k]=inv[k];});
   if(fresh&&w.vn&&typeof w.vn==='object'&&car&&car.inv)for(const k in VANCAP)if(VANCAP[k]>0&&typeof w.vn[k]==='number')car.inv[k]=w.vn[k];});
+/* ---------- the host's look: colour grade, night sky (aurora, sea glow) and lighthouse settings. Guests see what the host sees.
+   Nothing is saved on the guest's device, so their own solo look comes back after the game. Camera distance stays each player's own. */
+const LOOKK=Object.keys(DEF).filter(k=>!CAMK.includes(k));
+function netLook(){const l={};LOOKK.forEach(k=>{l[k]=+(+L[k]).toFixed(4);});return {l,ng:Object.assign({},NG.dev),lh:Object.assign({},LHC)};}
+function netFromHost(from){const h=NETKIT.players().find(p=>p.isHost);return !!(h&&from&&h.id===from.id);}
+NETKIT.on('look',(d,from)=>{if(!d||(from&&from.isMe)||!netGuest()||!netFromHost(from))return;
+  if(d.l&&typeof d.l==='object')LOOKK.forEach(k=>{if(typeof d.l[k]==='number')L[k]=d.l[k];});if(LITE)L.reflect=0;
+  if(d.ng&&typeof d.ng==='object')for(const k in NG.dev)if(typeof d.ng[k]===typeof NG.dev[k])NG.dev[k]=d.ng[k];
+  if(d.lh&&typeof d.lh==='object')for(const k in LHC_DEF)if(typeof d.lh[k]===typeof LHC_DEF[k])LHC[k]=d.lh[k];});
+NETKIT.on('join',p=>{if(p&&!p.isMe)NET.lookSig='';});
 /* ---------- the host's animals: guests show exactly where the host's animals are and what they're doing ---------- */
 const r2=v=>Math.round(v*100)/100;
 function netAnimPack(){return animals.map(a=>[r2(a.x),r2(a.z),r2(a.rot),r2(a.spd||0),r2(a.rear||0),r2(a.sit||0),r2(a.crouch||0),
@@ -4341,21 +4360,44 @@ function netAvatar(color){const g=new THREE.Group(),c=new THREE.Color(color);
   const body=new THREE.Mesh(G.cyl6,mat(c.getHex()));body.scale.set(0.2,0.62,0.16);body.position.y=0.78;const legs=new THREE.Mesh(G.box,mat(P.earth));legs.scale.set(0.26,0.5,0.14);legs.position.y=0.25;
   const head=new THREE.Mesh(G.ico,mat(P.tent));head.scale.setScalar(0.15);head.position.y=1.25;const hat=new THREE.Mesh(G.cone6,mat(c.getHex()));hat.scale.set(0.2,0.16,0.2);hat.position.y=1.42;
   [body,legs,head,hat].forEach(m=>{m.castShadow=true;g.add(m);});scene.add(g);return g;}
+const NETAN=['idle','walk','run','chop','cast','sit','sitlog','lie','climb','scramble','swim','wade'];
+/* other players' footsteps (forest floor or snow, or splashing when they wade), placed where they walk */
+function netSteps(o,s_){const c=SND.ctx;if(!c||c.state!=='running'||!SND.b)return;
+  if(!o.snd){const src=SND.b.steps_forest;if(!src||!src.buffer)return;const g=c.createGain(),pn=c.createPanner();g.gain.value=0;pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=2;pn.rolloffFactor=1.3;pn.maxDistance=40;
+    g.connect(pn);pn.connect(SND.master);const mkS=n=>{const b=SND.b[n];if(!b||!b.buffer)return null;const g2=c.createGain();g2.gain.value=0;const s=c.createBufferSource();s.buffer=b.buffer;s.loop=true;s.connect(g2);g2.connect(g);s.start(0,Math.random()*b.buffer.duration);return {s,g:g2};};
+    o.snd={g,p:pn,f:mkS('steps_forest'),n:mkS('steps_snow'),w:mkS('wade'),s:{stop(){for(const k of['f','n','w'])if(o.snd[k])o.snd[k].s.stop();}}};}
+  const S_=o.snd,on=!!s_.m&&!s_.c&&!['sit','sitlog','lie','climb'].includes(o.an),sn=st.snow||0,sp=s_.run?1.3:0.95,t=c.currentTime;
+  if(S_.p.positionX){S_.p.positionX.value=o.x;S_.p.positionY.value=o.y+0.2;S_.p.positionZ.value=o.z;}else S_.p.setPosition(o.x,o.y+0.2,o.z);
+  S_.g.gain.setTargetAtTime(on?1:0,t,0.08);
+  if(S_.f){S_.f.g.gain.setTargetAtTime(s_.w?0:0.6*(1-smooth(0.3,0.6,sn)),t,0.1);S_.f.s.playbackRate.value=sp;}
+  if(S_.n){S_.n.g.gain.setTargetAtTime(s_.w?0:0.7*smooth(0.3,0.6,sn),t,0.1);S_.n.s.playbackRate.value=sp*0.95;}
+  if(S_.w){S_.w.g.gain.setTargetAtTime(s_.w?0.55:0,t,0.1);}}
+/* chopping, a tree coming down, the van starting or braking: everyone nearby hears it where it happens */
+{const one=sndOne;let n=0,t0=0;
+  sndOne=function(name,x,y,z,vol){one(name,x,y,z,vol);if(!NETKIT.inSession())return;const now_=performance.now();if(now_-t0>1000){t0=now_;n=0;}if(++n>8)return;
+    NETKIT.send('sfx',{n:name,x:+x.toFixed(1),y:+y.toFixed(1),z:+z.toFixed(1),v:+(+vol||0.8).toFixed(2)});};
+  NETKIT.on('sfx',(d,from)=>{if(!d||(from&&from.isMe)||typeof d.n!=='string'||!SND.one||!SND.one[d.n]||typeof d.x!=='number')return;
+    if(hyp(d.x-player.x,d.z-player.z)>70)return;one(d.n,d.x,d.y,d.z,clamp(+d.v||0.8,0,1));});}
 const _nv=new THREE.Vector3();
 function netLabel(el,x,y,z,show){_nv.set(x,y,z).project(camera);const vis=show&&_nv.z<1;el.style.display=vis?'block':'none';if(vis){el.style.left=((_nv.x*0.5+0.5)*innerWidth)+'px';el.style.top=((-_nv.y*0.5+0.5)*innerHeight)+'px';}}
-function netTick(dt){const inS=NETKIT.inSession();
+function netTick(dt){const inS=NETKIT.inSession();if(st.playing&&!(car&&car.occupied))campCheckIn();
   /* network timers run on real time, so a slow device still sends at a steady rate */
   const now_=performance.now();
-  if(inS){if(now_>=NET.sendT){NET.sendT=now_+80;const cs=netCampS(),s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),r:+player.rot.toFixed(2),m:player.moving?1:0,c:car&&car.occupied?1:0,cs,run:keys.runActive?1:0,b:st.berries|0,f:st.fish|0,e:Math.round(st.energy),sh:CABINKIT.isSheltered(player.x,player.z)?1:0};
+  if(inS){if(now_>=NET.sendT){NET.sendT=now_+80;const cs=netCampS(),s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),r:+player.rot.toFixed(2),m:player.moving?1:0,c:car&&car.occupied?(car.ride?1:2):0,cs,run:keys.runActive?1:0,b:st.berries|0,f:st.fish|0,e:Math.round(st.energy),sh:CABINKIT.isSheltered(player.x,player.z)?1:0,an:player.an||(player.moving?'walk':'idle'),w:depthAt(player.x,player.z,player.level)>0.04?1:0};
+      if(s.c===2)s.cv=[+car.x.toFixed(2),+car.z.toFixed(2),+car.rot.toFixed(3),+car.v.toFixed(2),+car.steer.toFixed(2)];
       if(cs===1){s.cx=+FIRE.x.toFixed(2);s.cz=+FIRE.z.toFixed(2);s.cf=Math.round(st.fuel*20)/20;}NETKIT.state(s);}
     if(NETKIT.isHost()){const sig=[W.on,W.kind,W.frozen,W.season,W.manualUntil,W.peak,st.frozen,st.speed,st.day].join();
       if(now_>=NET.worldT||sig!==NET.wsig){NET.worldT=now_+1500;NET.wsig=sig;NETKIT.world(netWorld());}
-      if(now_>=NET.animT&&NETKIT.players().length>1){NET.animT=now_+200;NETKIT.send('an',{a:netAnimPack()});}}}
+      if(now_>=NET.animT&&NETKIT.players().length>1){NET.animT=now_+200;NETKIT.send('an',{a:netAnimPack()});if(now_>=(NET.petT||0)){NET.petT=now_+1000;NETKIT.send('pets',{p:netPetPack()});}}
+      if(now_>=(NET.lookT||0)&&NETKIT.players().length>1){NET.lookT=now_+2000;const lk=netLook(),sig=JSON.stringify(lk);if(sig!==NET.lookSig||now_>=(NET.lookAll||0)){NET.lookSig=sig;NET.lookAll=now_+15000;NETKIT.send('look',lk);}}}}
+  if(inS)netVan(dt,now_);
   const seen=new Set();
   if(inS)for(const p of NETKIT.players()){if(p.isMe||!p.state||typeof p.state.x!=='number')continue;seen.add(p.id);let o=NET.others.get(p.id);
     if(!o){o={g:netAvatar(p.color&&/^#/.test(p.color)?parseInt(p.color.slice(1),16):P.rust),x:p.state.x,y:p.state.y,z:p.state.z,r:p.state.r,lab:document.createElement('div'),ph:0,camp:null};o.lab.className='netName';$('netLabels').appendChild(o.lab);NET.others.set(p.id,o);}
     const s_=p.state,k=Math.min(1,dt*8);o.x+=(s_.x-o.x)*k;o.y+=(s_.y-o.y)*k;o.z+=(s_.z-o.z)*k;o.r=lerpAng(o.r,s_.r,k);o.ph+=s_.m?dt*9:0;
-    o.g.position.set(o.x,o.y+(s_.m?Math.abs(Math.sin(o.ph))*0.05:0),o.z);o.g.rotation.y=o.r;o.g.visible=!s_.c;
+    if(!o.m3&&window.netHikerModel){o.m3=netHikerModel(o.g,o);if(o.m3)for(const c of o.g.children)if(c.isMesh)c.visible=false;}
+    o.an=NETAN.includes(s_.an)?s_.an:(s_.m?'walk':'idle');netSteps(o,s_);
+    o.g.position.set(o.x,o.y+(!o.m3&&s_.m?Math.abs(Math.sin(o.ph))*0.05:0),o.z);o.g.rotation.y=o.r;o.g.visible=!s_.c;
     const nm=String(p.name||'Hiker');o.lab.textContent=nm+(s_.cs===2?' · carrying camp':s_.cs===3?' · camp in van':'');netLabel(o.lab,o.x,o.y+1.75,o.z,!s_.c);
     /* their camp */
     if(s_.cs===1&&typeof s_.cx==='number'){if(o.camp&&o.camp.hq!==!!TENTMESH)netCampDrop(o);if(!o.camp)o.camp=netCampMake();const c=o.camp,key=s_.cx+','+s_.cz;
@@ -4365,8 +4407,31 @@ function netTick(dt){const inS=NETKIT.inSession();
     /* a guest who joins with their own camp still standing where the host's camp is packs theirs away */
     if(p.isHost&&netGuest()&&!NET.campCheck&&typeof s_.cs==='number'){NET.campCheck=true;
       if(s_.cs===1&&CAMP.state==='set'&&hyp(FIRE.x-s_.cx,FIRE.z-s_.cz)<4){packCamp();CAMP.state='carried';toast('Your camp is packed and you are carrying it. Pitch it anywhere from Camp in the dock.',4.5);}}}
-  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);NET.others.delete(id);}
+  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);if(o.m3){const i=CH3D.indexOf(o.m3);if(i>=0)CH3D.splice(i,1);}if(o.snd){try{o.snd.s.stop();o.snd.p.disconnect();}catch(e){}}NET.others.delete(id);}
   if(!inS)NET.campCheck=false;}
+/* ---------- one van for everyone: whoever is in the driver's seat moves it, everyone else sees it move.
+   Getting in while someone drives makes you a passenger; if the driver gets out, a passenger takes the wheel. ---------- */
+function netDriver(){if(!NETKIT.inSession())return null;let d=null;for(const p of NETKIT.players()){const s_=p.state;if(p.isMe||!s_||s_.c!==2||!Array.isArray(s_.cv)||s_.cv.length!==5)continue;if(!d||p.id<d.id)d=p;}return d;}
+function netVanPose(q,dt,v){const far=hyp(q[0]-car.x,q[1]-car.z)>6,k=far?1:Math.min(1,dt*8);car.x+=(q[0]-car.x)*k;car.z+=(q[1]-car.z)*k;car.rot=far?q[2]:lerpAng(car.rot,q[2],k);car.v=v||0;
+  car.y+=(heightAt(car.x,car.z)-car.y)*Math.min(1,dt*10);const sx=Math.sin(car.rot),cz=Math.cos(car.rot),hf=heightAt(car.x+sx*1.7,car.z+cz*1.7),hb=heightAt(car.x-sx*1.7,car.z-cz*1.7);
+  car.y=Math.max(car.y,(hf+hb)/2-0.05);car.g.rotation.x=-Math.atan2(hf-hb,3.4);car.g.rotation.z=0;carSync();}
+function netVan(dt,now_){if(!car)return;const d=netDriver(),me=NETKIT.me(),driving=car.occupied&&!car.ride;
+  if(driving){if(d&&d.id<me){car.ride=true;toast((d.name||'A hiker')+' is driving. You ride along.',2.5);}return;}
+  if(d){const cv=d.state.cv;NET.vanHold=now_+4000;NET.vq=cv.slice(0,3);netVanPose(cv,dt,cv[3]);car.steer=cv[4];NET.vanSeen=now_;}
+  else{if(car.occupied&&car.ride&&now_-(NET.vanSeen||0)>1500){car.ride=false;car.v=0;toast('You slide into the driver\'s seat.',2.2);return;}
+    car.v*=Math.exp(-dt*3);if(!NETKIT.isHost()&&NET.vq&&now_>(NET.vanHold||0)&&(hyp(NET.vq[0]-car.x,NET.vq[1]-car.z)>0.05||Math.abs(car.rot-NET.vq[2])>0.01))netVanPose(NET.vq,dt,0);}
+  if(car.occupied&&car.ride){player.x=car.x;player.z=car.z;player.rot=car.rot;player.y=car.y;}}
+/* stuck or stranded van: move it to the nearest clear spot close by (anyone can, from Actions) */
+function unstickVan(){if(!car)return;if(car.occupied&&car.ride){toast('Only the driver can move the van.',2);return;}
+  const save=car.cols.map(c=>c.r);car.cols.forEach(c=>{c.r=0;});let best=null;
+  for(let r=0;r<16&&!best;r+=0.8)for(let k=0;k<(r?16:1)&&!best;k++){const a=k/16*6.283,x=car.x+Math.sin(a)*r,z=car.z+Math.cos(a)*r;
+    for(const rot of[car.rot,car.rot+Math.PI/2,car.rot-Math.PI/2,car.rot+Math.PI])if(!carBlocked(x,z,rot)&&waterAt(x,z)===null){best=[x,z,rot];break;}}
+  car.cols.forEach((c,i)=>{c.r=save[i];});
+  if(!best){toast('No clear ground near the van. Try again from somewhere flatter.',2.6);return;}
+  car.x=best[0];car.z=best[1];car.rot=best[2];car.v=0;car.y=heightAt(car.x,car.z);carSync();NET.vq=best;NET.vanHold=performance.now()+4000;
+  if(NETKIT.inSession())NETKIT.send('vanset',{q:best.map(v=>+v.toFixed(3))});toast('The van is back on clear ground.',2);}
+NETKIT.on('vanset',(m,from)=>{if(!m||(from&&from.isMe)||!Array.isArray(m.q)||m.q.length!==3||!m.q.every(v=>typeof v==='number')||!car)return;if(car.occupied&&!car.ride)return;
+  NET.vq=m.q;NET.vanHold=performance.now()+4000;car.x=m.q[0];car.z=m.q[1];car.rot=m.q[2];car.v=0;car.y=heightAt(car.x,car.z);carSync();});
 /* ---------- the world reacts to every player, not just the host ---------- */
 /* everyone the host's animals can notice: you, plus every guest (from what they send) */
 function netActors(){const me={me:true,id:NETKIT.inSession()?NETKIT.me():'solo',x:player.x,z:player.z,rot:player.rot,run:!!keys.runActive,car:!!(car&&car.occupied),ber:st.berries|0,fish:st.fish|0,en:st.energy,sh:false};
@@ -4379,7 +4444,7 @@ function netNear(x,z){const A=NET.act||[];let b=A[0],bd=1e9;for(const a of A){co
    not in the van or a cabin, no wolf of their own beside them. Host or guest makes no difference. */
 function netPrey(A,g0){let best=null,bs=-1e9;
   for(const a of A){let iso=15;for(const b of A)if(b!==a)iso=Math.min(iso,hyp(a.x-b.x,a.z-b.z));
-    const v=(a.ber>0||a.fish>0?3:0)+Math.min(1,iso/15)*2+(1-clamp(a.en,0,100)/100)*1.5-(netLit(a.x,a.z,7)?4:0)-(a.car?10:0)-(a.me&&g0?4:0)-(a.sh?3:0)+(a.id===NET.wtId?0.5:0);
+    const v=(a.ber>0||a.fish>0?3:0)+Math.min(1,iso/15)*2+(1-clamp(a.en,0,100)/100)*1.5-(netLit(a.x,a.z,7)?4:0)-(a.car?10:0)-(a.me&&g0?4:0)-(!a.me&&wolves.some(w=>w.role==='pet'&&w.owner===a.id&&hyp(w.x-a.x,w.z-a.z)<5)?4:0)-(a.sh?3:0)+(a.id===NET.wtId?0.5:0);
     if(v>bs){bs=v;best=a;}}
   NET.wtId=best&&best.id;return best;}
 /* other players' camps: a lit fire warms you, a pitched tent shelters you */
@@ -4387,15 +4452,74 @@ function netCamps(){const out=[];if(!NETKIT.inSession())return out;for(const p o
 function netLitOther(x,z,r){return netCamps().some(c=>c.cf>0&&hyp(x-c.cx,z-c.cz)<r);}
 function netLit(x,z,r){return (st.fuel>0&&hyp(x-FIRE.x,z-FIRE.z)<r)||netLitOther(x,z,r);}
 function netTentNear(x,z,r){return netCamps().some(c=>hyp(x-(c.cx+CAMP.home.tx-CAMP.home.fx),z-(c.cz+CAMP.home.tz-CAMP.home.fz))<r);}
+/* ---------- every camp is everyone's: feed anyone's fire, cook at it, rest in anyone's tent ---------- */
+let ocT=-1,oc=null;
+function ocNear(r){if(T!==ocT){ocT=T;oc=null;if(NETKIT.inSession()){let bd=1e9;for(const p of NETKIT.players()){const s_=p.state;if(p.isMe||!s_||s_.cs!==1||typeof s_.cx!=='number')continue;
+  const d=hyp(player.x-s_.cx,player.z-s_.cz);if(d<bd){bd=d;oc={p,s:s_,d,tx:s_.cx+CAMP.home.tx-CAMP.home.fx,tz:s_.cz+CAMP.home.tz-CAMP.home.fz,nm:String(p.name||'Hiker').slice(0,16)};}}}}
+  return oc&&oc.d<r?oc:null;}
+const ocRoom=c=>Math.max(0,FIRE_CAP-Math.round((c.s.cf||0)*FIRE_CAP));
+function netCampInter(){   /* added once the interaction list exists */
+inter.push({get x(){const c=ocNear(6);return c?c.s.cx:1e9},get z(){const c=ocNear(6);return c?c.s.cz:1e9},lv:'rim',r:2.3,on:()=>!!ocNear(6)&&!(car&&car.occupied),
+  label:()=>{const c=ocNear(6);if(!c)return '';const n=Math.min(st.sticks,ocRoom(c));
+    return n>0?`Add ${n} stick${n>1?'s':''} to ${c.nm}’s fire`:st.sticks>0&&!(st.fish>0)?`${c.nm}’s fire is full`:st.fish>0&&c.s.cf>0?`Cook & eat a fish at ${c.nm}’s fire`:(c.s.cf||0)<=0?`${c.nm}’s fire is out. Bring sticks.`:`${c.nm}’s campfire`;},
+  can:()=>{const c=ocNear(6);return !!c&&((st.sticks>0&&ocRoom(c)>0)||(st.fish>0&&c.s.cf>0));},
+  act(){const c=ocNear(6);if(!c)return;const n=Math.min(st.sticks,ocRoom(c));
+    if(n>0){st.sticks-=n;c.s.cf=Math.min(1,(c.s.cf||0)+n/FIRE_CAP);NETKIT.send('feed',{to:c.p.id,n});campVisit(c.s.cx,c.s.cz,c.nm+'’s camp',true);
+      toast(((c.s.cf-n/FIRE_CAP)<=0?'The fire catches and crackles back to life. ':'The fire crackles happily. ')+`(${n} added to ${c.nm}’s fire)`,3);}
+    else{st.fish--;st.hunger=Math.min(100,st.hunger+45);st.warmth=Math.min(100,st.warmth+5);toast('Fish grilled over '+c.nm+'’s fire. Smoky and delicious!');}}});
+inter.push({get x(){const c=ocNear(9);return c?c.tx:1e9},get z(){const c=ocNear(9);return c?c.tz:1e9},lv:'rim',r:2.5,on:()=>!!ocNear(9)&&!(car&&car.occupied),
+  label:()=>{const c=ocNear(9);return c?(st.t>0.42?'Sleep until morning in '+c.nm+'’s tent':'Take a nap in '+c.nm+'’s tent'):'';},can:()=>true,
+  act(){const c=ocNear(9);if(c)campVisit(c.s.cx,c.s.cz,c.nm+'’s camp',true);rest();}});}
+NETKIT.on('feed',(d,from)=>{if(!d||!from||from.isMe||d.to!==NETKIT.me()||CAMP.state!=='set')return;const n=clamp(d.n|0,0,FIRE_CAP);if(!n)return;
+  st.fuel=Math.min(1,st.fuel+n/FIRE_CAP);toast(String(from.name||'A hiker').slice(0,16)+' added '+n+' stick'+(n>1?'s':'')+' to your fire.',2.5);});
+/* ---------- the last camp you visited (stood by its fire, fed it or slept there) is where you wake up after a knockout ---------- */
+const RESP={x:null,z:null,who:''};
+function campVisit(x,z,who,say){const same=RESP.x!==null&&hyp(RESP.x-x,RESP.z-z)<3;RESP.x=x;RESP.z=z;
+  if(!same&&RESP.who!==who&&say&&st.playing)toast('Checked in at '+who+'. If you are knocked out, you wake up here.',3.2);RESP.who=who;}
+function campCheckIn(){if(CAMP.state==='set'&&FIRE.x<9000&&hyp(player.x-FIRE.x,player.z-FIRE.z)<3.5)campVisit(FIRE.x,FIRE.z,'your camp',NETKIT.inSession());
+  else{const c=ocNear(3.5);if(c)campVisit(c.s.cx,c.s.cz,c.nm+'’s camp',true);}}
+function respawnSpot(){if(RESP.x===null)return null;for(let r=2.4;r<9;r+=0.6)for(let k=0;k<12;k++){const a=k*0.5236+r,x=RESP.x+Math.cos(a)*r,z=RESP.z+Math.sin(a)*r;
+  if(blocked(x,z,0.6,'rim')||inWater(x,z)||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;return [x,z];}return null;}
 /* what the host's world does to a player: done here if it's you, sent to them if it's a guest */
 function netStealMe(){if(st.berries>0){const n=Math.ceil(st.berries/2);st.berries-=n;st.shake=Math.max(st.shake,0.2);toast('A wolf darts in, nips your ankle and runs off with '+n+' berr'+(n===1?'y':'ies')+'! (Berries in crates and the van are safe.)',3.5);}
   else toast('A wolf sniffs at your empty pockets and slinks off.',2.4);}
-function netEv(A,k,c){if(A.me){if(k==='ko')ko(c);else if(k==='steal')netStealMe();}else NETKIT.send('ev',{to:A.id,k,c});}
+function netEv(A,k,c){if(A.me){if(k==='ko')ko(c);else if(k==='steal')netStealMe();else if(k==='fish')st.fish=Math.max(0,st.fish-1);}else NETKIT.send('ev',{to:A.id,k,c});}
 function netSay(A,t,d){if(A.me)toast(t,d);else NETKIT.send('ev',{to:A.id,k:'say',t,d});}
 function netSayAll(t,d){toast(t,d);if(NETKIT.inSession()&&NETKIT.isHost())NETKIT.send('ev',{to:'*',k:'say',t,d});}
 NETKIT.on('ev',(d,from)=>{if(!d||!from||from.isMe||!netGuest())return;const h=NETKIT.players().find(p=>p.isHost);if(!h||h.id!==from.id)return;
   if(d.to!=='*'&&d.to!==NETKIT.me())return;
-  if(d.k==='ko'&&typeof d.c==='string')ko(d.c);else if(d.k==='steal')netStealMe();else if(d.k==='say'&&typeof d.t==='string')toast(d.t.slice(0,200),+d.d||3);});
+  if(d.k==='ko'&&typeof d.c==='string')ko(d.c);else if(d.k==='steal')netStealMe();else if(d.k==='fish')st.fish=Math.max(0,st.fish-1);else if(d.k==='say'&&typeof d.t==='string')toast(d.t.slice(0,200),+d.d||3);});
+/* ---------- wolf companions for everyone: the host runs the wolves, so a guest's fish goes to the host, who gives the wolf its owner ---------- */
+function netActor(id){return (NET.act||netActors()).find(a=>a.id===id)||null;}
+function netPetTick(w,dt){const O=netActor(w.owner);if(!O){w.owner=null;wolfLeave(w,null);return;}
+  w.bond-=dt*100/300;if(w.bond<30&&!w.warned){w.warned=true;netSay(O,'Your wolf is getting hungry. Feed it a fish.',3.5);}
+  if(w.bond<=0){netSay(O,'Your wolf got too hungry and wandered off.',3.5);w.owner=null;wolfLeave(w,null);return;}
+  if(O.car){w.spd=0;return;}const d=hyp(w.x-O.x,w.z-O.z);
+  if(d>22){w.lagT=(w.lagT||0)+dt;if(w.lagT>1.2)for(let i=0;i<40;i++){const a=rng()*6.28,r=rr(1.5,2.6),x=O.x+Math.cos(a)*r,z=O.z+Math.sin(a)*r;if(!aBlocked(x,z,0.35,'rim')){w.x=x;w.z=z;w.lv='rim';w.lagT=0;w.guard=null;break;}}return;}
+  w.lagT=0;
+  if(!w.guard){const thr=wolves.find(o=>!o.role&&hyp(o.x-O.x,o.z-O.z)<7);if(thr){w.guard=thr;if(T-(w.gt||-99)>8){w.gt=T;netSay(O,'Your wolf growls and chases the pack away.',3);}}}
+  if(w.guard){const g=w.guard,gd=hyp(g.x-w.x,g.z-w.z);amove(w,g.x-w.x,g.z-w.z,6.2,dt);w.sit=0;if(gd<1.8){g.state='retreat';g.timer=4;w.guard=null;}else if(hyp(g.x-O.x,g.z-O.z)>14)w.guard=null;return;}
+  const bx=O.x-Math.sin(O.rot)*1.8,bz=O.z-Math.cos(O.rot)*1.8,bd=hyp(bx-w.x,bz-w.z);
+  if(bd>1.0&&d>1.6){amove(w,bx-w.x,bz-w.z,d>7?5.8:bd>3?3.6:2,dt);w.sit=0;w.idleT=0;}else{face(w,O.x,O.z,dt);w.idleT=(w.idleT||0)+dt;w.sit=w.idleT>2.5?Math.min(1,w.sit+dt*2):0;}}
+NETKIT.on('tame',(m,from)=>{if(!m||!from||from.isMe||!NETKIT.inSession()||!NETKIT.isHost())return;const w=animals[m.i|0],O=netActor(from.id);if(!O||!w||!wolves.includes(w))return;
+  if(m.feed){if(w.role==='pet'&&w.owner===from.id){w.bond=Math.min(100,w.bond+50);w.warned=false;w.heartT=2;netEv(O,'fish');netSay(O,'Your wolf wolfs it down. Bond restored.',2.5);}return;}
+  if(wolves.some(o=>o.role==='pet'&&o.owner===from.id)){netSay(O,'You already have a wolf companion.',2.5);return;}
+  if(w.role==='pet'||w.role==='leaving'||w.role==='away'||w.state==='lunge'||!w.g.visible||hyp(w.x-(typeof m.x==='number'?m.x:O.x),w.z-(typeof m.z==='number'?m.z:O.z))>4){netSay(O,'The wolf backs away from you.',2.4);return;}
+  if(w===visitor)visitor=null;w.role='pet';w.owner=from.id;w.bond=100;w.band.visible=true;w.heartT=2.5;w.warned=false;w.sit=0;w.cmd=null;w.guard=null;
+  netEv(O,'fish');netSay(O,'The wolf gobbles the fish, then leans against your leg. You have a companion!',4);});
+/* the host tells everyone whose wolf is whose */
+function netPetPack(){const out=[];wolves.forEach(w=>{if(w.role==='pet')out.push([animals.indexOf(w),w.owner||NETKIT.me(),Math.round(w.bond)]);});return out;}
+NETKIT.on('pets',(m,from)=>{if(!m||!Array.isArray(m.p)||!netGuest()||!netFromHost(from))return;NET.pets=m.p.filter(q=>Array.isArray(q)&&q.length===3);});
+let nwT=-1,nwW=null;
+function netWolfNear(){if(!netGuest())return null;if(T===nwT)return nwW;nwT=T;nwW=null;const me=NETKIT.me(),mine=(NET.pets||[]).find(q=>q[1]===me);
+  if(mine){const w=animals[mine[0]];if(w&&w.g.visible)nwW={w,mine:true,bond:mine[2],i:mine[0]};return nwW;}
+  const owned=new Set((NET.pets||[]).map(q=>q[0]));let bd=4;
+  for(const w of wolves){const i=animals.indexOf(w),d=hyp(w.x-player.x,w.z-player.z);if(owned.has(i)||!w.g.visible||d>=bd)continue;bd=d;nwW={w,mine:false,i};}return nwW;}
+function netWolfInter(){inter.push({get x(){const n=netWolfNear();return n?n.w.x:1e9},get z(){const n=netWolfNear();return n?n.w.z:1e9},get lv(){const n=netWolfNear();return n?n.w.lv||'rim':'rim'},
+  r:2.6,on:()=>!!netWolfNear()&&!(car&&car.occupied),
+  label:()=>{const n=netWolfNear();if(!n)return '';return n.mine?(st.fish>0?`Feed your wolf a fish (${n.bond}%)`:'Pet your wolf'):st.fish>0?'Offer the wolf a fish':'The wolf wants a fish. Catch one!';},
+  can:()=>{const n=netWolfNear();return !!n&&(n.mine||st.fish>0);},
+  act(){const n=netWolfNear();if(!n)return;if(n.mine&&!(st.fish>0)){toast('Your wolf leans into your hand.',1.8);return;}NETKIT.send('tame',{i:n.i,feed:n.mine?1:0,x:+player.x.toFixed(2),z:+player.z.toFixed(2)});}});}
 /* knocked out, fainted, back on their feet: everyone in the game hears about it */
 const KOSAY={bear:'was knocked down by a bear!',wolf:'was worn down by the wolves.',tired:'fainted from exhaustion.',up:'is back on their feet.'};
 function netSendKo(c){if(NETKIT.inSession())NETKIT.send('kod',{n:NET.name||'Hiker',c});}
@@ -4551,7 +4675,8 @@ function setOwlCam(on){if(on===owlCam.on)return;owlCam.on=on;if(on){owl.R.root.g
 /* choose each character's bench clip from what it is doing, and advance its stride by distance covered */
 function upd3D(dt){
   for(const e of CH3D){const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
-    if(e.kind==='hiker'){x=player.x;z=player.z;
+    if(e.kind==='remote'){x=e.o.x;z=e.o.z;want=e.o.an||'idle';}
+    else if(e.kind==='hiker'){x=player.x;z=player.z;
       if(player.pose==='lie')want='lie';else if(player.pose)want=player.sitOnLog&&has('sitlog')?'sitlog':'sit';else if(player.climb&&player.climb.oc)want=player.climb.want||'idle';else if(player.climb&&player.climb.rapids)want=player.climb.climbing?'scramble':'walk';else if(player.climb)want='climb';else if(player.chopTree)want='chop';else if(fish.state!=='idle')want='cast';
       else if(player.moving>0)want=player.moving>1.2?'run':'walk';}
     else{const a=e.a;x=a.x;z=a.z;
@@ -4563,7 +4688,7 @@ function upd3D(dt){
       else if(a.state==='alert'||a.watch)want='alert';
       a.g.rotation.x=0;a.g.position.y=heightAt(a.x,a.z,a.lv||'rim');}
     const tv=e.a?(e.a.turnV||0):0;if(e.a&&want!=='run'&&want!=='rear'&&(e.a.spd||0)<0.15&&Math.abs(tv)>0.45&&!(e.a.sit>0.5)){want='walk';R.phase+=Math.abs(tv)*dt*0.22;}
-    if(!has(want))want='idle';if(R.cur!==want)R.play(want);
+    if(!has(want))want='idle';if(e.kind==='hiker')player.an=want;if(R.cur!==want)R.play(want);
     if(want==='scramble'){const Ls=R.layers.find(l=>l.name==='scramble');if(Ls)Ls.t=(player.climb.climbU||0)*Ls.clip.dur;}
     if(e.lx!==null){const d=hyp(x-e.lx,z-e.lz),lo=R.loco();if(lo.stride>0&&d<3)R.phase+=d/(lo.stride*e.k);}
     e.lx=x;e.lz=z;R.update(dt);
@@ -4745,6 +4870,7 @@ inter.push({get x(){return FIRE.x},get z(){return FIRE.z},lv:'rim',r:2.3,on:()=>
     if(st.sticks>0&&fireRoom()>0){const was=st.fuel<=0,n=Math.min(st.sticks,fireRoom());st.fuel=Math.min(1,st.fuel+n/FIRE_CAP);st.sticks-=n;toast((was?'The fire catches and crackles back to life. ':'The fire crackles happily. ')+`(${n} added, 5 last a full day)`,3);}
     else{st.fish--;st.hunger=Math.min(100,st.hunger+45);st.warmth=Math.min(100,st.warmth+5);toast('Fish grilled over the fire. Smoky and delicious!');}}});
 inter.push({get x(){return TENT.x},get z(){return TENT.z},lv:'rim',r:2.5,on:()=>CAMP.state==='set',label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
+netCampInter();
 if(WTREES){let wt=null,wtT=0;inter.push({get x(){return wt?wt[0]:1e9},get z(){return wt?wt[1]:1e9},lv:'rim',r:1.45,
   on:()=>{if(T-wtT>0.2){wtT=T;wt=WORLDM.nearTree(player.x,player.z,1.6);}return !!wt&&!player.chopTree&&!(car&&car.occupied);},label:()=>'Chop tree',can:()=>true,
   act(){if(!wt||!wt[4]||wt[4].gone)return;const tr=WTREES.convert(wt[4]);wt=null;startChop(tr);}});}
@@ -4771,7 +4897,7 @@ function moveCamp(fx,fz){const dx=FIRE.x-fx,dz=FIRE.z-fz;FIRE.x=fx;FIRE.z=fz;con
   if(TENTMESH){TENTMESH.position.set(TENT.x,gh(TENT.x,TENT.z),TENT.z);TENTMESH.visible=true;}}
 function packCamp(){if(CAMP.state!=='set')return;st.fuel=0;flame.visible=false;fireLight.visible=false;campRing.visible=false;if(TENTMESH)TENTMESH.visible=false;if(typeof tentPaper!=='undefined'&&tentPaper)tentPaper.visible=false;
   if(fireCol)fireCol.r=0;if(tentCol)tentCol.r=0;FIRE.x=9999;FIRE.z=9999;if(TENT){TENT.x=9999;TENT.z=9999;}
-  const nearVan=car&&hyp(player.x-car.x,player.z-car.z)<15;CAMP.state=nearVan?'van':'carried';toast(nearVan?'Camp packed into its box and loaded in the van.':'Camp packed into its box. You are carrying it.',3);}
+  CAMP.state='carried';toast('Camp packed into its box. You are carrying it'+(car?' (load it into the van at the van\'s storage, I).':'.'),3.5);}
 function setupCamp(){const fx=player.x+Math.sin(player.rot)*1.8,fz=player.z+Math.cos(player.rot)*1.8;
   if(blocked(fx,fz,0.8,'rim')||inWater(fx,fz)){toast('Find a clear, dry spot to set up camp.',2.2);return;}
   CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(fx,fz);st.fuel=Math.max(st.fuel,0.3);toast('Camp set up: tent pitched and a small fire going.',3);}
@@ -4814,19 +4940,19 @@ body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMo
    [carriedSeat?'Put the log down':'Carry the log',seatKey,!inCar&&(!!carriedSeat||!!seat)],
    [st.tool==='pole'?'Put the rod away':'Fishing rod',()=>setTool(st.tool==='pole'?'hands':'pole'),!inCar,st.tool==='pole'],
    ['Inventory',()=>{INV.target=null;toggleIP();},true],['Build',()=>toggleBP(),true],
-   ['Pack up camp',()=>packCamp(),nearTent],['Reset camera',()=>resetView(),true]];};
+   ['Pack up camp',()=>packCamp(),nearTent],['Unstick the van',unstickVan,!!car&&(inCar?!car.ride:hyp(player.x-car.x,player.z-car.z)<10)],['Reset camera',()=>resetView(),true]];};
  const paint=()=>{const L_=A();p.innerHTML=L_.map((a,i)=>'<button data-i="'+i+'"'+(a[3]?' class="on"':'')+(a[2]?'':' disabled')+'>'+a[0]+'</button>').join('');p._L=L_;};
  b.addEventListener('click',e=>{e.stopPropagation();p.hidden=!p.hidden;if(!p.hidden)paint();});
  p.addEventListener('click',e=>{const k=e.target.closest('button');if(!k||!p._L)return;const a=p._L[+k.dataset.i];if(a&&a[2]){a[1]();p.hidden=true;}});
  ['pointerdown','touchstart'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
  addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(e.code==='KeyN'&&st.playing&&!PH.on&&!document.body.classList.contains('menuOpen'))napHere();});}
 if(car)inter.push({get x(){return car.x},get z(){return car.z},r:3.1,on:()=>!car.occupied,label:()=>'Get in the van (I: van storage)',can:()=>true,act(){enterCar();}});
-const exitIt={label:()=>'Get out of the van (W/S drive, A/D steer)',can:()=>true,act(){exitCar();}};
-function enterCar(){player.pose=null;player.seat=null;car.occupied=true;player.chopTree=null;cancelFish();player.spd=0;player.g.visible=false;carSync();
+const exitIt={label:()=>car.ride?'Get out of the van (riding along)':'Get out of the van (W/S drive, A/D steer)',can:()=>true,act(){exitCar();}};
+function enterCar(){const d_=netDriver();car.ride=!!d_;if(d_)toast('You hop in. '+(d_.name||'A hiker')+' is driving.',2.5);player.pose=null;player.seat=null;car.occupied=true;player.chopTree=null;cancelFish();player.spd=0;player.g.visible=false;carSync();
   if(!st.drove){st.drove=1;toast('In the van. W/S to drive and reverse, A/D to steer, Shift for more speed, E to get out.',5);}}
 function exitCar(){const sx=Math.sin(car.rot),cz=Math.cos(car.rot);
   for(const[lx,lz]of[[1.7,0.4],[-1.7,0.4],[0,-3.0],[0,3.0],[2.4,-1.5],[-2.4,-1.5]]){const x=car.x+cz*lx+sx*lz,z=car.z-sx*lx+cz*lz;
-    car.occupied=false;carSync();if(!blocked(x,z,0.32,'rim')){player.x=x;player.z=z;player.rot=car.rot;player.g.visible=true;car.v=0;return;}car.occupied=true;carSync();}
+    car.occupied=false;carSync();if(!blocked(x,z,0.32,'rim')){player.x=x;player.z=z;player.rot=car.rot;player.g.visible=true;if(!car.ride)car.v=0;car.ride=false;return;}car.occupied=true;carSync();}
   toast('No room to get out here.',2);}
 function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
   for(const[lx,lz]of[[0.85,1.95],[-0.85,1.95],[0.85,-1.95],[-0.85,-1.95],[0,2.05],[0,-2.05],[0.9,0],[-0.9,0]]){const px_=x+cz*lx+sx*lz,pz_=z-sx*lx+cz*lz;
@@ -4872,7 +4998,7 @@ const wolfIt={get x(){const w=visitor||pet;return w?w.x:999},get z(){const w=vis
   can:()=>visitor?st.fish>0:true,
   act(){if(visitor){tameWolf(visitor);}else if(st.fish>0){st.fish--;pet.bond=Math.min(100,pet.bond+50);pet.warned=false;pet.heartT=2;toast('Your wolf wolfs it down. Bond restored.',2.5);}
     else{pet.heartT=1.5;pet.bond=Math.min(100,pet.bond+1);}}};
-inter.push(wolfIt);
+inter.push(wolfIt);netWolfInter();
 if(RIVER&&RIVER.RAP){const R_=RIVER.RAP;
   inter.push({x:R_.bottom[0],z:R_.bottom[2],r:1.5,on:()=>!player.climb&&!(car&&car.occupied),label:()=>st.energy<8?'Too tired to climb':'Climb up the rapids',can:()=>st.energy>=8,act(){startRapids(true);}});
   inter.push({x:R_.top[0],z:R_.top[2],r:1.5,on:()=>!player.climb,label:()=>st.energy<8?'Too tired to climb':'Climb down the rapids',can:()=>st.energy>=8,act(){startRapids(false);}});}
@@ -5145,11 +5271,11 @@ function rest(){
 function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0;});wolves.forEach((w,i)=>{if(w.role)return;w.state='roam';w.x=DEN.x+i-1;w.z=DEN.z;});pack.cd=12;}
 function ko(cause){netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
-  fadeSeq(msg,()=>{for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
+  fadeSeq(msg,()=>{const rs=respawnSpot();if(rs){player.x=rs[0];player.z=rs[1];player.level='rim';}else for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
       if(blocked(x,z,0.6,'rim')||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;player.x=x;player.z=z;player.level='rim';break;}
     player.climb=null;player.chopTree=null;cancelFish();
     st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;st.sticks=0;st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
-    'You wake up somewhere new, a little sore. Your camp is right where you left it.');
+    RESP.x!==null?'You wake up by '+RESP.who+', a little sore.':'You wake up somewhere new, a little sore. Your camp is right where you left it.');
 }
 
 /* ---------- animal movement ---------- */
@@ -5206,7 +5332,7 @@ function updatePets(dt,night){
     if(w.role==='visitor'){w.vt-=dt;
       if(w.vt<=0){wolfLeave(w,'The curious wolf loses interest and trots away.');continue;}
       if(d>2.8){amove(w,player.x-w.x,player.z-w.z,d>8?3.6:1.6,dt);w.sit=Math.max(0,w.sit-dt*4);}else{face(w,player.x,player.z,dt);w.sit=Math.min(1,w.sit+dt*2);}}
-    else if(w.role==='pet'){
+    else if(w.role==='pet'){if(w.owner&&w.owner!==(NETKIT.inSession()?NETKIT.me():'')){netPetTick(w,dt);continue;}
       w.bond-=dt*100/300;
       if(w.bond<30&&!w.warned){w.warned=true;toast('Your wolf is getting hungry. Feed it a fish.',3.5);}
       if(w.bond<=0){wolfLeave(w,DEN?'Your wolf got too hungry and went back to its pack.':'Your wolf got too hungry and wandered off.');continue;}
@@ -5430,6 +5556,8 @@ $('soundBtn').addEventListener('click',()=>{SND.on=!SND.on;try{localStorage.setI
 $('menuBtn').addEventListener('click',()=>setMenu(!document.body.classList.contains('menuOpen')));
 const toggleOP=f=>togglePanel('op','onlineBtn',f);
 const toggleIP=f=>{togglePanel('ip','invBtn',f);if(!$('ip').hidden)paintInv();};$('invBtn').addEventListener('click',()=>{INV.target=null;toggleIP();});$('ipClose').addEventListener('click',()=>toggleIP(false));
+/* camp boxes in the (shared) van: yours and every other player's */
+function vanCamps(){let n=CAMP.state==='van'?1:0;if(NETKIT.inSession())for(const p of NETKIT.players())if(!p.isMe&&p.state&&p.state.cs===3)n++;return n;}
 function nearContainer(){for(const c of CRATES)if(hyp(player.x-c.x,player.z-c.z)<2.2)return c;if(car&&!car.occupied&&hyp(player.x-car.x,player.z-car.z)<3.6)return 'van';return null;}
 function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,cInv=van?car.inv:cr?cr.inv:null,cName=van?'the van':cr?'the '+cr.name.toLowerCase():null,canHold=k=>van?VANCAP[k]>0:cr?cr.holds.includes(k):false,cCap=k=>van?VANCAP[k]:1000;
   const crate=k=>CRATES.find(c=>c.holds.includes(k)),ic=n=>typeof icon==='function'?'<img src="'+icon(n)+'" alt="" style="width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:6px">':'';
@@ -5444,12 +5572,15 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
   const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;
   if(CAMP.state==='carried'||(CAMP.state==='van'&&nv))h+='<div class="btns"><button data-camp="1" class="on">Set up camp…</button></div>';
   else if(CAMP.state==='van')h+='<p class="pnote">Walk back to the van to unpack the camp box.</p>';
-  if(CAMP.state==='carried'&&nv)h+='<div class="btns"><button data-campvan="1">Load the camp box into the van</button></div>';
+  if(CAMP.state==='van'&&nv)h+='<div class="btns"><button data-campout="1">Take the camp box out (carry it)</button></div>';
+  if(CAMP.state==='carried'&&nv)h+='<div class="btns"><button data-campvan="1"'+(vanCamps()>=4?' disabled':'')+'>Load the camp box into the van</button></div>';
+  if(car&&nv)h+='<p class="pnote">Camp boxes in the van: '+vanCamps()+'/4</p>';
   $('invBody').innerHTML=h;}
 $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tg=nearContainer();
   if(b.dataset.mk){const n=Math.min(+b.dataset.mk,Math.floor(st.sticks/5),CAP.logs-st.logs);if(n>0){st.sticks-=n*5;st.logs+=n;}}
   else if(b.dataset.camp){startCampPlace();}
-  else if(b.dataset.campvan){CAMP.state='van';toast('Camp box loaded in the van.',2);}
+  else if(b.dataset.campvan){if(vanCamps()>=4)toast('The van is full: it holds 4 camp boxes.',2.4);else{CAMP.state='van';toast('Camp box loaded in the van.',2);}}
+  else if(b.dataset.campout){CAMP.state='carried';toast('You take your camp box out of the van and carry it.',2.4);}
   else if(b.dataset.mv&&tg){const k=b.dataset.k,inv=tg==='van'?car.inv:tg.inv,cap=tg==='van'?VANCAP[k]:1000,want=b.dataset.n==='all'?1e9:+b.dataset.n;
     if(b.dataset.mv==='take'){const n=Math.min(want,inv[k]||0,CAP[k]-(st[k]||0));inv[k]-=n;st[k]=(st[k]||0)+n;netCrate(tg,k,-n);}else{const n=Math.min(want,st[k]||0,cap-(inv[k]||0));inv[k]=(inv[k]||0)+n;st[k]-=n;netCrate(tg,k,n);}}
   paintInv();});
@@ -5462,8 +5593,20 @@ const mapImg=(()=>{const c=document.createElement('canvas'),N=150;c.width=c.heig
 {const tog=e=>{if(e)e.stopPropagation();$('mapBox').hidden=!$('mapBox').hidden;};$('mapCompass').addEventListener('click',tog);$('mapCompass').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});}$('mapClose').addEventListener('click',()=>{$('mapBox').hidden=true;});
 /* pinned camp spots, remembered on this device */
 let PINS=[];try{PINS=JSON.parse(localStorage.getItem('plw-pins')||'[]');}catch(e){}
-const savePins=()=>{try{localStorage.setItem('plw-pins',JSON.stringify(PINS));}catch(e){}};
-$('mapPin').addEventListener('click',()=>{PINS.push([+player.x.toFixed(1),+player.z.toFixed(1)]);if(PINS.length>12)PINS.shift();savePins();toast('Camp spot pinned on your map.',2);});
+const savePins=()=>{try{localStorage.setItem('plw-pins',JSON.stringify(PINS));}catch(e){}if(typeof netPinsSend==='function')netPinsSend();};
+/* pin kinds: camp spot, a place to explore, or "let's go here" (a meeting point). Everyone in the game sees everyone's pins. */
+const PINK={c:{n:'Camp pin',col:'219,159,68',lay:'pc'},e:{n:'Explore pin',col:'91,170,190',lay:'pe'},g:{n:'Let’s go here',col:'229,57,47',lay:'pg'}};
+const pinK=p=>PINK[p[2]]?p[2]:'c';
+function addPin(x,z,k){PINS.push([+x.toFixed(1),+z.toFixed(1),PINK[k]?k:'c']);if(PINS.length>12)PINS.shift();savePins();
+  if(k==='g'&&NETKIT.inSession())NETKIT.send('pinsay',{x:+x.toFixed(1),z:+z.toFixed(1)});}
+const RPINS=new Map();   /* other players' pins, by player id */
+function netPinsSend(){if(NETKIT.inSession())NETKIT.send('pinl',{p:PINS.slice(-12)});}
+NETKIT.on('pinl',(m,from)=>{if(!m||!from||from.isMe||!Array.isArray(m.p))return;RPINS.set(from.id,m.p.filter(q=>Array.isArray(q)&&typeof q[0]==='number'&&typeof q[1]==='number').slice(-12));if(typeof WM!=='undefined')WM.dirty=1;});
+NETKIT.on('pinsay',(m,from)=>{if(!m||!from||from.isMe)return;toast(String(from.name||'A hiker').slice(0,16)+' says: let’s go here! (see the map)',3.5);});
+NETKIT.on('join',p=>{if(p&&!p.isMe)setTimeout(netPinsSend,1500);});
+NETKIT.on('leave',p=>{if(p)RPINS.delete(p.id);});
+NETKIT.on('ended',()=>RPINS.clear());
+$('mapPin').addEventListener('click',()=>{addPin(player.x,player.z,'c');toast('Camp spot pinned on your map.',2);});
 $('mapClear').addEventListener('click',()=>{PINS=[];savePins();});
 const SPAWN={x:START.x,z:START.z};
 function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCur.y).toFixed(1)+')');if($('mapBox').hidden)return;
@@ -5579,7 +5722,7 @@ function sim(dt,night){
   // movement
   let ix=(keys.right?1:0)-(keys.left?1:0)+joy.x,iz=(keys.down?1:0)-(keys.up?1:0)+joy.y;let len=hyp(ix,iz);if(len>1){ix/=len;iz/=len;len=1;}
   {const yw=camCur.y*Math.PI/180,c=Math.cos(yw),sn=Math.sin(yw),wx=ix*c+iz*sn,wz=-ix*sn+iz*c;ix=wx;iz=wz;}
-  if(car&&car.occupied){driveTick(dt);ix=0;iz=0;len=0;}
+  if(car&&car.occupied){if(car.ride){player.x=car.x;player.z=car.z;player.rot=car.rot;player.y=car.y;}else driveTick(dt);ix=0;iz=0;len=0;}
   if(player.pose){if(len>0.3){player.pose=null;player.seat=null;}else{len=0;ix=0;iz=0;st.energy=Math.min(100,st.energy+dt*(player.pose==='lie'?0.9:0.45));
     if(player.seat){player.x+=(player.seat.sx-player.x)*Math.min(1,dt*6);player.z+=(player.seat.sz-player.z)*Math.min(1,dt*6);player.rot=lerpAng(player.rot,player.seat.face,1-Math.exp(-6*dt));}}}
   const moving=len>0.12&&!player.climb,running=moving&&(keys.run||runHeld)&&st.energy>3;keys.runActive=running;
@@ -5844,7 +5987,7 @@ addEventListener('keydown',e=>{if(e.code==='Escape'&&document.body.classList.con
 {const _u=updMapCompass;const D=['N','NE','E','SE','S','SW','W','NW'];let lastD='';updMapCompass=function(){_u();let h=((camCur.y%360)+360)%360;const t=D[Math.round(h/45)%8]+' '+Math.round(h)+'°';if(t!==lastD){lastD=t;$('cmpDeg').textContent=t;}};}
 
 /* ===== Build 52: world map ===== */
-const WM={s:0,log:[],fit:0,vx:0,vz:0,w:1,h:1,dpr:1,sel:null,hits:[],acc:0,dirty:1,lay:{grid:1,roads:1,rivers:1,labels:1,camp:1,van:1,hikers:1,style:'tac',d3:1}};
+const WM={s:0,log:[],fit:0,vx:0,vz:0,w:1,h:1,dpr:1,sel:null,hits:[],acc:0,dirty:1,lay:{grid:1,roads:1,rivers:1,labels:1,camp:1,van:1,hikers:1,pc:1,pe:1,pg:1,style:'tac',d3:1}};
 try{Object.assign(WM.lay,JSON.parse(localStorage.getItem('plw-maplay')||'{}'));}catch(e){}
 let WP=null;try{WP=JSON.parse(localStorage.getItem('plw-wp')||'null');}catch(e){}
 const saveWP=()=>{try{localStorage.setItem('plw-wp',JSON.stringify(WP));}catch(e){}};
@@ -5897,7 +6040,7 @@ function wmRelief(){const key=WM.lay.style||'tac';if(_rel&&_rel.key===key)return
   x.drawImage(sw,0,0);
   _rel=c;return c;}
 $('gmMap').innerHTML='<div id="wmap"><canvas id="wmCv"></canvas><div class="wmHead"><div class="wmT">'+(WORLD?'Oregon Wilds':'Ember Hollow')+'</div><div class="wmS" id="wmSub"></div></div>'
- +'<div class="wmP wmLay" id="wmLay"><h5>Layers</h5>'+[['grid','▦','Grid'],['roads','┄','Trails'],['rivers','≈','Rivers'],['labels','A','Place names'],['camp','▲','Camp & pins'],['van','■','Van & cabins'],['hikers','●','Hikers']].map(l=>'<label><span><i>'+l[1]+'</i>'+l[2]+'</span><input type="checkbox" data-l="'+l[0]+'"'+(WM.lay[l[0]]?' checked':'')+'></label>').join('')+'<div class="btns wmSty" id="wmStyle"><button data-st="tac">Tactical</button><button data-st="par">Parchment</button></div></div><div class="wmRes" id="wmRes"></div><div class="wmP wmLog" id="wmLog"><h5>Field log</h5><div id="wmLogL"></div></div>'
+ +'<div class="wmP wmLay" id="wmLay"><h5>Layers</h5>'+[['grid','▦','Grid'],['roads','┄','Trails'],['rivers','≈','Rivers'],['labels','A','Place names'],['camp','▲','Camp & pins'],['van','■','Van & cabins'],['hikers','●','Hikers'],['pc','▲','Camp pins'],['pe','◆','Explore pins'],['pg','➤','“Let’s go” pins']].map(l=>'<label><span><i>'+l[1]+'</i>'+l[2]+'</span><input type="checkbox" data-l="'+l[0]+'"'+(WM.lay[l[0]]?' checked':'')+'></label>').join('')+'<div class="btns wmSty" id="wmStyle"><button data-st="tac">Tactical</button><button data-st="par">Parchment</button></div></div><div class="wmRes" id="wmRes"></div><div class="wmP wmLog" id="wmLog"><h5>Field log</h5><div id="wmLogL"></div></div>'
  +'<div class="wmP wmCard" id="wmCard" hidden><button class="wmCX" id="wmCX" aria-label="Close">×</button><div class="wmCT" id="wmCT"></div><div class="wmRows" id="wmRows"></div><div class="btns" id="wmAct"></div></div>'
  +'<div class="wmZoom" id="wmZoom"><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button><button data-z="0" aria-label="Centre on me">◎</button><button id="wmLayBtn" aria-label="Layers">▦</button><button id="wm3dBtn" aria-label="3D view" style="font-size:15px">3D</button></div>'
  +'<div class="btns wmBot"><button id="wmPinMe">Pin camp spot here</button><button id="wmWpClr">Clear waypoint</button><button id="wmClr">Clear pins</button></div></div>';
@@ -5909,7 +6052,9 @@ const w2s=(x,z)=>WM.d3&&W3.cam?p3(x,z):[WM.w/2+(x-WM.vx)*WM.s,WM.h/2+(z-WM.vz)*W
 const clampView=()=>{const E=mapImg.E;WM.vx=clamp(WM.vx,-E,E);WM.vz=clamp(WM.vz,-E,E);};
 function zoomAt(f,a,b){if(WM.d3){WM.s=clamp(WM.s*f,WM.fit*0.85,WM.fit*10);WM.dirty=1;return;}const[wx,wz]=s2w(a,b);WM.s=clamp(WM.s*f,WM.fit*0.85,WM.fit*10);WM.vx=wx-(a-WM.w/2)/WM.s;WM.vz=wz-(b-WM.h/2)/WM.s;clampView();WM.dirty=1;}
 function wmMarkers(){const M=[{k:'spawn',x:SPAWN.x,z:SPAWN.z,n:'Spawn point',sub:'Where you started'}];
-  if(WM.lay.camp){if(CAMP.state==='set'&&TENT)M.push({k:'camp',x:FIRE.x,z:FIRE.z,n:'Camp',sub:'Tent & campfire'});PINS.forEach((p,i)=>M.push({k:'pin',i,x:p[0],z:p[1],n:'Camp spot '+(i+1),sub:'Pinned'}));}
+  if(WM.lay.camp){if(CAMP.state==='set'&&TENT)M.push({k:'camp',x:FIRE.x,z:FIRE.z,n:'Camp',sub:'Tent & campfire'});}
+  PINS.forEach((p,i)=>{const k=pinK(p);if(WM.lay[PINK[k].lay])M.push({k:'pin',i,t:k,x:p[0],z:p[1],n:PINK[k].n+' '+(i+1),sub:'Your pin'});});
+  if(NETKIT.inSession())for(const pl of NETKIT.players()){if(pl.isMe)continue;const L_=RPINS.get(pl.id);if(L_)L_.forEach((p,i)=>{const k=pinK(p);if(WM.lay[PINK[k].lay])M.push({k:'rpin',i:pl.id+':'+i,t:k,x:p[0],z:p[1],n:PINK[k].n,sub:'Pinned by '+String(pl.name||'Hiker').slice(0,16)});});}
   if(WM.lay.van){if(car)M.push({k:'van',x:car.x,z:car.z,n:'The van',sub:'Vehicle · storage'});CABINKIT.regrowZones().forEach((z_,i)=>M.push({k:'cabin',x:(z_.x0+z_.x1)/2,z:(z_.z0+z_.z1)/2,n:'Cabin '+(i+1),sub:'Built by you'}));}
   if(WM.lay.hikers)for(const o of NET.others.values())M.push({k:'hiker',x:o.x,z:o.z,n:o.name||'Hiker',sub:'Online'});
   if(LHS&&LHS.world)M.push({k:'poi',x:LH.x,z:LH.z,n:'Hecteta',sub:'Lighthouse'});
@@ -5937,11 +6082,11 @@ function drawWM(){wmSize();const cv=$('wmCv'),x=cv.getContext('2d'),E=mapImg.E,w
     if(m.k==='wp'){for(let q=0;q<3;q++){const ph=(T*0.7+q/3)%1;x.strokeStyle='rgba(171,69,28,'+(0.9*(1-ph)).toFixed(2)+')';x.lineWidth=2;x.beginPath();x.arc(a,b,5+ph*24,0.3,5.9);x.stroke();}x.fillStyle='#AB451C';x.beginPath();x.arc(a,b,4,0,6.283);x.fill();}
     else if(m.k==='spawn')dia(a,b,7,'rgba(6,13,14,.85)','#B7D7D0','+','#B7D7D0');
     else if(m.k==='camp')dia(a,b,9,'#DB9F44','#F4F6F6','▲');
-    else if(m.k==='pin'){const C_='229,57,47';x.save();if(WM.d3){const gr=x.createLinearGradient(a,b,a,b-46);gr.addColorStop(0,'rgba('+C_+',.8)');gr.addColorStop(1,'rgba('+C_+',0)');x.strokeStyle=gr;x.lineWidth=2;x.beginPath();x.moveTo(a,b);x.lineTo(a,b-46);x.stroke();}
+    else if(m.k==='pin'||m.k==='rpin'){const C_=PINK[m.t||'c'].col;x.save();if(WM.d3){const gr=x.createLinearGradient(a,b,a,b-46);gr.addColorStop(0,'rgba('+C_+',.8)');gr.addColorStop(1,'rgba('+C_+',0)');x.strokeStyle=gr;x.lineWidth=2;x.beginPath();x.moveTo(a,b);x.lineTo(a,b-46);x.stroke();}
       x.shadowColor='rgba('+C_+',.95)';x.shadowBlur=16;x.fillStyle='rgba('+C_+',.16)';x.beginPath();x.arc(a,b,18,0,6.283);x.fill();x.lineWidth=1.7;
       for(let q=0;q<3;q++){const rr=5.5+q*5,sp=(q%2?-1:1)*T*(0.5+q*0.35);x.strokeStyle='rgba('+C_+','+(1-q*0.22)+')';for(let z_=0;z_<3;z_++){const a1=sp+z_*2.094;x.beginPath();x.arc(a,b,rr,a1,a1+1.45);x.stroke();}}
       x.shadowBlur=0;x.strokeStyle='rgba('+C_+',.5)';x.lineWidth=1;x.beginPath();x.moveTo(a-24,b);x.lineTo(a-19,b);x.moveTo(a+19,b);x.lineTo(a+24,b);x.moveTo(a,b-24);x.lineTo(a,b-19);x.moveTo(a,b+19);x.lineTo(a,b+24);x.stroke();
-      x.fillStyle='rgb('+C_+')';x.beginPath();x.arc(a,b,2.6,0,6.283);x.fill();x.font='18px Iceland,sans-serif';x.fillStyle='#F4F6F6';x.textAlign='left';x.textBaseline='middle';x.shadowColor='#000';x.shadowBlur=4;x.fillText(String(m.i+1).padStart(2,'0'),a+21,b-14);x.restore();}
+      x.fillStyle='rgb('+C_+')';x.beginPath();x.arc(a,b,2.6,0,6.283);x.fill();x.font='18px Iceland,sans-serif';x.fillStyle='#F4F6F6';x.textAlign='left';x.textBaseline='middle';x.shadowColor='#000';x.shadowBlur=4;x.fillText(m.k==='pin'?String(m.i+1).padStart(2,'0'):m.sub.replace('Pinned by ','').slice(0,10),a+21,b-14);x.restore();}
     else if(m.k==='van')dia(a,b,7,'#5B8093','#F4F6F6','■','#F4F6F6');
     else if(m.k==='cabin')dia(a,b,7,'#69452A','#DB9F44','⌂','#F4F6F6');
     else{x.fillStyle='#DB9F44';x.strokeStyle='#0b1412';x.beginPath();x.arc(a,b,5,0,6.283);x.fill();x.stroke();x.fillStyle='#E8EEEC';x.font='700 11px Nunito,sans-serif';x.textAlign='left';x.fillText(m.n,a+8,b);}}
@@ -5963,14 +6108,14 @@ function wmCard(){const m=WM.sel,c=$('wmCard');if(!m){c.hidden=true;return;}c.hi
   $('wmCT').innerHTML='<small>'+(m.sub||'Location')+'</small>'+m.n;
   $('wmRows').innerHTML='<div>Distance<b>'+(d<2?'Here':Math.round(d)+' m')+'</b></div><div>Bearing<b>'+(d<2?'–':brgTx(brg(dx,dz)))+'</b></div><div>Elevation<b>'+gh(m.x,m.z).toFixed(1)+' m</b></div><div>Region<b>'+regionAt(m.x,m.z)+'</b></div><div>Ground<b>'+(wet?'Water':'Dry land')+'</b></div>';
   const isWp=WP&&Math.abs(WP.x-m.x)<.01&&Math.abs(WP.z-m.z)<.01;let h='<button data-a="wp">'+(isWp?'Clear waypoint':'Set waypoint')+'</button>';
-  if(m.k==='ground')h+='<button data-a="pin">Pin camp spot</button>';if(m.k==='pin')h+='<button data-a="unpin">Remove pin</button>';$('wmAct').innerHTML=h;}
+  if(m.k==='ground')h+='<button data-a="pin" data-t="c">Camp pin</button><button data-a="pin" data-t="e">Explore pin</button><button data-a="pin" data-t="g">Let’s go here</button>';if(m.k==='pin')h+='<button data-a="unpin">Remove pin</button>';$('wmAct').innerHTML=h;}
 $('wmAct').addEventListener('click',e=>{const a=e.target.dataset.a,m=WM.sel;if(!a||!m)return;
   if(a==='wp'){const isWp=WP&&Math.abs(WP.x-m.x)<.01&&Math.abs(WP.z-m.z)<.01;WP=isWp?null:{x:m.x,z:m.z,n:m.k==='ground'?'Waypoint':m.n};saveWP();toast(WP?'Waypoint set. Follow the red marker on your compass.':'Waypoint cleared.',2);}
-  if(a==='pin'){PINS.push([+m.x.toFixed(1),+m.z.toFixed(1)]);if(PINS.length>12)PINS.shift();savePins();WM.sel={k:'pin',i:PINS.length-1,x:m.x,z:m.z,n:'Camp spot '+PINS.length,sub:'Pinned'};}
+  if(a==='pin'){const k=PINK[e.target.dataset.t]?e.target.dataset.t:'c';addPin(m.x,m.z,k);WM.sel={k:'pin',i:PINS.length-1,t:k,x:m.x,z:m.z,n:PINK[k].n+' '+PINS.length,sub:'Your pin'};}
   if(a==='unpin'){PINS.splice(m.i,1);savePins();WM.sel=null;}
   wmCard();WM.dirty=1;});
 $('wmCX').addEventListener('click',()=>{WM.sel=null;wmCard();});
-$('wmPinMe').addEventListener('click',()=>{PINS.push([+player.x.toFixed(1),+player.z.toFixed(1)]);if(PINS.length>12)PINS.shift();savePins();toast('Camp spot pinned on your map.',2);});
+$('wmPinMe').addEventListener('click',()=>{addPin(player.x,player.z,'c');toast('Camp spot pinned on your map.',2);});
 $('wmClr').addEventListener('click',()=>{PINS=[];savePins();if(WM.sel&&WM.sel.k==='pin'){WM.sel=null;wmCard();}});
 $('wmWpClr').addEventListener('click',()=>{WP=null;saveWP();wmCard();});
 $("wmZoom").addEventListener('click',e=>{const z=e.target.dataset.z;if(z===undefined)return;if(z==='0'){WM.vx=player.x;WM.vz=player.z;WM.s=Math.max(WM.s,WM.fit*3);clampView();}else zoomAt(z==='1'?1.4:1/1.4,WM.w/2,WM.h/2);WM.dirty=1;});
@@ -6476,7 +6621,7 @@ function craftHTML(){const have='<div class="crHave">'+[['sticks','log'],['flint
   return have+'<div class="dkH">Survival</div>'+RECIPES.map(row).join('')+'<div class="dkH">Cabin parts</div>'+parts+'<p class="pnote">Twigs, flint rocks and fiber grass appear all around wherever you explore. Berry bushes give a little fiber too.</p>';}
 function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.rc){const r=RECIPES.find(q=>q.id===b.dataset.rc);if(!r||!canMake(r))return;const res=r.make();if(res===false)return;for(const[k,v]of Object.entries(r.need))st[k]-=v;}
   else if(b.dataset.part){dockClose();CABINKIT.craft(b.dataset.part);}if(DKS.cur==='craft')DKC.craft();}
-DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
+DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.filter(d=>DEV||d[0]!=='wp').map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
 {let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
