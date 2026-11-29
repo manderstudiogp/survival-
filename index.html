@@ -768,7 +768,7 @@ if(MAP==='meadow'){
     const beachW=a=>gau(a,BEACH,0.3);
     const benchW=a=>2.0+0.9*(0.5+0.5*Math.sin(41*a+1.3))+0.4*Math.sin(113*a);
     /* gradual patches: [angle, metres inland of the shore, radial reach, sideways reach]; ellipses in world space as on the bench */
-    const SLB=[[BEACH,6,16,26],[0.42,4,14,9],[2.55,4,14,10],[-2.45,4,13,8],[1.2,4,16,3.4],[-0.35,4,15,3.4],[-2.68,4,15,3.4]]
+    const SLB=[[BEACH,6,16,26],[-1.86,4,14,6],[0.42,4,14,9],[2.55,4,14,10],[-2.45,4,13,8],[1.2,4,16,3.4],[-0.35,4,15,3.4],[-2.68,4,15,3.4]]
       .map(([a,o,ru,rv])=>({a,cx:Math.cos(a)*(Rb(a)-o),cz:Math.sin(a)*(Rb(a)-o),ux:Math.cos(a),uz:Math.sin(a),ru,rv}));
     const slopeW=(x,z)=>{let m=0;for(const s of SLB){const dx=x-s.cx,dz=z-s.cz,u=(dx*s.ux+dz*s.uz)/s.ru,v=(-dx*s.uz+dz*s.ux)/s.rv;if(u*u+v*v<9)m=Math.max(m,Math.exp(-u*u-v*v));}return m;};
     const cliffK=(x,z)=>1-smooth(0.3,0.75,slopeW(x,z)+0.07*Math.sin(Math.atan2(z,x)*137));
@@ -1118,7 +1118,7 @@ void main(){float th=atan(position.z,position.x),W=aW.x*(0.82+0.18*sin(3.*th+aW.
    climbable surface with its own mesh, so the map's terrain is untouched. heBuild() runs before the coast is decorated (it clears the
    small stacks and arches in its way and adds the trails); heDress() runs after (mesh, arch rock, plants, trees). */
 function heBuild(O,a0){const SEA=O.SEA,hA=O.hAt,ux=Math.cos(a0),uz=Math.sin(a0),wa=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  let sa=O.BEACH,best=9;for(const s_ of[[O.BEACH],...O.SLB]){const d=Math.abs(wa(s_[0]-a0));if(d<best){best=d;sa=s_[0];}}
+  let sa=O.BEACH,best=9;for(const s_ of[[O.BEACH],...O.SLB]){const a_=s_.a!==undefined?s_.a:s_[0],d=Math.abs(wa(a_-a0));if(d<best){best=d;sa=a_;}}
   const side=Math.sign(wa(sa-a0))||1,vx=side*uz,vz=-side*ux;   /* local -v points along the coast toward the nearest gentle slope */
   const RU=8,RV=12.5,W=2.6,TS=Math.PI+0.5,TE=2*Math.PI-0.15,rf=O.Rb(a0)+O.benchW(a0),r0=rf+9+RU,cx=ux*r0,cz=uz*r0,R0=SEA+0.5;
   const Ar=O.Rb(a0)-O.CWc-1.5,A=[ux*Ar,uz*Ar],TOPY=hA(A[0],A[1])-1.0;
@@ -1176,6 +1176,8 @@ function heDress(O,Sx,RN){const L_=LHS,SEA=L_.SEA,pk=a=>a[(RN()*a.length)|0],rr_
   const TOP=['fern','fern','salal','salal','coyote','berry','sedge','grass','lupine','yarrow','fern','salal','thrift'],CLF=['fern','fern','salal','sedge','grass','thrift','salal','coyote'];
   const clear=(x,z)=>trailDist(x,z)>0.9&&hyp(x-L_.pad[0],z-L_.pad[1])>4.6&&L_.archP(x,z)[1]>1.3;
   for(let i=0,n=0;i<9000&&n<700*K;i++){const[x,z]=L_.wpt(rr_(-L_.RU,L_.RU),rr_(-L_.RV,L_.RV));if(L_.polar(x,z)[1]>-0.15||hyp(x-LH.x,z-LH.z)<5.7||!clear(x,z))continue;PL[pk(TOP)](x,sh(x,z),z);n++;}
+  for(let i=0,n=0;i<6000&&n<340*K;i++){const t=RN()*6.283,R=1/Math.sqrt((Math.cos(t)/L_.RU)**2+(Math.sin(t)/L_.RV)**2)+rr_(-0.7,0.1),[x,z]=L_.wpt(Math.cos(t)*R,Math.sin(t)*R);
+    if(hyp(x-LH.x,z-LH.z)<5.7||!clear(x,z))continue;PL[pk(CLF)](x,sh(x,z),z);n++;}
   for(let i=0;i<280*K;i++){const a=RN()*6.283,r=rr_(5.7,7.6),x=LH.x+Math.cos(a)*r,z=LH.z+Math.sin(a)*r;if(L_.polar(x,z)[1]>-0.15||!clear(x,z))continue;PL[pk(TOP)](x,sh(x,z),z);}
   for(let c_=0,n=0;c_<9000&&n<900*K;c_++){const t0=RN()*6.283,d0=rr_(0.02,L_.W+1.2),m=3+((RN()*5)|0);
     for(let q=0;q<m;q++){const t=t0+rr_(-0.06,0.06),R=1/Math.sqrt((Math.cos(t)/L_.RU)**2+(Math.sin(t)/L_.RV)**2)+d0+rr_(-0.25,0.25),[x,z]=L_.wpt(Math.cos(t)*R,Math.sin(t)*R),y=sh(x,z)+rr_(-0.6,0.6);
@@ -1184,6 +1186,9 @@ function heDress(O,Sx,RN){const L_=LHS,SEA=L_.SEA,pk=a=>a[(RN()*a.length)|0],rr_
     if(slope(x,z)<1.3||y<SEA+0.5||y>L_.TOPY-0.05)continue;const[qx,qz]=L_.wpt(Math.cos(t)*(R+1),Math.sin(t)*(R+1)),ry=Math.atan2(qx-x,qz-z),sz_=rr_(0.35,0.85);
     Sx.add(G.dod,pk([P.fern,P.fern,P.pine,P.sage,P.fern]),M(x,y,z,ry,sz_*rr_(1,1.6),sz_*rr_(0.8,1.3),sz_*0.35));n++;}
   for(let f=0;f<=1;f+=0.018){const[x,z]=L_.rp(f,L_.W-0.05);PL[pk(['fern','sedge','grass','salal','thrift'])](x,sh(x,z),z);}
+  /* ferns and shrubs tucked along both sides of the arch, as on the Ocean bench */
+  {const A=L_.arch;for(let t=0.04;t<0.97;t+=0.035)for(const sd of[-1,1]){const dx=A.B[0]-A.A[0],dz=A.B[1]-A.A[1],l=hyp(dx,dz),x=A.A[0]+dx*t+(-dz/l)*sd*rr_(0.85,1.05),z=A.A[1]+dz*t+(dx/l)*sd*rr_(0.85,1.05);
+    if(RN()<0.75)PL[pk(['fern','salal','sedge'])](x,L_.deckAt(A.A[0]+dx*t,A.A[1]+dz*t)-rr_(0.1,0.5),z);}}
   if(O.coastTrees)for(let i=0,n=0;i<600&&n<9;i++){const[x,z]=L_.wpt(rr_(-L_.RU,L_.RU),rr_(-L_.RV,L_.RV));if(L_.polar(x,z)[1]>-1.2||hyp(x-LH.x,z-LH.z)<7.2||!clear(x,z)||hyp(x-L_.pad[0],z-L_.pad[1])<5.6||O.coastTrees.some(t=>hyp(t.x-x,t.z-z)<3.2))continue;
     O.coastTrees.push({x,y:sh(x,z),z,k:'stack'});n++;}}
 
@@ -1462,8 +1467,8 @@ function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;
     const a=Math.atan2(z,x),d=O.coastD(x,z),b=O.beachW(a),c=O.cliffK(x,z);
     const zone=y<SEA+3&&b>0.25?'dune':c>0.55&&d>O.CWc-0.2&&d<O.CWc+1.4?'brink':(K>1?d<O.CWc-0.2:y<-0.8)||c<0.5?'slope':'top';
     if(zone==='top'&&RN()<0.35)continue;PLANTS[pick(MIX[zone])](x,y,z);n++;}
-  if(o.trails)for(const L_ of TRAILS)for(let i=0;i<L_.length-1;i++){const a=L_[i],b=L_[i+1],l=hyp(b[0]-a[0],b[1]-a[1]);
-    for(let t=0;t<l;t+=0.6){const x=a[0]+(b[0]-a[0])*t/l+rr(-.25,.25),z=a[1]+(b[1]-a[1])*t/l+rr(-.25,.25);if(O.slopeAt(x,z)>1.3)continue;Sx.add(G.dod,P.shale,M(x,hA(x,z)+0.01,z,RN()*6,0.2,0.05,0.22));}}
+  if(o.trails)for(const L_ of TRAILS.slice(o.trailsFrom||0))for(let i=0;i<L_.length-1;i++){const a=L_[i],b=L_[i+1],l=hyp(b[0]-a[0],b[1]-a[1]);
+    for(let t=0;t<l;t+=0.6){const x=a[0]+(b[0]-a[0])*t/l+rr(-.25,.25),z=a[1]+(b[1]-a[1])*t/l+rr(-.25,.25);if(O.slopeAt(x,z)>0.9||hA(x,z)<O.SEA+1.3)continue;Sx.add(G.dod,P.shale,M(x,hA(x,z)+0.01,z,RN()*6,0.2,0.05,0.22));}}
 }
 let WORLDM=null;
 if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(ws,1664525)+1013904223)>>>0;return ws/4294967296;},wrr=(a,b)=>a+(b-a)*wr();
@@ -1561,15 +1566,15 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   /* the coast: cliff slabs, the rock shelf, the long beach, stacks and arches, and shore plants, each into the 25 m chunk it stands in */
   {const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
     /* trails to the shore: down the long beach and every gentle slope, from well inland to the water's edge */
-    const T0=TRAILS.length;   /* keep Ember Hollow's camp trails; the shore trails are added after them */
+    const T0=TRAILS.length;TRAILS.T0=T0;   /* keep Ember Hollow's camp trails; the shore trails are added after them */
     TRAILS.push(...[C.BEACH,...C.SLB.map(s_=>s_.a!==undefined?s_.a:s_[0])].map((a,ti)=>[30,24,18,13,9,5.5,2.5,-1,-3].map((d,i)=>{const aa=a+0.035*Math.sin(i*1.9+ti),r=C.Rb(aa)-d;return [Math.cos(aa)*r,Math.sin(aa)*r];})));
     heBuild(C,-2.05);   /* Hecteta, off the great north-west headland */
-    coastDeco(C,Sx,wr,{K:C.Rm/17,KB:4.6,BS:0.79,plants:isTouch?1500:3200,trails:true,onPlants:pl=>{C.PLANTS=pl;},
+    coastDeco(C,Sx,wr,{K:C.Rm/17,KB:4.6,BS:0.79,plants:isTouch?1500:3200,trails:true,trailsFrom:T0,onPlants:pl=>{C.PLANTS=pl;},
       spot:()=>{const a=wrr(-Math.PI,Math.PI),R=C.Rb(a),c=Math.cos(a),s_=Math.sin(a),d0=C.slopeW(c*(R-8),s_*(R-8))>0.3?26:15,r=R-wrr(-2,d0);return [c*r,s_*r];},
       skip:(x,z)=>W_.roadD(x,z)<3||!!W_.wBridge(x,z)||(()=>{const q=W_.riverAt(x,z);return !!q&&q.dd<1;})(),
       coll:(x,z,r)=>addC(x,z,r,'rock'),stackTree:(x,y,z)=>C.coastTrees.push({x,y,z,k:'stack'})});
     for(const L_ of TRAILS.slice(T0))for(let i=0;i<L_.length-1;i++){const[a,b]=[L_[i],L_[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.7);
-      for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n+wrr(-.15,.15),z=a[1]+(b[1]-a[1])*k/n+wrr(-.15,.15);Sx.add(G.cyl6,P.earth,M(x,C.hAt(x,z)+0.03,z,wr()*6,0.55,0.04,0.45));}}
+      for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n+wrr(-.15,.15),z=a[1]+(b[1]-a[1])*k/n+wrr(-.15,.15);if(C.slopeAt(x,z)>0.9||C.hAt(x,z)<C.SEA+1.3)continue;Sx.add(G.cyl6,P.earth,M(x,C.hAt(x,z)+0.03,z,wr()*6,0.55,0.04,0.45));}}
     heDress(C,Sx,wr);stackAprons(C,Sx,wr);}
   const ugMeshes=[];for(const c of UG.values()){const me=new THREE.Mesh(c.m.build(),matV);me.receiveShadow=true;me.userData={cx:c.cx,cz:c.cz};scene.add(me);ugMeshes.push(me);}
   WORLDM={wr,wrr,addC,solidAt,nearTree,clearC:(x,z,Rr)=>{const i0=Math.floor((x-Rr)/4),i1=Math.floor((x+Rr)/4),j0=Math.floor((z-Rr)/4),j1=Math.floor((z+Rr)/4);for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const L=CG.get(key(a,b));if(!L)continue;for(const c of L)if((x-c[0])**2+(z-c[1])**2<Rr*Rr)c[2]=0;}},mtnPaper:mp,ground:gm,ug:ugMeshes,band};
@@ -1855,7 +1860,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     const nearG=W_.GG.some(g=>{const[u,v]=W_.gLoc(g,px,pz);return Math.abs(u)<g.L/2+4&&Math.abs(v)<g.Wt/2+9;});
     if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
     {const r_=W_.riverAt(px,pz);if(r_&&r_.dd<1.4)continue;}
-    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz))continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;if(f>=0.97&&wr()<0.75)continue;
+    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;if(f>=0.97&&wr()<0.75)continue;
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     const au=W_.vn(px/40+9,pz/40-4)>0.35,dec=au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(fm>0.4?1.15:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
@@ -1922,7 +1927,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   // stepping stones across the bend
   {const b=ST;for(let u=-b.half+0.3;u<=b.half-0.3;u+=0.72){const v=rr(-.12,.12);S.add(G.dod,P.shale,M(b.cx+b.nx*u-b.nz*v,RIVER.STONE_Y-0.34,b.cz+b.nz*u+b.nx*v,rng()*6,0.42,0.42,0.44));}}
   // flat stone path into camp
-  for(const L_ of TRAILS.slice(2))for(let i=0;i<L_.length-1;i++){const a=L_[i],b=L_[i+1],l=hyp(b[0]-a[0],b[1]-a[1]);
+  for(const L_ of TRAILS.slice(2,TRAILS.T0||TRAILS.length))for(let i=0;i<L_.length-1;i++){const a=L_[i],b=L_[i+1],l=hyp(b[0]-a[0],b[1]-a[1]);
     for(let t=0;t<l;t+=0.55){const x=a[0]+(b[0]-a[0])*t/l+rr(-.25,.25),z=a[1]+(b[1]-a[1])*t/l+rr(-.25,.25);S.add(G.dod,P.shale,M(x,0.01,z,rng()*6,0.2,0.05,0.22));}}
   // rapids where the lake spills into the river
   for(let i=0;i<3;i++){const a=RIVER.RP[i],b=RIVER.RP[i+1],x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,ry=Math.atan2(b[0]-a[0],b[1]-a[1]);
@@ -5538,7 +5543,7 @@ const wrapDeg=a=>((a+180)%360+360)%360-180;
 function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-Math.min(cp,11))*fl,y:L.camYaw};}
 function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.set(Math.sin(y)*Math.cos(p)*camCur.d,Math.sin(p)*camCur.d,Math.cos(y)*Math.cos(p)*camCur.d);}
 /* the camera follows the hiker; in Ember Hollow alone it stops short of the map edge, in Oregon Wilds it follows everywhere */
-const CX=WORLD||MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD||MAP==='ocean'?[-92,92]:[-13,12];
+const CX=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-13,12];
 function snapCam(){camT.set(clamp(player.x,CX[0],CX[1]),player.y,clamp(player.z,CZ[0],CZ[1]));Object.assign(camCur,camGoal());setCamOff();}
 let camDirty=false,camSaveT=0;
 function camAdj(dyaw,dpitch,dzoom){if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
