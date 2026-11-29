@@ -1027,7 +1027,7 @@ if(MAP==='meadow'){
    ground: gentle-to-steep rock is climbable (slope < 2.6), sheer walls are not, and the usual step rules apply (up 0.75 m, down 1.6 m
    per stride). Use it for imported models that people should be able to scramble over: rocks, stairs, ledges, platforms. */
 const PROPH=[];
-function propH(x,z){let h=-1e9;for(const g of PROPH){const fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
+function propH(x,z){let h=-1e9;for(const g of PROPH){if(g.fn){const y=g.fn(x,z);if(y>h)h=y;continue;}const fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
   const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*g.nx+i,a=g.H[k],b=g.H[k+1],c=g.H[k+g.nx],d=g.H[k+g.nx+1];
   const y=(a>-1e8&&b>-1e8&&c>-1e8&&d>-1e8)?(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v:Math.max(u<0.5?a:b,u<0.5?c:d,v<0.5?Math.max(a,b):Math.max(c,d));if(y>h)h=y;}return h;}
 function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mesh.geometry,pos=geo.attributes.position,ix=geo.index,n=pos.count,W=new Float32Array(n*3),v=new THREE.Vector3(),res=0.15;
@@ -1046,7 +1046,47 @@ function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mes
   PROPH.push(g);return g;}
 {const hA=heightAt,wk=walkable,top=(x,z)=>Math.max(propH(x,z),hA(x,z,'rim'));
   heightAt=(x,z,lv)=>{const g=hA(x,z,lv);if(!PROPH.length)return g;const p=propH(x,z);return p>g?p:g;};
+  {const iw=inWater;inWater=(x,z)=>iw(x,z)&&!(PROPH.length&&propH(x,z)>-1e8);}   /* standing on a prop (apron, ledge) is dry; never calls heightAt (it can call inWater) */
   walkable=(x,z,lim,lv)=>{if(PROPH.length){const p=propH(x,z);if(p>-1e8&&p>hA(x,z,lv)+0.05){const e=0.15,sx=(top(x+e,z)-top(x-e,z))/(2*e),sz=(top(x,z+e)-top(x,z-e))/(2*e);return Math.hypot(sx,sz)<2.6;}}return wk(x,z,lim,lv);};}
+
+/* ---------- sea stacks: a natural beach apron round every stack (sand and rock shelving into the sea; you can walk it, and land a
+   boat on it later) with a few plants on the dry part, and surf that rolls in and breaks on it, bigger for stacks further out. ---------- */
+const APR={hash:new Map(),mats:[],SEA:0};
+function apronH(s,x,z){const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)-s.r;if(d<0.25)return -1e9;const t_=Math.atan2(dz,dx),W=s.ap.W*(0.82+0.18*Math.sin(3*t_+s.ap.p1)+0.1*Math.sin(5*t_+s.ap.p2)),t=d/W;
+  if(t>1.4)return -1e9;return APR.SEA+0.55-1.25*smooth(0.3,1,t)-0.9*smooth(1,1.4,t)+0.05*Math.sin(dx*2.3+dz*1.7);}
+function stackAprons(O,Sx,RN){const SEA=O.SEA;APR.SEA=SEA;const rr_=(a,b)=>a+(b-a)*RN(),pk=a=>a[(RN()*a.length)|0],PL=O.PLANTS;
+  const L=O.STACKS.filter(s=>(s.k==='stack'||s.k==='leg')&&s.r>0.9&&!s.ap);if(!L.length)return;
+  for(const s of L){const far=clamp((Math.hypot(s.x,s.z)-O.Rb(Math.atan2(s.z,s.x)))/14,0,1);s.ap={W:1.8+s.r*0.9+1.2*far,far,p1:RN()*6.28,p2:RN()*6.28};
+    const k=Math.floor(s.x/12)+','+Math.floor(s.z/12);(APR.hash.get(k)||APR.hash.set(k,[]).get(k)).push(s);}
+  if(!APR.fn){APR.fn=(x,z)=>{let h=-1e9;const i=Math.floor(x/12),j=Math.floor(z/12);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const c=APR.hash.get(a+','+b);if(c)for(const s of c){const y=apronH(s,x,z);if(y>h)h=y;}}return h<SEA-0.5?-1e9:h;};PROPH.push({fn:APR.fn});}
+  /* the apron surface: rings of sand from under the stack out below the waterline, coloured dry -> wet -> sea-bed */
+  const pos=[],col=[],idx=[],NS=36,DS=[-0.35,0.2,0.4,0.6,0.8,1.0,1.2,1.4],cD=new THREE.Color(0xc9ab7c),cW=new THREE.Color(0x9a8566),cS=new THREE.Color(0x6a5c4a),c=new THREE.Color();
+  for(const s of L){const b=pos.length/3;
+    for(const f of DS)for(let q=0;q<NS;q++){const t_=q/NS*6.283,W=s.ap.W*(0.82+0.18*Math.sin(3*t_+s.ap.p1)+0.1*Math.sin(5*t_+s.ap.p2)),d=f<0?f:f*W,x=s.x+Math.cos(t_)*(s.r+d),z=s.z+Math.sin(t_)*(s.r+d);
+      const y=f<0.3?SEA+0.6:APR.SEA+0.55-1.25*smooth(0.3,1,f)-0.9*smooth(1,1.4,f)+0.05*Math.sin((x-s.x)*2.3+(z-s.z)*1.7);pos.push(x,y,z);
+      c.copy(y>SEA+0.3?cD:y>SEA-0.1?cW:cS);if(y>SEA+0.3)c.lerp(cW,0.25*RN());col.push(c.r,c.g,c.b);}
+    for(let r=0;r<DS.length-1;r++)for(let q=0;q<NS;q++){const a=b+r*NS+q,b2=b+r*NS+(q+1)%NS,c2=a+NS,d2=b2+NS;idx.push(a,c2,b2,b2,c2,d2);}
+    /* plants, stones and the odd drift log on the dry part */
+    if(PL){const n=3+Math.round(s.r*3);for(let i=0;i<n;i++){const t_=RN()*6.283,d=s.r+s.ap.W*rr_(0.08,0.38),x=s.x+Math.cos(t_)*d,z=s.z+Math.sin(t_)*d,y=apronH(s,x,z);
+      if(y>SEA+0.3)PL[pk(['sedge','grass','thrift','salal','rock','fern','sedge','rock','berry'])](x,y,z);}if(RN()<0.35){const t_=RN()*6.283,d=s.r+s.ap.W*0.3;PL.log(s.x+Math.cos(t_)*d,apronH(s,s.x+Math.cos(t_)*d,s.z+Math.sin(t_)*d),s.z+Math.sin(t_)*d);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const me=new THREE.Mesh(g,matV);me.receiveShadow=true;scene.add(me);
+  /* surf: a foam band rolls in to each apron's waterline and breaks in a splash; bigger, slower sets further out */
+  const fp=[],fs=[],fph=[];for(const s of L){const rE=s.r+0.62*s.ap.W,amp=0.35+s.ap.far*1.1+Math.min(0.4,s.r*0.1);
+    for(const k of[0,1]){const ph=RN();for(let q=0;q<NS;q++){const t0=q/NS*6.283,t1=(q+1)/NS*6.283;
+      const P_=(t,r)=>{fp.push(Math.cos(t),r+2*k,Math.sin(t));fs.push(s.x,s.z,rE,amp);fph.push(ph+k*0.5);};P_(t0,0);P_(t0,1);P_(t1,0);P_(t1,0);P_(t0,1);P_(t1,1);}}}
+  const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));fg.setAttribute('aS',new THREE.Float32BufferAttribute(fs,4));fg.setAttribute('aPh',new THREE.Float32BufferAttribute(fph,1));
+  const fm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uT:{value:0},uSea:{value:SEA}},
+    vertexShader:`attribute vec4 aS;attribute float aPh;uniform float uT,uSea;varying float vA,vR;
+void main(){float amp=aS.w,row=mod(position.y,2.),splash=step(1.5,position.y),p=fract(uT/(4.5+1.5*amp)+aPh);vR=row;vec3 wp;
+  if(splash<0.5){float r=aS.z+(1.-p)*(1.2+1.8*amp)+row*(0.3+0.4*amp);wp=vec3(aS.x+position.x*r,uSea+0.06,aS.y+position.z*r);vA=smoothstep(0.,0.25,p)*(1.-smoothstep(0.82,1.,p))*(0.3+0.45*amp);}
+  else{float k=clamp((p-0.8)/0.2,0.,1.),h=sin(k*3.1416)*(0.25+1.1*amp);float r=aS.z+0.1+0.25*k;wp=vec3(aS.x+position.x*r,uSea+row*h,aS.y+position.z*r);vA=sin(k*3.1416)*(0.25+0.5*amp)*(1.-row*0.7);}
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+    fragmentShader:`varying float vA,vR;void main(){gl_FragColor=vec4(0.95,0.97,0.98,vA*0.7*smoothstep(0.,0.6,1.-abs(vR*2.-1.)));}`});
+  const fmesh=new THREE.Mesh(fg,fm);fmesh.frustumCulled=false;fmesh.renderOrder=3;scene.add(fmesh);APR.mats.push(fm);}
+/* tides on every map with a sea: two highs a day (drifting a little each day), ±0.42 m */
+function apronTick(dt){const ph=(st.t*2+st.day*0.13)%1;TIDE.h=0.42*Math.sin(ph*2*Math.PI);if(OCM&&OCM.sea)OCM.sea.position.y=TIDE.h;
+  for(const m of APR.mats){m.uniforms.uT.value=T;m.uniforms.uSea.value=APR.SEA+TIDE.h;}}
 
 /* ---------- renderer / scene ---------- */
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
@@ -1417,10 +1457,15 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     else{m.add(G.cyl6,P.earth,M(x,y+0.18,z,wr()*6,0.24,0.36,0.24));m.add(G.cyl6,P.tent,M(x,y+0.37,z,0,0.22,0.02,0.22));}}
   /* the coast: cliff slabs, the rock shelf, the long beach, stacks and arches, and shore plants, each into the 25 m chunk it stands in */
   {const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
-    coastDeco(C,Sx,wr,{K:C.Rm/17,KB:4.6,BS:0.79,plants:isTouch?1500:3200,
+    /* trails to the shore: down the long beach and every gentle slope, from well inland to the water's edge */
+    TRAILS=[C.BEACH,...C.SLB.map(s_=>s_.a!==undefined?s_.a:s_[0])].map((a,ti)=>[30,24,18,13,9,5.5,2.5,-1,-3].map((d,i)=>{const aa=a+0.035*Math.sin(i*1.9+ti),r=C.Rb(aa)-d;return [Math.cos(aa)*r,Math.sin(aa)*r];}));
+    coastDeco(C,Sx,wr,{K:C.Rm/17,KB:4.6,BS:0.79,plants:isTouch?1500:3200,trails:true,onPlants:pl=>{C.PLANTS=pl;},
       spot:()=>{const a=wrr(-Math.PI,Math.PI),R=C.Rb(a),c=Math.cos(a),s_=Math.sin(a),d0=C.slopeW(c*(R-8),s_*(R-8))>0.3?26:15,r=R-wrr(-2,d0);return [c*r,s_*r];},
       skip:(x,z)=>W_.roadD(x,z)<3||!!W_.wBridge(x,z)||(()=>{const q=W_.riverAt(x,z);return !!q&&q.dd<1;})(),
-      coll:(x,z,r)=>addC(x,z,r,'rock'),stackTree:(x,y,z)=>C.coastTrees.push({x,y,z,k:'stack'})});}
+      coll:(x,z,r)=>addC(x,z,r,'rock'),stackTree:(x,y,z)=>C.coastTrees.push({x,y,z,k:'stack'})});
+    for(const L_ of TRAILS)for(let i=0;i<L_.length-1;i++){const[a,b]=[L_[i],L_[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.7);
+      for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n+wrr(-.15,.15),z=a[1]+(b[1]-a[1])*k/n+wrr(-.15,.15);Sx.add(G.cyl6,P.earth,M(x,C.hAt(x,z)+0.03,z,wr()*6,0.55,0.04,0.45));}}
+    stackAprons(C,Sx,wr);}
   const ugMeshes=[];for(const c of UG.values()){const me=new THREE.Mesh(c.m.build(),matV);me.receiveShadow=true;me.userData={cx:c.cx,cz:c.cz};scene.add(me);ugMeshes.push(me);}
   WORLDM={wr,wrr,addC,solidAt,nearTree,clearC:(x,z,Rr)=>{const i0=Math.floor((x-Rr)/4),i1=Math.floor((x+Rr)/4),j0=Math.floor((z-Rr)/4),j1=Math.floor((z+Rr)/4);for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const L=CG.get(key(a,b));if(!L)continue;for(const c of L)if((x-c[0])**2+(z-c[1])**2<Rr*Rr)c[2]=0;}},mtnPaper:mp,ground:gm,ug:ugMeshes,band};
   seed=isTouch?62432638:-375219894;   /* the random stream as it stood here before the coast was added, so Ember Hollow's layout is unchanged */
@@ -1870,6 +1915,7 @@ if(LH&&OC.PLANTS){const PL=OC.PLANTS,O=OC,pk=a=>a[(rng()*a.length)|0],K=isTouch?
   const wy0=(trees.find(t=>t.yaw!==undefined)||{yaw:LHS.a0}).yaw;
   for(let i=0,n=0;i<600&&n<9;i++){const[x,z]=LHS.wpt(rr(-LHS.RU,LHS.RU),rr(-LHS.RV,LHS.RV));if(LHS.polar(x,z)[1]>-1.2||hyp(x-LH.x,z-LH.z)<7.2||!clear(x,z)||hyp(x-LHS.pad[0],z-LHS.pad[1])<5.6||trees.some(t=>hyp(t.x-x,t.z-z)<3.2))continue;
     addTree(x,z,rr(0.7,1.1),pk(OC.BENT),true);const tr=trees[trees.length-1],yw=wy0+rr(-0.3,0.3);tr.yaw=yw;tr.mesh.rotation.y=yw;n++;}}
+if(OC&&OC.PLANTS)stackAprons(OC,S,rng);
 const staticMesh=new THREE.Mesh(S.build(),matV);staticMesh.castShadow=true;staticMesh.receiveShadow=true;scene.add(staticMesh);
 
 /* ---------- gorge: swinging rope bridge + waterfall ---------- */
@@ -3876,10 +3922,8 @@ void main(){float sd=lin(texture2D(tDepth,gl_FragCoord.xy/res).x),occ=max(smooth
 const _lhC=new THREE.Vector3();
 function lhTick(dt,night){if(!LHB.on)return;
   /* tide: two highs a day (it drifts a little each day), ±0.42 m; the shore trail is open when the water is below its crest */
-  const ph=(st.t*2+st.day*0.13)%1;TIDE.h=0.42*Math.sin(ph*2*Math.PI);
   const heavy=W.kind==='snow'&&W.I>0.55?1:0;TIDE.snow+=(heavy-TIDE.snow)*Math.min(1,dt*0.4);
   LHS.tide=TIDE.h;LHS.open=TIDE.h<-0.08||TIDE.snow>0.5;LHS.px=player.x;LHS.pz=player.z;LHS.py=player.y;
-  if(OCM&&OCM.sea)OCM.sea.position.y=TIDE.h;
   const sm=TIDE.mesh;sm.visible=TIDE.snow>0.02;sm.material.opacity=Math.min(0.92,TIDE.snow*1.1);sm.position.y=OC.SEA+Math.max(TIDE.h,0.02)+0.08;
   /* tell the hiker how the shore trail stands when they reach either end of it, and warn them if the tide catches them on it */
   TIDE.msgT=Math.max(0,TIDE.msgT-dt);TIDE.wetT=Math.max(0,TIDE.wetT-dt);
@@ -5568,11 +5612,40 @@ function renderReflection(){const h=WATER_Y,c=camera;
 let last=performance.now(),night=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);
-  night=visuals(dt);if(LHB.on)lhTick(dt,night);
+  night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
   renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);}
+
+/* ---------- dev: spawn anywhere by clicking the map ---------- */
+function devSpawn(x,z){if(car&&car.occupied){toast('Get out of the van first.',2);return;}
+  for(let r=0;r<14;r+=0.5)for(let k=0;k<16;k++){const a=k/16*6.283,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(blocked(X,Z,0.32,'rim')||inWater(X,Z))continue;
+    player.x=X;player.z=Z;player.level='rim';player.climb=null;player.pose=null;player.y=heightAt(X,Z,'rim');if(LHS){LHS.px=X;LHS.pz=Z;LHS.py=player.y;}snapCam();toast('Spawned at '+X.toFixed(0)+', '+Z.toFixed(0),2);return;}
+  toast('No dry ground near there.',2);}
+{const b=document.createElement('button');b.className='mini devOnly';b.id='devSpawnBtn';b.textContent='Spawn: click the map';let armed=false;
+  b.addEventListener('click',e=>{e.stopPropagation();armed=!armed;b.textContent=armed?'Now click a spot on the map':'Spawn: click the map';});
+  $('mapCv').addEventListener('click',e=>{if(!armed||!DEV)return;e.stopPropagation();const r=$('mapCv').getBoundingClientRect(),E=mapImg.E;
+    devSpawn((e.clientX-r.left)/r.width*2*E-E,(e.clientY-r.top)/r.height*2*E-E);armed=false;b.textContent='Spawn: click the map';});
+  $('mapBox').appendChild(b);}
+/* ---------- Controls: every control and action in one panel, with a button that does it (PC and touch) ---------- */
+{const CT=[['Moving',null],
+  ['Walk','WASD / arrow keys','Drag the joystick',null],['Run','Hold Shift','Hold Run',null],['Use, pick up, chop, fish, talk','E or Space','Use','KeyE'],
+  ['Sit down','X','','KeyX'],['Lie down / sleep','Z','','KeyZ'],['Carry or put down a seat','C','','KeyC'],['Nap here','N','','KeyN'],['Let go while climbing','G (on a climb)','',null],
+  ['Camp & menus',null],['Menu (status, map, settings)','M or Tab','☰ button','KeyM'],['Inventory','I','','KeyI'],['Build a cabin','G','Build button','KeyG'],['Pack up camp (near the tent)','P','','KeyP'],['Help','H or Esc','','KeyH'],
+  ['Camera',null],['Turn left','Q','Drag with two fingers','KeyQ'],['Turn right','R','Drag with two fingers','KeyR'],['Zoom out','−','Pinch','Minus'],['Zoom in','=','Pinch','Equal'],['Reset view','V','Double-tap','KeyV'],
+  ['Building (Build open)',null],['Short / medium / long log','1 / 2 / 3','','Digit1'],['Turn the piece','Q / R','',null],['Put in stack','F','','KeyF'],['Cut a door','C','',null],['Cut a window','X','',null],['Roof style','T','',null],['Cancel','Esc','','Escape'],
+  ['Developer',null],['Light panel','L','Light button','KeyL'],['Time panel','T','Time button','KeyT'],['Weather panel','B','Weather button','KeyB'],['Hour back / forward','[ / ]','','BracketRight'],['Pause the clock','P','',null]];
+  const press=code=>{for(const t of['keydown','keyup'])dispatchEvent(new KeyboardEvent(t,{code,key:code.replace(/^Key|^Digit/,''),bubbles:true}));};
+  const btn=document.createElement('button');btn.id='ctrlBtn';btn.className='mini';btn.textContent='Controls';btn.setAttribute('aria-expanded','false');
+  $('buildBtn').parentNode.insertBefore(btn,$('buildBtn'));
+  const pn=document.createElement('div');pn.id='ctrlP';pn.className='tag panel';pn.hidden=true;let dev=false;
+  pn.innerHTML='<div class="lpHead">Controls<button class="pClose" id="ctrlClose" aria-label="Close controls">×</button></div><p class="pnote">Everything you can do. Press a button to do it now.</p>'+
+    CT.map((r,i)=>r[1]===null?(r[0]==='Developer'?'<h4 class="devOnly">':'<h4>')+r[0]+'</h4>':'<div class="row'+(i>CT.findIndex(q=>q[0]==='Developer')?' devOnly':'')+'" style="display:flex;align-items:center;gap:8px;justify-content:space-between"><span><b>'+r[0]+'</b><br><small><span class="keyOnly">'+r[1]+'</span>'+(r[2]?'<span class="touchOnly">'+r[2]+'</span>':'<span class="touchOnly">this button</span>')+'</small></span>'+(r[3]?'<button class="mini" data-k="'+r[3]+'">Do it</button>':'')+'</div>').join('');
+  document.body.appendChild(pn);
+  pn.querySelectorAll('button[data-k]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const k=b.dataset.k;if(!['KeyH','KeyM','KeyL','KeyT','KeyB','KeyI','KeyG'].includes(k))show(false);press(k);}));
+  const show=v=>{pn.hidden=!v;btn.setAttribute('aria-expanded',v?'true':'false');};
+  btn.addEventListener('click',()=>show(pn.hidden));$('ctrlClose').addEventListener('click',()=>show(false));window.__ctrlPress=press;}
 
 /* ===== Build 51: unified glass menu ===== */
 const GMT=[['status','Status','gmStatus'],['map','Map','gmMap'],['ip','Inventory','ip'],['bp','Build','bp'],['wp','Weather','wp'],['tp','Time','tp'],['lp','Camera & Light','lp'],['op','Online','op'],['set','Settings','gmSet']];
