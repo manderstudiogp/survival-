@@ -177,7 +177,7 @@ body.menuOpen #gm{display:grid;animation:gmIn .18s ease-out}
 @keyframes gmIn{from{opacity:0}to{opacity:1}}
 .gmTop{display:flex;align-items:stretch;gap:0;border-bottom:1px solid var(--g-line);background:rgba(6,11,10,.5)}
 .gmBrand{display:flex;align-items:center;padding:0 22px;background:var(--g-acc);color:#0b1412;font:22px/1 var(--g-d);letter-spacing:3px;text-transform:uppercase;white-space:nowrap}
-.gmTabs{display:flex;flex:1;overflow-x:auto;scrollbar-width:none}.gmTabs::-webkit-scrollbar{display:none}
+.gmTabs{display:flex;flex:1;flex-wrap:wrap;overflow:visible;scrollbar-width:none}  /* wrap, never hide tabs off to the side */.gmTabs::-webkit-scrollbar{display:none}
 .gmTabs button{flex:none;background:none;border:0;color:var(--g-dim);font:800 12.5px Nunito,sans-serif;letter-spacing:1.6px;text-transform:uppercase;padding:18px 16px 15px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .gmTabs button:hover{color:var(--g-txt)}
 .gmTabs button.on{color:var(--g-acc);border-bottom-color:var(--g-acc)}
