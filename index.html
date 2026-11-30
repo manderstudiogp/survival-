@@ -3111,6 +3111,9 @@ const NETKIT_TRANSPORTS = (function () {
         if (typeof RTCPeerConnection === 'undefined') throw Object.assign(new Error('WebRTC is not available here.'), { code: 'offline' });
         let lib; try { lib = await import(url); } catch (e) { throw Object.assign(new Error('Could not load the peer-to-peer library.'), { code: 'offline' }); }
         const room = lib.joinRoom(Object.assign({ appId: 'paperland-trails-oregon-wilds' }, extra || {}), name);
+        /* status for the Online panel: relay servers reached, other players connected */
+        const seen = new Set();
+        window.__netDiag = () => { let a = null, b = null; try { const r = lib.getRelaySockets && lib.getRelaySockets(); if (r) { const v = Object.values(r); b = v.length; a = v.filter(w => w && (w.readyState === 1 || w.connected === true)).length; } } catch (e) {} return { up: a, all: b, peers: seen.size }; };
         const id = lib.selfId;
         const act = room.makeAction('nk');
         let sendFn;
@@ -3120,8 +3123,8 @@ const NETKIT_TRANSPORTS = (function () {
         const recv = (d, meta) => m.feed(d, typeof meta === 'string' ? meta : meta && meta.peerId);
         if (Array.isArray(act)) act[1](recv); else act.onMessage = recv;
         const setH = (k, fn) => { if (typeof room[k] === 'function' && room[k].length === 1) { try { room[k](fn); return; } catch (e) {} } room[k] = fn; };
-        setH('onPeerJoin', pid => m.peerJoin(pid));
-        setH('onPeerLeave', pid => m.peerLeave(pid));
+        setH('onPeerJoin', pid => { seen.add(pid); m.peerJoin(pid); });
+        setH('onPeerLeave', pid => { seen.delete(pid); m.peerLeave(pid); });
         m.onClose(() => { try { room.leave(); } catch (e) {} });
         m.setConnected(true);
         return m.room;
@@ -4289,7 +4292,12 @@ $('onName').addEventListener('change',()=>{NET.name=$('onName').value.trim().sli
 const NET_RELAYS=['wss://relay.damus.io','wss://nos.lol','wss://relay.nostr.band','wss://nostr.mom','wss://relay.snort.social','wss://offchain.pub','wss://relay.nostr.net'];
 const NET_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
   {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
-function netConn(){NETKIT.config({transport:NETKIT_TRANSPORTS.trystero('nostr',{relayUrls:NET_RELAYS,relayRedundancy:NET_RELAYS.length,rtcConfig:{iceServers:NET_ICE}}),rate:12,joinWait:30000});return 'pn';}
+const NET_BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://public.mqtthq.com:8084/mqtt'];
+function netConn(){NETKIT.config({transport:NETKIT_TRANSPORTS.trystero('mqtt',{relayUrls:NET_BROKERS,relayRedundancy:NET_BROKERS.length,rtcConfig:{iceServers:NET_ICE}}),rate:12,joinWait:30000});return 'pn';}
+/* live status while looking for each other, so a failed join says which step failed */
+function netDiagTxt(){const d=window.__netDiag&&window.__netDiag();if(!d)return 'Starting the connection…';
+  return 'Servers reached: '+(d.up===null?'?':d.up+'/'+d.all)+' · other players found: '+d.peers;}
+let netDiagIv=null;function netDiagRun(lead){clearInterval(netDiagIv);netDiagIv=setInterval(()=>{if(!NETKIT.inSession()||NETKIT.players().length>1){clearInterval(netDiagIv);return;}netMsg(lead+' '+netDiagTxt());},1000);}
 const netMsg=t=>{$('onMsg').textContent=t;};
 const netBase=()=>location.href.split('#')[0].split('?')[0];
 const netLink=code=>netBase()+'#'+(MAPKEY==='meadow'?'':MAPKEY+'.')+code;
@@ -4305,12 +4313,12 @@ const netFail=e=>(e&&e.message)||'Could not connect.';
 /* a player who isn't the dev only gets a side map while in a game that's on it; afterwards it's back to the main map */
 function netBackToMain(){if(DEV||MAPKEY==='meadow')return;toast('Back to the main map…',2.5);setTimeout(()=>location.replace(netBase()),2500);}
 $('onHost').onclick=async()=>{netConn();let c='';const a='abcdefghjkmnpqrstuvwxyz23456789';for(let i=0;i<6;i++)c+=a[(Math.random()*a.length)|0];netMsg('Opening a game…');
-  try{await NETKIT.host({code:'pn-'+c,name:NET.name||'Hiker',color:hex(NET.color),maxPlayers:4,onHostLeave:'migrate',world:netWorld()});netMsg('Copy the invite and send it to your friends. They join on '+(MAPKEY==='meadow'?'the main map':'this map')+'. Keep this game open on screen until they are in: phones pause games in the background.');}catch(e){netMsg(netFail(e));}netView();};
+  try{await NETKIT.host({code:'pn-'+c,name:NET.name||'Hiker',color:hex(NET.color),maxPlayers:4,onHostLeave:'migrate',world:netWorld()});netDiagRun('Copy the invite and send it to your friends. Keep this game open on screen until they are in.');}catch(e){netMsg(netFail(e));}netView();};
 /* start screen: one tap to the Online panel (host or join) */
 {const b=$('startOnline');if(b)b.onclick=()=>{$('startBtn').click();setTimeout(()=>{setMenu(true);toggleOP(true);try{gmTab('op');}catch(e){}},350);};}
 $('onJoin').onclick=async()=>{const raw=$('onCode').value.trim().toLowerCase().replace(/^.*#/,'').replace(/^[a-z]+[.~]/,'');if(!/^[a-z]{2}-[a-z0-9]{6}$/.test(raw)){netMsg('Codes look like pn-k3m9qa.');return;}netConn();
-  netMsg('Looking for the host (can take up to 30 s). The host must keep the game open on screen…');NET.campCheck=false;
-  try{await NETKIT.join(raw,{name:NET.name||'Hiker',color:hex(NET.color),maxPlayers:4});netMsg('');toast('You joined the game.',2.5);}catch(e){netMsg(netFail(e));netBackToMain();}netView();};
+  netMsg('Looking for the host (can take up to 30 s). The host must keep the game open on screen…');netDiagRun('Looking for the host (up to 30 s).');NET.campCheck=false;
+  try{await NETKIT.join(raw,{name:NET.name||'Hiker',color:hex(NET.color),maxPlayers:4});clearInterval(netDiagIv);netMsg('');toast('You joined the game.',2.5);}catch(e){const dg=netDiagTxt();clearInterval(netDiagIv);netMsg(netFail(e)+' ('+dg+')');netBackToMain();}netView();};
 $('onLeave').onclick=async()=>{await NETKIT.leave();netMsg('Back to solo.');netView();netBackToMain();};
 $('onCopy').onclick=()=>{const link=netLink(NETKIT.code());
   (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>netMsg('Copied: '+link),()=>netMsg('Copy this: '+link));};
