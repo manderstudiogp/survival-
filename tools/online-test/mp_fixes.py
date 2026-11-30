@@ -148,6 +148,17 @@ def main():
                 if d < 4.5: break
             check('the guest\'s wolf follows the guest', d < 4.5, f'{d:.1f} m')
 
+        # ---- 8b. sitting logs at someone else's camp
+        E(A, '{const q=SEATS.find(q=>!q.carried);placeSeat(q,FIRE.x+2.6,FIRE.z+2.2,0.7);}')
+        for _ in range(6):
+            time.sleep(1.5); ok_s = E(B, 'RSEATS.some(q=>q.me.visible&&q.me.parent&&hyp(q.x-(CAMP.home.fx+2.6),q.z-(CAMP.home.fz+2.2))<0.3)')
+            if ok_s: break
+        check('guest sees the host\'s moved sitting log', ok_s)
+        E(B, 'player.x=CAMP.home.fx+2.6;player.z=CAMP.home.fz+2.9;player.pose=null;'); time.sleep(1)
+        E(B, "{const i=inter.find(i=>i.on()&&i.label()==='Sit on the log');if(i)i.act();}"); time.sleep(0.5)
+        check('guest can sit on it', E(B, 'player.pose') == 'sit')
+        E(B, 'player.pose=null;player.seat=null;player.sitOnLog=false;')
+
         # ---- 9. pins: kinds, shared, filtered
         E(B, "addPin(player.x+5,player.z,'e');addPin(player.x-5,player.z,'g')"); time.sleep(1.5)
         mk = J(A, "wmMarkers().filter(m=>m.k==='rpin').map(m=>m.t)")

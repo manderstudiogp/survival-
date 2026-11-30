@@ -3037,7 +3037,7 @@ const NETKIT_TRANSPORTS = (function () {
   'use strict';
   const rid = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
 
-  function mesh(id, sendRaw, hz) {
+  function mesh(id, sendRaw, hz, diff) {
     const peers = new Map([[id, { presence: Object.freeze({}), last: Infinity, upd: 0 }]]);
     const pl = new Set(), ml = new Map(), cl = new Set();
     let myPres = {}, dirty = false, connected = false, pend = false, closed = false, onClose = null;
@@ -3045,8 +3045,17 @@ const NETKIT_TRANSPORTS = (function () {
     const snap = () => Object.freeze([...peers].map(([pid, r]) => Object.freeze(Object.assign(sender(pid, pid === id), { presence: r.presence, updatedAt: r.upd }))));
     function notify() { if (pend) return; pend = true; setTimeout(() => { pend = false; const s = snap(); pl.forEach(f => f({ peers: s, joined: [], left: [], updated: [] })); }, 0); }
     function hear(topic, data, pid) { (ml.get(topic) || []).slice().forEach(f => f(Object.assign(sender(pid, pid === id), { topic, data }))); }
+    let lastJ = {}, fullAt = 0;
+    const sendPres = () => {
+      const t = Date.now(), J = {}; for (const k in myPres) J[k] = JSON.stringify(myPres[k]);
+      if (!diff || t - fullAt > 3000) { fullAt = t; lastJ = J; sendRaw({ t: 'p', p: myPres }); return; }
+      const p = {}, x = []; let n = 0;
+      for (const k in J) if (J[k] !== lastJ[k]) { p[k] = myPres[k]; n++; }
+      for (const k in lastJ) if (!(k in J)) { x.push(k); n++; }
+      lastJ = J; if (n) sendRaw(x.length ? { t: 'pd', p, x } : { t: 'pd', p });
+    };
     const timer = setInterval(() => {
-      if (dirty) { dirty = false; sendRaw({ t: 'p', p: myPres }); }
+      if (dirty) { dirty = false; sendPres(); } else if (diff && Date.now() - fullAt > 3000) sendPres();
       const t = Date.now(); for (const [pid, r] of peers) if (pid !== id && t - r.last > 15000) { peers.delete(pid); notify(); }
     }, 1000 / hz);
     const room = {
@@ -3070,6 +3079,11 @@ const NETKIT_TRANSPORTS = (function () {
         if (pkt.t === 'p') {
           if (!r) { r = {}; peers.set(from, r); sendRaw({ t: 'p', p: myPres }, from); }
           r.presence = Object.freeze(pkt.p && typeof pkt.p === 'object' ? pkt.p : {}); r.last = Date.now(); r.upd = performance.now(); notify();
+        } else if (pkt.t === 'pd') {
+          if (!r) return;   /* wait for the next full copy */
+          const np = Object.assign({}, r.presence, pkt.p && typeof pkt.p === 'object' ? pkt.p : {});
+          if (Array.isArray(pkt.x)) pkt.x.forEach(k => { delete np[k]; });
+          r.presence = Object.freeze(np); r.last = Date.now(); r.upd = performance.now(); notify();
         } else if (pkt.t === 'm' && typeof pkt.k === 'string') { if (r) r.last = Date.now(); hear(pkt.k, pkt.d, from); }
         else if (pkt.t === 'bye') { if (peers.delete(from)) notify(); }
         else if (pkt.t === 'hello') sendRaw({ t: 'p', p: myPres }, from);
@@ -3157,30 +3171,45 @@ const NETKIT_TRANSPORTS = (function () {
           if (buf.length < i + len) return;
           const type = buf[0], body = buf.subarray(i, i + len); buf = buf.slice(i + len);
           if ((type & 0xf0) === 0x20) { if (body[1] === 0) { ok = true; retry = 1000; ws.send(pkt(0x82, [0, 1, ...str(topic), 0])); clearInterval(ping); ping = setInterval(() => { try { ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} }, 20000); onState(); } }
-          else if ((type & 0xf0) === 0x30) { const tl = (body[0] << 8) | body[1], qos = (type >> 1) & 3, off = 2 + tl + (qos ? 2 : 0); try { onMsg(JSON.parse(dec.decode(body.subarray(off)))); } catch (e) {} }
+          else if ((type & 0xf0) === 0x30) { const tl = (body[0] << 8) | body[1], qos = (type >> 1) & 3, off = 2 + tl + (qos ? 2 : 0); try { onMsg(JSON.parse(dec.decode(body.subarray(off))), self); } catch (e) {} }
         }
       }
       open();
-      return {
+      const self = {
         get ok() { return ok; },
-        send(obj) { if (!ok) return; try { ws.send(pkt(0x30, [...str(topic), ...enc.encode(JSON.stringify(obj))])); } catch (e) {} },
+        heard: new Map(),
+        sendBytes(bytes) { if (!ok) return; try { ws.send(pkt(0x30, [...str(topic), ...bytes])); } catch (e) {} },
         close() { dead = true; clearInterval(ping); try { if (ok) ws.send(new Uint8Array([0xe0, 0])); ws.close(); } catch (e) {} },
       };
+      return self;
     }
     return {
       label: 'Relay (MQTT)',
       async join(name) {
         const id = rid(), topic = 'paperland-trails/v1/' + name, seen = new Set(), seenQ = [];
-        let cs = [];
-        const m = mesh(id, (p, to) => { const msg = { f: id, to: to || null, u: rid(), p }; cs.forEach(c => c.send(msg)); }, 10);
-        const onMsg = x => { if (!x || typeof x.u !== 'string' || seen.has(x.u)) return; seen.add(x.u); seenQ.push(x.u); if (seenQ.length > 3000) seen.delete(seenQ.shift());
-          if (x.f === id || (x.to && x.to !== id)) return; m.feed(x.p, x.f); };
+        let cs = [], q = [], allAt = 0;
+        const m = mesh(id, (p, to) => { q.push(to ? { to, p } : { p }); }, 8, true);
+        /* every 100 ms: one publish carrying everything queued, sent to the fewest brokers that reach every other player
+           (all of them every 3 s, and whenever someone hasn't been heard on any broker yet) */
+        const flush = setInterval(() => {
+          if (!q.length) return; const bytes = enc.encode(JSON.stringify({ f: id, u: rid(), b: q })); q = [];
+          const now = Date.now(), live = cs.filter(c => c.ok); let use = live;
+          if (now - allAt < 3000) {
+            const others = new Set(); live.forEach(c => c.heard.forEach((t, pid) => { if (now - t < 8000) others.add(pid); }));
+            const pick = []; for (const c of live) { let hit = false; for (const pid of [...others]) if (now - (c.heard.get(pid) || 0) < 8000) { others.delete(pid); hit = true; } if (hit) pick.push(c); }
+            if (pick.length && !others.size) use = pick;
+          } else allAt = now;
+          use.forEach(c => c.sendBytes(bytes));
+        }, 100);
+        const onMsg = (x, c) => { if (!x || typeof x.u !== 'string' || typeof x.f !== 'string' || x.f === id) return; c.heard.set(x.f, Date.now());
+          if (seen.has(x.u)) return; seen.add(x.u); seenQ.push(x.u); if (seenQ.length > 3000) seen.delete(seenQ.shift());
+          if (Array.isArray(x.b)) for (const it of x.b) { if (it && (!it.to || it.to === id)) m.feed(it.p, x.f); } };
         const up = () => cs.filter(c => c.ok).length;
         let was = false;
         const onState = () => { const c = up() > 0; if (c && !was) { m.setConnected(true); m.hello && m.hello(); } else if (!c && was) m.setConnected(false); was = c; };
         cs = urls.map(u => client(u, 'plw' + id.slice(0, 16), topic, onMsg, onState));
         window.__netDiag = () => { let n = 0; try { n = m.room.peers().length - 1; } catch (e) {} return { up: up(), all: cs.length, peers: Math.max(0, n) }; };
-        m.onClose(() => cs.forEach(c => c.close()));
+        m.onClose(() => { setTimeout(() => { clearInterval(flush); cs.forEach(c => c.close()); }, 250); });
         await new Promise(res => { const t0 = Date.now(), iv = setInterval(() => { if (up() > 0 || Date.now() - t0 > 8000) { clearInterval(iv); res(); } }, 100); });
         if (!up()) { cs.forEach(c => c.close()); throw Object.assign(new Error('Could not reach any game server. Check the internet connection.'), { code: 'offline' }); }
         return m.room;
@@ -4433,6 +4462,14 @@ function netAvatar(color){const g=new THREE.Group(),c=new THREE.Color(color);
   const body=new THREE.Mesh(G.cyl6,mat(c.getHex()));body.scale.set(0.2,0.62,0.16);body.position.y=0.78;const legs=new THREE.Mesh(G.box,mat(P.earth));legs.scale.set(0.26,0.5,0.14);legs.position.y=0.25;
   const head=new THREE.Mesh(G.ico,mat(P.tent));head.scale.setScalar(0.15);head.position.y=1.25;const hat=new THREE.Mesh(G.cone6,mat(c.getHex()));hat.scale.set(0.2,0.16,0.2);hat.position.y=1.42;
   [body,legs,head,hat].forEach(m=>{m.castShadow=true;g.add(m);});scene.add(g);return g;}
+/* other players' sitting logs: shown at their camp, and anyone can sit on them */
+const RSEATS=[];
+function netSeats(o,s_){const L_=Array.isArray(s_.se)?s_.se.filter(q=>Array.isArray(q)&&q.length===3&&q.every(v=>typeof v==='number')):[];o.seats=o.seats||[];
+  const want=L_.filter(q=>!SEATS.some(m=>!m.carried&&hyp(m.x-q[0],m.z-q[1])<0.7));
+  while(o.seats.length<want.length){const me=new THREE.Mesh(seatGeo,matV);me.castShadow=me.receiveShadow=true;scene.add(me);const q={me,x:1e9,z:1e9,yaw:0,carried:false,remote:true};o.seats.push(q);RSEATS.push(q);}
+  o.seats.forEach((q,i)=>{const w=want[i];if(!w){q.me.visible=false;q.x=1e9;return;}q.me.visible=true;if(q.x!==w[0]||q.z!==w[1]||q.yaw!==w[2]){q.x=w[0];q.z=w[1];q.yaw=w[2];q.me.position.set(q.x,gh(q.x,q.z),q.z);q.me.rotation.set(0,q.yaw,0);}});}
+function netSeatInter(){let t_=-1,c_=null;const near=()=>{if(T!==t_){t_=T;c_=null;let bd=1.5;for(const q of RSEATS){if(!q.me.visible||!q.me.parent)continue;const d=hyp(q.x-player.x,q.z-player.z);if(d<bd){bd=d;c_=q;}}}return c_;};
+  inter.push({get x(){const q=near();return q?q.x:1e9},get z(){const q=near();return q?q.z:1e9},lv:'rim',r:1.5,on:()=>!!near()&&!player.pose,label:()=>'Sit on the log',can:()=>true,act(){const q=near();if(q)sitOnSeat(q);}});}
 const NETAN=['idle','walk','run','chop','cast','sit','sitlog','lie','climb','scramble','swim','wade'];
 /* other players' footsteps (forest floor or snow, or splashing when they wade), placed where they walk */
 function netSteps(o,s_){const c=SND.ctx;if(!c||c.state!=='running'||!SND.b)return;
@@ -4457,6 +4494,7 @@ function netTick(dt){const inS=NETKIT.inSession();if(st.playing&&!(car&&car.occu
   /* network timers run on real time, so a slow device still sends at a steady rate */
   const now_=performance.now();
   if(inS){if(now_>=NET.sendT){NET.sendT=now_+80;const cs=netCampS(),s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),r:+player.rot.toFixed(2),m:player.moving?1:0,c:car&&car.occupied?(car.ride?1:2):0,cs,run:keys.runActive?1:0,b:st.berries|0,f:st.fish|0,e:Math.round(st.energy),sh:CABINKIT.isSheltered(player.x,player.z)?1:0,an:player.an||(player.moving?'walk':'idle'),w:depthAt(player.x,player.z,player.level)>0.04?1:0};
+      s.se=CAMP.state==='set'?SEATS.filter(q=>!q.carried&&hyp(q.x-FIRE.x,q.z-FIRE.z)<9).slice(0,6).map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+q.yaw.toFixed(2)]):null;
       if(s.c===2)s.cv=[+car.x.toFixed(2),+car.z.toFixed(2),+car.rot.toFixed(3),+car.v.toFixed(2),+car.steer.toFixed(2)];
       if(cs===1){s.cx=+FIRE.x.toFixed(2);s.cz=+FIRE.z.toFixed(2);s.cf=Math.round(st.fuel*20)/20;}NETKIT.state(s);}
     if(NETKIT.isHost()){const sig=[W.on,W.kind,W.frozen,W.season,W.manualUntil,W.peak,st.frozen,st.speed,st.day].join();
@@ -4469,7 +4507,7 @@ function netTick(dt){const inS=NETKIT.inSession();if(st.playing&&!(car&&car.occu
     if(!o){o={g:netAvatar(p.color&&/^#/.test(p.color)?parseInt(p.color.slice(1),16):P.rust),x:p.state.x,y:p.state.y,z:p.state.z,r:p.state.r,lab:document.createElement('div'),ph:0,camp:null};o.lab.className='netName';$('netLabels').appendChild(o.lab);NET.others.set(p.id,o);}
     const s_=p.state,k=Math.min(1,dt*8);o.x+=(s_.x-o.x)*k;o.y+=(s_.y-o.y)*k;o.z+=(s_.z-o.z)*k;o.r=lerpAng(o.r,s_.r,k);o.ph+=s_.m?dt*9:0;
     if(!o.m3&&window.netHikerModel){o.m3=netHikerModel(o.g,o);if(o.m3)for(const c of o.g.children)if(c.isMesh)c.visible=false;}
-    o.an=NETAN.includes(s_.an)?s_.an:(s_.m?'walk':'idle');netSteps(o,s_);
+    o.an=NETAN.includes(s_.an)?s_.an:(s_.m?'walk':'idle');netSteps(o,s_);netSeats(o,s_);
     o.g.position.set(o.x,o.y+(!o.m3&&s_.m?Math.abs(Math.sin(o.ph))*0.05:0),o.z);o.g.rotation.y=o.r;o.g.visible=!s_.c;
     const nm=String(p.name||'Hiker');o.lab.textContent=nm+(s_.cs===2?' · carrying camp':s_.cs===3?' · camp in van':'');netLabel(o.lab,o.x,o.y+1.75,o.z,!s_.c);
     /* their camp */
@@ -4480,7 +4518,7 @@ function netTick(dt){const inS=NETKIT.inSession();if(st.playing&&!(car&&car.occu
     /* a guest who joins with their own camp still standing where the host's camp is packs theirs away */
     if(p.isHost&&netGuest()&&!NET.campCheck&&typeof s_.cs==='number'){NET.campCheck=true;
       if(s_.cs===1&&CAMP.state==='set'&&hyp(FIRE.x-s_.cx,FIRE.z-s_.cz)<4){packCamp();CAMP.state='carried';toast('Your camp is packed and you are carrying it. Pitch it anywhere from Camp in the dock.',4.5);}}}
-  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);if(o.m3){const i=CH3D.indexOf(o.m3);if(i>=0)CH3D.splice(i,1);}if(o.snd){try{o.snd.s.stop();o.snd.p.disconnect();}catch(e){}}NET.others.delete(id);}
+  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);(o.seats||[]).forEach(q=>{scene.remove(q.me);q.x=1e9;});if(o.m3){const i=CH3D.indexOf(o.m3);if(i>=0)CH3D.splice(i,1);}if(o.snd){try{o.snd.s.stop();o.snd.p.disconnect();}catch(e){}}NET.others.delete(id);}
   if(!inS)NET.campCheck=false;}
 /* ---------- one van for everyone: whoever is in the driver's seat moves it, everyone else sees it move.
    Getting in while someone drives makes you a passenger; if the driver gets out, a passenger takes the wheel. ---------- */
@@ -5071,7 +5109,7 @@ const wolfIt={get x(){const w=visitor||pet;return w?w.x:999},get z(){const w=vis
   can:()=>visitor?st.fish>0:true,
   act(){if(visitor){tameWolf(visitor);}else if(st.fish>0){st.fish--;pet.bond=Math.min(100,pet.bond+50);pet.warned=false;pet.heartT=2;toast('Your wolf wolfs it down. Bond restored.',2.5);}
     else{pet.heartT=1.5;pet.bond=Math.min(100,pet.bond+1);}}};
-inter.push(wolfIt);netWolfInter();
+inter.push(wolfIt);netWolfInter();netSeatInter();
 if(RIVER&&RIVER.RAP){const R_=RIVER.RAP;
   inter.push({x:R_.bottom[0],z:R_.bottom[2],r:1.5,on:()=>!player.climb&&!(car&&car.occupied),label:()=>st.energy<8?'Too tired to climb':'Climb up the rapids',can:()=>st.energy>=8,act(){startRapids(true);}});
   inter.push({x:R_.top[0],z:R_.top[2],r:1.5,on:()=>!player.climb,label:()=>st.energy<8?'Too tired to climb':'Climb down the rapids',can:()=>st.energy>=8,act(){startRapids(false);}});}
