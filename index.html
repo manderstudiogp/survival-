@@ -5426,7 +5426,7 @@ function interact(){if(!st.playing||st.busy||player.climb)return;
   if(car&&car.occupied){exitCar();return;}
   if(CABINKIT.busy()){CABINKIT.place();return;}if(!cur&&CABINKIT.interact(false))return;
   if(fish.state==='wait'){cancelFish('You reel in your line.');return;}if(fish.state!=='idle')return;
-  if(!cur||!cur.can()){CABINKIT.interact(true);return;}cur.act();}
+  if(!cur||!cur.can()){CABINKIT.interact(true);return;}{const c_=cur,cx_=c_.x,cz_=c_.z;c_.act();if(typeof spawnTouch==='function')spawnTouch(cx_,cz_,3.5);}}
 
 function rest(){
   if(st.t>0.42){fadeSeq('You crawl into the tent and listen to the fire pop…',()=>{if(pet)pet.bond=Math.max(8,pet.bond-20);if(!netGuest()){st.t=0.03;st.day++;}st.energy=100;st.warmth=Math.max(st.warmth,75);st.hunger=Math.max(0,st.hunger-12);st.warned={};if(!netGuest())resetWild();},
@@ -5436,11 +5436,12 @@ function rest(){
 function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0;});wolves.forEach((w,i)=>{if(w.role)return;w.state='roam';w.x=DEN.x+i-1;w.z=DEN.z;});pack.cd=12;}
 function ko(cause){netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
-  fadeSeq(msg,()=>{for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
+  const inVan=!!(car&&car.occupied),home=!inVan&&typeof SPWN!=='undefined'&&SPWN?spawnSpot(SPWN[0],SPWN[1]):null;
+  fadeSeq(msg,()=>{if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
       if(blocked(x,z,0.6,'rim')||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;player.x=x;player.z=z;player.level='rim';break;}
     player.climb=null;player.chopTree=null;cancelFish();
     st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;st.sticks=0;st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
-    'You wake up somewhere new, a little sore. Your camp is right where you left it.');
+    inVan?'You come to in the van, a little sore.':home?'You wake up back at camp, a little sore.':'You wake up somewhere new, a little sore. Your camp is right where you left it.');
 }
 
 /* ---------- animal movement ---------- */
@@ -6563,7 +6564,7 @@ function campPlaceTick(){if(!CP.on)return;const fx=player.x+Math.sin(player.rot)
   $('campOk').disabled=!CP.ok;$('campOk').textContent=CP.ok?'Pitch camp here (E)':'Too wet or steep here';}
 function confirmCampPlace(){if(!CP.on||!CP.ok)return;const L=CP.L;cancelCampPlace();const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,n=clearArea(cx,cz,L.R+0.4);
   CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(L.F[0],L.F[1]);st.fuel=Math.max(st.fuel,0.3);
-  CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
+  CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));if(typeof setSpawn==='function')setSpawn(L.F[0],L.F[1]);toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
 {const _pk=packCamp;packCamp=function(){const was=CAMP.state==='set';_pk();if(was&&CAMP.seats)for(const s_ of CAMP.seats){if(s_.carried)continue;s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);const i=SEATS.indexOf(s_);if(i>=0)SEATS.splice(i,1);}CAMP.seats=[];};}
 setupCamp=startCampPlace;
 $('campOk').addEventListener('click',confirmCampPlace);$('campNo').addEventListener('click',cancelCampPlace);
@@ -6763,6 +6764,7 @@ function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'
     const tn={t,x,z};EXTRA.tents.push(tn);colliders.push({x,z,r:1.1});
     inter.push({get x(){return tn.x},get z(){return tn.z},lv:'rim',r:2.5,on:()=>true,label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
     toast('You weave fiber over stick poles. Your tent is up.',3);}
+  if(typeof setSpawn==='function'&&!EXAT)setSpawn(x,z);
   return true;}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
@@ -6792,6 +6794,20 @@ ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
    online game use the host's world instead. "New game" in the menu wipes it. ===== */
+/* ---- where you wake up: the last camp you visited. Pitching a camp, making a fire or tent, feeding or cooking at a fire,
+   sitting or lying down by one, or napping in a tent (yours or another hiker's) all count. In the van, you stay in the van. ---- */
+let SPWN=null;
+function campAnchors(){const a=[];if(CAMP.state==='set'&&FIRE.x<9000){a.push([FIRE.x,FIRE.z]);if(TENT&&TENT.x<9000)a.push([TENT.x,TENT.z,FIRE.x,FIRE.z]);}
+  for(const f of EXTRA.fires)a.push([f.x,f.z]);for(const t of EXTRA.tents)a.push([t.x,t.z]);
+  for(const c of netCamps()){a.push([c.cx,c.cz]);a.push([c.cx+CAMP.home.tx-CAMP.home.fx,c.cz+CAMP.home.tz-CAMP.home.fz,c.cx,c.cz]);}return a;}
+function setSpawn(x,z){SPWN=[+x.toFixed(2),+z.toFixed(2)];if(netGuest()){try{localStorage.setItem('plw-mpspawn-'+NETKIT.code(),JSON.stringify(SPWN));}catch(e){}}}
+function spawnTouch(x,z,r){if(typeof x!=='number'||typeof z!=='number')return;let best=null,bd=r;for(const a of campAnchors()){const d=hyp(a[0]-x,a[1]-z);if(d<bd){bd=d;best=a;}}
+  if(best){const fx=best.length>2?best[2]:best[0],fz=best.length>2?best[3]:best[1];if(!SPWN||hyp(SPWN[0]-fx,SPWN[1]-fz)>0.5)setSpawn(fx,fz);}}
+function spawnSpot(x,z){for(let k=0;k<40;k++){const a=0.6+k*0.9,r=1.9+Math.floor(k/7)*0.7,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!blocked(px,pz,0.35,'rim')&&!inWater(px,pz))return[px,pz];}return[x+2,z];}
+setInterval(()=>{if(st.playing&&(player.pose==='sit'||player.pose==='lie'))spawnTouch(player.x,player.z,5);},1000);
+/* online: a guest keeps their own wake-up camp for this game; their single-player one doesn't carry over */
+{let first=true;NETKIT.on('world',w=>{if(NETKIT.isHost()||!w||!first)return;first=false;let sp=null;try{sp=JSON.parse(localStorage.getItem('plw-mpspawn-'+NETKIT.code())||'null');}catch(e){}SPWN=Array.isArray(sp)?sp:null;
+  if(SPWN&&!(car&&car.occupied)){const q=spawnSpot(SPWN[0],SPWN[1]);player.x=q[0];player.z=q[1];player.level='rim';snapCam();toast('Back at the camp you last visited.',3);}});}
 const SAVE={key:'plw-save-v1-'+MAPKEY,on:WORLD,restored:false,off:false};
 function saveCollect(){
   const S_={v:1,at:Date.now(),p:[+player.x.toFixed(2),+player.z.toFixed(2),+player.rot.toFixed(3),player.level||'rim'],inCar:!!(car&&car.occupied)};
@@ -6806,7 +6822,8 @@ function saveCollect(){
   S_.fires=EXTRA.fires.map(f=>[+f.x.toFixed(2),+f.z.toFixed(2),+f.fuel.toFixed(3)]);
   S_.tents=EXTRA.tents.map(t=>[+t.x.toFixed(2),+t.z.toFixed(2),+t.t.rotation.y.toFixed(3)]);
   try{S_.cab=CABINKIT.save();}catch(e){}
-  if(pet)S_.pet=[pet.bond||100,pet.cmd||'follow'];
+  if(pet)S_.pet=[pet.bond||100,pet.cmd||'follow',+pet.x.toFixed(2),+pet.z.toFixed(2)];
+  if(SPWN)S_.spawn=SPWN.slice();
   return S_;}
 function saveNow(){if(!SAVE.on||SAVE.off||!st.started||netGuest())return;try{localStorage.setItem(SAVE.key,JSON.stringify(saveCollect()));paintSave();}catch(e){console.warn('save',e);}}
 function paintSave(){const r=$('saveRow');if(!r)return;r.hidden=!SAVE.on;let t='';try{const j=JSON.parse(localStorage.getItem(SAVE.key)||'null');if(j&&j.at)t=' · saved day '+(j.st&&j.st.day||1);}catch(e){}$('saveAt').textContent=t;}
@@ -6828,12 +6845,11 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
     if(j.cab)try{CABINKIT.load(j.cab);}catch(e){console.warn('cabins',e);}
     if(j.st)for(const k in j.st){if(k==='catches'){if(Array.isArray(j.st.catches))st.catches=j.st.catches.slice(0,3);continue;}if(k in st||typeof j.st[k]!=='undefined')st[k]=j.st[k];}
     /* you, standing where you left off (beside the van if you were driving) */
-    let [px,pz,pr,lv]=j.p||[player.x,player.z,player.rot,'rim'];
-    if(j.inCar&&car){px=car.x+Math.cos(car.rot)*2.1;pz=car.z-Math.sin(car.rot)*2.1;lv='rim';}
-    if(blocked(px,pz,0.35,lv)||inWater(px,pz)){for(let k=0;k<24;k++){const a=k*0.8,r=1+k*0.25,x=px+Math.cos(a)*r,z=pz+Math.sin(a)*r;if(!blocked(x,z,0.35,lv)&&!inWater(x,z)){px=x;pz=z;break;}}}
-    player.x=px;player.z=pz;player.rot=pr;player.level=lv;
+    if(Array.isArray(j.spawn))SPWN=j.spawn.slice(0,2);
+    if(j.inCar&&car){player.x=car.x;player.z=car.z;player.level='rim';st.drove=1;enterCar();}
+    else if(SPWN){const q=spawnSpot(SPWN[0],SPWN[1]);player.x=q[0];player.z=q[1];player.level='rim';player.rot=Math.atan2(SPWN[0]-q[0],SPWN[1]-q[1]);}
     if(j.pet&&typeof wolves!=='undefined'&&wolves.length){const w=wolves.find(o=>o.role!=='visitor')||wolves[0];w.role='pet';pet=w;visitor=null;w.bond=j.pet[0];w.band.visible=true;w.warned=false;w.sit=0;w.cmd=j.pet[1];
-      w.x=player.x+1.4;w.z=player.z+1.0;w.lv=player.level;w.g.visible=true;if(w.state)w.state='idle';}
+      if(j.pet.length>3){w.x=j.pet[2];w.z=j.pet[3];}else{w.x=player.x+1.4;w.z=player.z+1.0;}w.lv='rim';w.g.visible=true;if(w.state)w.state='idle';}
     snapCam();SAVE.restored=true;
   }catch(e){console.warn('load save',e);}
   toast=toast0;}
