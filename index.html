@@ -465,7 +465,7 @@ go();})();
  <div class="gmMain"><div class="gmBody" id="gmBody">
   <div class="gmPane" id="gmStatus"><div class="gmSec">Vitals</div><div class="ekg" id="ekg"><svg viewBox="0 0 320 54"><path d="M0,30 H40 L48,30 L54,12 L60,46 L66,24 L72,30 H120 L128,30 L134,12 L140,46 L146,24 L152,30 H200 L208,30 L214,12 L220,46 L226,24 L232,30 H280 L288,30 L294,12 L300,46 L306,24 L312,30 H320"/></svg><b id="ekgTx">Fine</b></div><div id="gmHudSlot"></div><div class="gmSec" style="margin-top:26px">Tools</div><div id="gmBarSlot"></div></div>
   <div class="gmPane" id="gmMap" hidden></div>
-  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div>
+  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="row" id="musRow" hidden><label>Music · summer day/night</label><div class="btns" style="margin:0"><button id="musBtn" aria-pressed="true">Music on</button></div></div><div class="row" id="musVolRow" hidden><label>Music volume <output id="musV">50%</output></label><input type="range" id="musVol" min="0" max="100" step="1" aria-label="Music volume"></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div>
   <div class="gmSec" style="margin-top:22px">Controls</div><div class="gmKeys" style="margin:0 0 0 4px"><kbd>WASD</kbd><span>Walk · Shift runs</span><kbd>E</kbd><span>Use, chop, pick up, enter van</span><kbd>1 2</kbd><span>Hands · fishing pole</span><kbd>X</kbd><span>Sit</span><kbd>Z</kbd><span>Lie down and rest</span><kbd>C</kbd><span>Carry a log seat</span><kbd>I</kbd><span>Inventory</span><kbd>G</kbd><span>Build</span><kbd>B</kbd><span>Weather</span><kbd>P</kbd><span>Pack up camp (by the tent)</span><kbd>M</kbd><span>This menu</span></div></div>
  </div><aside class="gmDetail" id="gmDetail"><h2 id="gmDT"></h2><p id="gmDP"></p><div class="gmKeys" id="gmDK"></div></aside></div>
  <div class="gmFoot"><span><kbd>M</kbd>Back to the trail</span><span><kbd>Esc</kbd>Close</span><span class="sp"></span><span id="gmBadge"></span></div>
@@ -1780,8 +1780,8 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
       const ph=T*1.05/(Math.PI*2)*0.42*6.2832,set=0.55+0.45*Math.sin(T*0.11),sw=Math.pow(0.5+0.5*Math.sin(T*0.62+Math.sin(T*0.13)*2),3)*set;
       const inCar=car&&car.occupied,k=(inCar?0.3:1)*nr*(1+1.3*st_);
       snd.gl.gain.setTargetAtTime(0.16*k*(0.6+0.4*sw),c.currentTime,0.4);snd.gh.gain.setTargetAtTime(0.11*k*(0.15+0.85*sw),c.currentTime,0.25);
-      snd.bp.frequency.setTargetAtTime(800+900*sw,c.currentTime,0.3);}};
-  OCM={sea,parts,mat:seaMat,U:SU,tick,kc:()=>kc};}
+      snd.bp.frequency.setTargetAtTime(800+900*sw,c.currentTime,0.3);snd.sw=sw;snd.d=d;}};
+  OCM={sea,parts,mat:seaMat,U:SU,tick,kc:()=>kc,sw:()=>snd.on?snd.sw||0:0,cd:()=>snd.on&&snd.d!=null?snd.d:999};   /* the music reads the swell and how far you are from the sea */}
 
 /* ---------- static scenery ---------- */
 const avoid=[[FIRE.x,FIRE.z,5],[TENT.x,TENT.z,3],[START.x,START.z,2],[DEER.x,DEER.z,3]];
@@ -1894,7 +1894,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const _z=new THREE.Matrix4().makeScale(0,0,0);
   const convert=it=>{it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;it.c[2]=0;it.gone=true;addTree(it.x,it.z,it.s,it.v.t,true);const tr=trees[trees.length-1];tr.yaw=it.yaw;tr.mesh.rotation.y=it.yaw;
     inter.push({get x(){return tr.x},get z(){return tr.z},lv:'rim',r:1.45,on:()=>tr.state==='up'&&!player.chopTree,label:()=>'Chop tree',can:()=>true,act(){startChop(tr);}});return tr;};
-  WTREES={meshes,mat:tm,count:items.length,convert};}
+  WTREES={meshes,mat:tm,count:items.length,convert,items};}
 {
   // rocks
   for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
@@ -3868,15 +3868,21 @@ function owlTick(dt,night){if(!owl)return;const o=owl,R=o.R;o.t-=dt;
    behind trunks holding the bark and peeks round, or watches over a bush; it creeps slowly between trees and only
    now and then makes a quick dash. Glowing eyes, dim lights on its legs and shoulders; the crickets hush when it is near. */
 const WCFG={always:true,minD:7.5,near:[9,16.5],sneak:0.55,dash:3.4,dashChance:0.25,needBoth:false,chance:1,cool:[2,4],back:[4,8],dark:0.72,eyes:1.2,glow:2,halo:0.1,marker:false,size:0.75,pal:0.35,flat:true,hq:true};
-const WATCH={ready:false,C:null,R:null,x:0,z:0,y:0,rot:0,mode:'away',t:0,cool:4,spot:null,last:null,move:null,spots:null,
-  eyes:[],halo:[],glow:null,blinkT:2.5,blink:0,hush:0,stepD:0,said:false,act:0};
-window.PLW_WATCH=WATCH;
+const wNew=()=>({ready:false,C:null,R:null,x:0,z:0,y:0,rot:0,mode:'away',t:0,cool:4,spot:null,last:null,move:null,spots:null,
+  eyes:[],halo:[],glow:null,blinkT:2.5,blink:0,hush:0,stepD:0,act:0,wnear:[],gl:0,glp:new THREE.Vector3()});
+/* There can be several Watchers (Oregon Wilds: a few follow each hiker). Each is one of these objects; the functions below
+   work on whichever one is current in WATCH, so the behaviour is exactly the Ember Hollow one for every Watcher.
+   WREM are other hikers' Watchers: those hikers move them, this game only draws them. */
+let WATCH=wNew();const WATCHERS=[WATCH],WREM=[],WFREE=[];let wSaid=false,wHQR=null;
+window.PLW_WATCH=WATCH;window.PLW_WATCHERS=WATCHERS;
+const WB=()=>WORLD&&WORLD_?WORLD_.WS-3:LIM;   /* how far out a Watcher may roam: the edge of the map */
+const wHush=()=>{let h=0;for(const w of WATCHERS)h=Math.max(h,w.hush);return h;};
 const wU8=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
 function wHaloTex(){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);
   for(let i=0;i<=16;i++){const r=i/16,a=Math.pow(1-r,2.2)*0.85;gr.addColorStop(r,'rgba(255,255,255,'+a.toFixed(3)+')');}
   g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(cv);return t;}
 function makeWatcher(){WATCH.ready=true;
-  if(WORLD||GZ||MAP!=='meadow')return;              /* Ember Hollow only while it is being tested */
+  if(GZ||MAP!=='meadow')return;              /* Ember Hollow (one, with the test menu) and Oregon Wilds (a few, following the hikers) */
   const M=window.PLW_MODELS&&window.PLW_MODELS.Watcher;if(!M||!KIT.buildWatcher)return;
   try{
     const C=KIT.buildModelChar('watcher',M,KIT.buildWatcher),R=C.rig,sm=C.sm,f=M.fit;
@@ -3903,11 +3909,17 @@ function makeWatcher(){WATCH.ready=true;
       gp.scale.setScalar(0.016);gp.visible=false;scene.add(gp);WATCH.halo.push(gp);}
     R.root.visible=false;scene.add(R.root);WATCH.C=C;WATCH.R=R;R.side=1;
     const mk=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.4,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:P.pumpkin,depthTest:false}));mk.renderOrder=999;mk.visible=false;scene.add(mk);WATCH.mk=mk;
-    wPanel();wLoadHQ();
+    if(!WORLD&&WATCH===WATCHERS[0])wPanel();wLoadHQ();
   }catch(e){console.warn('Watcher failed',e);}}
-function wSpots(){const out=[];
-  for(const t of trees){if(t.state!=='up'||Math.max(Math.abs(t.x),Math.abs(t.z))>LIM+0.5)continue;out.push({k:'tree',x:t.x,z:t.z,r:clamp(0.13*t.s+0.08,0.16,0.34),t});}
-  for(const b of bushes)out.push({k:'bush',x:b.x,z:b.z,r:0.62});return out;}
+function wSpots(){const out=[],B=WB();
+  for(const t of trees){if(t.state!=='up'||Math.max(Math.abs(t.x),Math.abs(t.z))>B+0.5)continue;out.push({k:'tree',x:t.x,z:t.z,r:clamp(0.13*t.s+0.08,0.16,0.34),t});}
+  for(const b of bushes)out.push({k:'bush',x:b.x,z:b.z,r:0.62});
+  /* Oregon Wilds: the big forest is drawn in batches, so the trees around you are added here as light stand-ins
+     (they also block its view in wSeen, the same way real trees do) */
+  WATCH.wnear=[];if(WORLD&&WTREES&&WTREES.items)for(const it of WTREES.items){if(it.gone||Math.abs(it.x-player.x)>30||Math.abs(it.z-player.z)>30)continue;
+    const t=it.wp||(it.wp={wi:true,get state(){return it.gone?'down':'up';},x:it.x,z:it.z,s:it.s,base:it.y,H:it.H,R:(it.v.t.R||1)*it.s});WATCH.wnear.push(t);
+    if(!it.noC)out.push({k:'tree',x:it.x,z:it.z,r:clamp(0.13*it.s+0.08,0.16,0.34),t});}
+  return out;}
 /* crouch spot at a trunk or bush, on the far side from the hiker, facing the hiker. For trees, v = which side of the trunk
    and how far round it sits: the least exposed spot from which the overhead camera can still see its eyes */
 function wHide(s,v){let dx=s.x-player.x,dz=s.z-player.z;const l=hyp(dx,dz)||1;dx/=l;dz/=l;
@@ -3920,6 +3932,9 @@ function wSeen(x,y,z){_ro.copy(camera.position);_rd.set(x,y,z).sub(_ro);const L_
   const ax=_ro.x,az=_ro.z,sx=x-ax,sz=z-az,s2=sx*sx+sz*sz||1,ms=[];   /* only trees standing near the line of sight */
   for(const t of trees){if(t.state!=='up'||Math.abs(t.x-x)>16||Math.abs(t.z-z)>16)continue;const k=clamp(((t.x-ax)*sx+(t.z-az)*sz)/s2,0,1);
     if(hyp(t.x-ax-k*sx,t.z-az-k*sz)<(t.R||1.5)+0.6)ms.push(t.mesh);}
+  /* the batched forest trees: a simple check against each crown as an upright cylinder */
+  for(const t of WATCH.wnear){if(t.state!=='up'||Math.abs(t.x-x)>16||Math.abs(t.z-z)>16)continue;const k=clamp(((t.x-ax)*sx+(t.z-az)*sz)/s2,0,1);
+    if(k>0.97||hyp(t.x-ax-k*sx,t.z-az-k*sz)>t.R*0.85)continue;const y_=_ro.y+(y-_ro.y)*k;if(y_>t.base+0.4&&y_<t.base+t.H)return false;}
   return !ms.length||_rc.intersectObjects(ms,false).length===0;}
 /* pick the most hidden variant whose head the camera can still see; null if none */
 function wFit(s){if(s.k==='bush'){const h=wHide(s);return wSeen(h.x,wGY(h.x,h.z)+0.85,h.z)?true:null;}
@@ -3929,14 +3944,16 @@ const wrapA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 const wGY=(x,z)=>heightAt?heightAt(x,z,'rim'):gh(x,z);
 function wClear(ax,az,bx,bz){const L_=hyp(bx-ax,bz-az),n=Math.max(1,Math.ceil(L_/0.6));
   for(let i=1;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;
-    if(Math.max(Math.abs(x),Math.abs(z))>LIM+1)return false;if(waterAt&&waterAt(x,z)!==null)return false;
+    if(Math.max(Math.abs(x),Math.abs(z))>WB()+1)return false;if(waterAt&&waterAt(x,z)!==null)return false;
     if(hyp(x-FIRE.x,z-FIRE.z)<2.2||hyp(x-player.x,z-player.z)<WCFG.minD-1.5)return false;
-    if(walkable&&i<n-1&&!walkable(x,z,LIM+1))return false;}
+    if(walkable&&i<n-1&&!walkable(x,z,WB()+1))return false;}
   return true;}
 const _wv=new THREE.Vector3();
 function wOnScreen(x,y,z,m){_wv.set(x,y,z).project(camera);return _wv.z<1&&Math.abs(_wv.x)<m&&Math.abs(_wv.y)<m;}
+/* another of your Watchers already sits at (or near) this spot: they keep a few metres apart */
+const wTaken=s=>WATCHERS.some(w=>w!==WATCH&&w.mode!=='away'&&(hyp(w.x-s.x,w.z-s.z)<4||(w.spot&&hyp(w.spot.x-s.x,w.spot.z-s.z)<4)));
 function wPick(o){let best=null,bs=-1e9;
-  for(const s of WATCH.spots){if(s===WATCH.spot||(s.t&&s.t.state!=='up'))continue;const d=hyp(s.x-player.x,s.z-player.z);if(d<o.min||d>o.max)continue;
+  for(const s of WATCH.spots){if(s===WATCH.spot||(s.t&&s.t.state!=='up')||wTaken(s))continue;const d=hyp(s.x-player.x,s.z-player.z);if(d<o.min||d>o.max)continue;
     const on=wOnScreen(s.x,wGY(s.x,s.z)+0.8,s.z,0.8);if(!o.off&&on&&!wFit(s))continue;
     const h=wHide(s);if(o.from&&!wClear(o.from[0],o.from[1],h.x,h.z))continue;
     let sc=rng()*3-Math.abs(d-o.ideal)*0.4+(o.off?(on?-6:6):(on?4:0))+(s.k==='bush'?0.8:0)+(s===WATCH.last?-3:0);
@@ -3949,7 +3966,7 @@ function wGo(s,kind,fast){WATCH.last=WATCH.spot;WATCH.spot=s;WATCH.move={kind,sp
 function wGait(){return hyp(WATCH.x-player.x,WATCH.z-player.z)>13?'walk':'sneak';}
 function wHideAt(s){WATCH.spot=s;WATCH.mode='hide';WATCH.t=0;WATCH.chk=3;WATCH.dur=s.k==='bush'?rr(7,12):rr(7,15);WATCH.R.side=s.v?s.v.side:(rng()<0.5?1:-1);WATCH.R.play(s.k==='bush'?'bush':(rng()<0.4?'standpeek':'peek'));}
 function wLeave(){let best=null,bs=-1e9;const a0=Math.atan2(WATCH.x-player.x,WATCH.z-player.z);
-  for(let k=-3;k<=3;k++){const a=a0+k*0.45,tx=clamp(WATCH.x+Math.sin(a)*14,-LIM,LIM),tz=clamp(WATCH.z+Math.cos(a)*14,-LIM,LIM);
+  for(let k=-3;k<=3;k++){const a=a0+k*0.45,B=WB(),tx=clamp(WATCH.x+Math.sin(a)*14,-B,B),tz=clamp(WATCH.z+Math.cos(a)*14,-B,B);
     const sc=hyp(tx-player.x,tz-player.z)-Math.abs(k)*0.8+(wClear(WATCH.x,WATCH.z,tx,tz)?6:0);if(sc>bs){bs=sc;best=[tx,tz];}}
   WATCH.move={kind:'dash',sp:WCFG.dash,tx:best[0],tz:best[1]};
   WATCH.mode='leave';WATCH.t=0;WATCH.spot=null;WATCH.R.play('scurry');}
@@ -3977,7 +3994,11 @@ function hqLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'
     for(const k in(ex.glow||{}))glow[k]=fix(await g.parser.getDependency('texture',ex.glow[k].texture));
     cb({geo:me.geometry,map:fix(me.material.map),glow,anchors:ex.anchors||{},extras:ex});console.log('Model '+name+': loaded');}catch(e){console.warn('Model '+name,e);}},
     undefined,e=>console.warn('Model '+name+' failed, keeping the old one',e));}catch(e){console.warn(e);}});}
-function wLoadHQ(){hqLoad('watcher',r=>{const mat=wPaletteMat(r.map,r.glow.lights||null),sm=KIT.reskin(WATCH.C,r.geo,mat);WATCH.hq=sm;WATCH.hqMat=mat;wApplyModel();});}
+function wLoadHQ(){const W0=WATCH,ap=r=>{const mat=wPaletteMat(r.map,r.glow.lights||null);let sm;
+    if(!wHQR.done){sm=KIT.reskin(W0.C,r.geo,mat);wHQR.done=true;}   /* the first one fits the textured skin to the skeleton; the others reuse it */
+    else{sm=new THREE.SkinnedMesh(r.geo,mat);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;W0.R.root.add(sm);sm.bind(W0.C.sm.skeleton,W0.C.sm.bindMatrix);}
+    W0.hq=sm;W0.hqMat=mat;wApplyModel();};
+  if(wHQR&&wHQR.r){ap(wHQR.r);return;}if(wHQR){wHQR.q.push(ap);return;}wHQR={q:[ap],r:null,done:false};hqLoad('watcher',r=>{wHQR.r=r;wHQR.q.forEach(f=>f(r));});}
 /* ---------- the van: real model and texture (palette grade baked into the texture, no shader), smooth shading.
    Its own head/tail lamps, warm window glow and a lamp over the side door come on with the van's lights. ---------- */
 const VCFG={hq:true,lamps:1,win:1,door:1};const VAN={me:null,old:null,mat:null};
@@ -4133,8 +4154,9 @@ function vanTick(night){const m=VAN.mat;if(!m||!car)return;const on=st.truckOn&&
   const dl=on*smooth(0.3,0.7,nt)*VCFG.door;VAN.dl=(VAN.dl||0)+(dl-(VAN.dl||0))*k;VAN.lens.material.color.copy(_vOff).lerp(_vOn,Math.min(1,VAN.dl));
   /* the door lamp spills warm light on the ground and the van's side through the post pass (glow slot 5) */
   _vd.copy(VAN.doorAt);car.g.localToWorld(_vd);U.lp.value[4].copy(_vd);U.lc.value[4].set(1,0.72,0.42).multiplyScalar(0.5*VAN.dl*L.glow);}
-function wApplyModel(){const hq=!!(WATCH.hq&&WCFG.hq);if(WATCH.hq)WATCH.hq.visible=hq;if(WATCH.C)WATCH.C.sm.visible=!hq;if(WATCH.glow)WATCH.glow.visible=!hq;
-  const m=WATCH.hqMat;if(m){m.userData.u.uPal.value=WCFG.pal;m.emissiveIntensity=WCFG.glow;m.color.setScalar(WCFG.dark);if(m.flatShading!==WCFG.flat){m.flatShading=WCFG.flat;m.needsUpdate=true;}}}
+function wApplyModel(){for(const w of WATCHERS.concat(WREM))wApply1(w);}
+function wApply1(w){const hq=!!(w.hq&&WCFG.hq);if(w.hq)w.hq.visible=hq;if(w.C)w.C.sm.visible=!hq;if(w.glow)w.glow.visible=!hq;
+  const m=w.hqMat;if(m){m.userData.u.uPal.value=WCFG.pal;m.emissiveIntensity=WCFG.glow;m.color.setScalar(WCFG.dark);if(m.flatShading!==WCFG.flat){m.flatShading=WCFG.flat;m.needsUpdate=true;}}}
 /* ---------- test menu (Ember Hollow test build only) ---------- */
 function wPanel(){const css=document.createElement('style');css.textContent='#wTest{position:fixed;left:12px;bottom:12px;z-index:60;font:13px/1.3 system-ui,sans-serif;color:#eef;background:rgba(20,26,34,.88);border:1px solid rgba(183,215,208,.35);border-radius:10px;padding:8px 10px;width:250px;max-height:70vh;overflow:auto}#wTest.min .wb{display:none}#wTest b{cursor:pointer;display:block}#wTest label{display:block;margin-top:6px}#wTest input[type=range]{width:100%}#wTest .ws{opacity:.75;margin-top:4px}body.menuOpen #wTest,body.photoMode #wTest{display:none}@media(max-width:820px){#wTest{top:calc(env(safe-area-inset-top,0px) + 76px);bottom:auto;left:10px}}#wTest button{margin:6px 4px 0 0;font:12px system-ui;padding:4px 8px;border-radius:6px;border:1px solid #889;background:#2a3542;color:#eef;cursor:pointer}';document.head.appendChild(css);
   const el=document.createElement('div');el.id='wTest';
@@ -4154,8 +4176,9 @@ function wPanel(){const css=document.createElement('style');css.textContent='#wT
   sel.onchange=()=>{if(WATCH.mode==='show')WATCH.R.play(sel.value);};
   el.querySelector('#wHideB').onclick=()=>{if(WATCH.mode==='away')return;if(WATCH.mode==='show'){WATCH.mode='hide';WATCH.spot=null;WATCH.cv=0;wLeave();return;}WATCH.spots=wSpots();const s=wPick({min:WCFG.near[0],max:WCFG.near[1],ideal:12,from:[WATCH.x,WATCH.z]});if(s)wGo(s,'sneak');};}
 const _wh=new THREE.Vector3(),_we=new THREE.Vector3(),_wf=new THREE.Vector3(),_wc=new THREE.Vector3();
-function watcherTick(dt,night){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt.R;if(!R)return;
-  const heavy=W.I>0.6||U.fogDensity.value>0.17,act=WCFG.always||(WCFG.needBoth?(night>0.55&&heavy):(night>0.55||heavy));Wt.act=act;
+function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt.R;if(!R)return;Wt.gl=0;
+  const heavy=W.I>0.6||U.fogDensity.value>0.17,act=on&&(WCFG.always||(WCFG.needBoth?(night>0.55&&heavy):(night>0.55||heavy)));Wt.act=act;
+  const dN=Math.min(hyp(Wt.x-player.x,Wt.z-player.z),wOthersD(Wt.x,Wt.z));   /* the nearest hiker, you or a friend: anyone too close scares it */
   const dP=hyp(Wt.x-player.x,Wt.z-player.z);Wt.t+=dt;
   /* how fast the hiker is closing in: a slow walk-up gets the freeze, a rush makes it bolt at once */
   const cl=Wt.pd!==undefined&&dt>0?(Wt.pd-dP)/dt:0;Wt.pd=dP;Wt.cv=(Wt.cv||0)+(cl-(Wt.cv||0))*Math.min(1,dt*4);
@@ -4163,15 +4186,15 @@ function watcherTick(dt,night){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt
   /* cornered anyway: it is simply gone (a rustle, the eyes go out) and stays away a good while */
   if(Wt.mode==='show'){Wt.rot=lerpAng(Wt.rot,Math.atan2(camera.position.x-Wt.x,camera.position.z-Wt.z),1-Math.exp(-3*dt));
     const lc=R.layers.find(l=>l.name===R.cur);if(lc&&lc.clip.loco)R.phase+=dt*lc.clip.loco.speed/lc.clip.loco.stride;}
-  else if(Wt.mode!=='away'&&dP<4.5){wRustle(Wt.x,Wt.y+0.3,Wt.z,0.35);Wt.mode='away';Wt.cool=rr(WCFG.back[0],WCFG.back[1]);R.root.visible=false;for(const h of Wt.halo)h.visible=false;U.lc.value[3].set(0,0,0);return;}
-  if(Wt.mode==='away'){R.root.visible=false;for(const h of Wt.halo)h.visible=false;Wt.hush=Math.max(0,Wt.hush-dt*0.3);U.lc.value[3].set(0,0,0);
+  else if(Wt.mode!=='away'&&dN<4.5){wRustle(Wt.x,Wt.y+0.3,Wt.z,0.35);Wt.mode='away';Wt.cool=rr(WCFG.back[0],WCFG.back[1]);R.root.visible=false;for(const h of Wt.halo)h.visible=false;return;}
+  if(Wt.mode==='away'){R.root.visible=false;for(const h of Wt.halo)h.visible=false;Wt.hush=Math.max(0,Wt.hush-dt*0.3);
     if(!act||(Wt.cool-=dt)>0)return;Wt.cool=rr(WCFG.cool[0],WCFG.cool[1]);if(rng()>WCFG.chance)return;
     Wt.spots=wSpots();const s0=Wt.spots.length?wPick({min:13,max:22,ideal:17,off:true}):null;if(!s0)return;
     const h=wHide(s0);Wt.x=h.x;Wt.z=h.z;Wt.rot=h.rot;Wt.spot=s0;R.root.visible=true;
     const s1=wPick({min:WCFG.near[0],max:WCFG.near[1],ideal:12,from:[Wt.x,Wt.z]});if(s1)wGo(s1,'sneak');else wHideAt(s0);}
   else if(!act&&Wt.mode!=='leave'&&Wt.mode!=='show')wLeave();
   /* too close: freeze (it thinks it can't be seen), then dash off to a far tree, or leave altogether */
-  if(Wt.mode!=='show'&&dP<close&&(Wt.mode==='hide'||(Wt.mode==='move'&&Wt.move.kind==='sneak'))){Wt.mode='freeze';Wt.t=0;Wt.fz=rush?0:rr(0.35,0.7);R.play('freeze');wRustle(Wt.x,Wt.y+0.3,Wt.z,0.5,true);}
+  if(Wt.mode!=='show'&&dN<close&&(Wt.mode==='hide'||(Wt.mode==='move'&&Wt.move.kind==='sneak'))){Wt.mode='freeze';Wt.t=0;Wt.fz=rush?0:rr(0.35,0.7);R.play('freeze');wRustle(Wt.x,Wt.y+0.3,Wt.z,0.5,true);}
   if(Wt.mode==='freeze'&&Wt.t>Wt.fz){const s=wPick({min:11,max:19,ideal:14,from:[Wt.x,Wt.z]});if(s)wGo(s,'dash',Wt.cv>1.2);else wLeave();}
   if(Wt.mode==='move'||Wt.mode==='leave'){const mv=Wt.move;let tx=mv.tx,tz=mv.tz;if(Wt.mode==='move'){const h=wHide(Wt.spot);tx=h.x;tz=h.z;}
     const dx=tx-Wt.x,dz=tz-Wt.z,d=hyp(dx,dz);
@@ -4194,7 +4217,13 @@ function watcherTick(dt,night){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt
   /* its head keeps turning to follow you (not while dashing), the way a person keeps an eye on someone */
   if(R.cur!=='scurry'&&R.cur!=='look'){const want=wrapA(Math.atan2(player.x-Wt.x,player.z-Wt.z)-Wt.rot);Wt.hy=(Wt.hy||0)+(clamp(want,-0.9,0.9)-(Wt.hy||0))*Math.min(1,dt*2.5);}
   else Wt.hy=(Wt.hy||0)*Math.exp(-3*dt);R.bones.neck.rotation.y+=Wt.hy*0.6;R.bones.head.rotation.y+=Wt.hy*0.4;
-  /* eyes blink now and then; lights breathe slowly */
+  wEyes(Wt,dt);
+  Wt.hush+=((dP<16?1:0)-Wt.hush)*Math.min(1,dt*0.5);
+  if(Wt.mk){Wt.mk.visible=WCFG.marker;Wt.mk.position.set(Wt.x,Wt.y+1.9+0.1*Math.sin(T*3),Wt.z);}
+  if(Wt.ui&&(Wt.uiT=(Wt.uiT||0)-dt)<=0){Wt.uiT=0.25;Wt.ui.textContent=Wt.mode+' · '+(R.cur||'')+' · '+dP.toFixed(1)+' m from you';}
+  if(!wSaid&&dP<16&&wOnScreen(Wt.x,Wt.y+1,Wt.z,0.9)){wSaid=true;setTimeout(()=>toast('Two small lights blink between the trees…',3),2500);}}
+/* eyes blink now and then; lights breathe slowly (every Watcher, yours or a friend's) */
+function wEyes(Wt,dt){const R=Wt.R;
   if((Wt.blinkT-=dt)<=0){Wt.blink=0.16;Wt.blinkT=rr(2.5,6);}Wt.blink=Math.max(0,Wt.blink-dt);
   const ey=Wt.blink>0?0.12:1;if(Wt.eyeMat)Wt.eyeMat.color.setHex(0x9fd8cf).multiplyScalar(Math.min(1.4,WCFG.eyes));for(const e of Wt.eyes)e.scale.y=ey;
   /* the halos float a little toward the camera so the head never clips them, and fade when it looks away */
@@ -4202,26 +4231,165 @@ function watcherTick(dt,night){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt
     const face=smooth(-0.25,0.35,_wf.dot(_wc));for(const h of[Wt.halo[i*2],Wt.halo[i*2+1]]){h.visible=face>0.01;h.position.copy(_we).addScaledVector(_wc,0.2);h.material.opacity=ey*face*(h.material.sizeAttenuation?0.7:1)*WCFG.eyes;if(h.material.sizeAttenuation)h.scale.setScalar(WCFG.halo);}}
   if(Wt.glow)Wt.glow.material.opacity=(0.4+0.12*Math.sin(T*1.3))*WCFG.glow;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4) */
-  R.bones.head.getWorldPosition(_wh);_wh.y+=0.15;U.lp.value[3].copy(_wh);U.lc.value[3].set(0.45,0.95,0.9).multiplyScalar(0.05*L.glow*ey*WCFG.eyes);
-  Wt.hush+=((dP<16?1:0)-Wt.hush)*Math.min(1,dt*0.5);
-  if(Wt.mk){Wt.mk.visible=WCFG.marker;Wt.mk.position.set(Wt.x,Wt.y+1.9+0.1*Math.sin(T*3),Wt.z);}
-  if(Wt.ui&&(Wt.uiT=(Wt.uiT||0)-dt)<=0){Wt.uiT=0.25;Wt.ui.textContent=Wt.mode+' · '+(R.cur||'')+' · '+dP.toFixed(1)+' m from you';}
-  if(!Wt.said&&dP<16&&wOnScreen(Wt.x,Wt.y+1,Wt.z,0.9)){Wt.said=true;setTimeout(()=>toast('Two small lights blink between the trees…',3),2500);}}
+  R.bones.head.getWorldPosition(_wh);_wh.y+=0.15;Wt.glp.copy(_wh);Wt.gl=0.05*L.glow*ey*WCFG.eyes;}
+function wHide1(w){if(!w.R)return;w.R.root.visible=false;for(const h of w.halo)h.visible=false;w.gl=0;}
+function wOthersD(x,z){let d=1e9;for(const o of NET.others.values())d=Math.min(d,hyp(o.x-x,o.z-z));return d;}
+/* Oregon Wilds: two Watchers keep to you when you are alone or with one friend, one each with three or four hikers (four at most
+   in all). Each hiker's own game moves that hiker's Watchers and sends where they are, so when you split up, they split up too.
+   Ember Hollow keeps its single test Watcher. */
+function watcherTick(dt,night){const W0=WATCHERS[0];if(!W0.ready){WATCH=W0;makeWatcher();}if(!W0.R)return;
+  let want=1;if(WORLD){const n=NETKIT.inSession()?NETKIT.players().length:1;want=n<=2?2:1;}
+  while(WATCHERS.length<want)WATCHERS.push(wNew());
+  for(let i=0;i<WATCHERS.length;i++){WATCH=WATCHERS[i];watcherTick1(dt,night,i<want);}
+  WATCH=W0;
+  /* the eyes bleed a little cyan into the fog (post pass glow slot 4): one slot, given to the nearest Watcher that shows */
+  let best=null,bd=1e9;for(const w of WATCHERS.concat(WREM))if(w.gl>0){const d=w.glp.distanceToSquared(camera.position);if(d<bd){bd=d;best=w;}}
+  if(best){U.lp.value[3].copy(best.glp);U.lc.value[3].set(0.45,0.95,0.9).multiplyScalar(best.gl);}else U.lc.value[3].set(0,0,0);}
+/* what this hiker sends about their own Watchers: where each one is, which way it faces, what it is doing */
+const wNetPack=()=>WATCHERS.filter(w=>w.R&&w.R.root.visible).map(w=>[+w.x.toFixed(2),+w.z.toFixed(2),+w.rot.toFixed(2),w.R.cur||'',+(w.hy||0).toFixed(2),w.R.side||1]);
+/* a friend's Watchers, drawn from what their game sends: glide to the reported spot, play the same move, blink and glow */
+function wRemote(o,L,dt){if(!WORLD||!WATCHERS[0].R)return;o.wts=o.wts||[];L=Array.isArray(L)?L.slice(0,4):[];
+  while(o.wts.length<L.length){let w=WFREE.pop();if(!w){if(WREM.length>=4)break;const keep=WATCH;w=wNew();w.remote=true;WATCH=w;makeWatcher();WATCH=keep;if(!w.R)return;WREM.push(w);}w.fresh=true;o.wts.push(w);}
+  o.wts.forEach((w,i)=>{const e=L[i];if(!e||!w.R){wHide1(w);w.fresh=true;return;}const R=w.R,[x,z,r,clip,hy,side]=e;
+    if(w.fresh){w.x=x;w.z=z;w.rot=r;w.fresh=false;}const k=Math.min(1,dt*6),ox=w.x,oz=w.z;w.x+=(x-w.x)*k;w.z+=(z-w.z)*k;w.rot=lerpAng(w.rot,r,k);
+    if(clip&&R.clips[clip]&&R.cur!==clip)R.play(clip);R.side=side;const st_=hyp(w.x-ox,w.z-oz),lo=R.loco();if(lo&&lo.stride>0)R.phase+=st_/(lo.stride*WCFG.size);
+    w.y=wGY(w.x,w.z);R.root.visible=true;R.root.position.set(w.x,w.y,w.z);R.root.rotation.y=w.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);
+    w.hy=(w.hy||0)+((hy||0)-(w.hy||0))*Math.min(1,dt*2.5);R.bones.neck.rotation.y+=w.hy*0.6;R.bones.head.rotation.y+=w.hy*0.4;wEyes(w,dt);});}
+if(DEV)window.PLW_WT={wRemote:(...a)=>wRemote(...a),wRemoteDrop:(...a)=>wRemoteDrop(...a),pack:()=>wNetPack(),WREM};
+function wRemoteDrop(o){if(!o.wts)return;for(const w of o.wts){wHide1(w);WFREE.push(w);}o.wts=[];}
 /* ---------- sound: ambient beds (birds, crickets, rain), positional sounds in 3D (the nearest water, owls), footsteps.
    Everything runs through one mix with a gentle compressor so layers sit together; rain ducks the birds and crickets,
    the van muffles the outside world, and far-off owls are mostly echo. Sound starts on your first click or key press. ---------- */
 const SND={ctx:null,on:true,b:{},n:{},owlT:rr(6,14),waterT:0,wp:null,wd:99};
 try{SND.on=localStorage.getItem('plw-sound')!=='off';}catch(e){}
+/* ---------- summer day/night music (every map). Kept soft and slow on purpose. Two layers that share one fader:
+   1. pieces of "The Longest Afternoon": the intro as it is, and beat-free versions of other parts (slowed and blurred into soft
+      washes, or with the drums filtered out), played a random stretch at a time with long fades and a slow filter that rises and falls;
+   2. soft plucked notes, a warm pad and the odd chime made in code, in notes that sit well with the pieces.
+   The music comes and goes like a film score: it plays for a few minutes, then rests in full silence; it fades away when you stand
+   still for a while, and drops to almost nothing while you chop, fell trees or drive. It goes through the same mix as everything else,
+   so the Sound button still mutes it; Music on/off and its volume live in Settings (saved).
+   Two moods: "summer day/night" (The Longest Afternoon) everywhere, and "Aurora Bio Clear Night" near the coast at night. The mood
+   blends slowly with how close you are to the sea and how dark it is; pieces of either track are picked by that blend, so the change
+   happens one piece at a time. Near the sea the music also dips gently with each set of waves. ---------- */
+const mr=(a,b)=>a+Math.random()*(b-a);/* its own dice, so the game's seeded random numbers stay exactly as they were */
+const MUS={on:true,vol:0.5,bus:null,nextT:0,chT:0,ci:0,phr:0,rest:0,mel:4,pad:[],
+  buf:{},cur:null,pieceT:0,pieceN:0,last:'',eps:0,ep:'rest',epT:mr(15,90),droneT:mr(10,45),au:0,back:false,first:false,fastT:0,   /* a different start every game: a drone or the music, after 15-90 s */idle:0,busy:0,pres:0,hush:0};
+if(DEV)window.PLW_MUS=MUS;
+try{MUS.on=localStorage.getItem('plw-music')!=='off';const v=parseFloat(localStorage.getItem('plw-music-vol'));if(v>=0&&v<=1)MUS.vol=v;}catch(e){}
+/* chords as MIDI notes: D add9, Bm7, Gmaj7, Em7, Asus2; and which chords may follow each one */
+const MUS_CH=[[50,57,64,66],[47,54,62,69],[43,50,59,66],[40,52,59,62],[45,52,59,64]],MUS_NX=[[2,1,4,3],[2,3,0],[0,3,1,4],[2,4,0],[0,1,2]];
+const MUS_SC=[62,64,66,69,71,74,76,78,81];/* D major pentatonic for the melody when the code plays alone */
+const MUS_SC2=[62,64,67,69,74,76,79,81];/* D, E, G, A only: these fit every piece of the track (it moves between D major and D minor) */
+/* the pieces: how long each lasts, how loud, and whether it is played whole (from the top) or a random stretch at a time */
+const MUS_P={intro:{w:0.15,whole:true,g:0.8},drift:{w:0.38,g:0.8},haze:{w:0.37,g:0.75},break:{w:0.1,g:0.4},   /* break: slowed right down and very quiet, and rare */
+  /* Aurora Bio Clear Night: beat-free, slowed and blurred washes of the track, kept as hints; "shimmer" is only its high sparkle */
+  'a:open':{w:0.3,g:0.7,au:1},'a:tide':{w:0.3,g:0.7,au:1},'a:glow':{w:0.25,g:0.7,au:1},'a:shimmer':{w:0.15,g:0.55,au:1}};
+/* the Aurora track sits around B and E major: its own chords, melody notes and drones, so the code-made layer fits it too */
+const MUS_CHA=[[47,54,61,63],[52,59,63,68],[49,56,61,64],[54,61,66,68],[44,52,59,63]],MUS_NXA=[[1,2,3],[0,2,4],[1,3,0],[0,1,4],[1,0,2]];
+const MUS_SCA=[61,64,66,68,71,73,76,78,80];   /* E major pentatonic (C#, E, F#, G#, B): fits every part of the Aurora track */
+const musHz=m=>440*Math.pow(2,(m-69)/12);
+function musInit(c){const dk=c.createGain();dk.connect(SND.comp);MUS.dk=dk;   /* the wave duck: near the sea everything musical dips a little with each swell */
+  const bus=c.createGain();bus.gain.value=0;bus.connect(dk);   /* straight to the final mix: the van's muffling doesn't dull it */const wet=c.createGain();wet.gain.value=0.55;bus.connect(wet);wet.connect(SND.rev);
+  const padF=c.createBiquadFilter();padF.type='lowpass';padF.frequency.value=900;padF.Q.value=0.3;padF.connect(bus);MUS.bus=bus;MUS.padF=padF;MUS.nextT=c.currentTime+2;MUS.phr=mr(20,40);
+  const sF=c.createBiquadFilter();sF.type='lowpass';sF.frequency.value=5000;sF.Q.value=0.5;sF.connect(bus);MUS.sF=sF;
+  /* the drones have their own quiet fader: they are what you hear in the silences, so they don't follow the music's comings and goings */
+  const dB=c.createGain();dB.gain.value=0;dB.connect(dk);const dW=c.createGain();dW.gain.value=0.8;dB.connect(dW);dW.connect(SND.rev);MUS.dB=dB;
+  /* the pieces are decoded at a low sample rate (they are soft pads) so they take little phone memory */
+  let dc=null;try{const OC_=window.OfflineAudioContext||window.webkitOfflineAudioContext;dc=new OC_(2,1,22050);}catch(e){}
+  Object.keys(MUS_P).forEach(n=>fetch('audio/music/'+(n.startsWith('a:')?'aurora_'+n.slice(2):'summer_'+n)+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>(dc||c).decodeAudioData(a,res,rej)))
+    .then(b=>{MUS.buf[n]=b;}).catch(e=>console.warn('music',n,e)));}
+/* a plucked, guitar-like note: a soft sawtooth whose brightness closes quickly, then a long gentle decay */
+function musPluck(c,t,m,vel,pan){const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=musHz(m);
+  f.type='lowpass';f.Q.value=0.8;f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(380,t+0.45);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.06*vel,t+0.012);g.gain.setTargetAtTime(0,t+0.03,0.8);
+  o.connect(f);f.connect(g);let out=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);out=p;}out.connect(MUS.bus);o.start(t);o.stop(t+4.5);}
+/* a light chime: a pure high tone with a faint bell overtone, mostly heard through the reverb */
+function musChime(c,t,m){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.022,t+0.02);g.gain.setTargetAtTime(0,t+0.05,1.4);g.connect(MUS.bus);
+  [[1,1],[2.76,0.25]].forEach(([k,a])=>{const o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=musHz(m)*k;e.gain.value=a;o.connect(e);e.connect(g);o.start(t);o.stop(t+5);});}
+/* the pad: each chord note is two slightly detuned triangle waves that swell in slowly and fade out under the next chord */
+function musPadOff(t){MUS.pad.forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,3);v.o.forEach(o=>o.stop(t+16));});MUS.pad=[];}
+function musPad(c,t,len,lvl){musPadOff(t);
+  for(const m of(MUS.au>0.5?MUS_CHA:MUS_CH)[MUS.ci]){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(0.022*lvl,t,3.5);g.connect(MUS.padF);
+    const o=[-4,4].map(d=>{const x=c.createOscillator();x.type='triangle';x.frequency.value=musHz(m);x.detune.value=d;x.connect(g);x.start(t);x.stop(t+len+18);return x;});MUS.pad.push({g,o});}}
+/* is a piece of the track sounding at time t? then the code layer steps back: no pad (its chords would clash), fewer and safer notes */
+const musSmp=t=>MUS.cur&&t<MUS.cur.end;
+/* start a piece: the intro first in each stretch of music when it is loaded, then a weighted random pick that never repeats twice running */
+function musPiece(c,t){const aur=Math.random()<MUS.au;   /* which mood this piece comes from: the coast-at-night blend decides */
+  const ready=Object.keys(MUS_P).filter(n=>MUS.buf[n]&&!!MUS_P[n].au===aur);if(!ready.length)return false;
+  let n=!aur&&MUS.pieceN===0&&MUS.buf.intro&&Math.random()<0.3?'intro':null;/* sometimes the intro opens a stretch, but not always, so it stays a surprise */
+  if(!n){const ch=ready.filter(k=>k!==MUS.last&&!(MUS.first&&k==='break'));   /* the quiet break never opens */if(!ch.length)return false;let s=ch.reduce((a,k)=>a+MUS_P[k].w,0)*Math.random();n=ch.find(k=>(s-=MUS_P[k].w)<=0)||ch[0];}
+  const P=MUS_P[n],b=MUS.buf[n],len=MUS.first?Math.min(b.duration,mr(10,14)):P.whole?b.duration:Math.min(b.duration,mr(18,28)),off=P.whole?0:mr(0,Math.max(0,b.duration-len));   /* (the first hit is a short one: 10-14 s) */
+  const first=MUS.first;MUS.first=false;if(first)MUS.fastT=t+8;   /* the first hit of a visit comes in strong: quick fade-in, a little louder */
+  const s=c.createBufferSource(),g=c.createGain(),x=c.createGain(),fi=first?4:P.whole?8:10,fo=first?5:P.whole?7:10,pg=P.g*(first?1.15:1);   /* first hit: a gentle 4 s rise, not a jump */s.buffer=b;
+  /* smooth S-shaped fades in and out, never a sudden start or stop */const cv=(a,b,k)=>{const n=32,v=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);v[i]=a+(b-a)*(0.5-0.5*Math.cos(Math.PI*x));}return v;};
+  g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(cv(0,pg),t,fi);g.gain.setValueCurveAtTime(cv(pg,0),t+Math.max(fi+0.1,len-fo),Math.min(fo,len-fi-0.1));
+  s.connect(g);g.connect(x);x.connect(MUS.sF);s.start(t,off,len+0.05);/* g carries the fades, x is only used to fade it out early */
+  if(MUS.cur&&t<MUS.cur.end)MUS.cur.x.gain.setTargetAtTime(0,t,3);/* a gentle crossfade if one was still sounding */
+  MUS.cur={s,x,end:t+len,au:!!P.au};MUS.last=n;MUS.pieceN++;
+  /* the next piece: sometimes it overlaps the end of this one, sometimes a short breath of only code-made notes in between */
+  MUS.pieceT=t+len+(Math.random()<0.4?-7:mr(6,25));musPadOff(t);MUS.chT=t+len+0.5;return true;}
+function musStep(c,t,beat){const smp=musSmp(t);
+  /* a new chord every few bars: a gentle strum and a fresh pad, only while no piece of the track is playing */
+  if(!smp&&t>=MUS.chT){const A=MUS.au>0.5,nx=(A?MUS_NXA:MUS_NX)[MUS.ci];MUS.ci=nx[Math.floor(Math.random()*nx.length)];const len=beat*(Math.random()<0.5?12:16);MUS.chT=t+len;
+    musPad(c,t,len,MUS.rest>0?0.45:1);
+    if(MUS.rest<=0&&Math.random()<(A?0.25:0.45))(A?MUS_CHA:MUS_CH)[MUS.ci].slice(1).forEach((m,i)=>musPluck(c,t+i*0.16+Math.random()*0.03,m+12,0.45,-0.3+i*0.2));}
+  /* phrases of melody, then a quiet stretch */
+  if(MUS.rest>0){MUS.rest-=beat;if(MUS.rest<=0)MUS.phr=mr(20,40);return;}
+  if((MUS.phr-=beat)<=0){MUS.rest=mr(10,22);return;}
+  const A=MUS.au>0.5,SC=A?MUS_SCA:smp?MUS_SC2:MUS_SC;   /* Aurora: fewer notes, just hints */
+  if(Math.random()<(smp?0.1:0.24)*(A?0.55:1)){/* the melody walks up or down the scale a step or two, leaning back toward the middle */
+    MUS.mel=clamp(MUS.mel+[-2,-1,-1,1,1,2][Math.floor(Math.random()*6)]+(MUS.mel>5?-1:MUS.mel<2?1:0),0,SC.length-1);
+    const sw=Math.random()<0.5?0:beat*0.5;musPluck(c,t+sw+Math.random()*0.015,SC[MUS.mel],(smp?0.45:0.6)+Math.random()*0.4,Math.random()*0.6-0.3);}
+  if(Math.random()<(smp?0.012:0.022))musChime(c,t+beat*0.25,SC[Math.floor(Math.random()*SC.length)]+12);}
+/* stop everything that is sounding (used after a long silence, so nothing runs while the music is away) */
+function musStop(c){const t=c.currentTime;MUS.back=true;musPadOff(t);if(MUS.cur){MUS.cur.x.gain.setTargetAtTime(0,t,1);try{MUS.cur.s.stop(t+6);}catch(e){}MUS.cur=null;}MUS.chT=0;}
+/* a drone: one low note and its fifth or octave, two slightly detuned soft waves through a dark filter that breathes slowly.
+   It swells in over 8-14 s, holds, and fades over 10-16 s; very quiet */
+function musDrone(c,t){const A=MUS.au>0.5,root=(A?[47,52,54,47,59]:[50,57,55,50,45])[/* D3, A3, G3, D3, A2 (summer) or B2, E3, F#3, B3 (Aurora): heard on a phone speaker */Math.floor(Math.random()*5)]+(A&&Math.random()<0.5?12:0),up=Math.random()<0.6?7:12,a=mr(8,14),h=mr(6,20),r=mr(10,16),L=a+h+r,pk=mr(0.6,1);
+  const g=c.createGain(),f=c.createBiquadFilter(),lfo=c.createOscillator(),lg=c.createGain();f.type='lowpass';f.frequency.value=mr(420,800);f.Q.value=0.7;
+  lfo.frequency.value=mr(0.03,0.08);lg.gain.value=120;lfo.connect(lg);lg.connect(f.frequency);f.connect(g);g.connect(MUS.dB);
+  const cv=(x0,x1)=>{const n=32,v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=x0+(x1-x0)*(0.5-0.5*Math.cos(Math.PI*i/(n-1)));return v;};
+  g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(cv(0,0.03*pk),t,a);g.gain.setValueCurveAtTime(cv(0.03*pk,0),t+a+h,r);
+  [[root,-6,1],[root,6,1],[root+up,3,0.5]].forEach(([m,d,v])=>{const o=c.createOscillator(),e=c.createGain();o.type=v<1?'sine':'triangle';o.frequency.value=musHz(m);o.detune.value=d;e.gain.value=v;o.connect(e);e.connect(f);o.start(t);o.stop(t+L+0.5);});
+  /* Aurora drones carry a faint unresolved note (a 9th, a 4th or a major 7th) that slowly drifts out of tune and back: a quiet tension */
+  if(A){const tn=root+[14,5,11,2][Math.floor(Math.random()*4)],o=c.createOscillator(),e=c.createGain();o.type='sine';o.frequency.value=musHz(tn);
+    o.detune.setValueAtTime(0,t);o.detune.linearRampToValueAtTime(mr(-18,18),t+a+h*0.5);o.detune.linearRampToValueAtTime(0,t+L);
+    e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(0.32,t+a+mr(2,6));o.connect(e);e.connect(f);o.start(t);o.stop(t+L+0.5);}
+  lfo.start(t);lfo.stop(t+L+0.5);}
+function musTick(dt,night){const c=SND.ctx;if(!MUS.bus)musInit(c);const now=c.currentTime;
+  /* when should there be music? stretches of a few minutes, then full silence for a minute or two */
+  if((MUS.epT-=dt)<=0){if(MUS.ep==='play'){MUS.ep='rest';MUS.epT=mr(25,75);}else{MUS.ep='play';MUS.epT=mr(100,220);MUS.pieceN=0;MUS.back=true;MUS.droneT=0;}}
+  /* the mood: near the sea (within ~25 m, fading out by ~60 m inland) and at night, Aurora takes over; it changes slowly (about half a minute) */
+  const cd=OCM&&OCM.cd?OCM.cd():999,auT=MUS.force!=null?MUS.force:(1-smooth(25,60,cd))*smooth(0.45,0.8,night);MUS.au+=(auT-MUS.au)*Math.min(1,dt/25);
+  /* and it dips with the waves: up to a third quieter at the crest of each swell, only near the sea */
+  MUS.dk.gain.setTargetAtTime(1-0.33*(OCM&&OCM.sw?OCM.sw():0)*(1-smooth(20,50,cd)),now,0.35);
+  const inCar=car&&car.occupied;MUS.idle=player.moving||inCar?0:MUS.idle+dt;MUS.busy=Math.max(0,MUS.busy-dt);
+  /* presence: 1 = playing, 0 = gone. Standing still for a while lets it fade away; chopping, felling or the van push it right down */
+  const pres=MUS.ep!=='play'||(!inCar&&MUS.idle>40)?0:MUS.busy>0?0.12:inCar?0.8:1;   /* driving counts as moving; a touch lower in the van */
+  const lvl=MUS.on&&SND.on?0.42*MUS.vol*pres:0;MUS.bus.gain.setTargetAtTime(lvl,now,lvl>MUS.bus.gain.value?(MUS.first||now<MUS.fastT?2.5:7):4.5);/* about 20 s to fully arrive, 13 s to fully leave */
+  /* drones: now and then a very quiet low note swells in and out, mostly in the silences; never in the van or while you work */
+  const dOk=MUS.on&&SND.on&&MUS.busy<=0;MUS.dB.gain.setTargetAtTime(dOk?0.42*MUS.vol:0,now,dOk?6:2);
+  if(dOk&&(MUS.droneT-=dt)<=0){MUS.droneT=pres>0?mr(60,140):mr(18,50);if(Math.random()<0.75)musDrone(c,now+0.1);}
+  MUS.hush=lvl<=0?MUS.hush+dt:0;
+  if(lvl<=0){if(MUS.hush>20&&(MUS.pad.length||MUS.cur)){musStop(c);MUS.pieceN=0;}MUS.nextT=now+0.5;return;}
+  /* the filter on the track pieces drifts slowly open and closed: the rises and falls */
+  MUS.sF.frequency.setTargetAtTime(800*Math.pow(6,0.5+0.5*Math.sin(T*0.03+Math.sin(T*0.011)*2)),now,4);
+  if(MUS.back){MUS.back=false;MUS.pieceT=now+(MUS.first?0.3:mr(12,40));MUS.rest=MUS.first?mr(6,12):mr(10,30);}   /* the very first time it comes in straight away *//* (re)starting: a while of near-nothing first, then the first piece */
+  if(now>=MUS.pieceT&&!musPiece(c,now+0.1))MUS.pieceT=now+2;
+  /* schedule the next half-second of beats; after a pause (tab hidden) pick up from now instead of catching up */
+  const beat=0.95;if(MUS.nextT<now-0.5)MUS.nextT=now+0.1;
+  while(MUS.nextT<now+0.5){musStep(c,MUS.nextT,beat);MUS.nextT+=beat;}}
 function sndImpulse(c,sec,decay){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay);}return b;}
 function sndInit(){if(SND.ctx){if(SND.ctx.state==='suspended')SND.ctx.resume();return;}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  const c=new AC();SND.ctx=c;const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=0.02;comp.release.value=0.35;comp.connect(c.destination);
+  const c=new AC();SND.ctx=c;const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=0.02;comp.release.value=0.35;comp.connect(c.destination);SND.comp=comp;
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=20000;lp.connect(comp);const master=c.createGain();master.gain.value=SND.on?0.9:0;master.connect(lp);SND.master=master;SND.lp=lp;
   const rev=c.createConvolver();rev.buffer=sndImpulse(c,3.2,2.4);const wet=c.createGain();wet.gain.value=0.9;rev.connect(wet);wet.connect(master);SND.rev=rev;
   const mk=(name,pos)=>{const g=c.createGain();g.gain.value=0;let out=g;if(pos){const p=c.createPanner();p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=2.5;p.rolloffFactor=1.2;p.maxDistance=60;g.connect(p);p.connect(master);SND.n[name+'P']=p;const s=c.createGain();s.gain.value=0.15;p.connect(s);s.connect(rev);}else g.connect(master);SND.n[name]=g;
     fetch('audio/'+name+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>c.decodeAudioData(a,res,rej))).then(buf=>{const s=c.createBufferSource();s.buffer=buf;s.loop=true;s.connect(g);s.start(0,Math.random()*buf.duration);SND.b[name]=s;}).catch(e=>console.warn('sound',name,e));};
   mk('birds');mk('crickets');mk('rain');mk('stream',true);mk('steps_forest');mk('steps_snow');mk('wade');mk('car_idle',true);mk('car_drive',true);
   SND.one={};['car_start','car_brake','chop1','chop2','chop3','tree_fall'].forEach(n=>fetch('audio/'+n+'.mp3').then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>c.decodeAudioData(a,res,rej))).then(b=>{SND.one[n]=b;}).catch(()=>{}));}
-function sndOne(name,x,y,z,vol){const c=SND.ctx;if(!c||!SND.one||!SND.one[name])return;const s=c.createBufferSource(),g=c.createGain(),p=c.createPanner();s.buffer=SND.one[name];p.panningModel='HRTF';p.refDistance=3;p.rolloffFactor=1;
+function sndOne(name,x,y,z,vol){if(MUS.bus&&!/^car_/.test(name))MUS.busy=8;/* music steps back while you work */const c=SND.ctx;if(!c||!SND.one||!SND.one[name])return;const s=c.createBufferSource(),g=c.createGain(),p=c.createPanner();s.buffer=SND.one[name];p.panningModel='HRTF';p.refDistance=3;p.rolloffFactor=1;
   if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z;}else p.setPosition(x,y,z);g.gain.value=vol;s.connect(g);g.connect(p);p.connect(SND.master);s.start();}
 ['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>sndInit(),{passive:true}));
 const sndSet=(name,v,t=0.6)=>{const g=SND.n[name];if(g)g.gain.setTargetAtTime(v,SND.ctx.currentTime,t);};
@@ -4235,14 +4403,15 @@ function hoot(x,y,z,near){const c=SND.ctx,t0=c.currentTime+0.05,out=c.createGain
     e.gain.setValueAtTime(0,t0+dt);e.gain.linearRampToValueAtTime(1,t0+dt+0.07);e.gain.setTargetAtTime(0,t0+dt+len*0.7,0.07);o.connect(e);e.connect(lp);o.start(t0+dt);v.start(t0+dt);o.stop(t0+dt+len+0.4);v.stop(t0+dt+len+0.4);});}
 function sndTick(dt,night){const c=SND.ctx;if(!c||c.state!=='running')return;
   SND.master.gain.setTargetAtTime(SND.on?0.9:0,c.currentTime,0.2);
+  musTick(dt,night);
   /* the listener is the hiker, facing the way the camera looks */
   const L_=c.listener,lx=player.x,ly=player.y+1.5,lz=player.z,yw=camCur.y*Math.PI/180,fx=-Math.sin(yw),fz=-Math.cos(yw);
   if(L_.positionX){L_.positionX.value=lx;L_.positionY.value=ly;L_.positionZ.value=lz;L_.forwardX.value=fx;L_.forwardY.value=0;L_.forwardZ.value=fz;L_.upX.value=0;L_.upY.value=1;L_.upZ.value=0;}
   else{L_.setPosition(lx,ly,lz);L_.setOrientation(fx,0,fz,0,1,0);}
   const dF=yearDay(),winter=dF>=7.1&&dF<13.5,rainI=W.kind==='rain'?W.I:0,snowI=W.kind==='snow'?W.I:0,clear=1-clamp(Math.max(rainI,snowI)*1.6,0,1),duck=1-0.85*rainI;
-  const inCar=car&&car.occupied;SND.lp.frequency.setTargetAtTime(inCar?700:20000,c.currentTime,0.25);
+  const inCar=car&&car.occupied;SND.lp.frequency.setTargetAtTime(inCar?1400:20000,c.currentTime,0.25);
   sndSet('birds',0.32*clamp(1-night*1.6,0,1)*clear*(winter?0.25:1)*duck);
-  sndSet('crickets',0.42*smooth(0.55,0.85,night)*clear*(winter?0:1)*duck*(1-0.75*WATCH.hush));
+  sndSet('crickets',0.42*smooth(0.55,0.85,night)*clear*(winter?0:1)*duck*(1-0.75*wHush()));
   sndSet('rain',0.6*smooth(0.02,0.5,rainI)+0.15*rainI*rainI,1.2);
   /* the stream: find the nearest water a few times a second and place the sound there */
   if((SND.waterT-=dt)<=0){SND.waterT=0.25;let best=null,bd=99;if(waterAt(lx,lz)!==null){best=[lx,lz];bd=0;}
@@ -4259,10 +4428,10 @@ function sndTick(dt,night){const c=SND.ctx;if(!c||c.state!=='running')return;
   /* the van: the starter cranks, then it settles into idle; the driving loop swells and rises in pitch with speed; brakes squeal when you brake hard */
   if(car){const v=Math.abs(car.v),on=car.occupied,start=SND.carStart||0,running=on&&T-start>1.8,dr=clamp(v/4,0,1);
     for(const n of['car_idleP','car_driveP']){const p=SND.n[n];if(!p)continue;if(p.positionX){p.positionX.value=car.x;p.positionY.value=car.y+0.6;p.positionZ.value=car.z;}else p.setPosition(car.x,car.y+0.6,car.z);}
-    sndSet('car_idle',running?0.42*(1-0.65*dr):0,running?0.4:0.25);sndSet('car_drive',running?0.6*dr:0,0.3);
+    sndSet('car_idle',running?0.02*(1-0.65*dr):0,running?0.4:0.25);sndSet('car_drive',running?0.028*dr:0,0.3);   /* kept low so the world and the music still come through */
     if(SND.b.car_idle)SND.b.car_idle.playbackRate.value=1+0.12*dr;if(SND.b.car_drive)SND.b.car_drive.playbackRate.value=0.8+0.55*clamp(v/9,0,1);
-    if(on&&!SND.wasOn){SND.carStart=T;sndOne('car_start',car.x,car.y+0.6,car.z,0.7);}SND.wasOn=on;
-    const braking=on&&((car.inB&&car.v>2.2)||(car.inF&&car.v<-1.6));   /* keys or the touch stick */if(braking&&!SND.brk&&T-(SND.brkT||-9)>1.2){SND.brkT=T;sndOne('car_brake',car.x,car.y+0.5,car.z,clamp(v/7,0.25,0.8));}SND.brk=braking;}
+    if(on&&!SND.wasOn){SND.carStart=T;sndOne('car_start',car.x,car.y+0.6,car.z,0.04);}SND.wasOn=on;
+    const braking=on&&((car.inB&&car.v>2.2)||(car.inF&&car.v<-1.6));   /* keys or the touch stick */if(braking&&!SND.brk&&T-(SND.brkT||-9)>1.2){SND.brkT=T;sndOne('car_brake',car.x,car.y+0.5,car.z,clamp(v/7,0.015,0.045));}SND.brk=braking;}
   /* owls call at dusk and night: the one nearby, placed where it sits; otherwise a far-off call echoing across the valley */
   if(night>0.35&&clear>0.4&&(SND.owlT-=dt)<=0){SND.owlT=rr(28,60);
     if(owl&&owl.R.root.visible!==false){owl.R.root.getWorldPosition(_ov);const d=hyp(_ov.x-lx,_ov.z-lz);if(d<28){hoot(_ov.x,_ov.y,_ov.z,true);return;}}
@@ -4347,7 +4516,7 @@ function netTick(dt){const inS=NETKIT.inSession();
   /* network timers run on real time, so a slow device still sends at a steady rate */
   const now_=performance.now();
   if(inS){if(now_>=NET.sendT){NET.sendT=now_+80;const cs=netCampS(),s={x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),r:+player.rot.toFixed(2),m:player.moving?1:0,c:car&&car.occupied?1:0,cs,run:keys.runActive?1:0,b:st.berries|0,f:st.fish|0,e:Math.round(st.energy),sh:CABINKIT.isSheltered(player.x,player.z)?1:0};
-      if(cs===1){s.cx=+FIRE.x.toFixed(2);s.cz=+FIRE.z.toFixed(2);s.cf=Math.round(st.fuel*20)/20;}NETKIT.state(s);}
+      if(cs===1){s.cx=+FIRE.x.toFixed(2);s.cz=+FIRE.z.toFixed(2);s.cf=Math.round(st.fuel*20)/20;}if(WORLD&&WATCHERS[0].R)s.wt=wNetPack();NETKIT.state(s);}
     if(NETKIT.isHost()){const sig=[W.on,W.kind,W.frozen,W.season,W.manualUntil,W.peak,st.frozen,st.speed,st.day].join();
       if(now_>=NET.worldT||sig!==NET.wsig){NET.worldT=now_+1500;NET.wsig=sig;NETKIT.world(netWorld());}
       if(now_>=NET.animT&&NETKIT.players().length>1){NET.animT=now_+200;NETKIT.send('an',{a:netAnimPack()});}}}
@@ -4362,10 +4531,11 @@ function netTick(dt){const inS=NETKIT.inSession();
       if(c.key!==key){c.key=key;netCampPlace(c,s_.cx,s_.cz);}const fu=s_.cf||0;c.fl.visible=fu>0;c.fl.scale.setScalar(0.6+0.6*Math.min(1,fu*1.4)+Math.sin(T*9+o.ph)*0.04);
       c.lab.textContent=nm+'’s camp';netLabel(c.lab,c.tx,gh(c.tx,c.tz)+2.3,c.tz,true);}
     else netCampDrop(o);
+    wRemote(o,s_.wt,dt);   /* their Watchers */
     /* a guest who joins with their own camp still standing where the host's camp is packs theirs away */
     if(p.isHost&&netGuest()&&!NET.campCheck&&typeof s_.cs==='number'){NET.campCheck=true;
       if(s_.cs===1&&CAMP.state==='set'&&hyp(FIRE.x-s_.cx,FIRE.z-s_.cz)<4){packCamp();CAMP.state='carried';toast('Your camp is packed and you are carrying it. Pitch it anywhere from Camp in the dock.',4.5);}}}
-  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);NET.others.delete(id);}
+  for(const[id,o]of NET.others)if(!seen.has(id)){scene.remove(o.g);o.lab.remove();netCampDrop(o);wRemoteDrop(o);NET.others.delete(id);}
   if(!inS)NET.campCheck=false;}
 /* ---------- the world reacts to every player, not just the host ---------- */
 /* everyone the host's animals can notice: you, plus every guest (from what they send) */
@@ -5427,6 +5597,11 @@ function togglePanel(id,btn,force){const p=$(id),open=force!==undefined?force:p.
 function setMenu(on){document.body.classList.toggle('menuOpen',on);$('menuBtn').setAttribute('aria-expanded',on);if(!on)['lp','tp','wp','bp','op','ip'].forEach(o=>{$(o).hidden=true;$({lp:'lightBtn',tp:'timeBtn',wp:'weatherBtn',bp:'buildBtn',op:'onlineBtn',ip:'invBtn'}[o]).classList.remove('on');});}
 const paintSnd=()=>{$('soundBtn').textContent=SND.on?'Sound on':'Sound off';$('soundBtn').setAttribute('aria-pressed',SND.on);};paintSnd();
 $('soundBtn').addEventListener('click',()=>{SND.on=!SND.on;try{localStorage.setItem('plw-sound',SND.on?'on':'off');}catch(e){}sndInit();paintSnd();});
+/* music settings */
+{$('musRow').hidden=false;$('musVolRow').hidden=false;
+  const paintMus=()=>{$('musBtn').textContent=MUS.on?'Music on':'Music off';$('musBtn').setAttribute('aria-pressed',MUS.on);$('musVol').value=Math.round(MUS.vol*100);$('musV').textContent=Math.round(MUS.vol*100)+'%';};paintMus();
+  $('musBtn').addEventListener('click',()=>{MUS.on=!MUS.on;try{localStorage.setItem('plw-music',MUS.on?'on':'off');}catch(e){}sndInit();paintMus();});
+  $('musVol').addEventListener('input',()=>{MUS.vol=$('musVol').value/100;try{localStorage.setItem('plw-music-vol',String(MUS.vol));}catch(e){}paintMus();});}
 $('menuBtn').addEventListener('click',()=>setMenu(!document.body.classList.contains('menuOpen')));
 const toggleOP=f=>togglePanel('op','onlineBtn',f);
 const toggleIP=f=>{togglePanel('ip','invBtn',f);if(!$('ip').hidden)paintInv();};$('invBtn').addEventListener('click',()=>{INV.target=null;toggleIP();});$('ipClose').addEventListener('click',()=>toggleIP(false));
