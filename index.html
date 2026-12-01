@@ -465,7 +465,7 @@ go();})();
  <div class="gmMain"><div class="gmBody" id="gmBody">
   <div class="gmPane" id="gmStatus"><div class="gmSec">Vitals</div><div class="ekg" id="ekg"><svg viewBox="0 0 320 54"><path d="M0,30 H40 L48,30 L54,12 L60,46 L66,24 L72,30 H120 L128,30 L134,12 L140,46 L146,24 L152,30 H200 L208,30 L214,12 L220,46 L226,24 L232,30 H280 L288,30 L294,12 L300,46 L306,24 L312,30 H320"/></svg><b id="ekgTx">Fine</b></div><div id="gmHudSlot"></div><div class="gmSec" style="margin-top:26px">Tools</div><div id="gmBarSlot"></div></div>
   <div class="gmPane" id="gmMap" hidden></div>
-  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="row" id="musRow" hidden><label>Music · summer day/night</label><div class="btns" style="margin:0"><button id="musBtn" aria-pressed="true">Music on</button></div></div><div class="row" id="musVolRow" hidden><label>Music volume <output id="musV">50%</output></label><input type="range" id="musVol" min="0" max="100" step="1" aria-label="Music volume"></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div>
+  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="row" id="musRow" hidden><label>Music · summer day/night</label><div class="btns" style="margin:0"><button id="musBtn" aria-pressed="true">Music on</button></div></div><div class="row" id="musVolRow" hidden><label>Music volume <output id="musV">50%</output></label><input type="range" id="musVol" min="0" max="100" step="1" aria-label="Music volume"></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div><div class="row" id="saveRow" hidden><label>Saved game <output id="saveAt"></output></label><div class="btns" style="margin:0"><button id="newGame">New game</button></div></div>
   <div class="gmSec" style="margin-top:22px">Controls</div><div class="gmKeys" style="margin:0 0 0 4px"><kbd>WASD</kbd><span>Walk · Shift runs</span><kbd>E</kbd><span>Use, chop, pick up, enter van</span><kbd>1 2</kbd><span>Hands · fishing pole</span><kbd>X</kbd><span>Sit</span><kbd>Z</kbd><span>Lie down and rest</span><kbd>C</kbd><span>Carry a log seat</span><kbd>I</kbd><span>Inventory</span><kbd>G</kbd><span>Build</span><kbd>B</kbd><span>Weather</span><kbd>P</kbd><span>Pack up camp (by the tent)</span><kbd>M</kbd><span>This menu</span></div></div>
  </div><aside class="gmDetail" id="gmDetail"><h2 id="gmDT"></h2><p id="gmDP"></p><div class="gmKeys" id="gmDK"></div></aside></div>
  <div class="gmFoot"><span><kbd>M</kbd>Back to the trail</span><span><kbd>Esc</kbd>Close</span><span class="sp"></span><span id="gmBadge"></span></div>
@@ -6748,7 +6748,7 @@ const GPOOL=[];
   let gT=0;GPOOL.tick=dt=>{if((gT-=dt)>0)return;gT=0.5;for(const o of GPOOL){if(o.active){if(hyp(o.x-player.x,o.z-player.z)>62)put(o,14,45);}else if((o.timer-=0.5)<=0)put(o,o.x>1e8?4:12,45);}};}
 /* extra campfires and tents you craft and place */
 const EXTRA={fires:[],tents:[]};
-function extraSpot(d,r=0.6){for(const dd of[d,d+0.8,d+1.6,Math.max(1.2,d-0.6)])for(const da of[0,0.5,-0.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const a=player.rot+da,fx=player.x+Math.sin(a)*dd,fz=player.z+Math.cos(a)*dd;
+let EXAT=null;function extraSpot(d,r=0.6){if(EXAT)return EXAT;for(const dd of[d,d+0.8,d+1.6,Math.max(1.2,d-0.6)])for(const da of[0,0.5,-0.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const a=player.rot+da,fx=player.x+Math.sin(a)*dd,fz=player.z+Math.cos(a)*dd;
   if(inWater(fx,fz)||blocked(fx,fz,r,'rim')||hyp(fx-FIRE.x,fz-FIRE.z)<2.2||(TENT&&hyp(fx-TENT.x,fz-TENT.z)<2.4)||(car&&hyp(fx-car.x,fz-car.z)<2.6))continue;return[fx,fz];}return null;}
 function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'?0.9:0.6);if(!sp){toast('No room in front of you. Face open, dry ground and try again.',3);return false;}
   const[x,z]=sp;if(typeof clearArea==='function')clearArea(x,z,kind==='tent'?1.6:1.1);
@@ -6788,6 +6788,62 @@ DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
 {let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+
+/* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
+   Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
+   online game use the host's world instead. "New game" in the menu wipes it. ===== */
+const SAVE={key:'plw-save-v1-'+MAPKEY,on:WORLD,restored:false,off:false};
+function saveCollect(){
+  const S_={v:1,at:Date.now(),p:[+player.x.toFixed(2),+player.z.toFixed(2),+player.rot.toFixed(3),player.level||'rim'],inCar:!!(car&&car.occupied)};
+  const ex=['shake','visitT','busy','playing','speed','frozen','warned','started'],sv={};
+  for(const k in st){const v=st[k];if(ex.includes(k))continue;if(typeof v==='number'||typeof v==='boolean'||typeof v==='string')sv[k]=v;}
+  sv.catches=Array.isArray(st.catches)?st.catches.slice():[0,0,0];S_.st=sv;
+  if(car)S_.car=[+car.x.toFixed(2),+car.z.toFixed(2),+car.rot.toFixed(3),car.inv?Object.assign({},car.inv):null];
+  S_.cr=CRATES.map(c=>Object.assign({},c.inv));
+  S_.camp=[CAMP.state,+FIRE.x.toFixed(2),+FIRE.z.toFixed(2)];
+  S_.seats=SEATS.filter(s_=>!s_.gone&&!s_.carried).map(s_=>[+s_.x.toFixed(2),+s_.z.toFixed(2),+s_.yaw.toFixed(3),CAMP.seats&&CAMP.seats.includes(s_)?1:0]);
+  if(carriedSeat)S_.seats.push([+player.x.toFixed(2),+player.z.toFixed(2),0,0]);
+  S_.fires=EXTRA.fires.map(f=>[+f.x.toFixed(2),+f.z.toFixed(2),+f.fuel.toFixed(3)]);
+  S_.tents=EXTRA.tents.map(t=>[+t.x.toFixed(2),+t.z.toFixed(2),+t.t.rotation.y.toFixed(3)]);
+  try{S_.cab=CABINKIT.save();}catch(e){}
+  if(pet)S_.pet=[pet.bond||100,pet.cmd||'follow'];
+  return S_;}
+function saveNow(){if(!SAVE.on||SAVE.off||!st.started||netGuest())return;try{localStorage.setItem(SAVE.key,JSON.stringify(saveCollect()));paintSave();}catch(e){console.warn('save',e);}}
+function paintSave(){const r=$('saveRow');if(!r)return;r.hidden=!SAVE.on;let t='';try{const j=JSON.parse(localStorage.getItem(SAVE.key)||'null');if(j&&j.at)t=' · saved day '+(j.st&&j.st.day||1);}catch(e){}$('saveAt').textContent=t;}
+function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(localStorage.getItem(SAVE.key)||'null');}catch(e){}if(!j||j.v!==1)return;
+  const toast0=toast;toast=()=>{};
+  try{
+    /* camp first (packing resets the fire), then everything else */
+    const cs=j.camp||[];
+    if(cs[0]==='set'){if(hyp(cs[1]-FIRE.x,cs[2]-FIRE.z)>0.1){if(typeof clearArea==='function')clearArea(cs[1],cs[2],3.4);moveCamp(cs[1],cs[2]);}}
+    else if(cs[0]==='carried'||cs[0]==='van'){packCamp();CAMP.state=cs[0];}
+    if(Array.isArray(j.seats)){for(const s_ of SEATS.slice()){s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);}SEATS.length=0;CAMP.seats=[];
+      for(const [x,z,yw,c] of j.seats){const s_=makeSeat(x,z,yw);if(c)CAMP.seats.push(s_);}}
+    if(j.car&&car){car.x=j.car[0];car.z=j.car[1];car.rot=j.car[2];car.y=heightAt(car.x,car.z,'rim');carSync();if(j.car[3]&&car.inv)for(const k in car.inv)if(typeof j.car[3][k]==='number')car.inv[k]=j.car[3][k];}
+    if(Array.isArray(j.cr))j.cr.forEach((inv,i)=>{const c=CRATES[i];if(c&&inv)for(const k of c.holds)if(typeof inv[k]==='number')c.inv[k]=inv[k];});
+    const r0=player.rot;
+    for(const [x,z,f] of j.fires||[]){EXAT=[x,z];if(placeExtra('fire'))EXTRA.fires[EXTRA.fires.length-1].fuel=f;}
+    for(const [x,z,ry] of j.tents||[]){EXAT=[x,z];player.rot=ry-Math.PI;placeExtra('tent');}
+    EXAT=null;player.rot=r0;
+    if(j.cab)try{CABINKIT.load(j.cab);}catch(e){console.warn('cabins',e);}
+    if(j.st)for(const k in j.st){if(k==='catches'){if(Array.isArray(j.st.catches))st.catches=j.st.catches.slice(0,3);continue;}if(k in st||typeof j.st[k]!=='undefined')st[k]=j.st[k];}
+    /* you, standing where you left off (beside the van if you were driving) */
+    let [px,pz,pr,lv]=j.p||[player.x,player.z,player.rot,'rim'];
+    if(j.inCar&&car){px=car.x+Math.cos(car.rot)*2.1;pz=car.z-Math.sin(car.rot)*2.1;lv='rim';}
+    if(blocked(px,pz,0.35,lv)||inWater(px,pz)){for(let k=0;k<24;k++){const a=k*0.8,r=1+k*0.25,x=px+Math.cos(a)*r,z=pz+Math.sin(a)*r;if(!blocked(x,z,0.35,lv)&&!inWater(x,z)){px=x;pz=z;break;}}}
+    player.x=px;player.z=pz;player.rot=pr;player.level=lv;
+    if(j.pet&&typeof wolves!=='undefined'&&wolves.length){const w=wolves.find(o=>o.role!=='visitor')||wolves[0];w.role='pet';pet=w;visitor=null;w.bond=j.pet[0];w.band.visible=true;w.warned=false;w.sit=0;w.cmd=j.pet[1];
+      w.x=player.x+1.4;w.z=player.z+1.0;w.lv=player.level;w.g.visible=true;if(w.state)w.state='idle';}
+    snapCam();SAVE.restored=true;
+  }catch(e){console.warn('load save',e);}
+  toast=toast0;}
+saveLoad();paintSave();
+{const _st=start;start=function(){const first=!st.started;_st();if(first&&SAVE.restored)toast('Welcome back. Everything is where you left it (day '+st.day+').',4);};
+  $('startBtn').removeEventListener('click',_st);$('startBtn').addEventListener('click',start);}
+setInterval(()=>{if(st.playing)saveNow();},15000);
+addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});addEventListener('pagehide',saveNow);addEventListener('beforeunload',saveNow);
+{let arm=0;$('newGame').addEventListener('click',()=>{const b=$('newGame');if(performance.now()-arm>4000){arm=performance.now();b.textContent='Tap again to start over';setTimeout(()=>{b.textContent='New game';},4000);return;}
+  SAVE.off=true;try{localStorage.removeItem(SAVE.key);}catch(e){}location.reload();});}
 hud();requestAnimationFrame(frame);
 })();
 </script>
