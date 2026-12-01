@@ -1707,7 +1707,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
     g.computeBoundingSphere();g.boundingSphere.radius+=1.5;return g;};
   const g=WLD?null:piece(0,NA,NA,RHO,SEA);if(g)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,SEA,0),200);
   const SU={uT:{value:0},uStorm:{value:0},uFogC:{value:new THREE.Color()},uFade:{value:new THREE.Vector2(72,116)},uNight:{value:0},
-    uGlow:{value:0},uGlowB:{value:1},uGT:{value:0},uDst:{value:Array.from({length:8},()=>new THREE.Vector4(0,0,9,0))}};
+    uGlow:{value:0},uGlowB:{value:1},uGT:{value:0},uDst:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,9,0))}};
   const seaMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0});
   seaMat.onBeforeCompile=shd=>{Object.assign(shd.uniforms,WU,SU);
     shd.vertexShader='uniform mat4 tMat;\nuniform float uT;\nuniform float uStorm;\nattribute float aSh;\nvarying float vSh;\nattribute float aSk;\nvarying float vSk;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
@@ -1718,7 +1718,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
     float near=exp(-max(aSh,0.0)*0.45);h+=near*(0.22+0.3*uStorm)*sin(ph-aSh*0.35);
     float fd=1.0-smoothstep(32.0,85.0,distance(w0.xz,cameraPosition.xz));transformed.y+=h*fd;
     vSh=aSh;vSk=aSk;vSw=sin(ph-aSh*0.35);vCr=h/(A*1.03+0.001);}`).replace('#include <project_vertex>','#include <project_vertex>\n  { vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vW=wpR.xyz; }');
-    shd.fragmentShader='uniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[8];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
+    shd.fragmentShader='uniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[12];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
       'float oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1.,0.)),f.x),mix(oh(i+vec2(0.,1.)),oh(i+vec2(1.,1.)),f.x),f.y);}\n'+
       shd.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
   { float dist=length(vViewPosition);
@@ -1742,7 +1742,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
       float dots=0.45+0.55*smoothstep(0.45,0.85,sp2);
       float shore=(f1+f2*0.5)*smoothstep(0.5,2.4,vSk)*0.9*dots;
       float vk=max(vSk,0.0),ek=exp(-vk*3.2)+0.3*exp(-vk*0.9),stk=1.9*ek*(0.55+0.45*sw*sw)*(0.65+0.35*smoothstep(0.3,0.8,lace));
-      float dz=0.0;for(int i=0;i<8;i++){vec4 q=uDst[i];if(q.w>0.0){float dd=distance(vW.xz,q.xy),ag=q.z;
+      float dz=0.0;for(int i=0;i<12;i++){vec4 q=uDst[i];if(q.w>0.0){float dd=distance(vW.xz,q.xy),ag=q.z;
         dz+=q.w*exp(-ag*1.2)*(exp(-pow((dd-0.2-ag*0.8)/0.22,2.0))*0.8+exp(-dd*dd*3.0)*0.6)*(0.55+0.45*smoothstep(0.3,0.7,on2(vW.xz*9.0+q.xy)));}}
       float gs=base+shore+stk+min(dz,1.2)*1.0;
       vec3 gc=mix(vec3(0.04,0.42,1.0),vec3(0.08,0.85,1.0),sp*sp)*1.7;float gk=gs*uGlow*(1.0-smoothstep(34.0,80.0,dist));
@@ -3867,7 +3867,7 @@ function owlTick(dt,night){if(!owl)return;const o=owl,R=o.R;o.t-=dt;
    when you get near it freezes (it thinks it can't be seen), then dashes to a tree further off. Mostly it crouches
    behind trunks holding the bark and peeks round, or watches over a bush; it creeps slowly between trees and only
    now and then makes a quick dash. Glowing eyes, dim lights on its legs and shoulders; the crickets hush when it is near. */
-const WCFG={always:true,minD:7.5,near:[9,16.5],sneak:0.55,dash:3.4,dashChance:0.25,needBoth:false,chance:1,cool:[2,4],back:[4,8],dark:0.72,eyes:1.2,glow:2,halo:0.1,marker:false,size:0.75,pal:0.35,flat:true,hq:true};
+const WCFG={always:true,minD:7.5,near:[9,16.5],sneak:0.55,dash:3.4,dashChance:0.25,needBoth:false,chance:1,cool:[2,4],back:[4,8],dark:0.72,eyes:1.2,glow:2,halo:0.1,marker:false,size:0.75,pal:0.35,flat:true,hq:true,count:4};
 const wNew=()=>({ready:false,C:null,R:null,x:0,z:0,y:0,rot:0,mode:'away',t:0,cool:4,spot:null,last:null,move:null,spots:null,
   eyes:[],halo:[],glow:null,blinkT:2.5,blink:0,hush:0,stepD:0,act:0,wnear:[],gl:0,glp:new THREE.Vector3()});
 /* There can be several Watchers (Oregon Wilds: a few follow each hiker). Each is one of these objects; the functions below
@@ -3882,7 +3882,7 @@ function wHaloTex(){const cv=document.createElement('canvas');cv.width=cv.height
   for(let i=0;i<=16;i++){const r=i/16,a=Math.pow(1-r,2.2)*0.85;gr.addColorStop(r,'rgba(255,255,255,'+a.toFixed(3)+')');}
   g.fillStyle=gr;g.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(cv);return t;}
 function makeWatcher(){WATCH.ready=true;
-  if(GZ||MAP!=='meadow')return;              /* Ember Hollow (one, with the test menu) and Oregon Wilds (a few, following the hikers) */
+  /* every map now has Watchers (at least 4 roaming, plus the one at the crashed ship). Was: Ember Hollow (one, with the test menu) and Oregon Wilds (a few, following the hikers) */
   const M=window.PLW_MODELS&&window.PLW_MODELS.Watcher;if(!M||!KIT.buildWatcher)return;
   try{
     const C=KIT.buildModelChar('watcher',M,KIT.buildWatcher),R=C.rig,sm=C.sm,f=M.fit;
@@ -3909,7 +3909,7 @@ function makeWatcher(){WATCH.ready=true;
       gp.scale.setScalar(0.016);gp.visible=false;scene.add(gp);WATCH.halo.push(gp);}
     R.root.visible=false;scene.add(R.root);WATCH.C=C;WATCH.R=R;R.side=1;
     const mk=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.4,4).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:P.pumpkin,depthTest:false}));mk.renderOrder=999;mk.visible=false;scene.add(mk);WATCH.mk=mk;
-    if(!WORLD&&WATCH===WATCHERS[0])wPanel();wLoadHQ();
+    if(!WORLD&&MAP==='meadow'&&!GZ&&WATCH===WATCHERS[0])wPanel();wLoadHQ();
   }catch(e){console.warn('Watcher failed',e);}}
 function wSpots(){const out=[],B=WB();
   for(const t of trees){if(t.state!=='up'||Math.max(Math.abs(t.x),Math.abs(t.z))>B+0.5)continue;out.push({k:'tree',x:t.x,z:t.z,r:clamp(0.13*t.s+0.08,0.16,0.34),t});}
@@ -3970,6 +3970,13 @@ function wLeave(){let best=null,bs=-1e9;const a0=Math.atan2(WATCH.x-player.x,WAT
     const sc=hyp(tx-player.x,tz-player.z)-Math.abs(k)*0.8+(wClear(WATCH.x,WATCH.z,tx,tz)?6:0);if(sc>bs){bs=sc;best=[tx,tz];}}
   WATCH.move={kind:'dash',sp:WCFG.dash,tx:best[0],tz:best[1]};
   WATCH.mode='leave';WATCH.t=0;WATCH.spot=null;WATCH.R.play('scurry');}
+/* the glowing sea, stirred: a few tiny high glints and a soft wet hiss, very quiet, placed at your feet; louder the brighter the glow */
+function seaFizz(x,y,z,glow,k){const c=SND.ctx;if(!c||c.state!=='running'||!SND.on||!SND.master)return;const t=c.currentTime,v=0.05*Math.min(1,glow*1.5)*k;
+  const p=c.createPanner();p.panningModel='HRTF';p.refDistance=2;p.rolloffFactor=1.2;if(p.positionX){p.positionX.value=x;p.positionY.value=y+0.2;p.positionZ.value=z;}else p.setPosition(x,y+0.2,z);
+  p.connect(SND.master);if(SND.rev){const w=c.createGain();w.gain.value=0.9;p.connect(w);w.connect(SND.rev);}
+  const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain(),t0=t+Math.random()*0.35;o.type='sine';o.frequency.value=2200+Math.random()*3400;
+    g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*(0.4+Math.random()*0.6),t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.18+Math.random()*0.25);o.connect(g);g.connect(p);o.start(t0);o.stop(t0+0.5);}
+  wRustle(x,y,z,0.12*k);}
 /* a dry leaf rustle (or a twig snap), very quiet and placed in 3D */
 function wRustle(x,y,z,vol,snap){const c=SND.ctx;if(!c||c.state!=='running'||!SND.on||!SND.master)return;
   const len=snap?0.025:0.08+Math.random()*0.12,b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*len)),c.sampleRate),d=b.getChannelData(0);
@@ -4160,7 +4167,7 @@ function wApply1(w){const hq=!!(w.hq&&WCFG.hq);if(w.hq)w.hq.visible=hq;if(w.C)w.
 /* ---------- test menu (Ember Hollow test build only) ---------- */
 function wPanel(){const css=document.createElement('style');css.textContent='#wTest{position:fixed;left:12px;bottom:12px;z-index:60;font:13px/1.3 system-ui,sans-serif;color:#eef;background:rgba(20,26,34,.88);border:1px solid rgba(183,215,208,.35);border-radius:10px;padding:8px 10px;width:250px;max-height:70vh;overflow:auto}#wTest.min .wb{display:none}#wTest b{cursor:pointer;display:block}#wTest label{display:block;margin-top:6px}#wTest input[type=range]{width:100%}#wTest .ws{opacity:.75;margin-top:4px}body.menuOpen #wTest,body.photoMode #wTest{display:none}@media(max-width:820px){#wTest{top:calc(env(safe-area-inset-top,0px) + 76px);bottom:auto;left:10px}}#wTest button{margin:6px 4px 0 0;font:12px system-ui;padding:4px 8px;border-radius:6px;border:1px solid #889;background:#2a3542;color:#eef;cursor:pointer}';document.head.appendChild(css);
   const el=document.createElement('div');el.id='wTest';
-  const S=[['minD','Keeps away (m)',4,14,0.5],['sneak','Sneak speed (m/s)',0.2,1.5,0.05],['dash','Dash speed (m/s)',1.5,6,0.1],['dashChance','Dash chance',0,1,0.05],['dark','Body brightness',0.2,1.2,0.02],['eyes','Eye glow',0,2,0.05],['halo','Eye halo size',0.1,0.8,0.02],['glow','Body lights',0,2,0.05],['size','Size',0.4,1.2,0.05],['pal','Palette strength',0,1,0.05]];
+  const S=[['count','Number of Watchers',1,4,1],['minD','Keeps away (m)',4,14,0.5],['sneak','Sneak speed (m/s)',0.2,1.5,0.05],['dash','Dash speed (m/s)',1.5,6,0.1],['dashChance','Dash chance',0,1,0.05],['dark','Body brightness',0.2,1.2,0.02],['eyes','Eye glow',0,2,0.05],['halo','Eye halo size',0.1,0.8,0.02],['glow','Body lights',0,2,0.05],['size','Size',0.4,1.2,0.05],['pal','Palette strength',0,1,0.05]];
   el.innerHTML='<b>Watcher test ▾</b><div class="wb"><div class="ws" id="wStat">…</div>'+S.map(([k,l,a,b,st])=>'<label>'+l+' <span id="wv_'+k+'">'+WCFG[k]+'</span><input type="range" data-k="'+k+'" min="'+a+'" max="'+b+'" step="'+st+'" value="'+WCFG[k]+'"></label>').join('')+
     '<label><input type="checkbox" id="wHQ" checked> Textured model (off = old paper version)</label><label><input type="checkbox" id="wFlat" checked> Flat shading</label><label><b style="cursor:default;margin-top:8px">Van</b></label><label><input type="checkbox" id="vHQ" checked> Textured van (off = old version)</label><label>Van window glow <span id="vWiV">1</span><input type="range" id="vWi" min="0" max="2" step="0.05" value="1"></label><label>Van door light <span id="vDoV">1</span><input type="range" id="vDo" min="0" max="2" step="0.05" value="1"></label><label>Van lamp glow <span id="vLmV">1</span><input type="range" id="vLm" min="0" max="2" step="0.05" value="1"></label><label><input type="checkbox" id="wAlways" checked> Always out (any time, any weather)</label><label><input type="checkbox" id="wMark"> Show marker above it</label><button id="wFind">Bring it close</button><button id="wHideB">Release / hide</button><label>Preview animation (while close) <select id="wClip"></select></label></div>';
   document.body.appendChild(el);if(innerWidth<820)el.classList.add('min');WATCH.ui=el.querySelector('#wStat');
@@ -4238,13 +4245,125 @@ function wOthersD(x,z){let d=1e9;for(const o of NET.others.values())d=Math.min(d
    in all). Each hiker's own game moves that hiker's Watchers and sends where they are, so when you split up, they split up too.
    Ember Hollow keeps its single test Watcher. */
 function watcherTick(dt,night){const W0=WATCHERS[0];if(!W0.ready){WATCH=W0;makeWatcher();}if(!W0.R)return;
-  let want=1;if(WORLD){const n=NETKIT.inSession()?NETKIT.players().length:1;want=n<=2?2:1;}
+  let want=WCFG.count||1;if(WORLD){const n=NETKIT.inSession()?NETKIT.players().length:1;want=Math.max(n<=2?2:1,Math.ceil(4/n));}   /* at least 4 on the map in all */
   while(WATCHERS.length<want)WATCHERS.push(wNew());
-  for(let i=0;i<WATCHERS.length;i++){WATCH=WATCHERS[i];watcherTick1(dt,night,i<want);}
+  /* daylight in fair weather: they keep much further off and show up less often (still often enough to notice).
+     At night, or in dark rain/fog, they behave as set in WCFG. The slider values are put back right after. */
+  const dayK=night<0.45&&!(W.I>0.4||U.fogDensity.value>0.12),sv=[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance];
+  if(dayK){WCFG.minD=sv[0]*1.8;WCFG.near=[Math.max(16,sv[1][0]*1.7),Math.max(24,sv[1][1]*1.5)];WCFG.cool=[sv[2][0]*3,sv[2][1]*3];WCFG.chance=sv[3]*0.6;}
+  try{for(let i=0;i<WATCHERS.length;i++){WATCH=WATCHERS[i];watcherTick1(dt,night,i<want);}}
+  finally{[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance]=sv;}
   WATCH=W0;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4): one slot, given to the nearest Watcher that shows */
   let best=null,bd=1e9;for(const w of WATCHERS.concat(WREM))if(w.gl>0){const d=w.glp.distanceToSquared(camera.position);if(d<bd){bd=d;best=w;}}
   if(best){U.lp.value[3].copy(best.glp);U.lc.value[3].set(0.45,0.95,0.9).multiplyScalar(best.gl);}else U.lc.value[3].set(0,0,0);}
+/* ---------- Alien Spaceship (Ember Hollow test). A crashed ship, quietly left by the Watchers (nothing in the game says so).
+   Each new day it moves to a random spot where it fits, but only while it is off screen, so no one sees it appear.
+   Secret test code: press ` (backquote) to open a code box, type "spaceship" + Enter to stand beside it,
+   or "spaceship next" to move it to a fresh random spot and go there. ---------- */
+const SHIP={g:null,x:0,z:0,rot:0,day:-1,on:false,col:null,R:2.3};
+function shipMake(){const g=new THREE.Group(),M=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,flatShading:true,shininess:8},o||{}));
+  const hull=new THREE.Mesh(new THREE.SphereGeometry(2,12,6),M(0x5d6670));hull.scale.set(1,0.26,1);g.add(hull);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(2,0.12,5,14),M(0x3e454d));rim.rotation.x=Math.PI/2;g.add(rim);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(0.8,10,5,0,Math.PI*2,0,Math.PI/2),M(0x22343a,{emissive:0x0b2a28,transparent:true,opacity:0.85}));dome.position.y=0.38;dome.scale.y=0.8;g.add(dome);
+  const crack=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.06,0.5),M(0x15191c));crack.position.set(0.9,0.42,0.6);crack.rotation.y=0.6;g.add(crack);
+  const lm=new THREE.MeshBasicMaterial({color:0x7fdcd0,transparent:true,opacity:0.35});SHIP.lm=lm;   /* dim lights: the same cyan as the Watchers' eyes */
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,l=new THREE.Mesh(new THREE.SphereGeometry(0.07,5,3),lm);l.position.set(Math.cos(a)*1.85,0.02,Math.sin(a)*1.85);g.add(l);}
+  for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.DodecahedronGeometry(rr(0.12,0.3),0),M(0x4a5158));d.position.set(rr(-2.8,2.8),0,rr(-2.8,2.8));if(hyp(d.position.x,d.position.z)<2.2)d.position.x+=2.4*Math.sign(d.position.x||1);d.userData.deb=1;g.add(d);}
+  const inner=new THREE.Group();while(g.children.length){const c=g.children[0];g.remove(c);inner.add(c);}
+  inner.rotation.set(0.32,0,0.12);inner.position.y=-0.6;   /* tipped over and half dug into the ground */
+  g.add(inner);g.userData.inner=inner;scene.add(g);SHIP.g=g;
+  /* the real model (models/spaceship.*, made with tools/hi3d_import.py): replaces the stand-in above once it has loaded */
+  hqLoad('spaceship',r=>{const geo=r.geo;geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:r.map,emissiveMap:r.glow.lights||null,emissive:r.glow.lights?0x7fdcd0:0,emissiveIntensity:1.8,shininess:0,specular:0}));
+    m.castShadow=m.receiveShadow=true;m.position.y=-0.65;inner.visible=false;g.add(m);SHIP.hq=m;
+    /* the cracked dome window: its green cracks get their own strong additive glow layer, much brighter than the hull lights,
+       plus a soft green haze over the dome */
+    new THREE.TextureLoader().load('models/spaceship_glow_window.png',t=>{t.flipY=false;
+      const wm=new THREE.MeshBasicMaterial({map:t,color:new THREE.Color(3,3,3),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+      const w=new THREE.Mesh(geo,wm);w.renderOrder=2;w.position.copy(m.position);g.add(w);SHIP.win=wm;
+      const h=new THREE.Sprite(new THREE.SpriteMaterial({map:wHaloTex(),color:0x6dffb0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.3}));
+      h.scale.setScalar(2.6);h.position.set(0.1,1.85+m.position.y,0.2);g.add(h);SHIP.halo=h.material;});});
+  inter.push({get x(){return SHIP.x},get z(){return SHIP.z},r:SHIP.R+1.1,bias:0.3,on:()=>SHIP.on,label:()=>'Search',can:()=>true,
+    act(){toast("Nothing to be found, this strange object is empty. It doesn't look like anything you've ever seen.",4.5);}});}
+/* does a ship fit here? clear ground all round, fairly flat, dry, away from camp */
+function shipFits(x,z,hidden){if(Math.max(Math.abs(x),Math.abs(z))>WB()-3.5)return false;
+  if((FIRE&&hyp(x-FIRE.x,z-FIRE.z)<7)||(TENT&&hyp(x-TENT.x,z-TENT.z)<6))return false;const y0=wGY(x,z);
+  /* keep clear of whole trees (crown included, standing or not, since stumps regrow) and bushes, so nothing grows through it */
+  for(const t of trees)if(hyp(t.x-x,t.z-z)<SHIP.R+(t.R||1.5)*0.9+0.3)return false;
+  for(const b of bushes)if(hyp(b.x-x,b.z-z)<SHIP.R+0.9)return false;
+  if(WORLD&&WTREES&&WTREES.items)for(const it of WTREES.items){if(Math.abs(it.x-x)>9||Math.abs(it.z-z)>9)continue;   /* Oregon Wilds forest */
+    if(hyp(it.x-x,it.z-z)<SHIP.R+((it.v&&it.v.t&&it.v.t.R)||1)*it.s*0.9+0.3)return false;}
+  for(let i=0;i<=12;i++){const a=i/12*Math.PI*2,r=i===12?0:SHIP.R,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+    if(blocked(px,pz,0.6,'rim'))return false;}
+  if(hidden&&(hyp(x-player.x,z-player.z)<14||wOnScreen(x,y0+0.5,z,1.25)))return false;return true;}
+function shipPlace(hidden,tries){if(SHIP.col){const i=colliders.indexOf(SHIP.col);if(i>=0)colliders.splice(i,1);SHIP.col=null;}
+  const B=WB()-3.5;for(let k=0;k<(tries||400);k++){const x=rr(-B,B),z=rr(-B,B);if(!shipFits(x,z,hidden))continue;
+    SHIP.x=x;SHIP.z=z;SHIP.rot=rr(0,Math.PI*2);SHIP.on=true;SHIP.g.position.set(x,wGY(x,z),z);SHIP.g.rotation.y=SHIP.rot;SHIP.g.visible=true;
+    for(const d of SHIP.g.userData.inner.children)if(d.userData.deb){d.position.y=0;}
+    SHIP.col={x,z,r:SHIP.R};colliders.push(SHIP.col);SHIP.newG=true;return true;}
+  if(SHIP.on)colliders.push(SHIP.col={x:SHIP.x,z:SHIP.z,r:SHIP.R});return false;}
+function shipTick(dt){if(!st.playing)return;if(!SHIP.g)shipMake();shipGuard(dt||0.016);shipFlicker(dt||0.016);
+  if(SHIP.day<0){if(shipPlace(false,60))SHIP.day=st.day;return;}          /* first spot: it is simply there when the map loads */
+  if(st.day!==SHIP.day){const seen=SHIP.on&&wOnScreen(SHIP.x,SHIP.g.position.y+0.5,SHIP.z,1.25);
+    if(!seen&&hyp(SHIP.x-player.x,SHIP.z-player.z)>14&&shipPlace(true,WORLD?8:30))SHIP.day=st.day;}}   /* a few tries a frame, so the big map never stutters */   /* new day: moves only while nobody is looking */
+/* the ship's guard: one Watcher that arrives with the ship each time it lands somewhere new. It paces round the wreck,
+   stopping to look about and shake its head (upset). When the hiker gets close it freezes, stares, then dashes off into
+   the woods and is gone until the ship next moves. Same model and moves as the other Watchers, driven from here. */
+const SHIPN=1;   /* how many Watchers guard the wreck */
+function shipGuard(dt){const L=SHIP.gds||(SHIP.gds=[]);
+  while(L.length<SHIPN){const keep=WATCH,w=wNew();w.guard=true;WATCH=w;makeWatcher();WATCH=keep;if(!w.R)return;w.gs='gone';L.push(w);}
+  if(SHIP.newG){SHIP.newG=false;SHIP.alarm=false;const a0=rr(0,Math.PI*2);
+    L.forEach((w,i)=>{w.home=a0+i*Math.PI*2/SHIPN;w.a=w.home+rr(-0.3,0.3);w.rad=SHIP.R+0.9+rr(0,1.1);w.dir=rng()<0.5?1:-1;
+      w.walkT=rr(1,5);w.pause=rng()<0.5?rr(0.5,2.5):0;w.gs='pace';w.t=0;w.hy=0;w.x=SHIP.x+Math.sin(w.a)*w.rad;w.z=SHIP.z+Math.cos(w.a)*w.rad;w.rot=w.a+w.dir*Math.PI/2;});}
+  for(const w of L)shipGuard1(w,dt);}
+/* one guard: paces its own stretch of the circle round the wreck (so they never bump), stops to look about and shake its
+   head (upset). The moment any of them spots the hiker, all of them freeze, stare, and scatter into the woods. */
+function shipGuard1(w,dt){const R=w.R;if(w.gs==='gone'){wHide1(w);return;}
+  const ox=w.x,oz=w.z,dP=hyp(player.x-w.x,player.z-w.z);w.t+=dt;let hy=0;
+  if(w.gs==='pace'){
+    if(SHIP.alarm||(dP<8.5&&!(car&&car.occupied))){SHIP.alarm=true;w.gs='spot';w.t=-rr(0,0.4);R.play('freeze');wRustle(w.x,w.y+0.3,w.z,0.4,true);}
+    else if(w.pause>0){w.pause-=dt;if(R.cur!=='look')R.play('look');hy=Math.sin(T*6.5+w.home)*0.55;   /* agitated head shaking */
+      w.rot=lerpAng(w.rot,Math.atan2(SHIP.x-w.x,SHIP.z-w.z),Math.min(1,dt*3));if(w.pause<=0){w.walkT=rr(2.5,5);if(rng()<0.35)w.dir*=-1;}}
+    else{if(R.cur!=='walk')R.play('walk');w.a+=w.dir*0.8*dt/w.rad;const off=wrapA(w.a-w.home);if(SHIPN>1&&Math.abs(off)>0.7){w.dir=-Math.sign(off);w.a=w.home+Math.sign(off)*0.7;}
+      w.x=SHIP.x+Math.sin(w.a)*w.rad;w.z=SHIP.z+Math.cos(w.a)*w.rad;
+      w.rot=lerpAng(w.rot,Math.atan2(w.x-ox,w.z-oz),Math.min(1,dt*8));if((w.walkT-=dt)<=0)w.pause=rr(1.5,3.5);}}
+  else if(w.gs==='spot'){w.rot=lerpAng(w.rot,Math.atan2(player.x-w.x,player.z-w.z),Math.min(1,dt*10));
+    if(w.t>0.5){let best=null,bs=-1e9;const a0=Math.atan2(w.x-player.x,w.z-player.z),B=WB()-1;
+      for(let k=-3;k<=3;k++){const a=a0+k*0.4,tx=clamp(w.x+Math.sin(a)*28,-B,B),tz=clamp(w.z+Math.cos(a)*28,-B,B);
+        const sc=hyp(tx-player.x,tz-player.z)-Math.abs(k)*0.8+(wClear(w.x,w.z,tx,tz)?6:0);if(sc>bs){bs=sc;best=[tx,tz];}}
+      w.tx=best[0];w.tz=best[1];w.gs='flee';w.t=0;w.rs=0;R.play('scurry');}}
+  else if(w.gs==='flee'){const dx=w.tx-w.x,dz=w.tz-w.z,d=hyp(dx,dz)||1,s=Math.min(d,WCFG.dash*1.6*dt);w.x+=dx/d*s;w.z+=dz/d*s;
+    w.rot=lerpAng(w.rot,Math.atan2(dx,dz),Math.min(1,dt*12));if((w.rs-=dt)<=0){w.rs=0.22;wRustle(w.x,w.y+0.3,w.z,0.25);}
+    if((w.t>1.2&&dP>12&&!wOnScreen(w.x,w.y+0.8,w.z,1.05))||d<0.3||w.t>8){w.gs='gone';wHide1(w);return;}}
+  const lo=R.loco(),st_=hyp(w.x-ox,w.z-oz);if(lo&&lo.stride>0)R.phase+=st_/(lo.stride*WCFG.size);
+  w.y=wGY(w.x,w.z);R.root.visible=true;R.root.position.set(w.x,w.y,w.z);R.root.rotation.y=w.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);
+  w.hy=(w.hy||0)+(hy-(w.hy||0))*Math.min(1,dt*8);R.bones.neck.rotation.y+=w.hy*0.6;R.bones.head.rotation.y+=w.hy*0.4;wEyes(w,dt);}
+/* dying power: the ship's lights hum unsteadily, stutter on and off, sag into brown-outs and sometimes cut out completely */
+function shipFlicker(dt){const f=SHIP.fl||(SHIP.fl={mode:'on',next:rr(1,3),v:1,sw:0,hi:true});
+  if((f.next-=dt)<=0){const r=rng();f.mode=r<0.4?'stutter':r<0.6?'off':r<0.78?'dim':'on';
+    f.next=f.mode==='stutter'?rr(0.3,1.3):f.mode==='off'?rr(0.6,2.8):f.mode==='dim'?rr(1.5,3.5):rr(0.8,3.5);}
+  let v;if(f.mode==='stutter'){if((f.sw-=dt)<=0){f.sw=rr(0.03,0.1);f.hi=!f.hi;}v=f.hi?rr(0.7,1):0.04;}
+  else if(f.mode==='off')v=0.03;else if(f.mode==='dim')v=0.3+0.12*Math.sin(T*3.1)+0.05*rng();
+  else v=0.88+0.12*Math.sin(T*37)*rng();
+  f.v+=(v-f.v)*Math.min(1,dt*(f.mode==='stutter'?60:10));
+  if(SHIP.hq)SHIP.hq.material.emissiveIntensity=1.8*f.v;{const k=0.75+0.25*f.v;if(SHIP.win)SHIP.win.color.setScalar(3*k);if(SHIP.halo)SHIP.halo.opacity=0.3*k;}if(SHIP.lm)SHIP.lm.opacity=0.35*f.v;}
+/* sitting on a slope: the legs reach forward, so check the ground where they rest and lift the body by however much
+   higher it is there (up to 0.6 m), so the hiker sits on the slope instead of sinking into it */
+function sitLift(){const H=(x,z)=>heightAt?heightAt(x,z,player.level):gh(x,z),fx=Math.sin(player.rot),fz=Math.cos(player.rot);let m=-1e9;
+  for(const[f,s]of[[0.15,0],[0.3,0.18],[0.3,-0.18],[0.45,0],[0,0.2],[0,-0.2]])m=Math.max(m,H(player.x+fx*f+fz*s,player.z+fz*f-fx*s));
+  return clamp(m-player.y,0,0.6);}
+function shipGo(next){if(!SHIP.g)shipMake();if(next||!SHIP.on)shipPlace(false);if(!SHIP.on){toast('No spot found for the ship.');return;}
+  for(let k=0;k<24;k++){const a=SHIP.rot+k*0.27,d=(SHIP.newG||(SHIP.gds&&SHIP.gds.some(w=>w.gs==='pace'))?11:SHIP.R+1.4)+(k%3)*0.6,x=SHIP.x+Math.sin(a)*d,z=SHIP.z+Math.cos(a)*d;
+    if(blocked(x,z,0.6,'rim'))continue;player.climb=null;player.chopTree=null;player.x=x;player.z=z;player.level='rim';player.rot=Math.atan2(SHIP.x-x,SHIP.z-z);toast('Spaceship: '+SHIP.x.toFixed(0)+', '+SHIP.z.toFixed(0),2);return;}
+  toast('No room to stand next to the ship.');}
+{const box=document.createElement('div');box.id='codeBox';box.hidden=true;
+  box.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:80;background:rgba(20,26,34,.92);border:1px solid rgba(183,215,208,.4);border-radius:10px;padding:10px;font:14px system-ui;color:#eef';
+  box.innerHTML='<input id="codeIn" type="text" autocomplete="off" spellcheck="false" placeholder="Enter code…" style="font:15px system-ui;padding:6px 8px;width:220px;border-radius:6px;border:1px solid #889;background:#111820;color:#eef">';
+  document.body.appendChild(box);const inp=box.querySelector('#codeIn'),close=()=>{box.hidden=true;inp.value='';inp.blur();};
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||e.code==='Backquote'){e.preventDefault();close();return;}if(e.key!=='Enter')return;
+    const v=inp.value.trim().toLowerCase().replace(/\s+/g,' ');close();if(v==='spaceship')shipGo(false);else if(v==='spaceship next')shipGo(true);else if(v)toast('Nothing happens.');});
+  addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(e.code!=='Backquote'||tg==='INPUT'||tg==='TEXTAREA'||!st.playing)return;e.preventDefault();box.hidden=false;inp.focus();});}
 /* what this hiker sends about their own Watchers: where each one is, which way it faces, what it is doing */
 const wNetPack=()=>WATCHERS.filter(w=>w.R&&w.R.root.visible).map(w=>[+w.x.toFixed(2),+w.z.toFixed(2),+w.rot.toFixed(2),w.R.cur||'',+(w.hy||0).toFixed(2),w.R.side||1]);
 /* a friend's Watchers, drawn from what their game sends: glide to the reported spot, play the same move, blink and glow */
@@ -4424,7 +4543,8 @@ function sndTick(dt,night){const c=SND.ctx;if(!c||c.state!=='running')return;
   sndSet('steps_forest',walk?0.65*(1-smooth(0.3,0.6,sn)):0,0.08);sndSet('steps_snow',walk?0.75*smooth(0.3,0.6,sn):0,0.08);
   if(SND.b.steps_forest)SND.b.steps_forest.playbackRate.value=sp;if(SND.b.steps_snow)SND.b.steps_snow.playbackRate.value=sp*0.95;
   /* wading: splashes that keep time with your stride */
-  {const d_=depthAt(player.x,player.z,player.level),wd=!inCar&&player.moving&&player.spd>0.15&&d_>0.04;sndSet('wade',wd?0.55*clamp(0.5+d_,0.5,1.1):0,0.12);if(SND.b.wade)SND.b.wade.playbackRate.value=clamp(player.spd/1.6,0.6,1.3);}
+  {const d_=depthAt(player.x,player.z,player.level),wd=!inCar&&player.moving&&player.spd>0.15&&d_>0.04,seaK=OCM&&OCM.cd&&OCM.cd()<6?1.35:1;sndSet('wade',wd?0.55*seaK*clamp(0.5+d_,0.5,1.1):0,0.12);
+   if(wd&&seaK>1&&keys.runActive&&(SND.splT=(SND.splT||0)-dt)<=0){SND.splT=0.28+Math.random()*0.12;wRustle(player.x,player.y,player.z,0.3);}   /* running through the surf: splashy steps */if(SND.b.wade)SND.b.wade.playbackRate.value=clamp(player.spd/1.6,0.6,1.3);}
   /* the van: the starter cranks, then it settles into idle; the driving loop swells and rises in pitch with speed; brakes squeal when you brake hard */
   if(car){const v=Math.abs(car.v),on=car.occupied,start=SND.carStart||0,running=on&&T-start>1.8,dr=clamp(v/4,0,1);
     for(const n of['car_idleP','car_driveP']){const p=SND.n[n];if(!p)continue;if(p.positionX){p.positionX.value=car.x;p.positionY.value=car.y+0.6;p.positionZ.value=car.z;}else p.setPosition(car.x,car.y+0.6,car.z);}
@@ -4592,6 +4712,7 @@ const RIPS=(()=>{const geo=new THREE.RingGeometry(0.86,1,28);geo.rotateX(-Math.P
   for(let i=0;i<46;i++){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:P.river,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.renderOrder=2;ripG.add(m);out.push({m,t:9,life:1.4,r0:0.2,r1:1});}return out;})();
 let ripI=0;const ripT=new Map();
 function ripple(x,y,z,big,mv){const r=RIPS[ripI++%RIPS.length];r.t=0;r.life=mv?1.25:1.7;r.r0=0.18*big;r.r1=(mv?0.75:1.05)*big;r.m.position.set(x,y,z);r.m.visible=true;}
+if(DEV)window.PLW_DBG={get player(){return player;},depthAt:(...a)=>depthAt(...a),SND};   /* dev-only test hook */
 function updRipples(dt,night){const list=[];if(!(car&&car.occupied)&&player.g.visible)list.push([player,player.x,player.z,player.level,1,(player.spd||0)>0.15]);
   for(const a of animals)if(a.g.visible)list.push([a,a.x,a.z,a.lv,a.kind==='bear'?1.5:a.sc||1,(a.spd||0)>0.15]);
   for(const[o,x,z,lv,big,mv]of list){const d=depthAt(x,z,lv);if(d<0.04){ripT.delete(o);continue;}
@@ -5864,7 +5985,7 @@ function visuals(dt){
   const sw=player.moving*0.55,ph=player.phase;
   player.g.position.set(player.x,player.y+Math.abs(Math.sin(ph))*0.05*player.moving,player.z);player.g.rotation.y=player.rot;
   {const lt=player.pose==='lie'?1:0,stt=player.pose==='sit'?1:0;player.lieK=(player.lieK||0)+(lt-(player.lieK||0))*Math.min(1,dt*2.2);player.sitK=(player.sitK||0)+(stt-(player.sitK||0))*Math.min(1,dt*3);
-    player.g.rotation.x=-Math.PI/2*player.lieK;player.g.position.y+=0.16*player.lieK-(player.sitOnLog?0.0:0.36)*player.sitK;}
+    player.g.rotation.x=-Math.PI/2*player.lieK;player.g.position.y+=0.16*player.lieK-(player.sitOnLog?0.0:0.36-sitLift())*player.sitK;}
   if(BRG&&player.level==='rim'&&!player.climb&&GZ.onSwing(player.x,player.z))player.g.position.z+=player.y*Math.sin(BRG.ang);
   player.legs[0].rotation.x=Math.sin(ph)*sw;player.legs[1].rotation.x=-Math.sin(ph)*sw;
   let armT=-Math.sin(ph)*sw*0.8,lean=0;
@@ -5889,7 +6010,7 @@ function visuals(dt){
   if(fish.state==='reel'){const fb=$('fbMark');fb.style.left=(fish.m*100).toFixed(1)+'%';$('fbProg').style.width=(fish.p*100).toFixed(1)+'%';
     const tt=fish.m>0.66?'Too tight! Ease off':fish.m<0.38?(isTouch?'Reel in! Hold Use':'Reel in! Hold E'):'Hold it in the green…';if($('fbTitle').textContent!==tt)$('fbTitle').textContent=tt;}
   player.g.rotation.x+=(lean-Math.PI/2*(player.lieK||0)-player.g.rotation.x)*Math.min(1,dt*12);{const nt=night>0.4,ax=nt?-0.6:Math.sin(ph)*sw*0.8,az=nt?0.38:0,k=Math.min(1,dt*8);player.arms[1].rotation.x+=(ax-player.arms[1].rotation.x)*k;player.arms[1].rotation.z+=(az-player.arms[1].rotation.z)*k;}
-  poseAnimals(dt);updBubbles(dt);upd3D(dt);if(OCL)OCL.post(dt);owlTick(dt,night);watcherTick(dt,night);vanTick(night);updRipples(dt,night);updLine();updWeather(dt,night);CABINKIT.update(dt);updBuildPanel(dt);netTick(dt);sndTick(dt,night);if(carriedSeat){carriedSeat.me.position.set(player.x+Math.sin(player.rot)*0.5,player.y+0.75,player.z+Math.cos(player.rot)*0.5);carriedSeat.me.rotation.set(0,player.rot+Math.PI/2,0);}updInvPanel(dt);updMapCompass();if(CAMP.state!=='set'){campBox.visible=CAMP.state==='carried';if(campBox.visible){campBox.position.set(player.x-Math.sin(player.rot)*0.35,player.y+0.9,player.z-Math.cos(player.rot)*0.35);campBox.rotation.y=player.rot;}}else campBox.visible=false;updTrees(dt,st.playing&&!st.busy);updChips(dt);
+  poseAnimals(dt);updBubbles(dt);upd3D(dt);if(OCL)OCL.post(dt);owlTick(dt,night);watcherTick(dt,night);shipTick(dt);vanTick(night);updRipples(dt,night);updLine();updWeather(dt,night);CABINKIT.update(dt);updBuildPanel(dt);netTick(dt);sndTick(dt,night);if(carriedSeat){carriedSeat.me.position.set(player.x+Math.sin(player.rot)*0.5,player.y+0.75,player.z+Math.cos(player.rot)*0.5);carriedSeat.me.rotation.set(0,player.rot+Math.PI/2,0);}updInvPanel(dt);updMapCompass();if(CAMP.state!=='set'){campBox.visible=CAMP.state==='carried';if(campBox.visible){campBox.position.set(player.x-Math.sin(player.rot)*0.35,player.y+0.9,player.z-Math.cos(player.rot)*0.35);campBox.rotation.y=player.rot;}}else campBox.visible=false;updTrees(dt,st.playing&&!st.busy);updChips(dt);
   // camera follows the hiker; zoom, tilt and turn are limited
   const tx=clamp(player.x,CX[0],CX[1]),tz=clamp(player.z,CZ[0],CZ[1]);camT.x+=(tx-camT.x)*(1-Math.exp(-4*dt));camT.z+=(tz-camT.z)*(1-Math.exp(-4*dt));camT.y+=(player.y-camT.y)*(1-Math.exp(-3*dt));
   {const g=camGoal(),k=1-Math.exp(-7*dt);camCur.d+=(g.d-camCur.d)*k;camCur.p+=(g.p-camCur.p)*k;camCur.y=wrapDeg(camCur.y+wrapDeg(g.y-camCur.y)*k);setCamOff();
@@ -6530,7 +6651,7 @@ const NG=(()=>{
   const winter=d=>((d-1)%14+14)%14>=7;
   /* each day and each night is clear (1), partly clear (0.5) or marine (0); the winter week is clearer */
   const clrK=k=>{const d=Math.floor(k/2),n=k&1,p=winter(d)?0.55:0.35,h=hs(d,11+n);return h<p?1:h<p+0.18?0.5:0;};
-  const DST=[];const pushD=(x,z,a)=>{DST.push({x,z,t:0,a});if(DST.length>8)DST.shift();};
+  const DST=[];const pushD=(x,z,a)=>{DST.push({x,z,t:0,a});if(DST.length>12)DST.shift();};
   {const r0=ripple;ripple=function(x,y,z,big,mv){r0(x,y,z,big,mv);pushD(x,z,Math.min(1.4,(big||1)*(mv?0.55:0.9)));};}
   let fs='idle',ft=0;const _v=new THREE.Vector3(),_w=new THREE.Vector3();
   const SEAY=typeof CST!=='undefined'&&CST?CST.SEA:0;
@@ -6558,9 +6679,21 @@ const NG=(()=>{
     /* the sea: a cast line flares where the bobber lands, then pulses while it waits */
     if(typeof fish!=='undefined'&&typeof bobber!=='undefined'){if(fish.state!==fs){if(fs==='cast'&&fish.state!=='idle')pushD(bobber.position.x,bobber.position.z,1.4);fs=fish.state;ft=0;}
       if(fs!=='idle'&&fs!=='cast'&&bobber.visible&&(ft-=dt)<=0){ft=1.3;pushD(bobber.position.x,bobber.position.z,0.45);}}
+    /* the hiker stirs the glowing sea: running kicks up bright splashes either side, walking leaves a trail, standing still a slow
+       swirl; where the swash runs up over your feet each wave lights up around you. Each stir also fizzes very softly. */
+    if(OCM&&o.glow>0.02&&!(car&&car.occupied)){const dP_=depthAt(player.x,player.z,player.level),wet=dP_>0.03,run=keys.runActive&&player.moving,sw_=OCM.sw?OCM.sw():0;
+      o.agT=(o.agT||0)-dt;
+      if(wet&&o.agT<=0){const fx=Math.sin(player.rot),fz=Math.cos(player.rot),k=Math.min(1,0.6+dP_);
+        if(run){o.agT=0.17;for(const sd of[-1,1])pushD(player.x+fz*0.35*sd+fx*0.25,player.z-fx*0.35*sd+fz*0.25,1.3*k);seaFizz(player.x,player.y,player.z,o.glow,1);}
+        else if(player.moving){o.agT=0.3;pushD(player.x+fx*0.2,player.z+fz*0.2,0.95*k);if(Math.random()<0.5)seaFizz(player.x,player.y,player.z,o.glow,0.6);}
+        else{o.agT=1.1;pushD(player.x,player.z,0.45);}}
+      /* the swash: near the waterline, each wave crest washes in and lights up around your feet, then drains back */
+      const nearW=wet||waterAt(player.x+Math.sin(player.rot)*0.8,player.z+Math.cos(player.rot)*0.8)!==null;
+      if(nearW&&dP_<0.35&&sw_>0.62&&(o.swPrev||0)<=0.62){const a=Math.random()*6.283;pushD(player.x+Math.cos(a)*0.5,player.z+Math.sin(a)*0.5,1.1);pushD(player.x-Math.cos(a)*0.6,player.z-Math.sin(a)*0.6,0.8);seaFizz(player.x,player.y,player.z,o.glow,1.2);}
+      o.swPrev=sw_;}
     for(const q of DST)q.t+=dt;
     if(OCM){const SU=OCM.U;SU.uGlow.value=o.glow;SU.uGlowB.value=LITE?0:1;SU.uGT.value=T;
-      for(let i=0;i<8;i++){const q=DST[i],v=SU.uDst.value[i];if(q&&q.t<4)v.set(q.x,q.z,q.t,q.a);else v.set(0,0,9,0);}}
+      for(let i=0;i<12;i++){const q=DST[i],v=SU.uDst.value[i];if(q&&q.t<5)v.set(q.x,q.z,q.t,q.a);else v.set(0,0,9,0);}}
     if(DEV&&(o._it=(o._it||0)-dt)<=0){o._it=0.5;const el=$('ngInfo');if(el)el.textContent=`Day ${d} (${wi?'winter':'wet'} week) · sky ${clr.toFixed(2)} · aurora ${o.aur.toFixed(2)} · glow ${o.glow.toFixed(2)} · rays ${ry.toFixed(2)}`;}};
   /* dev-only controls (the panel itself only opens for the dev) */
   if(DEV&&$('ngSky')){const cyc=(id,key,lab,names)=>{$(id).addEventListener('click',()=>{dev[key]=dev[key]===0?1:dev[key]===1?-1:0;$(id).textContent=lab+': '+names[dev[key]+1];});};

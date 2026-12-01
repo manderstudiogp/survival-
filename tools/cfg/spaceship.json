@@ -1,0 +1,1 @@
+{"src":"/home/claude/asset/ship.glb","name":"spaceship","out_dir":"models","tris":120000,"tex":4096,"palette":0,"size":{"axis":"x","length":4.6},"glow":[{"group":"lights","kind":"color","rule":"cyan","gain":1.0}]}
