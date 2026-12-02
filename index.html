@@ -415,7 +415,7 @@ body.touch #kitBar{bottom:150px}body:not(.touch) #kitBar{display:none!important}
 #btb button.bi:hover{background:rgba(183,215,208,.2)}#btb button.bi.on{background:#B7D7D0;color:#0b1412}#btb button.bi[disabled]{opacity:.35}
 #btbTip{position:fixed;z-index:13;pointer-events:none;padding:5px 9px;border-radius:7px;background:rgba(9,15,14,.92);border:1px solid rgba(183,215,208,.3);color:#E8EEEC;font:600 12px Nunito,sans-serif;white-space:nowrap}
 #btbTip[hidden]{display:none}
-#btbInfo{position:fixed;left:88px;bottom:14px;z-index:12;max-width:min(440px,70vw);padding:6px 10px;border-radius:8px;background:rgba(9,15,14,.72);color:#E8EEEC;font:600 12px Nunito,sans-serif;pointer-events:none}
+#btbInfo{position:fixed;left:12px;bottom:14px;z-index:12;max-width:min(440px,70vw);padding:6px 10px;border-radius:8px;background:rgba(9,15,14,.72);color:#E8EEEC;font:600 12px Nunito,sans-serif;pointer-events:none}
 #btbInfo[hidden]{display:none}#btbInfo.bad{border-left:3px solid #AB451C}#btbInfo.ok{border-left:3px solid #668349}body.menuOpen #kitBar,body.photoMode #kitBar{display:none!important}
 
 /* crafting */
@@ -502,7 +502,7 @@ go();})();
 <section id="dockPane" hidden aria-live="polite"><div class="dkHead"><img id="dkIcon" alt=""><span id="dkTitle"></span><button id="dkX" aria-label="Close">×</button></div><div id="dkBody"></div></section>
 <div id="campBar" hidden><button id="campOk">Pitch camp here (E)</button><button id="campNo">Cancel</button></div>
 <div id="kitBar" hidden><div class="kbRow" id="kbCarry"><button data-k="turn">⟳ Turn</button><button data-k="place" class="on">✓ Place</button><button data-k="pile">Put in pile</button><button data-k="cancel">✕ Cancel</button></div><div class="kbRow" id="kbIdle"><button data-k="apart">Take apart</button><button data-k="tidy">Tidy piles</button><button data-k="down" id="kbDown">Tear down</button></div></div>
-<div id="craftBox" hidden></div><div id="btb" hidden></div><div id="btbTip" hidden></div><div id="btbInfo" hidden></div>
+<div id="craftBox" hidden></div><div id="btbInfo" hidden></div>
 <div id="popTxt" aria-hidden="true"></div>
 <div id="netLabels"></div>
 <div id="ip" class="tag panel" hidden>
@@ -3195,7 +3195,7 @@ const CFG={
   stackMax:12, regrowMargin:3,
   roofStyle:'pitched', fadeOpacity:0.18, fadeSpeed:1.6,
   roofStyles:{pitched:{inset:0.3,label:'Pitched (~36°)'},steep:{inset:0.2,label:'Steep (~48°)'},flat:{flat:true,label:'Flat'}},
-  repeat:['logShort','logMedium','logLong','roofPlank','floorPlank','shutter']   // these stay selected after placing
+  repeat:['logShort','logMedium','logLong','roofPlank','floorPlank','shutter','door']   // these stay selected after placing
 };
 
 /* ---- geometry helpers (flat-shaded, vertex coloured, merged) ---- */
@@ -3717,12 +3717,12 @@ function place(){
   const t=target||computeTarget(),fresh=!!(carried&&carried.fresh);
   if(!t)return{ok:false,reason:'Nothing to place.'};
   if(!t.valid){say(t.reason);return{ok:false,reason:t.reason};}
-  if(t.kind==='cut'){applyCut(t.cut);mode='idle';}
-  else if(t.kind==='plan'){buildWalls(t.walls,t.cost,plan.wallOnly);mode='idle';plan=null;target=null;return{ok:true};}
+  if(t.kind==='cut'){applyCut(t.cut);}
+  else if(t.kind==='plan'){buildWalls(t.walls,t.cost,plan.wallOnly);target=null;return{ok:true};}
   else if(t.kind==='hatch'){const s=t.slot,r=S.roof.find(q=>q.part==='floor'&&q.key===s.key&&q.sid===s.sid);if(r){S.roof.splice(S.roof.indexOf(r),1);const n=dropAtPlayer([{type:'floorPlank',len:1.2}]);say('Opened the floor here.'+backMsg(n));}}
   else if(t.kind==='stairs'){opts.spendSticks(CFG.cost.stairs);S.stairs.push({id:nid(),cx:+t.cx.toFixed(3),cz:+t.cz.toFixed(3),axis:t.axis,dir:t.dir,y0:+t.y0.toFixed(3),rise:+t.rise.toFixed(3),lv:t.L});
     const lv=t.L+1,gone=S.roof.filter(r=>r.part==='floor'&&r.level===lv&&t.cells.some(q=>Math.abs(r.cx-q[0])<0.1&&Math.abs(r.cz-q[1])<0.1));gone.forEach(r=>S.roof.splice(S.roof.indexOf(r),1));
-    if(gone.length)dropAtPlayer(gone.map(()=>({type:'floorPlank',len:1.2})));say('Stairs built. Walk up them to reach the next level'+(gone.length?' (the planks above went back in your pack)':'')+'.');mode='idle';}
+    if(gone.length)dropAtPlayer(gone.map(()=>({type:'floorPlank',len:1.2})));say('Stairs built. Walk up them to reach the next level'+(gone.length?' (the planks above went back in your pack)':'')+'.');}
   else if(t.kind==='wall'){if(opts.clear){const c=wp(t.axis,t.line,(t.a+t.b)/2,0);opts.clear(c[0],c[2],(t.b-t.a)/2+0.8);}S.logs.push({id:nid(),type:t.item.type,axis:t.axis,line:t.line,a:t.a,b:t.b,k:t.k,ea:'node',eb:'node'});say('Placed a '+label(t.item)+' on course '+(t.k+1)+'.');carried=null;mode='idle';}
   else if(t.kind==='fill'){t.opening.fill=t.item.type;t.opening.open=false;say('Fitted the '+t.item.type+'. Press E next to it to open or close it.');carried=null;mode='idle';}
   else if(t.kind==='roof'){const s=t.slot,c=t.cab;let left=0;
@@ -3830,6 +3830,7 @@ return{
   cutWindow(){if(carried&&carried.fresh&&opts.refundSticks){opts.refundSticks(CFG.cost[carried.type]);carried=null;repeatType=null;}
     if(carried){say('Put down what you are carrying first (F).');return false;}mode=mode==='cutWindow'?'idle':'cutWindow';return true;},
   rotate(){rot=(rot+1)%4;},
+  carrying:()=>!!carried,
   planWall(len){return this.planCabin(len,0,true);},
   planCabin(w,d,wallOnly){if(carried&&carried.fresh&&opts.refundSticks){opts.refundSticks(CFG.cost[carried.type]);carried=null;repeatType=null;}
     if(carried){say('Put down what you are carrying first (F).');return false;}plan={w,d,wallOnly:!!wallOnly};mode='plan';rot=0;
@@ -5170,6 +5171,9 @@ if(car)car.inv={logs:0,berries:0,fish:0};
 
 /* the camp: pack the tent and fire into a box, carry it or load it in the van, set it up anywhere */
 CAMP.home={fx:FIRE.x,fz:FIRE.z,tx:TENT?TENT.x:0,tz:TENT?TENT.z:0};
+setTimeout(()=>{const hx=CAMP.home.fx,hz=CAMP.home.fz,free=()=>!(CAMP.state==='set'&&hyp(FIRE.x-hx,FIRE.z-hz)<0.5)&&!EXTRA.fires.some(f=>hyp(f.x-hx,f.z-hz)<0.8);
+  inter.push({x:hx,z:hz,lv:'rim',r:2.3,on:free,label:()=>st.sticks>=3?'Light the old fire pit (3 sticks)':'Old fire pit. Bring 3 sticks to light it.',can:()=>st.sticks>=3,
+    act(){st.sticks-=3;EXAT=[hx,hz];placeExtra('fire');EXAT=null;const f=EXTRA.fires[EXTRA.fires.length-1];if(f)f.fuel=0.3;if(typeof setSpawn==='function')setSpawn(hx,hz);toast('The old fire pit crackles back to life.',2.6);}});},0);
 const campRing=(()=>{const m=new Merger();for(let k=0;k<9;k++){const a=k/9*6.283;m.add(G.dod,P.shale,M(Math.cos(a)*0.62,0.08,Math.sin(a)*0.62,a,0.17,0.13,0.17));}for(let k=0;k<3;k++)m.add(G.cyl6,P.earth,M(0,0.1,0,k*1.05,0.07,0.85,0.07,0,Math.PI/2));
   const me=new THREE.Mesh(m.build(),matV);me.receiveShadow=true;me.visible=false;scene.add(me);return me;})();
 const campBox=(()=>{const m=new Merger();m.add(G.box,P.tent,M(0,0.25,0,0,0.9,0.5,0.6));m.add(G.box,P.rust,M(0,0.52,0,0,0.94,0.06,0.64));const me=new THREE.Mesh(m.build(),matV);me.castShadow=true;me.visible=false;scene.add(me);return me;})();
@@ -5765,10 +5769,10 @@ function poseAnimals(dt){
 const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'run',ShiftRight:'run'};
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
   if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
-  if(st.playing&&BTB.on&&e.code==='Escape'&&!CABINKIT.busy()){btbToggle(false);return;}
+  if(st.playing&&BTB.on&&e.code==='Escape'){btbToggle(false);return;}
   if(st.playing&&(CABINKIT.busy()||!$('bp').hidden||BTB.on)){const c=e.code;
-    if(c==='Digit1'){CABINKIT.craft('short');return;}if(c==='Digit2'){CABINKIT.craft('medium');return;}if(c==='Digit3'){CABINKIT.craft('long');return;}
-    if(c==='KeyQ'||c==='KeyR'){CABINKIT.rotate();return;}if(c==='KeyF'){CABINKIT.drop();return;}if(c==='KeyC'){CABINKIT.cutDoor();return;}if(c==='KeyX'){CABINKIT.cutWindow();return;}
+    if(BTB.key&&BTB.key(c)){if(BTB.on)btbToggle(false);return;}
+    if(c==='KeyQ'||c==='KeyR'){CABINKIT.rotate();return;}if(c==='KeyF'&&CABINKIT.carrying()){CABINKIT.drop();return;}if(c==='KeyC'){CABINKIT.cutDoor();return;}if(c==='KeyX'){CABINKIT.cutWindow();return;}if(c==='KeyH'){CABINKIT.hatch();return;}
     if(c==='KeyT'&&(!$('bp').hidden||BTB.on)){cycleRoof();return;}if(c==='Escape'&&CABINKIT.busy()){CABINKIT.cancel();return;}}
   if(DEV){if(e.code==='KeyL'){toggleLP();return;}if(e.code==='KeyT'){toggleTP();return;}
   if(e.code==='BracketLeft'){stepHour(-1);return;}if(e.code==='BracketRight'){stepHour(1);return;}if(e.code==='KeyP'){setFreeze(!st.frozen);return;}}
@@ -6844,7 +6848,7 @@ $('actBtn').addEventListener('click',()=>{dockToggle(true);if(DKS.cur!=='actions
     else if(k==='down'){if(T-downArm<3.5){downArm=0;CABINKIT.tearDown();b.classList.remove('warn');b.textContent='Tear down';}else{downArm=T;b.classList.add('warn');b.textContent='Tap again to tear down';}}
     kT=0;});
   const _u=updMapCompass;updMapCompass=function(){_u();if((kT-=1/60)>0)return;kT=0.25;
-    const busy=st.playing&&CABINKIT.busy(),idle=st.playing&&!busy&&!(car&&car.occupied)&&(CABINKIT.nearCabin()||CABINKIT.stacksNear()>0);
+    const busy=st.playing&&CABINKIT.busy(),idle=false;
     $('kitBar').hidden=!(busy||idle);$('kbCarry').hidden=!busy;$('kbIdle').hidden=!idle;
     if(idle){$('kbDown').hidden=!CABINKIT.nearCabin();$('kitBar').querySelector('[data-k="apart"]').hidden=!CABINKIT.nearCabin();if(T-downArm>3.5&&$('kbDown').classList.contains('warn')){$('kbDown').classList.remove('warn');$('kbDown').textContent='Tear down';}}};}
 
@@ -6981,55 +6985,76 @@ addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});addEven
 {let arm=0;$('newGame').addEventListener('click',()=>{const b=$('newGame');if(performance.now()-arm>4000){arm=performance.now();b.textContent='Tap again to start over';setTimeout(()=>{b.textContent='New game';},4000);return;}
   SAVE.off=true;try{localStorage.removeItem(SAVE.key);}catch(e){}location.reload();});}
 
-/* ===== Build bar (G): every building action as an icon on the left; hover for what it does. Stays open until you press X, G or Esc. ===== */
-const BTB={on:false,t:0};
+/* ===== Build menu (G): structures, your pack and the build actions in one clean panel. Pick something and the menu closes;
+   it stays selected after each placement until Esc. Number keys pick pieces while building, so you rarely need the menu. ===== */
+const BTB={on:false,t:0,key:null};
 {const C_=CABINKIT.CFG.cost,qc=(k,w,d)=>CABINKIT.quickCost(k,w,d);
-  const A=[
-    ['sec','Pieces'],
-    ['s','▁','Short log 1.2 m · '+C_.logShort+' sticks (1)',()=>CABINKIT.craft('short'),i=>i.repeat==='logShort'||i.carried&&i.carried.type==='logShort'],
-    ['m','▂','Medium log 2.4 m · '+C_.logMedium+' sticks (2)',()=>CABINKIT.craft('medium'),i=>i.repeat==='logMedium'||i.carried&&i.carried.type==='logMedium'],
-    ['l','▃','Long log 3.6 m · '+C_.logLong+' sticks (3)',()=>CABINKIT.craft('long'),i=>i.repeat==='logLong'||i.carried&&i.carried.type==='logLong'],
-    ['fp','▦','Floor plank · '+C_.floorPlank+' sticks: lay on top of finished walls for a second storey',()=>CABINKIT.craft('floorPlank'),i=>i.carried&&i.carried.type==='floorPlank'],
-    ['rp','◭','Roof panel · '+C_.roofPlank+' sticks',()=>CABINKIT.craft('roofPlank'),i=>i.carried&&i.carried.type==='roofPlank'],
-    ['dr','▯','Door · '+C_.door+' sticks: fit into a cut door opening',()=>CABINKIT.craft('door'),i=>i.carried&&i.carried.type==='door'],
-    ['sh','▫','Window shutter · '+C_.shutter+' sticks: fit into a cut window',()=>CABINKIT.craft('shutter'),i=>i.carried&&i.carried.type==='shutter'],
-    ['st','⟋','Stairs · '+C_.stairs+' sticks: inside a cabin, up to the next floor (R turns)',()=>CABINKIT.stairs(),i=>i.mode==='stairs'],
-    ['sec','Quick build'],
-    ['w24','┃','Wall 2.4 m outline · '+qc('wall',2.4,0)+' sticks: move, R turns, snaps to your walls',()=>CABINKIT.planWall(2.4),i=>i.mode==='plan'],
-    ['w36','┇','Wall 3.6 m outline · '+qc('wall',3.6,0)+' sticks',()=>CABINKIT.planWall(3.6),null],
-    ['c1','▭','Cabin 3.6 × 2.4 outline · '+qc('cabin',3.6,2.4)+' sticks',()=>CABINKIT.planCabin(3.6,2.4),null],
-    ['c2','▢','Cabin 4.8 × 3.6 outline · '+qc('cabin',4.8,3.6)+' sticks',()=>CABINKIT.planCabin(4.8,3.6),null],
-    ['ar','⌂','Auto roof: finishes the roof of the cabin you are next to',()=>CABINKIT.autoRoof(),null],
-    ['rs','◬','Roof style: pitched, steep or flat (T)',()=>cycleRoof(),null],
-    ['sec','Tools'],
-    ['cd','✂','Cut a door opening in a wall (C)',()=>CABINKIT.cutDoor(),i=>i.mode==='cutDoor'],
-    ['cw','⊡','Cut a window opening in a wall, any level (X)',()=>CABINKIT.cutWindow(),i=>i.mode==='cutWindow'],
-    ['ht','◫','Open a floor plank: a loft opening or a hole for stairs',()=>CABINKIT.hatch(),i=>i.mode==='hatch'],
-    ['rt','⟳','Turn 90° (R or Q)',()=>CABINKIT.rotate(),null],
-    ['pa','↩','Put away what you are holding: it goes back in your pack (F)',()=>CABINKIT.drop(),null],
-    ['ta','⇱','Take apart: removes the top piece nearby and puts it in your pack',()=>CABINKIT.takeApart(),null],
-    ['td','⨯','Tear down the whole building next to you (click twice)',null,null],
-    ['co','⇩','Collect nearby piles into your pack',()=>CABINKIT.collect(),null],
-    ['al','☰','All parts and settings',()=>toggleBP(),null]];
-  const bar=$('btb'),tip=$('btbTip');
-  bar.innerHTML='<div class="bh"><span id="btbS">BUILD</span><button id="btbX" aria-label="Close build bar" title="Close (G or Esc)">×</button></div>'+A.map((a,i)=>a[0]==='sec'?'<div class="sep"></div>':'<button class="bi" data-i="'+i+'" aria-label="'+a[2].replace(/"/g,'')+'">'+a[1]+'</button>').join('');
-  let downArm=0;
-  bar.addEventListener('click',e=>{const b=e.target.closest('button.bi');if(!b)return;const a=A[+b.dataset.i];
-    if(a[0]==='td'){if(T-downArm<4){downArm=0;CABINKIT.tearDown();b.classList.remove('on');}else{downArm=T;b.classList.add('on');toast('Click again to tear down the whole building.',3);}return;}
-    a[3]();b.blur();BTB.t=0;});
-  bar.addEventListener('pointerover',e=>{const b=e.target.closest('button.bi');if(!b){tip.hidden=true;return;}const r=b.getBoundingClientRect();tip.textContent=A[+b.dataset.i][2];tip.style.left=(r.right+8)+'px';tip.style.top=(r.top+r.height/2-12)+'px';tip.hidden=false;});
-  bar.addEventListener('pointerleave',()=>{tip.hidden=true;});
-  $('btbX').addEventListener('click',()=>btbToggle(false));
-  window.btbToggle=function(on){on=on===undefined?!BTB.on:!!on;if(on&&car&&car.occupied){toast('Get out of the van to build.',2);return;}
-    BTB.on=on;bar.hidden=!on;tip.hidden=true;if(!on){if(CABINKIT.busy())CABINKIT.cancel();$('btbInfo').hidden=true;toggleBP(false);}else toast('Build bar open on the left. Hover an icon to see what it does. G or × closes it.',4);};
-  /* live state: highlight the active tool, sticks left, and a small line about what you're placing (fades after 8 s if nothing changes) */
-  let lastTxt='',txtT=0;
-  const _u=updMapCompass;updMapCompass=function(){_u();if(!BTB.on)return;if((BTB.t-=1/60)>0)return;BTB.t=0.2;
-    const inf=CABINKIT.info();$('btbS').innerHTML='BUILD<br>'+(st.sticks+st.logs*5)+' sticks';
-    bar.querySelectorAll('button.bi').forEach(b=>{const a=A[+b.dataset.i];if(a[4])b.classList.toggle('on',!!a[4](inf));});
-    const t=inf.target,txt=t?(t.valid?t.desc:t.reason):'',el=$('btbInfo');
-    if(txt!==lastTxt){lastTxt=txt;txtT=T;el.textContent=txt;el.className=t&&t.valid?'ok':'bad';}
-    el.hidden=!txt||T-txtT>8;};}
+  const sv=b=>'<svg viewBox="0 0 48 32" aria-hidden="true">'+b+'</svg>',LOG='fill="#B98A57" stroke="#69452A" stroke-width="1.5"',DK='fill="none" stroke="#E8EEEC" stroke-width="2" stroke-linejoin="round"';
+  const log=(w,y)=>'<rect x="'+(24-w/2)+'" y="'+y+'" width="'+w+'" height="7" rx="3.5" '+LOG+'/><circle cx="'+(24+w/2-3.5)+'" cy="'+(y+3.5)+'" r="2.2" fill="#DB9F44"/>';
+  const ICON={short:sv(log(14,12)),medium:sv(log(26,12)),long:sv(log(40,12)),
+    floor:sv('<path d="M6 22 L24 12 L42 22 L24 30Z" fill="#C9A06A" stroke="#69452A" stroke-width="1.5"/><path d="M12 19 L30 28 M18 16 L36 25 M24 13 L41 21" stroke="#69452A" stroke-width="1"/>'),
+    roof:sv('<path d="M4 26 L24 6 L44 26Z" fill="#84715C" stroke="#E8EEEC" stroke-width="1.5"/><path d="M10 20 L24 6 M17 26 L30 12" stroke="#E8EEEC" stroke-width="1" opacity=".5"/>'),
+    door:sv('<rect x="16" y="3" width="16" height="27" rx="1.5" fill="#DB9F44" stroke="#69452A" stroke-width="1.5"/><circle cx="28" cy="17" r="1.6" fill="#69452A"/>'),
+    shutter:sv('<rect x="14" y="7" width="20" height="18" fill="#D08118" stroke="#69452A" stroke-width="1.5"/><path d="M14 13 H34 M14 19 H34" stroke="#69452A"/>'),
+    stairs:sv('<path d="M6 28 H14 V22 H22 V16 H30 V10 H38 V4 H42 V28Z" fill="#DB9F44" stroke="#69452A" stroke-width="1.5"/>'),
+    wall:sv(log(36,4)+log(36,12)+log(36,20)),
+    cabin:sv('<path d="M6 14 L24 4 L42 14 V28 H6Z" '+DK+'/><rect x="20" y="18" width="8" height="10" fill="#DB9F44"/>'),
+    cabin2:sv('<path d="M3 14 L24 3 L45 14 V29 H3Z" '+DK+'/><rect x="11" y="17" width="7" height="6" fill="#B7D7D0"/><rect x="28" y="18" width="8" height="11" fill="#DB9F44"/>'),
+    autoroof:sv('<path d="M6 16 L24 4 L42 16" fill="none" stroke="#D08118" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="16" width="28" height="12" '+DK+'/>')};
+  const PIECES=[['1','short','Short log','1.2 m',C_.logShort,()=>CABINKIT.craft('short')],['2','medium','Medium log','2.4 m',C_.logMedium,()=>CABINKIT.craft('medium')],
+    ['3','long','Long log','3.6 m',C_.logLong,()=>CABINKIT.craft('long')],['4','floor','Floor plank','on finished walls',C_.floorPlank,()=>CABINKIT.craft('floorPlank')],
+    ['5','roof','Roof panel','after gables',C_.roofPlank,()=>CABINKIT.craft('roofPlank')],['6','door','Door','fits a cut door',C_.door,()=>CABINKIT.craft('door')],
+    ['7','shutter','Shutter','fits a cut window',C_.shutter,()=>CABINKIT.craft('shutter')],['8','stairs','Stairs','up to the next floor',C_.stairs,()=>CABINKIT.stairs()]];
+  const QUICK=[['9','wall','Wall','3.6 m outline',qc('wall',3.6,0),()=>CABINKIT.planWall(3.6)],['','wall','Short wall','2.4 m outline',qc('wall',2.4,0),()=>CABINKIT.planWall(2.4)],
+    ['0','cabin','Small cabin','3.6 × 2.4 m',qc('cabin',3.6,2.4),()=>CABINKIT.planCabin(3.6,2.4)],['','cabin2','Cabin','4.8 × 3.6 m',qc('cabin',4.8,3.6),()=>CABINKIT.planCabin(4.8,3.6)],
+    ['','autoroof','Auto roof','finish the roof',null,()=>CABINKIT.autoRoof()]];
+  const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['X','Cut a window',()=>CABINKIT.cutWindow()],
+    ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
+  const card=(q,i,g)=>'<button class="bmC" data-g="'+g+'" data-i="'+i+'">'+(q[0]?'<kbd>'+q[0]+'</kbd>':'')+ICON[q[1]]+'<b>'+q[2]+'</b><span>'+q[3]+'</span><em>'+(q[4]==null?'uses sticks':q[4]+' sticks')+'</em></button>';
+  const el=document.createElement('div');el.id='bm';el.hidden=true;
+  el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
+    '<div class="bmBody"><div class="bmMain"><h5>Pieces</h5><div class="bmGrid">'+PIECES.map((q,i)=>card(q,i,'p')).join('')+'</div>'+
+    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div></div>'+
+    '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
+    '<div class="bmFoot">Pick something, point where it goes, then click or press <kbd>E</kbd>. It stays selected after each one: keep placing, or press <kbd>Esc</kbd> to stop. While building, keys <kbd>1</kbd>–<kbd>0</kbd> switch pieces. <kbd>G</kbd> opens this menu.</div></div>';
+  document.body.appendChild(el);
+  const st_=document.createElement('style');st_.textContent=`
+#bm{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,9,8,.35)}#bm[hidden]{display:none}
+body.menuOpen #bm,body.photoMode #bm{display:none!important}
+#bm .bmIn{width:min(900px,94vw);max-height:88vh;overflow:auto;background:rgba(12,20,18,.92);border:1px solid rgba(183,215,208,.28);border-radius:16px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#E8EEEC;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#bm .bmHead{display:flex;align-items:center;gap:12px;margin-bottom:6px}#bm .bmHead b{font:26px/1 'Iceland',sans-serif;letter-spacing:3px;color:#B7D7D0}#bm .bmHead span{flex:1;font:600 13px Nunito,sans-serif;opacity:.8}
+#bm .bmHead button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(183,215,208,.4);background:rgba(171,69,28,.9);color:#fff;font:800 18px Nunito,sans-serif;cursor:pointer}
+#bm h5{margin:10px 0 6px;font:700 12px Nunito,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#B7D7D0}#bm h5 small{text-transform:none;letter-spacing:0;font-weight:600;opacity:.6;margin-left:6px}
+#bm .bmBody{display:grid;grid-template-columns:1fr 230px;gap:16px}@media(max-width:700px){#bm .bmBody{grid-template-columns:1fr}}
+#bm .bmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+#bm .bmC{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border-radius:11px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;cursor:pointer;font-family:Nunito,sans-serif}
+#bm .bmC:hover{background:rgba(183,215,208,.16);border-color:#B7D7D0}#bm .bmC.no{opacity:.4}#bm .bmC.on{border-color:#DB9F44;box-shadow:0 0 0 1px #DB9F44 inset}
+#bm .bmC svg{width:56px;height:38px}#bm .bmC b{font-size:14px}#bm .bmC span{font-size:11px;opacity:.7}#bm .bmC em{font-style:normal;font-size:11px;color:#DB9F44;font-weight:700}
+#bm kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid rgba(183,215,208,.45);background:rgba(183,215,208,.12);font:700 11px Nunito,sans-serif;color:#E8EEEC;text-align:center}
+#bm .bmC kbd{position:absolute;left:6px;top:6px}
+#bm .bmSide{display:flex;flex-direction:column}#bmInv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font:600 13px Nunito,sans-serif;padding:8px 10px;border-radius:10px;background:rgba(183,215,208,.06)}#bmInv b{color:#DB9F44;text-align:right}
+#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
+#bm .bmActs button:hover{background:rgba(183,215,208,.14)}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
+#bm .bmFoot{margin-top:12px;font:600 12px/1.5 Nunito,sans-serif;opacity:.75}`;document.head.appendChild(st_);
+  const all={p:PIECES,q:QUICK,a:ACTS};let downArm=0;
+  const paint=()=>{const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
+    $('bmInv').innerHTML=[['Sticks',st.sticks],['Logs (5 sticks each)',st.logs],['Flint',st.flint||0],['Fiber',st.fiber||0],['Axe',st.axe?'yes':'no']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
+    el.querySelectorAll('.bmC').forEach(b=>{const q=all[b.dataset.g][+b.dataset.i];b.classList.toggle('no',q[4]!=null&&have<q[4]);});};
+  el.addEventListener('click',e=>{if(e.target===el){btbToggle(false);return;}const b=e.target.closest('[data-g]');if(!b)return;const q=all[b.dataset.g][+b.dataset.i];
+    if(b.dataset.g==='a'){if(!q[2]){if(T-downArm<4){downArm=0;btbToggle(false);CABINKIT.tearDown();}else{downArm=T;b.classList.add('warn');setTimeout(()=>b.classList.remove('warn'),4000);toast('Tap again to tear down the whole building next to you.',3);}return;}btbToggle(false);q[2]();return;}
+    btbToggle(false);q[5]();});
+  $('bmX').addEventListener('click',()=>btbToggle(false));
+  window.btbToggle=function(on){on=on===undefined?!BTB.on:!!on;if(on&&car&&car.occupied){toast('Get out of the van to build.',2);return;}BTB.on=on;el.hidden=!on;if(on){paint();toggleBP(false);}};
+  /* number keys while building (or with the menu open) */
+  const KEYS={};PIECES.concat(QUICK).forEach(q=>{if(q[0])KEYS['Digit'+q[0]]=q[q.length-1];});
+  BTB.key=c=>{const f=KEYS[c];if(!f)return false;f();return true;};
+  /* while you build: one small line bottom-left with what you're placing (or why it won't fit) and the keys; fades after 8 s if nothing changes */
+  const info=$('btbInfo');let lastTxt='',txtT=0;
+  const _u=updMapCompass;updMapCompass=function(){_u();if((BTB.t-=1/60)>0)return;BTB.t=0.2;if(BTB.on)paint();
+    const busy=st.playing&&CABINKIT.busy();if(!busy){info.hidden=true;lastTxt='';return;}
+    const inf=CABINKIT.info(),t=inf.target,what=inf.carried?inf.carried.label:({plan:'Outline',stairs:'Stairs',hatch:'Open floor',cutDoor:'Cut door',cutWindow:'Cut window'})[inf.mode]||'Building';
+    const txt=what+' · '+(t?(t.valid?t.desc:t.reason):'point where it goes')+'  ·  R turn · Esc stop · G menu';
+    if(txt!==lastTxt){lastTxt=txt;txtT=T;info.textContent=txt;info.className=t&&t.valid?'ok':'bad';}info.hidden=T-txtT>8;};}
 hud();requestAnimationFrame(frame);
 })();
 </script>
