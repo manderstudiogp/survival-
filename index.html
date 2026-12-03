@@ -584,7 +584,7 @@ go();})();
 <div id="intro">
   <div class="card tag">
     <div class="logo"><h1>PAPERLAND TRAILS:</h1><span>OREGON WILDS</span></div>
-    <div class="maps devOnly"><span>Map</span><button data-map="meadow">Oregon Wilds</button><button data-map="hollow">Ember Hollow</button><button data-map="gorge">Canyon Gorge · test</button><button data-map="ocean">Ocean · test</button></div>
+    <div class="maps devOnly"><span>Map</span><button data-map="meadow">Oregon Wilds</button><button data-map="hollow">Ember Hollow</button><button data-map="gorge">Canyon Gorge · test</button><button data-map="ocean">Ocean · test</button><button data-map="lab">Look Lab · test</button></div>
     <div id="devBox"><input id="devPw" type="password" placeholder="Dev password" autocomplete="off" aria-label="Dev password"><button id="devGo" class="mini">Unlock</button><div id="devMsg" class="pnote"></div></div>
     <ul>
       <li><em>Move</em><span><span class="keyOnly">WASD or arrow keys. Hold <kbd>Shift</kbd> to run.</span><span class="touchOnly">Drag the joystick. Hold Run to run.</span></span></li>
@@ -5621,7 +5621,8 @@ function rest(){
   else fadeSeq('You stretch out for a short nap…',()=>{if(!netGuest())st.t+=0.05;st.energy=Math.min(100,st.energy+35);st.hunger=Math.max(0,st.hunger-4);},'Refreshed. Back to the trail.');
 }
 function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0;});wolves.forEach((w,i)=>{if(w.role)return;w.state='roam';w.x=DEN.x+i-1;w.z=DEN.z;});pack.cd=12;}
-function ko(cause){netSendKo(cause);
+function ko(cause){if(LAB)return;   /* the Look Lab: the hiker never faints */
+  netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
   const inVan=!!(car&&car.occupied),home=!inVan&&typeof SPWN!=='undefined'&&SPWN?spawnSpot(SPWN[0],SPWN[1]):null;
   fadeSeq(msg,()=>{if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
@@ -6003,8 +6004,8 @@ function lpTick(dt){fpsAcc+=dt;fpsN++;if(fpsAcc>0.5){fpsTxt=Math.round(fpsN/fpsA
     const hrs=(6+st.t*24)%24,hh=Math.floor(hrs),mm=Math.floor((hrs-hh)*60);
     $('tBig').textContent=phaseName(st.t)+' · '+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}}
 syncLP();markPreset(Object.keys(DEF).every(k=>CAMK.includes(k)||L[k]===DEF[k])?'Heavy mist':null);
-const MAPKEY=MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;document.querySelectorAll('.maps button').forEach(b=>{b.classList.toggle('on',b.dataset.map===MAPKEY);
-  b.addEventListener('click',()=>{if(b.dataset.map===MAPKEY)return;location.hash=b.dataset.map;location.reload();});});
+const MAPKEY=MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAPBTN=LAB?'lab':MAPKEY;document.querySelectorAll('.maps button').forEach(b=>{b.classList.toggle('on',b.dataset.map===MAPBTN);
+  b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
   toast(OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
@@ -7211,7 +7212,7 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
