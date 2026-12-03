@@ -634,7 +634,7 @@ if(DEV)document.body.classList.add('dev');
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
 /* ---------- Look Lab (#lab, dev only): a small showcase on the Ocean bench for trying whole new looks.
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
-const LAB=HASHP.map==='lab'&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);
+const LAB=/^lab(-[a-z]+)?$/.test(HASHP.map)&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);   /* #lab, or #lab-autumn to open straight in a preset */
 const STYLE_PRESETS={
   current:{name:'Current (today)'},
   /* "Autumn Facets": the autumn low-poly treehouse mood. Warm limited palette, pale cream sky and haze, soft low sun,
@@ -648,7 +648,7 @@ const STYLE_PRESETS={
     trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.16,
     tint:0xF3D2BC,posterize:7,auroraHue:0.97,seaTint:0xD2DDD4,skyMix:0.72}
 };
-let STYLE_KEY='current';if(LAB){try{STYLE_KEY=localStorage.getItem('plw-lab-style')||'current';}catch(e){}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY='current';}
+let STYLE_KEY='current';if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||'current';}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY='current';}
 const STYLE=LAB?STYLE_PRESETS[STYLE_KEY]:STYLE_PRESETS.current;
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
@@ -7155,7 +7155,7 @@ if(LAB){(()=>{
   const setTime=v=>{st.t=v;setFreeze(true);};
   const setGlow=on=>{NG.dev.sky=on?1:0;NG.dev.aur=on?1:0;NG.dev.glow=on?1:0;};
   /* 7. presets: picking one reloads the page (palette colours are baked into the meshes when the map is built) */
-  const goStyle=k=>{try{localStorage.setItem('plw-lab-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}location.hash='lab';location.reload();};
+  const goStyle=k=>{try{localStorage.setItem('plw-lab-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}location.hash='lab-'+k;location.reload();};
   let shotReq=false;
   labPost=()=>{if(!shotReq)return;shotReq=false;try{const url=renderer.domElement.toDataURL('image/png'),nm='look-lab-'+STYLE_KEY+'-'+Date.now()+'.png';
     try{const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();}catch(e){}
@@ -7194,7 +7194,7 @@ if(LAB){(()=>{
   mk('labC',[['game','Game'],['top','Top-down'],['horizon','Horizon'],['close','Close-up']],setCam);
   let glow=false;$('labG').onclick=()=>{glow=!glow;setGlow(glow);$('labG').textContent=glow?'On':'Off';$('labG').classList.toggle('on',glow);};
   $('labS').onchange=()=>goStyle($('labS').value);
-  $('labAB').disabled=!bKey;$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
+  if(!bKey)bKey='autumn';$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   /* test/automation handle */
   window.LAB_API={clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
