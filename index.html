@@ -641,9 +641,10 @@ const STYLE_PRESETS={
      every facet its own shade, big clumpy autumn crowns, matte; light grade, almost no blur. */
   autumn:{name:'Autumn Facets',
     /* assets only: colours, facets, tree shapes and model tint. Light, camera, focus, sky, fog and sea stay exactly as today. */
-    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA28C68,sage:0xDEC4A0,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A},
+    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x6A4556,fern:0xA28C68,sage:0xDEC4A0,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A},
     PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37},
-    trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.16,
+    trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.12,
+    ramps:[[0x8A3450,0xB8455A,0xE38274],[0x9A4048,0xD9675A,0xF2A383],[0x74304F,0xA03C5E,0xCF6D7C]],
     tint:0xF3D2BC,posterize:7}
 };
 const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
@@ -1840,14 +1841,15 @@ const DECID=[decidGeo([P.rust],P.earth,'round',0),decidGeo([P.pumpkin],P.earth,'
 /* Look Lab "mosaic" crowns (only when a lab preset asks for them): a big clumpy autumn crown of many faceted blobs on a
    thick, twisting charcoal trunk. Uses its own random numbers so the rest of the map is laid out exactly as before. */
 if(STYLE.trees==='mosaic'){const sv=seed,LV=STYLE.leaves;
-  const mosaicGeo=(v,shape)=>{seed=9001+v*7919;const m=new Merger(),H=shape==='tall'?8.6:shape==='wide'?6.4:7.4,bark=P.shale,lc=k=>LV[(k+v)%LV.length];
+  const RP=STYLE.ramps,mosaicGeo=(v,shape)=>{seed=9001+v*7919;const m=new Merger(),H=shape==='tall'?8.6:shape==='wide'?6.4:7.4,bark=P.shale,ramp=RP[v%RP.length];
     let x=0,z=0,y=0;const tw=rr(0.5,1);for(let k=0;k<4;k++){const h=H*0.17,ax=Math.sin(v+k*1.7)*0.32*tw,az=Math.cos(v*1.3+k*2.1)*0.32*tw,r=0.34-k*0.05;
       m.add(G.cyl5,bark,M(x+ax*h/2,y+h/2,z+az*h/2,k,r,h*1.08,r,az,-ax));x+=ax*h;z+=az*h;y+=h;}
     m.add(G.cyl5,bark,M(0,0.15,0,v,0.55,0.4,0.55));
     for(let b=0;b<4;b++){const a=v+b*1.6,l=rr(1.3,2.2);m.add(G.cyl5,bark,M(x+Math.cos(a)*l*0.45,y-0.3+b*0.25,z+Math.sin(a)*l*0.45,-a,0.09,l,0.09,0,1.05));}
     const n=Math.ceil((shape==='wide'?14:11)*(isTouch||LITE?0.6:1)),spread=shape==='wide'?2.0:shape==='tall'?1.25:1.65;
     for(let k=0;k<n;k++){const a=k*2.399+v,rad=spread*Math.sqrt((k+0.5)/n),cy=y+0.3+rr(-0.2,1.0)+(shape==='tall'?1.5*(1-(k/n)):0)+0.7*(1-rad/spread),r=rr(0.7,1.12)*(shape==='wide'?1.08:1);
-      m.add(G.ico,lc(k),M(x+Math.cos(a)*rad,cy,z+Math.sin(a)*rad,k*0.7+v,r,r*rr(0.75,0.95),r));}
+      const hk=clamp((cy-y+0.2)/(1.8+(shape==='tall'?1.5:0))+rr(-0.18,0.18),0,1);   /* low = shade colour, high = sunlit colour */
+      m.add(G.ico,ramp[hk<0.38?0:hk<0.78?1:2],M(x+Math.cos(a)*rad,cy,z+Math.sin(a)*rad,k*0.7+v,r,r*rr(0.75,0.95),r));}
     return {geo:m.build(),H:y+2.1,R:spread+0.55};};
   const SH=['round','wide','tall'];for(let i=0;i<DECID.length;i++)DECID[i]=mosaicGeo(i,SH[i%3]);seed=sv;}
 const stumpGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.18,0,0,0.22,0.36,0.22));m.add(G.cyl6,P.tent,M(0,0.365,0,0,0.19,0.02,0.19));return m.build();})();
@@ -1889,7 +1891,7 @@ const bentGeo=(v)=>{const m=new Merger(),j=k=>Math.sin(v*7.1+k*3.3),MZ=STYLE.tre
     m.add(G.cyl5,bk,beamM(tp[1],[-0.5,2.1,0.3*j(7)],0.06));m.add(G.cyl5,bk,beamM(tp[2],[0.6,3.0,-0.5],0.05));
     const pads=[[1.75,3.2,0,0.95,0.42],[1.05,3.05,0.35,0.8,0.4],[2.45,2.95,-0.2,0.8,0.36],[1.4,3.5,-0.15,0.7,0.3],[2.1,3.4,0.3,0.6,0.28],
       [0.7,2.55,-0.35,0.6,0.32],[1.6,2.65,0.45,0.62,0.3],[0.05,2.25,0.25,0.42,0.26],[2.95,2.7,0.1,0.5,0.26]];
-    pads.forEach(([x,y,z,w,h],k)=>m.add(G.dod,MZ?STYLE.leaves[(k+(v|0))%STYLE.leaves.length]:k%4===2?P.fern:P.pine,MZ?M(x+0.15*j(k+8),y+0.15,z,v+k,w*1.15,h*2.1,w*0.95):M(x+0.15*j(k+8),y,z,v+k,w,h,w*0.8)));
+    pads.forEach(([x,y,z,w,h],k)=>m.add(G.dod,MZ?STYLE.ramps[(Math.round(v*3))%STYLE.ramps.length][y>3.3?2:y>2.8?1:0]:k%4===2?P.fern:P.pine,MZ?M(x+0.15*j(k+8),y+0.15,z,v+k,w*1.15,h*2.1,w*0.95):M(x+0.15*j(k+8),y,z,v+k,w,h,w*0.8)));
     return {geo:m.build(),H:3.8,R:1.1,pine:false};};
 let WTREES=null;
 if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
