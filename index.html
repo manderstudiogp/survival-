@@ -635,6 +635,7 @@ if(DEV)document.body.classList.add('dev');
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
 /* ---------- Look Lab (#lab, dev only): a small showcase on the Ocean bench for trying whole new looks.
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
+if(window.PLW_LAB_BUILD&&!HASHP.code&&!HASHP.map)HASHP.map='lab';   /* the Look Lab page opens straight into the lab, even where the link's #lab is lost */
 const LAB=/^lab(-[a-z]+)?$/.test(HASHP.map)&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);   /* #lab, or #lab-autumn to open straight in a preset */
 const STYLE_PRESETS={
   current:{name:'Before (old look)'},
