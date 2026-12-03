@@ -640,16 +640,15 @@ const STYLE_PRESETS={
   /* "Autumn Facets": the autumn low-poly treehouse mood. Warm limited palette, pale cream sky and haze, soft low sun,
      every facet its own shade, big clumpy autumn crowns, matte; light grade, almost no blur. */
   autumn:{name:'Autumn Facets',
-    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA0906E,sage:0xDCC9A8,river:0x9DB3AC,truck:0x7A8890,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A,white:0xF6EEE2},
-    PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,river:0x9DB3AC,truck:0x7A8890,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37,snow:0xF6EEE2},
-    K:{dayBg:0xEADDC4,duskBg:0xE9B79A,nightBg:0x3B2D55,sunNoon:0xFFE0BC,sunDusk:0xFF9C6E,moon:0xB9A2E6,skyDay:0xFBEBDA,skyDusk:0xFFC7A6,skyNight:0x6E579E,grDay:0xA9766A,grNight:0x3A2644,snowA:0xEADDC4,snowB:0xF3EBDD},
-    L:{exposure:0.93,autoExp:0.35,contrast:1.0,saturation:0.88,split:0.2,vignette:0.28,grain:0.012,bloom:0.1,fogDensity:0.024,fogStart:6,mist:0.08,mistNoise:0.3,mistFalloff:0.8,fogBright:1,glow:1.1,
-       sun:0.85,sunHeight:0.62,ambient:1.15,shadowSoft:6,fire:1.3,tilt:0.22,tiltWidth:0.16,lens:0,fstop:4},
+    /* assets only: colours, facets, tree shapes and model tint. Light, camera, focus, sky, fog and sea stay exactly as today. */
+    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA0906E,sage:0xDCC9A8,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A},
+    PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37},
     trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.16,
-    tint:0xF3D2BC,posterize:7,auroraHue:0.97,seaTint:0xD2DDD4,skyMix:0.72}
+    tint:0xF3D2BC,posterize:7}
 };
 let STYLE_KEY='current';if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||'current';}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY='current';}
 const STYLE=LAB?STYLE_PRESETS[STYLE_KEY]:STYLE_PRESETS.current;
+const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep using it */
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
 const MAPH=LAB?'ocean':['hollow','gorge','ocean'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
@@ -6096,7 +6095,7 @@ function sim(dt,night){
 const C=hex=>new THREE.Color(hex);
 const K={dayBg:C(P.river),duskBg:C(P.pumpkin).lerp(C(P.truck),0.45),nightBg:C(P.truck).multiplyScalar(0.55).lerp(C(0x3a2f6a),0.5),
   sunNoon:C(0xfff2df),snowA:C(P.river),snowB:C(P.river).lerp(C(P.white),0.5),sunDusk:C(0xffad66),moon:C(0x9a9cf0),skyDay:C(0xf2f0e4),skyNight:C(0x5a58aa),skyDusk:C(0xffc89a),grDay:C(0x8b7d5c),grNight:C(0x2a2244)};
-if(STYLE.K)for(const k in STYLE.K)K[k].set(STYLE.K[k]);
+if(STYLE.P)K.duskBg.copy(C(P0.pumpkin).lerp(C(P0.truck),0.45));if(STYLE.K)for(const k in STYLE.K)K[k].set(STYLE.K[k]);
 const tmpC=new THREE.Color(),dir=new THREE.Vector3();
 const compass=$('compass'),prompt=$('prompt'),promptTxt=$('promptTxt');let lastLabel='';
 const _fz=new THREE.Vector3();let expoCur=1,wxExp=1,wCullT=0,REFL_HIDE=null;const _dv=new THREE.Vector3();
