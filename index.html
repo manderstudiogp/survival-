@@ -1089,7 +1089,8 @@ if(MAP==='meadow'){
    ground: gentle-to-steep rock is climbable (slope < 2.6), sheer walls are not, and the usual step rules apply (up 0.75 m, down 1.6 m
    per stride). Use it for imported models that people should be able to scramble over: rocks, stairs, ledges, platforms. */
 const PROPH=[];
-function propH(x,z){let h=-1e9;for(const g of PROPH){if(g.fn){const y=g.fn(x,z);if(y>h)h=y;continue;}const fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
+let camFloorAt=null,camLift=0;   /* ground under the camera: like heightAt, minus buildings it should fade instead of climbing over */
+function propH(x,z,cam){let h=-1e9;for(const g of PROPH){if(cam&&g.noCam)continue;if(g.fn){const y=g.fn(x,z);if(y>h)h=y;continue;}const fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
   const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*g.nx+i,a=g.H[k],b=g.H[k+1],c=g.H[k+g.nx],d=g.H[k+g.nx+1];
   const y=(a>-1e8&&b>-1e8&&c>-1e8&&d>-1e8)?(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v:Math.max(u<0.5?a:b,u<0.5?c:d,v<0.5?Math.max(a,b):Math.max(c,d));if(y>h)h=y;}return h;}
 function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mesh.geometry,pos=geo.attributes.position,ix=geo.index,n=pos.count,W=new Float32Array(n*3),v=new THREE.Vector3(),res=0.15;
@@ -1108,6 +1109,7 @@ function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mes
   PROPH.push(g);return g;}
 {const hA=heightAt,wk=walkable,top=(x,z)=>Math.max(propH(x,z),hA(x,z,'rim'));
   heightAt=(x,z,lv)=>{const g=hA(x,z,lv);if(!PROPH.length)return g;const p=propH(x,z);return p>g?p:g;};
+  camFloorAt=(x,z)=>{const g=hA(x,z,'rim');if(!PROPH.length)return g;const p=propH(x,z,true);return p>g?p:g;};
   {const iw=inWater;inWater=(x,z)=>iw(x,z)&&!(PROPH.length&&propH(x,z)>-1e8);}   /* standing on a prop (apron, ledge) is dry; never calls heightAt (it can call inWater) */
   walkable=(x,z,lim,lv)=>{if(PROPH.length){const p=propH(x,z);if(p>-1e8&&p>hA(x,z,lv)+0.05){const e=0.15,sx=(top(x+e,z)-top(x-e,z))/(2*e),sz=(top(x,z+e)-top(x,z-e))/(2*e);return Math.hypot(sx,sz)<2.6;}}return wk(x,z,lim,lv);};}
 
@@ -4204,7 +4206,7 @@ const LH_PANEL_ALL=false;   /* true shows the Lighthouse panel without the dev u
 const TIDE={h:0,snow:0,msgT:0,wetT:0,mesh:null};
 function lhLoadHQ(){if(!LH)return;hqLoad('lighthouse',r=>{const geo=r.geo;geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0}));m.castShadow=m.receiveShadow=true;
-  m.position.set(LH.x,LH.y,LH.z);m.rotation.y=LH.rot;scene.add(m);LH.mesh=m;LH.grid=makeClimbable(m,3);lhPaths(LH.grid);
+  m.position.set(LH.x,LH.y,LH.z);m.rotation.y=LH.rot;scene.add(m);LH.mesh=m;LH.grid=makeClimbable(m,3);LH.grid.noCam=true;lhPaths(LH.grid);
   /* windows and doors lit from inside exactly like the van's windows: the window texture tinted warm, faded in at dusk (additive layer) */
   const wm=new THREE.MeshBasicMaterial({map:r.glow.windows||null,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
   const w=new THREE.Mesh(geo,wm);w.renderOrder=2;w.visible=!!r.glow.windows;w.position.copy(m.position);w.rotation.copy(m.rotation);scene.add(w);LH.win=w;
@@ -5207,6 +5209,15 @@ function updTrees(dt,simOn){
     if(tr.mat.transparent!==tr_){tr.mat.transparent=tr_;tr.mat.depthWrite=true;tr.mat.needsUpdate=true;}
     tr.mat.opacity=tr_?o:1;
   }
+  /* the lighthouse: same see-through fade as the trees when it stands between the camera and the hiker */
+  if(LH&&LH.mesh){const O=LH.fo||(LH.fo={mats:[],H:0,R:0});
+    if(O.src!==LH.mesh){O.src=LH.mesh;O.mats=[];}
+    if(!O.mats.length){const b=new THREE.Box3().setFromObject(LH.mesh);O.H=b.max.y;O.R=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*0.42;
+      LH.mesh.traverse(o=>{if(o.isMesh)for(const m_ of[].concat(o.material))if(m_&&!O.mats.includes(m_))O.mats.push(m_);});}
+    let target=1;const tx=LH.x-px,tz=LH.z-pz;let k=(tx*cx+tz*cz)/hl2;
+    if(k>-0.1){k=clamp(k,0,1);const y=py+k*cy,d=hyp(tx-k*cx,tz-k*cz);if(y<O.H+0.5&&d<O.R+0.8)target=0.4;}
+    if(hyp(C.x-LH.x,C.z-LH.z)<O.R+1.5&&C.y<O.H+1)target=0.25;    /* camera right inside it */
+    O.o=occEase(O,target,dt);const t_=O.o<0.999;for(const mt of O.mats){if(mt.transparent!==t_){mt.transparent=t_;mt.depthWrite=true;mt.needsUpdate=true;}mt.opacity=t_?O.o:1;}}
   for(const m of MTN){if(m.gone)continue;let target=1;const tx=m.x-px,tz=m.z-pz;let k=(tx*cx+tz*cz)/hl2;
     if(k>0){k=clamp(k,0,1);const y=py+k*cy,d=hyp(tx-k*cx,tz-k*cz);if(y<m.H+0.5&&d<m.R)target=0.35;}
     m.o=occEase(m,target,dt);const t_=m.o<0.999;for(const mt of m.mats){if(mt.transparent!==t_){mt.transparent=t_;mt.depthWrite=true;mt.needsUpdate=true;}mt.opacity=t_?m.o:1;}}
@@ -6237,7 +6248,9 @@ function visuals(dt){
   if(camDirty){if((camSaveT-=dt)<=0){camDirty=false;saveL();if(!$('lp').hidden)syncLP();}}
   camera.position.copy(camT).add(camOff);
   /* low tilts: never below the ground (or a climbable prop) or the water under the camera */
-  {const C=camera.position,w=waterAt(C.x,C.z),gy=Math.max(heightAt(C.x,C.z,'rim'),w===null||w===undefined?-1e9:w+TIDE.h)+0.8;if(C.y<gy)C.y=gy;}
+  {const C=camera.position,w=waterAt(C.x,C.z),gy=Math.max((camFloorAt||heightAt)(C.x,C.z,'rim'),w===null||w===undefined?-1e9:w+TIDE.h)+0.8;
+   /* eased lift over cliffs and rocks (no sudden jumps while orbiting); never more than 0.5 m into the safety margin */
+   camLift+=(Math.max(0,gy-C.y)-camLift)*Math.min(1,dt*4);C.y+=camLift;if(C.y<gy-0.5)C.y=gy-0.5;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
   if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?95:72)**2,cx_=camT.x,cz_=camT.z;
