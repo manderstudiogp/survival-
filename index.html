@@ -1275,7 +1275,7 @@ const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
   lp:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lc:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lr:{value:[3.5,4,2.4,0.55,2.6]},
   rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)}};
-const postMat=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,defines:{RAYN:isTouch?8:14},
+const postMat=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,defines:{RAYN:isTouch?16:28},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
@@ -1306,9 +1306,23 @@ void main(){
   float em=1.-texture2D(tColor,vUv).a;   /* glowing water marks itself in alpha so it shines through the fog */
   col=mix(col,fogColor*fogExpo,fog*(1.-0.85*em))+glow*(0.25+fog)*fogExpo;
   /* light rays: march toward the sun through the depth buffer; open sky lets light through, land and rock block it */
-  if(rays>0.001){vec2 dl=(sunUV-vUv)/float(RAYN);vec2 p=vUv+dl*h21(vUv*res);float acc=0.;
-    for(int i=0;i<RAYN;i++){acc+=step(0.99999,texture2D(tDepth,clamp(p,0.,1.)).x);p+=dl;}acc/=float(RAYN);
-    float rl=length((sunUV-vUv)*vec2(res.x/res.y,1.));col+=rayC*acc*rays*exp(-rl*1.4)*(0.35+0.65*fog)*fogExpo;}
+  /* cinematic shafts (light scattering in haze): march from the pixel to the sun; only open sky close to the sun's disc is a
+     light source, so every tree, rock and cliff edge in front of the sun cuts a long clean shadow streak; the scene stays sharp */
+  if(rays>0.001){vec2 asp=vec2(res.x/res.y,1.),tv=sunUV-vUv;float rl=length(tv*asp);vec2 dl=tv/float(RAYN);
+    vec2 p=vUv+dl*h21(vUv*res);float acc=0.,mx=0.,w=1.;
+    for(int i=0;i<RAYN;i++){float sd=length((p-sunUV)*asp),k=exp(-sd*3.4)*w;acc+=smoothstep(0.9994,0.99999,texture2D(tDepth,clamp(p,0.,1.)).x)*k;mx+=k;w*=0.975;p+=dl;}
+    float open=acc/max(mx,1e-4);acc=acc/float(RAYN)*1.7;
+    /* shadow streaks: haze behind trees and rocks (seen against the sun) darkens, so the bright beams read between them */
+    float sh=rays*(0.25+fog)*smoothstep(0.02,0.2,mx/float(RAYN)*4.2)*exp(-rl*0.5);col*=1.-0.62*min(1.,sh*1.9)*(1.-open);
+    col+=rayC*acc*rays*(0.45+0.45*fog)*fogExpo;
+    /* sun star: a spiky flare when the sun peeks through a small gap (strongest when it is partly hidden) */
+    if(rl<0.75&&sunUV.x>-0.05&&sunUV.x<1.05&&sunUV.y>-0.05&&sunUV.y<1.05){float vis=0.;
+      for(int k=0;k<12;k++){float a=float(k)*0.5236;vis+=step(0.99999,texture2D(tDepth,clamp(sunUV+vec2(cos(a),sin(a))*vec2(0.012/asp.x,0.012),0.,1.)).x);}
+      vis/=12.;float peek=vis*(1.-vis)*4.*0.85+vis*0.3;
+      vec2 d=(vUv-sunUV)*asp;float r=length(d)+1e-4,th=atan(d.y,d.x);
+      float spikes=pow(abs(cos(th*3.+0.35)),180.)+0.55*pow(abs(cos(th*3.+0.35+1.0472*0.5)),300.);
+      float star=(spikes*exp(-r*7.)+exp(-r*60.)*1.4+exp(-r*14.)*0.25)*peek;
+      col+=rayC*star*min(1.,rays*2.2)*1.6*fogExpo;}}
   col=(col-0.45)*contrast+0.45;
   float l=dot(col,vec3(0.2126,0.7152,0.0722));
   col=mix(vec3(l),col,saturation);
@@ -6849,10 +6863,11 @@ const NG=(()=>{
       U.mistBase.value+=(SEAY+dev.layer+0.7*hs(k,71)-U.mistBase.value)*c;U.mistFalloff.value+=(1.35-U.mistFalloff.value)*c;U.mist.value+=(0.72-U.mist.value)*c;
       U.hzFix.value*=1-0.85*c;S.uHz.value*=1-0.85*c;S.uClr.value=c;S.uCover.value*=1-0.7*c;}
     /* light rays, everywhere: a low sun, softer through haze, none in storms */
-    let ry=LITE||!dev.rays?0:smooth(-0.03,0.05,e)*(1-smooth(0.22,0.45,e))*(1-smooth(0.05,0.5,I))*(0.55+0.45*clr)*0.55;
+    let ry=LITE||!dev.rays?0:smooth(-0.03,0.05,e)*(1-smooth(0.3,0.62,e))*(1-smooth(0.05,0.5,I))*(0.6+0.4*clr)*1.05;
+    {const fd=U.fogDensity.value;ry*=(0.85+0.5*smooth(0.01,0.1,fd))*(1-0.45*smooth(0.18,0.4,fd));}   /* haze carries the shafts; a wall of fog swallows some */
     if(ry>0.001){camera.getWorldDirection(_w);ry*=smooth(0,0.3,_w.dot(S.uSun.value));
       _v.copy(S.uSun.value).multiplyScalar(90).add(camera.position).project(camera);const ux=_v.x*0.5+0.5,uy=_v.y*0.5+0.5;
-      U.sunUV.value.set(ux,uy);ry*=1-smooth(0.7,1.8,Math.max(Math.abs(ux-0.5),Math.abs(uy-0.5)));U.rayC.value.copy(S.uSunCol.value).multiplyScalar(0.6);}
+      U.sunUV.value.set(ux,uy);ry*=1-smooth(0.48,0.85,Math.max(Math.abs(ux-0.5),Math.abs(uy-0.5)));U.rayC.value.copy(S.uSunCol.value).multiplyScalar(0.8);}
     U.rays.value=ry;o.rays=ry;
     /* the sea: a cast line flares where the bobber lands, then pulses while it waits */
     if(typeof fish!=='undefined'&&typeof bobber!=='undefined'){if(fish.state!==fs){if(fs==='cast'&&fish.state!=='idle')pushD(bobber.position.x,bobber.position.z,1.4);fs=fish.state;ft=0;}
