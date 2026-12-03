@@ -636,7 +636,17 @@ const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
 const LAB=HASHP.map==='lab'&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);
 const STYLE_PRESETS={
-  current:{name:'Current (today)'}
+  current:{name:'Current (today)'},
+  /* "Autumn Facets": the autumn low-poly treehouse mood. Warm limited palette, pale cream sky and haze, soft low sun,
+     every facet its own shade, big clumpy autumn crowns, matte; light grade, almost no blur. */
+  autumn:{name:'Autumn Facets',
+    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA0906E,sage:0xDCC9A8,river:0x9DB3AC,truck:0x7A8890,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A,white:0xF6EEE2},
+    PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,river:0x9DB3AC,truck:0x7A8890,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37,snow:0xF6EEE2},
+    K:{dayBg:0xEADDC4,duskBg:0xE9B79A,nightBg:0x3B2D55,sunNoon:0xFFE0BC,sunDusk:0xFF9C6E,moon:0xB9A2E6,skyDay:0xFBEBDA,skyDusk:0xFFC7A6,skyNight:0x6E579E,grDay:0xA9766A,grNight:0x3A2644,snowA:0xEADDC4,snowB:0xF3EBDD},
+    L:{exposure:0.93,autoExp:0.35,contrast:1.0,saturation:0.88,split:0.2,vignette:0.28,grain:0.012,bloom:0.1,fogDensity:0.024,fogStart:6,mist:0.08,mistNoise:0.3,mistFalloff:0.8,fogBright:1,glow:1.1,
+       sun:0.85,sunHeight:0.62,ambient:1.15,shadowSoft:6,fire:1.3,tilt:0.22,tiltWidth:0.16,lens:0,fstop:4},
+    trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.16,
+    tint:0xF3D2BC,posterize:7,auroraHue:0.97,seaTint:0xD2DDD4,skyMix:0.72}
 };
 let STYLE_KEY='current';if(LAB){try{STYLE_KEY=localStorage.getItem('plw-lab-style')||'current';}catch(e){}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY='current';}
 const STYLE=LAB?STYLE_PRESETS[STYLE_KEY]:STYLE_PRESETS.current;
@@ -1827,6 +1837,19 @@ const PINES=[pineGeo([P.pine],5,1,7.6,0),pineGeo([P.pine],5,1.05,7.2,1),pineGeo(
 const DECID=[decidGeo([P.rust],P.earth,'round',0),decidGeo([P.pumpkin],P.earth,'round',1),decidGeo([P.birch],P.tent,'round',2),decidGeo([P.sage,P.birch],P.tent,'round',0.5),
   decidGeo([P.birch],P.tent,'poplar',0),decidGeo([P.sage],P.tent,'poplar',1),decidGeo([P.pumpkin,P.birch],P.earth,'poplar',2),
   decidGeo([P.rust,P.pumpkin],P.earth,'oak',0),decidGeo([P.birch,P.pumpkin],P.earth,'oak',1),decidGeo([P.fern,P.sage],P.earth,'oak',2),decidGeo([P.rust,P.birch],P.earth,'round',1.5)];
+/* Look Lab "mosaic" crowns (only when a lab preset asks for them): a big clumpy autumn crown of many faceted blobs on a
+   thick, twisting charcoal trunk. Uses its own random numbers so the rest of the map is laid out exactly as before. */
+if(STYLE.trees==='mosaic'){const sv=seed,LV=STYLE.leaves;
+  const mosaicGeo=(v,shape)=>{seed=9001+v*7919;const m=new Merger(),H=shape==='tall'?8.6:shape==='wide'?6.4:7.4,bark=P.shale,lc=k=>LV[(k+v)%LV.length];
+    let x=0,z=0,y=0;const tw=rr(0.5,1);for(let k=0;k<4;k++){const h=H*0.17,ax=Math.sin(v+k*1.7)*0.32*tw,az=Math.cos(v*1.3+k*2.1)*0.32*tw,r=0.34-k*0.05;
+      m.add(G.cyl5,bark,M(x+ax*h/2,y+h/2,z+az*h/2,k,r,h*1.08,r,az,-ax));x+=ax*h;z+=az*h;y+=h;}
+    m.add(G.cyl5,bark,M(0,0.15,0,v,0.55,0.4,0.55));
+    for(let b=0;b<4;b++){const a=v+b*1.6,l=rr(1.3,2.2);m.add(G.cyl5,bark,M(x+Math.cos(a)*l*0.45,y-0.3+b*0.25,z+Math.sin(a)*l*0.45,-a,0.09,l,0.09,0,1.05));}
+    const n=shape==='wide'?14:11,spread=shape==='wide'?2.9:shape==='tall'?1.8:2.4;
+    for(let k=0;k<n;k++){const a=k*2.399+v,rad=spread*Math.sqrt((k+0.5)/n),cy=y+0.4+rr(-0.3,1.4)+(shape==='tall'?1.6*(1-(k/n)):0)+0.9*(1-rad/spread),r=rr(0.9,1.55)*(shape==='wide'?1.1:1);
+      m.add(G.ico,lc(k),M(x+Math.cos(a)*rad,cy,z+Math.sin(a)*rad,k*0.7+v,r,r*rr(0.75,0.95),r));}
+    return {geo:m.build(),H:y+2.4,R:spread+0.8};};
+  const SH=['round','wide','tall'];for(let i=0;i<DECID.length;i++)DECID[i]=mosaicGeo(i,SH[i%3]);seed=sv;}
 const stumpGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.18,0,0,0.22,0.36,0.22));m.add(G.cyl6,P.tent,M(0,0.365,0,0,0.19,0.02,0.19));return m.build();})();
 const trees=[],HITS=4;
 function addTree(x,z,s,t,choppable){const mt=matV.clone();const k=rr(0.86,1.06);mt.color.setRGB(k,k,k);
@@ -2183,7 +2206,7 @@ bears.forEach(b=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.RingG
    (THREE.Bone rig + SkinnedMesh), then hung under the game's character and driven by the bench clips. */
 const KIT=(function(){
 /* ================= palette & helpers ================= */
-const P={rust:0xAB451C,birch:0xDB9F44,pumpkin:0xD08118,pine:0x30543B,fern:0x668349,sage:0xA2A673,river:0xB7D7D0,truck:0x5B8093,shale:0x84715C,tent:0xBF9E70,earth:0x69452A,white:0xF4F6F6};
+const P={rust:0xAB451C,birch:0xDB9F44,pumpkin:0xD08118,pine:0x30543B,fern:0x668349,sage:0xA2A673,river:0xB7D7D0,truck:0x5B8093,shale:0x84715C,tent:0xBF9E70,earth:0x69452A,white:0xF4F6F6};if(STYLE.P)Object.assign(P,STYLE.P);
 const TAU=Math.PI*2,PI=Math.PI;
 let seed=20261125;
 const rng=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -3185,7 +3208,7 @@ const NETKIT_TRANSPORTS = (function () {
 /* ===== log cabins: the building kit from the Cabin Building Bench (unchanged), wired into the game below ===== */
 const CABINKIT=(function(){
 'use strict';
-const PAL={rust:0xAB451C,birch:0xDB9F44,pumpkin:0xD08118,pine:0x30543B,fern:0x668349,sage:0xA2A673,river:0xB7D7D0,truck:0x5B8093,shale:0x84715C,tent:0xBF9E70,earth:0x69452A,snow:0xF4F6F6};
+const PAL={rust:0xAB451C,birch:0xDB9F44,pumpkin:0xD08118,pine:0x30543B,fern:0x668349,sage:0xA2A673,river:0xB7D7D0,truck:0x5B8093,shale:0x84715C,tent:0xBF9E70,earth:0x69452A,snow:0xF4F6F6};if(STYLE.PAL)Object.assign(PAL,STYLE.PAL);
 const PAL_LIST=[PAL.rust,PAL.birch,PAL.pumpkin,PAL.pine,PAL.fern,PAL.sage,PAL.river,PAL.truck,PAL.shale,PAL.tent,PAL.earth,PAL.snow];
 
 /* ---- tuning constants (easy to change) ---- */
@@ -7095,6 +7118,21 @@ if(LAB){(()=>{
     CABINKIT.labCut('window','x',z1,Math.round((x0+0.9)/0.3)*0.3,null);
     st.sticks=sv;}catch(e){console.warn('lab cabin',e);}
   putPlayer();
+  /* 3b. preset finish: every facet its own shade (vertex-coloured meshes), and textured models tinted + flattened to a few tones */
+  const hsh=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296;};
+  const labFacets=()=>{const A=STYLE.facets||0;if(!A)return;const done=new Set();
+    scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const g=o.geometry;if(!g||done.has(g)||!g.attributes.color||g.userData.labF)return;done.add(g);g.userData.labF=1;
+      const c=g.attributes.color,a=c.array,st_=c.itemSize,per=g.index?1:3,n=c.count/per;
+      for(let f=0;f<n;f++){const h1=hsh(f*7+13+g.id*977),h2=hsh(f*13+71+g.id*331),k=1+A*(h1*2-1),w=A*0.35*(h2*2-1);
+        for(let q=0;q<per;q++){const i=(f*per+q)*st_;a[i]=Math.min(1,a[i]*k*(1+w));a[i+1]=Math.min(1,a[i+1]*k);a[i+2]=Math.min(1,a[i+2]*k*(1-w));}}
+      c.needsUpdate=true;});};
+  const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.map||m.userData.labT)continue;m.userData.labT=1;
+      if(STYLE.tint&&m.color)m.color.multiply(new THREE.Color(STYLE.tint));
+      if(STYLE.posterize){const n=STYLE.posterize.toFixed(1),ob=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(ob)ob(sh,r);
+        sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
+  labFacets();labTint();if(STYLE.auroraHue!=null)NG.dev.hue=STYLE.auroraHue;if(STYLE.seaTint&&OCM&&OCM.mat)OCM.mat.color.set(STYLE.seaTint);
+  if(STYLE.skyMix){const sm=SKY.mesh.material;SKY.U.uLabK={value:STYLE.skyMix};sm.uniforms=SKY.U;   /* pull the sky toward the haze colour (cream by day, plum at night) */
+    sm.fragmentShader=sm.fragmentShader.replace('uniform vec3 uSun,','uniform float uLabK;uniform vec3 uSun,').replace('  if(uAur>.003){','  col=mix(col,uFog*.96,uLabK);\n  if(uAur>.003){');sm.needsUpdate=true;}
   /* 4. actors that normally roam: pinned in place each frame */
   const wolf=wolves[0];
   const pin=()=>{
@@ -7126,7 +7164,8 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  let tintT=0;
+  labTick=dt=>{pin();if((tintT-=dt)<=0){tintT=1;labTint();labFacets();}if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
