@@ -7119,8 +7119,12 @@ if(LAB){(()=>{
   /* 7. presets: picking one reloads the page (palette colours are baked into the meshes when the map is built) */
   const goStyle=k=>{try{localStorage.setItem('plw-lab-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}location.hash='lab';location.reload();};
   let shotReq=false;
-  labPost=()=>{if(!shotReq)return;shotReq=false;try{const a=document.createElement('a');a.href=renderer.domElement.toDataURL('image/png');
-    a.download='look-lab-'+STYLE_KEY+'-'+Date.now()+'.png';document.body.appendChild(a);a.click();a.remove();toast('Screenshot saved',1.5);}catch(e){toast('Screenshot failed',2);}};
+  labPost=()=>{if(!shotReq)return;shotReq=false;try{const url=renderer.domElement.toDataURL('image/png'),nm='look-lab-'+STYLE_KEY+'-'+Date.now()+'.png';
+    try{const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();}catch(e){}
+    /* also shown on screen, since some viewers block downloads: right-click or long-press the picture to save it */
+    let ov=$('labShotOv');if(!ov){ov=document.createElement('div');ov.id='labShotOv';ov.style.cssText='position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font:13px system-ui';
+      ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
+    ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
   labTick=dt=>{pin();if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
