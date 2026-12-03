@@ -635,7 +635,9 @@ if(DEV)document.body.classList.add('dev');
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
 /* ---------- Look Lab (#lab, dev only): a small showcase on the Ocean bench for trying whole new looks.
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
-if(window.PLW_LAB_BUILD&&!HASHP.code&&!HASHP.map)HASHP.map='lab';   /* the Look Lab page opens straight into the lab, even where the link's #lab is lost */
+if(window.PLW_LAB_BUILD&&!HASHP.code&&!HASHP.map)HASHP.map='lab';
+if(window.PLW_LAB_BUILD){const showErr=m=>{let d=document.getElementById('labErr');if(!d){d=document.createElement('div');d.id='labErr';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#5a1f1f;color:#fff;font:12px/1.35 system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto';document.body.appendChild(d);}d.textContent+=(d.textContent?'\n':'')+'Lab error: '+m;};
+  window.addEventListener('error',e=>showErr((e.message||'')+(e.lineno?' (line '+e.lineno+')':'')));window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&e.reason.message||e.reason)));}   /* the Look Lab page opens straight into the lab, even where the link's #lab is lost */
 const LAB=/^lab(-[a-z]+)?$/.test(HASHP.map)&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);   /* #lab, or #lab-autumn to open straight in a preset */
 const STYLE_PRESETS={
   current:{name:'Before (old look)'},
@@ -7231,7 +7233,9 @@ if(LAB){(()=>{
   /* test/automation handle */
   window.LAB_API={clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
   /* go straight in: no start screen */
-  setTimeout(()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn');if(b&&!st.playing)b.click();putPlayer();setTime(0.15);setCam('game');},50);
+  let tries=0;const go=()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn'),intro=$('intro');
+    if(b&&(!st.playing||(intro&&!intro.classList.contains('hide')))){b.click();if(intro)intro.classList.add('hide');}
+    if(tries===0){putPlayer();setTime(0.15);setCam('game');}if(++tries<40)setTimeout(go,500);};setTimeout(go,50);
 })();}
 hud();requestAnimationFrame(frame);
 })();
