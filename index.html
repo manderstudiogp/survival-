@@ -636,18 +636,19 @@ const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
 const LAB=/^lab(-[a-z]+)?$/.test(HASHP.map)&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);   /* #lab, or #lab-autumn to open straight in a preset */
 const STYLE_PRESETS={
-  current:{name:'Current (today)'},
+  current:{name:'Before (old look)'},
   /* "Autumn Facets": the autumn low-poly treehouse mood. Warm limited palette, pale cream sky and haze, soft low sun,
      every facet its own shade, big clumpy autumn crowns, matte; light grade, almost no blur. */
   autumn:{name:'Autumn Facets',
     /* assets only: colours, facets, tree shapes and model tint. Light, camera, focus, sky, fog and sea stay exactly as today. */
-    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA0906E,sage:0xDCC9A8,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A},
+    P:{rust:0xB04A5C,pumpkin:0xD9785F,birch:0xE6B59A,pine:0x7A4A5C,fern:0xA28C68,sage:0xDEC4A0,shale:0x5E5862,tent:0xCFA488,earth:0x8E4B3A},
     PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37},
     trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.16,
     tint:0xF3D2BC,posterize:7}
 };
-let STYLE_KEY='current';if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||'current';}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY='current';}
-const STYLE=LAB?STYLE_PRESETS[STYLE_KEY]:STYLE_PRESETS.current;
+const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
+let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}
+const STYLE=STYLE_PRESETS[LAB?STYLE_KEY:STYLE_DEFAULT];
 const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep using it */
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
@@ -1844,10 +1845,10 @@ if(STYLE.trees==='mosaic'){const sv=seed,LV=STYLE.leaves;
       m.add(G.cyl5,bark,M(x+ax*h/2,y+h/2,z+az*h/2,k,r,h*1.08,r,az,-ax));x+=ax*h;z+=az*h;y+=h;}
     m.add(G.cyl5,bark,M(0,0.15,0,v,0.55,0.4,0.55));
     for(let b=0;b<4;b++){const a=v+b*1.6,l=rr(1.3,2.2);m.add(G.cyl5,bark,M(x+Math.cos(a)*l*0.45,y-0.3+b*0.25,z+Math.sin(a)*l*0.45,-a,0.09,l,0.09,0,1.05));}
-    const n=shape==='wide'?14:11,spread=shape==='wide'?2.9:shape==='tall'?1.8:2.4;
-    for(let k=0;k<n;k++){const a=k*2.399+v,rad=spread*Math.sqrt((k+0.5)/n),cy=y+0.4+rr(-0.3,1.4)+(shape==='tall'?1.6*(1-(k/n)):0)+0.9*(1-rad/spread),r=rr(0.9,1.55)*(shape==='wide'?1.1:1);
+    const n=Math.ceil((shape==='wide'?14:11)*(isTouch||LITE?0.6:1)),spread=shape==='wide'?2.0:shape==='tall'?1.25:1.65;
+    for(let k=0;k<n;k++){const a=k*2.399+v,rad=spread*Math.sqrt((k+0.5)/n),cy=y+0.3+rr(-0.2,1.0)+(shape==='tall'?1.5*(1-(k/n)):0)+0.7*(1-rad/spread),r=rr(0.7,1.12)*(shape==='wide'?1.08:1);
       m.add(G.ico,lc(k),M(x+Math.cos(a)*rad,cy,z+Math.sin(a)*rad,k*0.7+v,r,r*rr(0.75,0.95),r));}
-    return {geo:m.build(),H:y+2.4,R:spread+0.8};};
+    return {geo:m.build(),H:y+2.1,R:spread+0.55};};
   const SH=['round','wide','tall'];for(let i=0;i<DECID.length;i++)DECID[i]=mosaicGeo(i,SH[i%3]);seed=sv;}
 const stumpGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.18,0,0,0.22,0.36,0.22));m.add(G.cyl6,P.tent,M(0,0.365,0,0,0.19,0.02,0.19));return m.build();})();
 const trees=[],HITS=4;
@@ -1882,13 +1883,13 @@ function treeScale(dep){const k=smooth(0.4,4.2,dep);let sc=(0.48+0.9*k)*rr(0.82,
 /* ---------- Oregon Wilds: forests (instanced in 25 m chunks so only nearby ones draw); trees near the hiker dissolve softly ---------- */
 const DITHU={uPS:{value:new THREE.Vector2(-999,-999)},uPZ:{value:0},uPR:{value:1}};
 /* wind-bent shore cypress (Ocean bench and the Oregon Wilds coast) */
-const bentGeo=(v)=>{const m=new Merger(),j=k=>Math.sin(v*7.1+k*3.3);
+const bentGeo=(v)=>{const m=new Merger(),j=k=>Math.sin(v*7.1+k*3.3),MZ=STYLE.trees==='mosaic',bk=MZ?P.shale:P.earth;
     const tp=[[0,0,0],[0.25+0.1*j(1),1.3,0.05*j(2)],[0.85+0.2*j(3),2.3,0.1*j(4)],[1.7+0.3*j(5),2.95,0.05*j(6)]];
-    for(let i=0;i<3;i++)m.add(G.cyl5,P.earth,beamM(tp[i],tp[i+1],0.17-0.035*i));
-    m.add(G.cyl5,P.earth,beamM(tp[1],[-0.5,2.1,0.3*j(7)],0.06));m.add(G.cyl5,P.earth,beamM(tp[2],[0.6,3.0,-0.5],0.05));
+    for(let i=0;i<3;i++)m.add(G.cyl5,bk,beamM(tp[i],tp[i+1],(0.17-0.035*i)*(MZ?1.25:1)));
+    m.add(G.cyl5,bk,beamM(tp[1],[-0.5,2.1,0.3*j(7)],0.06));m.add(G.cyl5,bk,beamM(tp[2],[0.6,3.0,-0.5],0.05));
     const pads=[[1.75,3.2,0,0.95,0.42],[1.05,3.05,0.35,0.8,0.4],[2.45,2.95,-0.2,0.8,0.36],[1.4,3.5,-0.15,0.7,0.3],[2.1,3.4,0.3,0.6,0.28],
       [0.7,2.55,-0.35,0.6,0.32],[1.6,2.65,0.45,0.62,0.3],[0.05,2.25,0.25,0.42,0.26],[2.95,2.7,0.1,0.5,0.26]];
-    pads.forEach(([x,y,z,w,h],k)=>m.add(G.dod,k%4===2?P.fern:P.pine,M(x+0.15*j(k+8),y,z,v+k,w,h,w*0.8)));
+    pads.forEach(([x,y,z,w,h],k)=>m.add(G.dod,MZ?STYLE.leaves[(k+(v|0))%STYLE.leaves.length]:k%4===2?P.fern:P.pine,MZ?M(x+0.15*j(k+8),y+0.15,z,v+k,w*1.15,h*2.1,w*0.95):M(x+0.15*j(k+8),y,z,v+k,w,h,w*0.8)));
     return {geo:m.build(),H:3.8,R:1.1,pine:false};};
 let WTREES=null;
 if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
@@ -6237,7 +6238,7 @@ function renderReflection(){const h=WATER_Y,c=camera;
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
@@ -7098,6 +7099,20 @@ body.menuOpen #bm,body.photoMode #bm{display:none!important}
     const inf=CABINKIT.info(),t=inf.target,what=inf.carried?inf.carried.label:({plan:'Outline',stairs:'Stairs',hatch:'Open floor',cutDoor:'Cut door',cutWindow:'Cut window'})[inf.mode]||'Building';
     const txt=what+' · '+(t?(t.valid?t.desc:t.reason):'point where it goes')+'  ·  R turn · Esc stop · G menu';
     if(txt!==lastTxt){lastTxt=txt;txtT=T;info.textContent=txt;info.className=t&&t.valid?'ok':'bad';}info.hidden=T-txtT>8;};}
+/* ---------- look finish (every map):  every facet its own shade (vertex-coloured meshes), and textured models tinted + flattened to a few tones. Re-checked every 2 s for things that load or get built later. ---------- */
+const hsh=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296;};
+const labFacets=()=>{const A=STYLE.facets||0;if(!A)return;const done=new Set();
+  scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const g=o.geometry;if(!g||done.has(g)||!g.attributes.color||g.userData.labF)return;done.add(g);g.userData.labF=1;
+    const c=g.attributes.color,a=c.array,st_=c.itemSize,per=g.index?1:3,n=c.count/per;
+    for(let f=0;f<n;f++){const h1=hsh(f*7+13+g.id*977),h2=hsh(f*13+71+g.id*331),k=1+A*(h1*2-1),w=A*0.35*(h2*2-1);
+      for(let q=0;q<per;q++){const i=(f*per+q)*st_;a[i]=Math.min(1,a[i]*k*(1+w));a[i+1]=Math.min(1,a[i+1]*k);a[i+2]=Math.min(1,a[i+2]*k*(1-w));}}
+    c.needsUpdate=true;});};
+const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.map||m.userData.labT)continue;m.userData.labT=1;
+    if(STYLE.tint&&m.color)m.color.multiply(new THREE.Color(STYLE.tint));
+    if(STYLE.posterize){const n=STYLE.posterize.toFixed(1),ob=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(ob)ob(sh,r);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
+let styT=0;function styleTick(dt){if((styT-=dt)>0)return;styT=2;labFacets();labTint();}
+if(STYLE.facets||STYLE.tint)styleTick(0);
 /* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on. ---------- */
 if(LAB){(()=>{
   const C0={x:-1,z:4};                                     /* the hiker stands here; every camera preset looks at this spot */
@@ -7123,19 +7138,7 @@ if(LAB){(()=>{
     CABINKIT.labCut('window','x',z1,Math.round((x0+0.9)/0.3)*0.3,null);
     st.sticks=sv;}catch(e){console.warn('lab cabin',e);}
   putPlayer();
-  /* 3b. preset finish: every facet its own shade (vertex-coloured meshes), and textured models tinted + flattened to a few tones */
-  const hsh=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296;};
-  const labFacets=()=>{const A=STYLE.facets||0;if(!A)return;const done=new Set();
-    scene.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;const g=o.geometry;if(!g||done.has(g)||!g.attributes.color||g.userData.labF)return;done.add(g);g.userData.labF=1;
-      const c=g.attributes.color,a=c.array,st_=c.itemSize,per=g.index?1:3,n=c.count/per;
-      for(let f=0;f<n;f++){const h1=hsh(f*7+13+g.id*977),h2=hsh(f*13+71+g.id*331),k=1+A*(h1*2-1),w=A*0.35*(h2*2-1);
-        for(let q=0;q<per;q++){const i=(f*per+q)*st_;a[i]=Math.min(1,a[i]*k*(1+w));a[i+1]=Math.min(1,a[i+1]*k);a[i+2]=Math.min(1,a[i+2]*k*(1-w));}}
-      c.needsUpdate=true;});};
-  const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m||!m.map||m.userData.labT)continue;m.userData.labT=1;
-      if(STYLE.tint&&m.color)m.color.multiply(new THREE.Color(STYLE.tint));
-      if(STYLE.posterize){const n=STYLE.posterize.toFixed(1),ob=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{if(ob)ob(sh,r);
-        sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
-  labFacets();labTint();if(STYLE.auroraHue!=null)NG.dev.hue=STYLE.auroraHue;if(STYLE.seaTint&&OCM&&OCM.mat)OCM.mat.color.set(STYLE.seaTint);
+  if(STYLE.auroraHue!=null)NG.dev.hue=STYLE.auroraHue;if(STYLE.seaTint&&OCM&&OCM.mat)OCM.mat.color.set(STYLE.seaTint);
   if(STYLE.skyMix){const sm=SKY.mesh.material;SKY.U.uLabK={value:STYLE.skyMix};sm.uniforms=SKY.U;   /* pull the sky toward the haze colour (cream by day, plum at night) */
     sm.fragmentShader=sm.fragmentShader.replace('uniform vec3 uSun,','uniform float uLabK;uniform vec3 uSun,').replace('  if(uAur>.003){','  col=mix(col,uFog*.96,uLabK);\n  if(uAur>.003){');sm.needsUpdate=true;}
   /* 4. actors that normally roam: pinned in place each frame */
@@ -7169,8 +7172,7 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  let tintT=0;
-  labTick=dt=>{pin();if((tintT-=dt)<=0){tintT=1;labTint();labFacets();}if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  labTick=dt=>{pin();if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -7199,7 +7201,7 @@ if(LAB){(()=>{
   mk('labC',[['game','Game'],['top','Top-down'],['horizon','Horizon'],['close','Close-up']],setCam);
   let glow=false;$('labG').onclick=()=>{glow=!glow;setGlow(glow);$('labG').textContent=glow?'On':'Off';$('labG').classList.toggle('on',glow);};
   $('labS').onchange=()=>goStyle($('labS').value);
-  if(!bKey)bKey='autumn';$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
+  if(!bKey)bKey=STYLE_DEFAULT==='current'?'autumn':STYLE_DEFAULT;$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   /* test/automation handle */
   window.LAB_API={clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
