@@ -1,0 +1,2 @@
+[{"js":"LAB_API.clean(1);LAB_API.setTime(0.15);LAB_API.setCam('game')","wait":2.5,"shot":"day"},
+{"js":"({map:MAPKEY,playing:st.playing})","print":1}]
