@@ -1715,7 +1715,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
     // rim stream: flows in from the high ground and over the cliff
     const rs=[];for(let u=g.L/2+16;u>=g.L/2-0.2;u-=0.8){const y=g.top-0.18,w=0.95;rs.push({p:[P_(u,-w,y),P_(u,0,y),P_(u,w,y)],s:S0+(g.L/2+16-u),f:clamp(1-(u-g.L/2)/3,0,1)*0.6});}
     strip(rs,[0,1,0]);
-    {const c=P_(g.L/2+16.5,0),y=g.top-0.18,ring=[];for(let k=0;k<18;k++){const a=k/18*6.283;ring.push([c[0]+Math.cos(a)*2.1,y,c[2]+Math.sin(a)*2.1]);}for(let k=0;k<18;k++)tri(c,ring[(k+1)%18],ring[k],S0-1,S0-1,S0-1,0.15,0.15,0.15,0,1,1,[0,1,0]);}
+    {const y=g.top-0.18,c=P_(g.L/2+16.5,0,y),ring=[];   /* (the spring pool's height was missing: its centre was NaN) */for(let k=0;k<18;k++){const a=k/18*6.283;ring.push([c[0]+Math.cos(a)*2.1,y,c[2]+Math.sin(a)*2.1]);}for(let k=0;k<18;k++)tri(c,ring[(k+1)%18],ring[k],S0-1,S0-1,S0-1,0.15,0.15,0.15,0,1,1,[0,1,0]);}
     // the fall: a sheet down the cliff, white and rolling near the bottom
     const fr=[],H=g.top-0.18-g.wl,s1=S0+16.4;for(let k=0;k<=10;k++){const t=k/10,y=g.top-0.18-H*t,u=g.L/2-0.2-0.8*t*t,w=1.0+0.5*t;fr.push({p:[P_(u,-w,y),P_(u,0,y),P_(u,w,y)],s:s1+H*t*0.6,f:0.35+0.65*t});}
     strip(fr,[-g.ax,0.4,-g.az]);
@@ -6303,7 +6303,7 @@ function renderReflection(){const h=WATER_Y,c=camera;
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
@@ -7221,6 +7221,32 @@ const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
 let styT=0;function styleTick(dt){if((styT-=dt)>0)return;styT=2;labFacets();labTint();}
 if(STYLE.facets||STYLE.tint)styleTick(0);
+/* ---------- waterfall mist: a soft cloud billowing up where falling water lands, from the big gorge falls down to a short
+   drop where a stream runs over a trail or a road. Sized by how far the water falls; lit by the sky; fades into the fog. ---------- */
+const MIST=(()=>{const sites=[];const add=(x,y,z,s)=>{for(const q of sites)if(Math.hypot(q[0]-x,q[2]-z)<3.5){q[3]=Math.max(q[3],s);return;}sites.push([x,y,z,s]);};
+  if(WORLD&&typeof WORLD_!=='undefined'&&WORLD_){const W_=WORLD_;
+    for(const g of W_.GG){const u=g.L/2-1.0;add(g.cx+g.ax*u,g.wl+0.1,g.cz+g.az*u,Math.min(3.2,0.9+(g.top-g.wl)*0.22));}   /* the four gorge falls */
+    for(const R of W_.RIVS||[]){const n=R.wl.length;for(let k=0;k+6<n;k++){const d=R.wl[k]-R.wl[k+6];if(d>0.32){const[x,z]=W_.rAt(R,(k+5)*0.5);add(x,R.wl[k+6]+0.05,z,Math.min(1.6,0.45+d*0.9));k+=6;}}}}
+  if(typeof GZ!=='undefined'&&GZ&&GZ.gx){add(GZ.gx(-16.4),-GZ.FD+0.1,-15.3,2.4);}                                    /* Canyon Gorge's fall */
+  if(!sites.length)return null;
+  const per=s=>Math.round((isTouch?10:18)+s*(isTouch?10:18)),pos=[],aS=[];
+  for(const[x,y,z,s]of sites){const n=per(s);for(let i=0;i<n;i++){pos.push(x,y,z);aS.push(s,Math.random(),Math.random(),Math.random());}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+  const u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uFogD:{value:0.04},uI:{value:1}};
+  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
+    vertexShader:`uniform float uT,uScale;attribute vec4 aS;varying float vA,vR;
+      void main(){float s=aS.x,t=fract(uT*(0.05+0.05*aS.y)/max(0.6,s*0.5)+aS.z),a=aS.w*6.2832+uT*0.07;
+        float r=s*(0.25+1.05*t)*(0.6+0.4*aS.y),up=s*(0.1+1.3*t*t)*(0.6+0.5*aS.z);
+        vec3 p=position+vec3(cos(a)*r,up,sin(a)*r);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+        gl_PointSize=min(900.,uScale*s*(0.7+1.5*t)/max(0.5,-mv.z));vA=sin(3.1416*t)*(0.75-0.35*t);vR=-mv.z;}`,
+    fragmentShader:`uniform vec3 uCol;uniform float uFogD,uI;varying float vA,vR;
+      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float a=(1.-d)*(1.-d)*vA*uI*0.46*exp(-vR*uFogD*0.6);
+        gl_FragColor=vec4(uCol,a);}`});
+  const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts);
+  return {u,sites};})();
+function mistTick(dt){if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
+  const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.25*day).multiplyScalar(0.55+0.6*day).addScalar(0.08);}
 /* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes
    ~3 game-hours to build, blows for most of a day and can carry on into the night; rain pushes it away */
 function fallStormK(){const dF=yearDay();if(dF>=7)return 0;const y=Math.floor((st.day-1)/14),H=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+y*74.7)*43758.5453;return x-Math.floor(x);};
