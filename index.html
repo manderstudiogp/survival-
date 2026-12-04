@@ -6303,7 +6303,7 @@ function renderReflection(){const h=WATER_Y,c=camera;
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
@@ -7221,6 +7221,90 @@ const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
 let styT=0;function styleTick(dt){if((styT-=dt)>0)return;styT=2;labFacets();labTint();}
 if(STYLE.facets||STYLE.tint)styleTick(0);
+/* the fall-storm calendar: about half the dry days of the fall (wet) week; each storm starts at a random hour, takes
+   ~3 game-hours to build, blows for most of a day and can carry on into the night; rain pushes it away */
+function fallStormK(){const dF=yearDay();if(dF>=7)return 0;const y=Math.floor((st.day-1)/14),H=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+y*74.7)*43758.5453;return x-Math.floor(x);};
+  let k=0;for(const d of[Math.floor(dF),Math.floor(dF)-1]){if(d<0||H(d,1)>0.6)continue;const s0=d+0.1+H(d,2)*0.35,len=0.35+H(d,3)*0.5;
+    k=Math.max(k,smooth(s0,s0+0.13,dF)*(1-smooth(s0+len-0.1,s0+len,dF)));}
+  const rI=W.kind==='rain'?W.I:0;return k*(1-clamp(rI*2.5,0,1));}
+/* the tree map: where trees stand (every map's trees, plus Oregon Wilds' forest), blurred into a soft density map */
+const LSDEN=(()=>{const pts=[];for(const t of trees)pts.push(t.x,t.z);
+  if(typeof WTREES!=='undefined'&&WTREES&&WTREES.items)for(const it of WTREES.items)pts.push(it.x,it.z);
+  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);z0=Math.min(z0,pts[i+1]);z1=Math.max(z1,pts[i+1]);}
+  if(!pts.length){x0=z0=-50;x1=z1=50;}x0-=25;z0-=25;x1+=25;z1+=25;
+  const N=256,sx=(x1-x0)/N,sz=(z1-z0)/N,A=new Float32Array(N*N),R=8,rr=Math.ceil(R*1.6/Math.min(sx,sz));
+  for(let i=0;i<pts.length;i+=2){const cx=(pts[i]-x0)/sx,cz=(pts[i+1]-z0)/sz;for(let j=-rr;j<=rr;j++)for(let k=-rr;k<=rr;k++){const gx=Math.floor(cx)+k,gz=Math.floor(cz)+j;if(gx<0||gz<0||gx>=N||gz>=N)continue;
+    const dx=(gx+0.5-cx)*sx,dz=(gz+0.5-cz)*sz;A[gz*N+gx]+=Math.exp(-(dx*dx+dz*dz)/(R*R));}}
+  const D=new Uint8Array(N*N*4);for(let i=0;i<N*N;i++){const d=Math.round(255*(1-Math.exp(-A[i]*0.9)));D[i*4]=D[i*4+1]=D[i*4+2]=d;D[i*4+3]=255;}
+  const tex=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearFilter;tex.needsUpdate=true;
+  return {tex,b:new THREE.Vector4(x0,z0,x1-x0,z1-z0)};})();
+/* ---------- FALL STORM: thousands of autumn leaves in three depth layers. Each is a real leaf shape that spins and
+   tumbles; it glints when it turns toward the light, streaks when it moves fast (motion blur) and softens when it is far
+   from the focus (so the ones right at the camera become big soft blurs). Drawn in the snow/rain pass, under the focus blur.
+ It blows on about half the dry days of the fall week, building from a few leaves to full over a few hours and dying away
+ (some run into the night); rain pushes it away. Leaves only fall where there are trees (a tree map), so the open sea stays clear. ---------- */
+/* full-strength settings (tuned in the Look Lab) */
+const LS={on:false,amount:0.86,wind:0.28,size:0.68,near:0.49,blur:0.29,glint:1,pal:1,dir:0,speed:0.58,grav:0.15};let lsT=0,lsK=0;
+if(LAB){try{Object.assign(LS,JSON.parse(localStorage.getItem('plw-lab-leafstorm3')||'{}'),{on:false});}catch(e){}}
+const lsSave=()=>{try{localStorage.setItem('plw-lab-leafstorm3',JSON.stringify(LS));}catch(e){}};
+const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
+  const aP=new Float32Array(n*3),aR=new Float32Array(n*4);for(let i=0;i<n*3;i++)aP[i]=Math.random();for(let i=0;i<n*4;i++)aR[i]=Math.random();
+  g.setAttribute('aP',new THREE.InstancedBufferAttribute(aP,3));g.setAttribute('aR',new THREE.InstancedBufferAttribute(aR,4));g.instanceCount=n;
+  const u={uCenter:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3()},uOff:{value:new THREE.Vector3()},uVel:{value:new THREE.Vector3()},uI:{value:0},uT:{value:0},
+    uRes:{value:new THREE.Vector2(2,2)},uFocus:{value:30},uShut:{value:0.06},uSz:{value:1},uFogD:{value:0.05},tDepth:{value:rt.depthTexture},
+    uLight:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uDen:{value:LSDEN.tex},uDenB:{value:LSDEN.b},uGlint:{value:0.7},uPal:{value:0},uBlurK:{value:1},uAl:{value:1}};
+  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:`uniform vec3 uCenter,uBox,uOff,uVel;uniform float uI,uT,uFocus,uShut,uSz,uBlurK;uniform vec2 uRes;uniform sampler2D uDen;uniform vec4 uDenB;attribute vec3 aP;attribute vec4 aR;
+      varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
+      void main(){vec3 lo=uCenter-uBox*.5;float sp=.6+.8*aR.x,ph=aR.y*6.2832;
+        vec3 sway=vec3(sin(uT*(.8+aR.z)+ph)*1.4,sin(uT*(1.7+aR.x)+ph*2.)*.35,cos(uT*(.6+aR.w)+ph)*1.1);
+        vec3 p=aP*uBox+uOff*sp+sway;p=mod(p-lo,uBox)+lo;
+        vec3 v=uVel*sp+vec3(cos(uT*(.8+aR.z)+ph)*1.4*(.8+aR.z),cos(uT*(1.7+aR.x)+ph*2.)*.6,-sin(uT*(.6+aR.w)+ph)*.9);
+        vec4 c0=projectionMatrix*viewMatrix*vec4(p,1.),c1=projectionMatrix*viewMatrix*vec4(p-v*uShut,1.);
+        float den=texture2D(uDen,(p.xz-uDenB.xy)/uDenB.zw).r;   /* trees nearby? */
+        if(aR.w>uI*den||c0.w<.6||c1.w<.3){gl_Position=vec4(2.,2.,2.,1.);return;}
+        vec2 hp=uRes*.5,s0=c0.xy/c0.w,s1=c1.xy/c1.w,d=(s0-s1)*hp;float len=length(d);
+        float sz=uSz*(.07+.06*aR.x)*projectionMatrix[1][1]*hp.y/c0.w;
+        float coc=min(60.,uBlurK*9.*abs(1.-uFocus/c0.w)*hp.y/450.);
+        /* spin in the screen plane, tumble (flip) around the leaf's long axis */
+        float spin=uT*(.6+1.8*aR.z)*(aR.x<.5?1.:-1.)+ph,flip=cos(uT*(1.1+2.2*aR.y)+aR.w*9.);vFace=flip;
+        vec2 sd=vec2(cos(spin),sin(spin));float mk=smoothstep(sz*.4,sz*2.5,len);vec2 md=len>.01?d/len:sd;
+        vec2 ax=normalize(mix(sd,md,mk)+1e-4),nn=vec2(-ax.y,ax.x);
+        float L=sz+coc+len*.5,Wd=sz*(.28+.5*abs(flip))*(1.-.5*mk)+coc+.6;
+        gl_Position=vec4((((s0+s1)*.5)+(ax*position.x*L+nn*position.y*Wd)/hp)*c0.w,c0.z,c0.w);
+        vQ=position.xy;vSoft=clamp((coc+len*.35)/(sz+coc+len*.35+.001),0.,1.);vZ=c0.w;vK=aR.x;
+        vA=clamp(sz*sz/((sz+coc)*(sz+coc+len*.4))*1.6,.06,1.);}`,
+    fragmentShader:`uniform vec3 uLight,uAmb;uniform float uFogD,uGlint,uPal,uAl;uniform sampler2D tDepth;uniform vec2 uRes;varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
+      vec3 pal(float k){
+        if(uPal<.5){return k<.25?vec3(.72,.27,.35):k<.5?vec3(.85,.4,.36):k<.75?vec3(.6,.21,.33):vec3(.93,.62,.5);}       /* Autumn Facets: rose, coral, magenta, peach */
+        if(uPal<1.5){return k<.25?vec3(.85,.35,.08):k<.5?vec3(.93,.62,.12):k<.75?vec3(.65,.16,.07):vec3(.75,.47,.15);}   /* classic fall: orange, gold, red, amber */
+        return k<.2?vec3(.72,.27,.35):k<.4?vec3(.85,.35,.08):k<.6?vec3(.93,.62,.12):k<.8?vec3(.6,.21,.33):vec3(.65,.16,.07);}
+      void main(){if(gl_FragCoord.z>texture2D(tDepth,gl_FragCoord.xy/uRes).x)discard;
+        float x=vQ.x,y=vQ.y,w=.5*pow(max(0.,1.-x*x),.8)+.02;         /* a leaf: pointed tips, widest in the middle */
+        float edge=abs(y)/w-1.,hard=1.-smoothstep(-.15,.05,edge),soft=exp(-(x*x*1.6+y*y*2.2));
+        float a=mix(hard,soft,vSoft)*vA*uAl*exp(-vZ*uFogD*.45);if(a<.004)discard;
+        float rib=(1.-smoothstep(0.,.06,abs(y)))*(1.-vSoft)*.25;
+        vec3 base=pal(vK)*(1.-rib)*(.85+.3*(1.-abs(x)));
+        float face=abs(vFace),glint=pow(face,14.)*uGlint;                 /* catches the light as it turns */
+        vec3 c=base*(uAmb+uLight*(.35+.65*face))+base*uLight*glint*1.6+uLight*glint*.22+base*uLight*(1.-face)*.3*uGlint;  /* back-lit glow when edge-on */
+        gl_FragColor=vec4(c,a);}`});
+  const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
+const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
+const _lc=new THREE.Color(),_fw=new THREE.Vector3();
+function stormTick(dt){const want=LS.on?1:fallStormK();lsK+=(want-lsK)*Math.min(1,dt*(LS.on?1.5:0.05));
+lsT+=dt*LS.speed;for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=F.u,cp=camera.position;
+    /* speed scales everything (travel, spin, flutter); gravity sets how fast they sink: 0 = hanging in the air, 100% = dropping fast */
+    const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+LS.wind*7)*LS.speed,fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
+    u.uVel.value.set(wx*ws,-fall,wz*ws);u.uOff.value.addScaledVector(u.uVel.value,dt);if(u.uOff.value.lengthSq()>4e6)u.uOff.value.set(0,0,0);
+    camera.getWorldDirection(_fw);
+    if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount*lsK;u.uSz.value=LS.size;}
+    else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount*lsK;u.uSz.value=LS.size*1.05;}
+    else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4)*lsK;u.uSz.value=LS.size*1.25;}
+    u.uFocus.value=cp.distanceTo(camT);u.uT.value=lsT;u.uShut.value=(0.008+LS.blur*0.09)/Math.max(0.35,LS.speed);u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
+    const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
+    u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}}
+
 /* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on. ---------- */
 if(LAB){(()=>{
   const C0={x:-1,z:4};                                     /* the hiker stands here; every camera preset looks at this spot */
@@ -7258,67 +7342,6 @@ if(LAB){(()=>{
     if(SHIP.g){const[x,z,r]=SPOT.ship;if(SHIP.x!==x||SHIP.z!==z){SHIP.x=x;SHIP.z=z;SHIP.rot=r;if(SHIP.col){SHIP.col.x=x;SHIP.col.z=z;}}
       SHIP.day=st.day;SHIP.on=true;SHIP.g.visible=true;SHIP.g.position.set(x,wGY(x,z),z);SHIP.g.rotation.y=r;}
     if(car&&!car.occupied){car.x=TRUCK.x;car.z=TRUCK.z;car.rot=TRUCK.rot;}};
-  /* 4b. LEAF STORM (lab test): thousands of autumn leaves in three depth layers. Each is a real leaf shape that spins and
-     tumbles; it glints when it turns toward the light, streaks when it moves fast (motion blur) and softens when it is far
-     from the focus (so the ones right at the camera become big soft blurs). Drawn in the snow/rain pass, under the focus blur. */
-  const LS={on:false,amount:0.7,wind:0.28,size:1,near:0.35,blur:0.35,glint:0.7,pal:0,dir:0,speed:1,grav:0.25};let lsT=0;
-  try{Object.assign(LS,JSON.parse(localStorage.getItem('plw-lab-leafstorm2')||'{}'),{on:false});}catch(e){}
-  const lsSave=()=>{try{localStorage.setItem('plw-lab-leafstorm2',JSON.stringify(LS));}catch(e){}};
-  const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
-    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
-    const aP=new Float32Array(n*3),aR=new Float32Array(n*4);for(let i=0;i<n*3;i++)aP[i]=Math.random();for(let i=0;i<n*4;i++)aR[i]=Math.random();
-    g.setAttribute('aP',new THREE.InstancedBufferAttribute(aP,3));g.setAttribute('aR',new THREE.InstancedBufferAttribute(aR,4));g.instanceCount=n;
-    const u={uCenter:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3()},uOff:{value:new THREE.Vector3()},uVel:{value:new THREE.Vector3()},uI:{value:0},uT:{value:0},
-      uRes:{value:new THREE.Vector2(2,2)},uFocus:{value:30},uShut:{value:0.06},uSz:{value:1},uFogD:{value:0.05},tDepth:{value:rt.depthTexture},
-      uLight:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uGlint:{value:0.7},uPal:{value:0},uBlurK:{value:1},uAl:{value:1}};
-    const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
-      vertexShader:`uniform vec3 uCenter,uBox,uOff,uVel;uniform float uI,uT,uFocus,uShut,uSz,uBlurK;uniform vec2 uRes;attribute vec3 aP;attribute vec4 aR;
-        varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
-        void main(){vec3 lo=uCenter-uBox*.5;float sp=.6+.8*aR.x,ph=aR.y*6.2832;
-          vec3 sway=vec3(sin(uT*(.8+aR.z)+ph)*1.4,sin(uT*(1.7+aR.x)+ph*2.)*.35,cos(uT*(.6+aR.w)+ph)*1.1);
-          vec3 p=aP*uBox+uOff*sp+sway;p=mod(p-lo,uBox)+lo;
-          vec3 v=uVel*sp+vec3(cos(uT*(.8+aR.z)+ph)*1.4*(.8+aR.z),cos(uT*(1.7+aR.x)+ph*2.)*.6,-sin(uT*(.6+aR.w)+ph)*.9);
-          vec4 c0=projectionMatrix*viewMatrix*vec4(p,1.),c1=projectionMatrix*viewMatrix*vec4(p-v*uShut,1.);
-          if(aR.w>uI||c0.w<.6||c1.w<.3){gl_Position=vec4(2.,2.,2.,1.);return;}
-          vec2 hp=uRes*.5,s0=c0.xy/c0.w,s1=c1.xy/c1.w,d=(s0-s1)*hp;float len=length(d);
-          float sz=uSz*(.07+.06*aR.x)*projectionMatrix[1][1]*hp.y/c0.w;
-          float coc=min(60.,uBlurK*9.*abs(1.-uFocus/c0.w)*hp.y/450.);
-          /* spin in the screen plane, tumble (flip) around the leaf's long axis */
-          float spin=uT*(.6+1.8*aR.z)*(aR.x<.5?1.:-1.)+ph,flip=cos(uT*(1.1+2.2*aR.y)+aR.w*9.);vFace=flip;
-          vec2 sd=vec2(cos(spin),sin(spin));float mk=smoothstep(sz*.4,sz*2.5,len);vec2 md=len>.01?d/len:sd;
-          vec2 ax=normalize(mix(sd,md,mk)+1e-4),nn=vec2(-ax.y,ax.x);
-          float L=sz+coc+len*.5,Wd=sz*(.28+.5*abs(flip))*(1.-.5*mk)+coc+.6;
-          gl_Position=vec4((((s0+s1)*.5)+(ax*position.x*L+nn*position.y*Wd)/hp)*c0.w,c0.z,c0.w);
-          vQ=position.xy;vSoft=clamp((coc+len*.35)/(sz+coc+len*.35+.001),0.,1.);vZ=c0.w;vK=aR.x;
-          vA=clamp(sz*sz/((sz+coc)*(sz+coc+len*.4))*1.6,.06,1.);}`,
-      fragmentShader:`uniform vec3 uLight,uAmb;uniform float uFogD,uGlint,uPal,uAl;uniform sampler2D tDepth;uniform vec2 uRes;varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
-        vec3 pal(float k){
-          if(uPal<.5){return k<.25?vec3(.72,.27,.35):k<.5?vec3(.85,.4,.36):k<.75?vec3(.6,.21,.33):vec3(.93,.62,.5);}       /* Autumn Facets: rose, coral, magenta, peach */
-          if(uPal<1.5){return k<.25?vec3(.85,.35,.08):k<.5?vec3(.93,.62,.12):k<.75?vec3(.65,.16,.07):vec3(.75,.47,.15);}   /* classic fall: orange, gold, red, amber */
-          return k<.2?vec3(.72,.27,.35):k<.4?vec3(.85,.35,.08):k<.6?vec3(.93,.62,.12):k<.8?vec3(.6,.21,.33):vec3(.65,.16,.07);}
-        void main(){if(gl_FragCoord.z>texture2D(tDepth,gl_FragCoord.xy/uRes).x)discard;
-          float x=vQ.x,y=vQ.y,w=.5*pow(max(0.,1.-x*x),.8)+.02;         /* a leaf: pointed tips, widest in the middle */
-          float edge=abs(y)/w-1.,hard=1.-smoothstep(-.15,.05,edge),soft=exp(-(x*x*1.6+y*y*2.2));
-          float a=mix(hard,soft,vSoft)*vA*uAl*exp(-vZ*uFogD*.45);if(a<.004)discard;
-          float rib=(1.-smoothstep(0.,.06,abs(y)))*(1.-vSoft)*.25;
-          vec3 base=pal(vK)*(1.-rib)*(.85+.3*(1.-abs(x)));
-          float face=abs(vFace),glint=pow(face,14.)*uGlint;                 /* catches the light as it turns */
-          vec3 c=base*(uAmb+uLight*(.35+.65*face))+base*uLight*glint*1.6+uLight*glint*.22+base*uLight*(1.-face)*.3*uGlint;  /* back-lit glow when edge-on */
-          gl_FragColor=vec4(c,a);}`});
-    const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
-  const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
-  const _lc=new THREE.Color(),_fw=new THREE.Vector3();
-  const stormTick=dt=>{lsT+=dt*LS.speed;for(const F of STORM){F.on=LS.on;if(!F.on)continue;const u=F.u,cp=camera.position;
-      /* speed scales everything (travel, spin, flutter); gravity sets how fast they sink: 0 = hanging in the air, 100% = dropping fast */
-      const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+LS.wind*7)*LS.speed,fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
-      u.uVel.value.set(wx*ws,-fall,wz*ws);u.uOff.value.addScaledVector(u.uVel.value,dt);if(u.uOff.value.lengthSq()>4e6)u.uOff.value.set(0,0,0);
-      camera.getWorldDirection(_fw);
-      if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount;u.uSz.value=LS.size;}
-      else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount;u.uSz.value=LS.size*1.05;}
-      else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4);u.uSz.value=LS.size*1.25;}
-      u.uFocus.value=cp.distanceTo(camT);u.uT.value=lsT;u.uShut.value=(0.008+LS.blur*0.09)/Math.max(0.35,LS.speed);u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
-      const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
-      u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}};
   /* 5. camera presets (all look at the hiker) */
   const CAMS={game:{camDist:DEF.camDist,camPitch:DEF.camPitch,camYaw:0},top:{camDist:34,camPitch:70,camYaw:0},
     horizon:{camDist:22,camPitch:7,camYaw:38},close:{camDist:17,camPitch:33,camYaw:0}};
@@ -7341,7 +7364,7 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();stormTick(dt);st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
