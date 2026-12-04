@@ -6861,12 +6861,12 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
     if(uMWk>.01){vec2 q=vec2(gl*3.,gb*9.);float m1=fbm(q+vec2(3.7,1.1)),m2=fbm(q*2.3+vec2(9.2,4.4)),m3=fbm(q*5.1+vec2(1.3,7.9));
       float sig=.075+.11*exp(-gl*gl/.5);                                   /* the band is thicker toward the core */
       float disk=exp(-gb*gb/(sig*sig))*(.3+.7*exp(-gl*gl/2.2))*(.55+.75*m1*m2);
-      float bulge=exp(-(gl*gl/.09+gb*gb/.022))*1.6;                         /* the core: a bright bulge in Sagittarius */
+      float bulge=exp(-(gl*gl/.09+gb*gb/.022))*.95;                         /* the core: a bright bulge in Sagittarius */
       float rift=exp(-pow((gb-.035-.02*gl)/(.03+.02*smoothstep(0.,1.2,gl)),2.))*smoothstep(-.35,.05,gl)*smoothstep(1.7,.9,gl)*smoothstep(.35,.62,m2);
       float clump=exp(-(gl*gl/.12+gb*gb/.03))*smoothstep(.42,.7,m3);       /* dark dust knots across the core */
       float I=(disk+bulge)*(1.-.82*rift)*(1.-.6*clump);
-      vec3 cw=mix(vec3(.5,.6,.95),vec3(1.,.82,.6),clamp(exp(-gl*gl/.35)*1.2,0.,1.));
-      cw+=vec3(.5,.12,.2)*exp(-((gl+.1)*(gl+.1)/.002+(gb+.02)*(gb+.02)/.0006))*1.2;   /* a pink nebula glow beside the core */
+      vec3 cw=mix(vec3(.5,.58,.85),vec3(.9,.78,.62),clamp(exp(-gl*gl/.35),0.,1.));
+      cw+=vec3(.3,.08,.12)*exp(-((gl+.1)*(gl+.1)/.002+(gb+.02)*(gb+.02)/.0006))*1.2;   /* a pink nebula glow beside the core */
       mwc=cw*I*uMWk;}}
   float md=dot(v,uMoon),disc=smoothstep(.99935,.9996,md),cut=smoothstep(.99935,.9996,dot(v,normalize(uMoon+vec3(.016,.009,-.004))));
   float cl=0.;vec3 cc=vec3(0.);
@@ -6878,7 +6878,7 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
     cc=mix(cc,vec3(.064,.090,.104)+vec3(.100,.141,.161)*lit*uMoonA,uNight);
     cc=mix(cc,mix(vec3(.262,.339,.361),vec3(.498,.608,.613),lit)*(uDay*.85+.18),uStorm);}
   col+=stc*star*uNight*smoothstep(-.02,.1,h)*4.2*(1.-cl)*(1.-.75*uStorm);
-  col+=mwc*.55*uNight*smoothstep(-.02,.14,h)*(1.-cl)*(1.-.3*uMoonA)*(1.-uStorm);
+  col+=mwc*.36*uNight*smoothstep(-.02,.14,h)*(1.-cl)*(1.-.3*uMoonA)*(1.-uStorm);
   col+=(vec3(.957,.965,.965)*max(0.,disc-cut*.9)*1.5+vec3(.718,.843,.816)*pow(max(md,0.),90.)*.3)*uMoonA*(1.-cl*.85);
   col=mix(col,cc,cl*(.92+.08*uStorm));
   col=mix(col,mix(vec3(.054,.075,.086),vec3(.423,.525,.539),uDay),uStorm*.6);
@@ -6896,7 +6896,7 @@ function skyTick(dt){const ok=owlCam.k||0;
   {const k=smooth(0,0.45,e);U.uSunCol.value.setRGB(0.988+0.012*k,0.718+0.295*k,0.307+0.706*k);}
   U.uMoonA.value=smooth(-0.02,0.12,-e)*(1-I);
   const base=0.45+0.08*Math.sin((st.day||1)*1.7+st.t*2.0);U.uCover.value=base+(1.06-base)*smooth(0,0.35,I);U.uStorm.value=smooth(0.05,0.75,I);
-  SKY.off+=dt*(1+2.5*I);U.uT.value=SKY.off;U.uTw.value=T;{const la=45*Math.PI/180,P_=[0,Math.sin(la),-Math.cos(la)],M_=[0,Math.cos(la),Math.sin(la)],W_=[-1,0,0],
+  SKY.off+=dt*(1+2.5*I);U.uT.value=SKY.off;U.uTw.value=T;{const la=52*Math.PI/180,   /* ~52° north: the core skims low along the southern horizon */P_=[0,Math.sin(la),-Math.cos(la)],M_=[0,Math.cos(la),Math.sin(la)],W_=[-1,0,0],
       lst=266.4*Math.PI/180+(st.t-0.75)*Math.PI*2,c=Math.cos(lst),s_=Math.sin(lst),r=(a,b,k1,k2)=>a.map((x,i)=>k1*x+k2*b[i]),r1=r(M_,W_,c,s_),r2=r(M_,W_,s_,-c);
     U.uSkyR.value.set(r1[0],r1[1],r1[2],r2[0],r2[1],r2[2],P_[0],P_[1],P_[2]);
     const eq=(ra,de)=>{ra*=Math.PI/180;de*=Math.PI/180;return [Math.cos(de)*Math.cos(ra),Math.cos(de)*Math.sin(ra),Math.sin(de)];};
