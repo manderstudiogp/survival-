@@ -1094,7 +1094,7 @@ if(MAP==='meadow'){
    ground: gentle-to-steep rock is climbable (slope < 2.6), sheer walls are not, and the usual step rules apply (up 0.75 m, down 1.6 m
    per stride). Use it for imported models that people should be able to scramble over: rocks, stairs, ledges, platforms. */
 const PROPH=[];
-let camFloorAt=null,camLift=0;   /* ground under the camera: like heightAt, minus buildings it should fade instead of climbing over */
+let camFloorAt=null,camLift=0;const XFX=[];   /* extra overlay particle layers (the Look Lab's leaf storm) */   /* ground under the camera: like heightAt, minus buildings it should fade instead of climbing over */
 function propH(x,z,cam){let h=-1e9;for(const g of PROPH){if(cam&&g.noCam)continue;if(g.fn){const y=g.fn(x,z);if(y>h)h=y;continue;}const fx=(x-g.x0)/g.res,fz=(z-g.z0)/g.res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
   const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*g.nx+i,a=g.H[k],b=g.H[k+1],c=g.H[k+g.nx],d=g.H[k+g.nx+1];
   const y=(a>-1e8&&b>-1e8&&c>-1e8&&d>-1e8)?(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v:Math.max(u<0.5?a:b,u<0.5?c:d,v<0.5?Math.max(a,b):Math.max(c,d));if(y>h)h=y;}return h;}
@@ -6307,7 +6307,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-las
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!isTouch||(frameN++&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);if(labPost)labPost();}
 
 /* ---------- dev: spawn anywhere by clicking the map ---------- */
@@ -7258,6 +7258,66 @@ if(LAB){(()=>{
     if(SHIP.g){const[x,z,r]=SPOT.ship;if(SHIP.x!==x||SHIP.z!==z){SHIP.x=x;SHIP.z=z;SHIP.rot=r;if(SHIP.col){SHIP.col.x=x;SHIP.col.z=z;}}
       SHIP.day=st.day;SHIP.on=true;SHIP.g.visible=true;SHIP.g.position.set(x,wGY(x,z),z);SHIP.g.rotation.y=r;}
     if(car&&!car.occupied){car.x=TRUCK.x;car.z=TRUCK.z;car.rot=TRUCK.rot;}};
+  /* 4b. LEAF STORM (lab test): thousands of autumn leaves in three depth layers. Each is a real leaf shape that spins and
+     tumbles; it glints when it turns toward the light, streaks when it moves fast (motion blur) and softens when it is far
+     from the focus (so the ones right at the camera become big soft blurs). Drawn in the snow/rain pass, under the focus blur. */
+  const LS={on:false,amount:0.7,wind:0.28,size:1,near:0.35,blur:0.35,glint:0.7,pal:0,dir:0};
+  try{Object.assign(LS,JSON.parse(localStorage.getItem('plw-lab-leafstorm2')||'{}'),{on:false});}catch(e){}
+  const lsSave=()=>{try{localStorage.setItem('plw-lab-leafstorm2',JSON.stringify(LS));}catch(e){}};
+  const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);
+    const aP=new Float32Array(n*3),aR=new Float32Array(n*4);for(let i=0;i<n*3;i++)aP[i]=Math.random();for(let i=0;i<n*4;i++)aR[i]=Math.random();
+    g.setAttribute('aP',new THREE.InstancedBufferAttribute(aP,3));g.setAttribute('aR',new THREE.InstancedBufferAttribute(aR,4));g.instanceCount=n;
+    const u={uCenter:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3()},uOff:{value:new THREE.Vector3()},uVel:{value:new THREE.Vector3()},uI:{value:0},uT:{value:0},
+      uRes:{value:new THREE.Vector2(2,2)},uFocus:{value:30},uShut:{value:0.06},uSz:{value:1},uFogD:{value:0.05},tDepth:{value:rt.depthTexture},
+      uLight:{value:new THREE.Color()},uAmb:{value:new THREE.Color()},uGlint:{value:0.7},uPal:{value:0},uBlurK:{value:1},uAl:{value:1}};
+    const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
+      vertexShader:`uniform vec3 uCenter,uBox,uOff,uVel;uniform float uI,uT,uFocus,uShut,uSz,uBlurK;uniform vec2 uRes;attribute vec3 aP;attribute vec4 aR;
+        varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
+        void main(){vec3 lo=uCenter-uBox*.5;float sp=.6+.8*aR.x,ph=aR.y*6.2832;
+          vec3 sway=vec3(sin(uT*(.8+aR.z)+ph)*1.4,sin(uT*(1.7+aR.x)+ph*2.)*.35,cos(uT*(.6+aR.w)+ph)*1.1);
+          vec3 p=aP*uBox+uOff*sp+sway;p=mod(p-lo,uBox)+lo;
+          vec3 v=uVel*sp+vec3(cos(uT*(.8+aR.z)+ph)*1.4*(.8+aR.z),cos(uT*(1.7+aR.x)+ph*2.)*.6,-sin(uT*(.6+aR.w)+ph)*.9);
+          vec4 c0=projectionMatrix*viewMatrix*vec4(p,1.),c1=projectionMatrix*viewMatrix*vec4(p-v*uShut,1.);
+          if(aR.w>uI||c0.w<.6||c1.w<.3){gl_Position=vec4(2.,2.,2.,1.);return;}
+          vec2 hp=uRes*.5,s0=c0.xy/c0.w,s1=c1.xy/c1.w,d=(s0-s1)*hp;float len=length(d);
+          float sz=uSz*(.07+.06*aR.x)*projectionMatrix[1][1]*hp.y/c0.w;
+          float coc=min(60.,uBlurK*9.*abs(1.-uFocus/c0.w)*hp.y/450.);
+          /* spin in the screen plane, tumble (flip) around the leaf's long axis */
+          float spin=uT*(.6+1.8*aR.z)*(aR.x<.5?1.:-1.)+ph,flip=cos(uT*(1.1+2.2*aR.y)+aR.w*9.);vFace=flip;
+          vec2 sd=vec2(cos(spin),sin(spin));float mk=smoothstep(sz*.4,sz*2.5,len);vec2 md=len>.01?d/len:sd;
+          vec2 ax=normalize(mix(sd,md,mk)+1e-4),nn=vec2(-ax.y,ax.x);
+          float L=sz+coc+len*.5,Wd=sz*(.28+.5*abs(flip))*(1.-.5*mk)+coc+.6;
+          gl_Position=vec4((((s0+s1)*.5)+(ax*position.x*L+nn*position.y*Wd)/hp)*c0.w,c0.z,c0.w);
+          vQ=position.xy;vSoft=clamp((coc+len*.35)/(sz+coc+len*.35+.001),0.,1.);vZ=c0.w;vK=aR.x;
+          vA=clamp(sz*sz/((sz+coc)*(sz+coc+len*.4))*1.6,.06,1.);}`,
+      fragmentShader:`uniform vec3 uLight,uAmb;uniform float uFogD,uGlint,uPal,uAl;uniform sampler2D tDepth;uniform vec2 uRes;varying vec2 vQ;varying float vSoft,vA,vZ,vFace,vK;
+        vec3 pal(float k){
+          if(uPal<.5){return k<.25?vec3(.72,.27,.35):k<.5?vec3(.85,.4,.36):k<.75?vec3(.6,.21,.33):vec3(.93,.62,.5);}       /* Autumn Facets: rose, coral, magenta, peach */
+          if(uPal<1.5){return k<.25?vec3(.85,.35,.08):k<.5?vec3(.93,.62,.12):k<.75?vec3(.65,.16,.07):vec3(.75,.47,.15);}   /* classic fall: orange, gold, red, amber */
+          return k<.2?vec3(.72,.27,.35):k<.4?vec3(.85,.35,.08):k<.6?vec3(.93,.62,.12):k<.8?vec3(.6,.21,.33):vec3(.65,.16,.07);}
+        void main(){if(gl_FragCoord.z>texture2D(tDepth,gl_FragCoord.xy/uRes).x)discard;
+          float x=vQ.x,y=vQ.y,w=.5*pow(max(0.,1.-x*x),.8)+.02;         /* a leaf: pointed tips, widest in the middle */
+          float edge=abs(y)/w-1.,hard=1.-smoothstep(-.15,.05,edge),soft=exp(-(x*x*1.6+y*y*2.2));
+          float a=mix(hard,soft,vSoft)*vA*uAl*exp(-vZ*uFogD*.45);if(a<.004)discard;
+          float rib=(1.-smoothstep(0.,.06,abs(y)))*(1.-vSoft)*.25;
+          vec3 base=pal(vK)*(1.-rib)*(.85+.3*(1.-abs(x)));
+          float face=abs(vFace),glint=pow(face,14.)*uGlint;                 /* catches the light as it turns */
+          vec3 c=base*(uAmb+uLight*(.35+.65*face))+base*uLight*glint*1.6+uLight*glint*.22+base*uLight*(1.-face)*.3*uGlint;  /* back-lit glow when edge-on */
+          gl_FragColor=vec4(c,a);}`});
+    const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
+  const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
+  const _lc=new THREE.Color(),_fw=new THREE.Vector3();
+  const stormTick=dt=>{for(const F of STORM){F.on=LS.on;if(!F.on)continue;const u=F.u,cp=camera.position;
+      const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=0.6+LS.wind*7,fall=1.1+LS.wind*0.8;
+      u.uVel.value.set(wx*ws,-fall,wz*ws);u.uOff.value.addScaledVector(u.uVel.value,dt);if(u.uOff.value.lengthSq()>4e6)u.uOff.value.set(0,0,0);
+      camera.getWorldDirection(_fw);
+      if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount;u.uSz.value=LS.size;}
+      else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount;u.uSz.value=LS.size*1.05;}
+      else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4);u.uSz.value=LS.size*1.25;}
+      u.uFocus.value=cp.distanceTo(camT);u.uT.value=T;u.uShut.value=0.008+LS.blur*0.09;u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
+      const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
+      u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}};
   /* 5. camera presets (all look at the hiker) */
   const CAMS={game:{camDist:DEF.camDist,camPitch:DEF.camPitch,camYaw:0},top:{camDist:34,camPitch:70,camYaw:0},
     horizon:{camDist:22,camPitch:7,camYaw:38},close:{camDist:17,camPitch:33,camYaw:0}};
@@ -7280,7 +7340,7 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  labTick=dt=>{pin();stormTick(dt);st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
@@ -7292,6 +7352,8 @@ if(LAB){(()=>{
     <h5>Time of day</h5><input id="labT" type="range" min="0" max="1000" step="1"><div class="r" id="labTB"></div>
     <h5>Weather</h5><div class="r" id="labW"></div>
     <h5>Night glow / aurora</h5><div class="r"><button id="labG">Off</button></div>
+    <h5>Leaf storm</h5><div class="r"><button id="lsOn">Off</button><span id="lsPal"></span></div>
+    <div id="lsSl"></div>
     <h5>Look preset</h5><div class="r"><select id="labS">${keys_.map(k=>`<option value="${k}"${k===STYLE_KEY?' selected':''}>${STYLE_PRESETS[k].name||k}</option>`).join('')}</select>
       <button id="labAB" title="Swap between today's look and the new preset">A/B</button></div>
     <h5>Camera</h5><div class="r" id="labC"></div>
@@ -7308,11 +7370,19 @@ if(LAB){(()=>{
   mk('labW',[['clear','Clear'],['fog','Fog'],['rain','Rain'],['snow','Snow']],setWx);
   mk('labC',[['game','Game'],['top','Top-down'],['horizon','Horizon'],['close','Close-up']],setCam);
   let glow=false;$('labG').onclick=()=>{glow=!glow;setGlow(glow);$('labG').textContent=glow?'On':'Off';$('labG').classList.toggle('on',glow);};
+  {const SL=[['amount','Amount'],['wind','Wind'],['dir','Wind direction'],['size','Leaf size',0.4,2.5],['near','Leaves at the camera'],['blur','Motion blur'],['glint','Catch the light']];
+    $('lsSl').innerHTML=SL.map(([k,n,a,b])=>`<label style="display:block;margin:3px 0 0">${n} <output id="lso_${k}"></output><input type="range" id="ls_${k}" min="${(a||0)*100}" max="${(b||1)*100}" step="1"></label>`).join('');
+    const show=()=>{SL.forEach(([k])=>{$('ls_'+k).value=Math.round(LS[k]*100);$('lso_'+k).textContent=k==='dir'?Math.round(LS[k]*360)+'°':Math.round(LS[k]*100)+'%';});
+      $('lsOn').textContent=LS.on?'On':'Off';$('lsOn').classList.toggle('on',LS.on);$('lsPal').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.p===LS.pal));};
+    $('lsPal').innerHTML=[['Autumn',0],['Classic fall',1],['Mixed',2]].map(([n,p])=>`<button data-p="${p}">${n}</button>`).join('');
+    $('lsPal').onclick=e=>{const p=e.target.dataset.p;if(p==null)return;LS.pal=+p;lsSave();show();};
+    SL.forEach(([k])=>$('ls_'+k).addEventListener('input',e=>{LS[k]=e.target.value/100;lsSave();show();}));
+    $('lsOn').onclick=()=>{LS.on=!LS.on;show();};show();}
   $('labS').onchange=()=>goStyle($('labS').value);
   if(!bKey)bKey=STYLE_DEFAULT==='current'?'autumn':STYLE_DEFAULT;$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   /* test/automation handle */
-  window.LAB_API={clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
+  window.LAB_API={LS,storm:on=>{LS.on=!!on;},clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
   /* go straight in: no start screen */
   let tries=0;const go=()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn'),intro=$('intro');
     if(b&&(!st.playing||(intro&&!intro.classList.contains('hide')))){b.click();if(intro)intro.classList.add('hide');}
