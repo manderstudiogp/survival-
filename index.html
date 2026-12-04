@@ -636,8 +636,13 @@ const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase
 /* ---------- Look Lab (#lab, dev only): a small showcase on the Ocean bench for trying whole new looks.
    Every look lives in STYLE_PRESETS; "current" is empty, i.e. exactly today's game. Only the lab ever reads a preset. */
 if(window.PLW_LAB_BUILD&&!HASHP.code&&!HASHP.map)HASHP.map='lab';
-if(window.PLW_LAB_BUILD){const showErr=m=>{let d=document.getElementById('labErr');if(!d){d=document.createElement('div');d.id='labErr';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#5a1f1f;color:#fff;font:12px/1.35 system-ui;padding:8px 10px;border-radius:8px;white-space:pre-wrap;max-height:40vh;overflow:auto';document.body.appendChild(d);}d.textContent+=(d.textContent?'\n':'')+'Lab error: '+m;};
-  window.addEventListener('error',e=>showErr((e.message||'')+(e.lineno?' (line '+e.lineno+')':'')));window.addEventListener('unhandledrejection',e=>{const m=String(e.reason&&e.reason.message||e.reason);if(!/audio|decode|fetch|load/i.test(m))showErr(m);});}   /* the Look Lab page opens straight into the lab, even where the link's #lab is lost */
+if(window.PLW_LAB_BUILD){const seen=new Set(),quiet=/audio|decod|fetch|load|network|media|play\(\)|NotAllowed|AbortError/i;   /* sound files missing or blocked are not lab errors */
+  const showErr=m=>{if(!m||quiet.test(m)||seen.has(m)||seen.size>=4)return;seen.add(m);let d=document.getElementById('labErr');
+    if(!d){d=document.createElement('div');d.id='labErr';d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#5a1f1f;color:#fff;font:12px/1.35 system-ui;padding:8px 34px 8px 10px;border-radius:8px;white-space:pre-wrap;max-height:30vh;overflow:auto';
+      const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Close');x.style.cssText='position:absolute;right:4px;top:2px;background:none;border:0;color:#fff;font:20px system-ui;width:28px;height:28px;cursor:pointer';x.onclick=()=>d.remove();d.appendChild(x);
+      const t=document.createElement('div');t.className='t';d.appendChild(t);document.body.appendChild(d);}
+    const t=d.querySelector('.t');t.textContent+=(t.textContent?'\n':'')+'Lab error: '+m;};
+  window.addEventListener('error',e=>showErr((e.message||'')+(e.lineno?' (line '+e.lineno+')':'')));window.addEventListener('unhandledrejection',e=>showErr(String(e.reason&&(e.reason.message||e.reason.name)||e.reason)));}   /* the Look Lab page opens straight into the lab, even where the link's #lab is lost */
 const LAB=/^lab(-[a-z]+)?$/.test(HASHP.map)&&!HASHP.code&&(DEV||!!window.PLW_LAB_BUILD);   /* #lab, or #lab-autumn to open straight in a preset */
 const STYLE_PRESETS={
   current:{name:'Before (old look)'},
