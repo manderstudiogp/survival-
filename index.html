@@ -7261,7 +7261,7 @@ if(LAB){(()=>{
   /* 4b. LEAF STORM (lab test): thousands of autumn leaves in three depth layers. Each is a real leaf shape that spins and
      tumbles; it glints when it turns toward the light, streaks when it moves fast (motion blur) and softens when it is far
      from the focus (so the ones right at the camera become big soft blurs). Drawn in the snow/rain pass, under the focus blur. */
-  const LS={on:false,amount:0.7,wind:0.28,size:1,near:0.35,blur:0.35,glint:0.7,pal:0,dir:0};
+  const LS={on:false,amount:0.7,wind:0.28,size:1,near:0.35,blur:0.35,glint:0.7,pal:0,dir:0,speed:1,grav:0.25};let lsT=0;
   try{Object.assign(LS,JSON.parse(localStorage.getItem('plw-lab-leafstorm2')||'{}'),{on:false});}catch(e){}
   const lsSave=()=>{try{localStorage.setItem('plw-lab-leafstorm2',JSON.stringify(LS));}catch(e){}};
   const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
@@ -7308,14 +7308,15 @@ if(LAB){(()=>{
     const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
   const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
   const _lc=new THREE.Color(),_fw=new THREE.Vector3();
-  const stormTick=dt=>{for(const F of STORM){F.on=LS.on;if(!F.on)continue;const u=F.u,cp=camera.position;
-      const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=0.6+LS.wind*7,fall=1.1+LS.wind*0.8;
+  const stormTick=dt=>{lsT+=dt*LS.speed;for(const F of STORM){F.on=LS.on;if(!F.on)continue;const u=F.u,cp=camera.position;
+      /* speed scales everything (travel, spin, flutter); gravity sets how fast they sink: 0 = hanging in the air, 100% = dropping fast */
+      const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+LS.wind*7)*LS.speed,fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
       u.uVel.value.set(wx*ws,-fall,wz*ws);u.uOff.value.addScaledVector(u.uVel.value,dt);if(u.uOff.value.lengthSq()>4e6)u.uOff.value.set(0,0,0);
       camera.getWorldDirection(_fw);
       if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount;u.uSz.value=LS.size;}
       else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount;u.uSz.value=LS.size*1.05;}
       else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4);u.uSz.value=LS.size*1.25;}
-      u.uFocus.value=cp.distanceTo(camT);u.uT.value=T;u.uShut.value=0.008+LS.blur*0.09;u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
+      u.uFocus.value=cp.distanceTo(camT);u.uT.value=lsT;u.uShut.value=(0.008+LS.blur*0.09)/Math.max(0.35,LS.speed);u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
       const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
       u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}};
   /* 5. camera presets (all look at the hiker) */
@@ -7370,7 +7371,7 @@ if(LAB){(()=>{
   mk('labW',[['clear','Clear'],['fog','Fog'],['rain','Rain'],['snow','Snow']],setWx);
   mk('labC',[['game','Game'],['top','Top-down'],['horizon','Horizon'],['close','Close-up']],setCam);
   let glow=false;$('labG').onclick=()=>{glow=!glow;setGlow(glow);$('labG').textContent=glow?'On':'Off';$('labG').classList.toggle('on',glow);};
-  {const SL=[['amount','Amount'],['wind','Wind'],['dir','Wind direction'],['size','Leaf size',0.4,2.5],['near','Leaves at the camera'],['blur','Motion blur'],['glint','Catch the light']];
+  {const SL=[['amount','Amount'],['speed','Speed',0.1,3],['grav','Gravity (fall speed)'],['wind','Wind'],['dir','Wind direction'],['size','Leaf size',0.4,2.5],['near','Leaves at the camera'],['blur','Motion blur'],['glint','Catch the light']];
     $('lsSl').innerHTML=SL.map(([k,n,a,b])=>`<label style="display:block;margin:3px 0 0">${n} <output id="lso_${k}"></output><input type="range" id="ls_${k}" min="${(a||0)*100}" max="${(b||1)*100}" step="1"></label>`).join('');
     const show=()=>{SL.forEach(([k])=>{$('ls_'+k).value=Math.round(LS[k]*100);$('lso_'+k).textContent=k==='dir'?Math.round(LS[k]*360)+'°':Math.round(LS[k]*100)+'%';});
       $('lsOn').textContent=LS.on?'On':'Off';$('lsOn').classList.toggle('on',LS.on);$('lsPal').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.p===LS.pal));};
