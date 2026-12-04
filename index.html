@@ -6802,10 +6802,10 @@ addEventListener('keydown',e=>{if(!CP.on)return;const tg=e.target&&e.target.tagN
 {const _u=updMapCompass;updMapCompass=function(){_u();campPlaceTick();};}
 
 /* ===== Build 67: living sky (Photographer test): sunrise, puffy clouds, sunset, stars and moon, driven by time and weather ===== */
-const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0}}};
+const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMW:{value:new THREE.Vector3(0,1,0)},uMWk:{value:0}}};
 SKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(100,40,24),new THREE.ShaderMaterial({uniforms:SKY.U,side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:`varying vec3 vDir;void main(){vec4 wp=modelMatrix*vec4(position,1.);vDir=wp.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*wp;gl_Position.z=gl_Position.w*0.99999;}`,
- fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr;varying vec3 vDir;
+ fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform vec3 uMW;varying vec3 vDir;
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
@@ -6838,7 +6838,18 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
   col=mix(col,vec3(.268,.377,.432),uDusk*.55);col=mix(col,warm,clamp(uDusk*band*(.45+.55*az*az),0.,1.));
   col=mix(col,vec3(.938,.582,.108),uDusk*exp(-((hh-.22)/.14)*((hh-.22)/.14))*.35*(.5+.5*az));
   float sd=max(dot(v,uSun),0.);col+=uSunCol*(pow(sd,2600.)*8.+pow(sd,60.)*.35+pow(sd,10.)*.12+pow(sd,4.)*.06*uDusk)*(1.-uStorm*.85)*smoothstep(-.06,.02,uSun.y);
-  float star=0.;if(uNight>.01){vec3 sp=v*240.;float r_=h3(floor(sp));star=step(.9968,r_)*pow(max(0.,1.-length(fract(sp)-.5)*2.3),2.)*(.55+.45*sin(uTw*2.5+r_*90.));}
+  /* night sky: three layers of stars (bright, small, faint dust) plus the Milky Way, a mottled band with a dark dust lane
+     that rises in the evening, arcs overhead around midnight and sinks toward dawn (uMW = the band's tilt, set each frame) */
+  float star=0.;vec3 mwc=vec3(0.);
+  if(uNight>.01){float mwd=dot(v,uMW),mwb=exp(-mwd*mwd/.06);
+    vec3 sp=v*240.;float r_=h3(floor(sp));star=step(.9942,r_)*pow(max(0.,1.-length(fract(sp)-.5)*2.3),2.)*(.55+.45*sin(uTw*2.5+r_*90.));
+    vec3 sq=v*520.;float r2=h3(floor(sq)+17.);star+=step(.9965-.006*mwb*uMWk,r2)*pow(max(0.,1.-length(fract(sq)-.5)*2.4),2.)*(.35+.15*sin(uTw*3.1+r2*70.))*.75;
+    vec3 sr=v*900.;float r3=h3(floor(sr)+41.);star+=step(1.-.014*mwb*uMWk,r3)*pow(max(0.,1.-length(fract(sr)-.5)*2.6),2.)*.4;
+    if(uMWk>.01){vec3 e1=normalize(cross(uMW,abs(uMW.y)<.95?vec3(0.,1.,0.):vec3(1.,0.,0.))),e2=cross(uMW,e1);
+      float a=atan(dot(v,e2),dot(v,e1));vec2 q=vec2(a*3.2,mwd*7.);
+      float body=(exp(-mwd*mwd/.045)*.8+exp(-mwd*mwd/.16)*.3)*pow(fbm(q+vec2(3.7,1.1))*1.3,1.7)*(.65+.35*sin(a*1.3+1.));
+      float lane=exp(-pow((mwd+.015)/.055,2.))*smoothstep(.32,.72,fbm(q*1.7+vec2(9.2,4.4)));
+      mwc=mix(vec3(.42,.48,.66),vec3(.8,.73,.64),exp(-mwd*mwd/.015))*body*(1.-.75*lane)*uMWk;}}
   float md=dot(v,uMoon),disc=smoothstep(.99935,.9996,md),cut=smoothstep(.99935,.9996,dot(v,normalize(uMoon+vec3(.016,.009,-.004))));
   float cl=0.;vec3 cc=vec3(0.);
   if(h>0.){vec2 uv=v.xz/(h+.18)*1.15+vec2(uT*.010,uT*.0035);vec2 q=uv*.85+vec2(n2(uv*.6+vec2(3.1,7.7))-.5,n2(uv*.6+vec2(1.3,2.9))-.5)*.9;float c=fbm(q)*1.06;
@@ -6849,6 +6860,7 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
     cc=mix(cc,vec3(.064,.090,.104)+vec3(.100,.141,.161)*lit*uMoonA,uNight);
     cc=mix(cc,mix(vec3(.262,.339,.361),vec3(.498,.608,.613),lit)*(uDay*.85+.18),uStorm);}
   col+=vec3(.957,.965,.965)*star*uNight*smoothstep(0.,.12,h)*1.7*(1.-cl);
+  col+=mwc*.85*uNight*smoothstep(-.02,.18,h)*(1.-cl)*(1.-.3*uMoonA)*(1.-uStorm);
   col+=(vec3(.957,.965,.965)*max(0.,disc-cut*.9)*1.5+vec3(.718,.843,.816)*pow(max(md,0.),90.)*.3)*uMoonA*(1.-cl*.85);
   col=mix(col,cc,cl*(.92+.08*uStorm));
   col=mix(col,mix(vec3(.054,.075,.086),vec3(.423,.525,.539),uDay),uStorm*.6);
@@ -6866,7 +6878,8 @@ function skyTick(dt){const ok=owlCam.k||0;
   {const k=smooth(0,0.45,e);U.uSunCol.value.setRGB(0.988+0.012*k,0.718+0.295*k,0.307+0.706*k);}
   U.uMoonA.value=smooth(-0.02,0.12,-e)*(1-I);
   const base=0.45+0.08*Math.sin((st.day||1)*1.7+st.t*2.0);U.uCover.value=base+(1.06-base)*smooth(0,0.35,I);U.uStorm.value=smooth(0.05,0.75,I);
-  SKY.off+=dt*(1+2.5*I);U.uT.value=SKY.off;U.uTw.value=T;U.uFog.value.copy(U_FOG());
+  SKY.off+=dt*(1+2.5*I);U.uT.value=SKY.off;U.uTw.value=T;{const nt=clamp((st.t-0.5)/0.5,0,1),psi=Math.sin(Math.PI*nt)*1.45+0.08,phi=0.6+nt*1.1;
+    U.uMW.value.set(Math.sin(psi)*Math.cos(phi),Math.cos(psi),Math.sin(psi)*Math.sin(phi));U.uMWk.value=smooth(0.02,0.22,nt)*(1-smooth(0.82,0.98,nt));}U.uFog.value.copy(U_FOG());
   SKY.mesh.position.copy(camera.position);if(typeof moon!=='undefined'&&moon&&(PH.on||ok>0.3||camCur.p<34))moon.visible=false;}
 const U_FOG=()=>U.fogColor.value,U_SKYON=on=>{U.skyOn.value=on?1:0;};
 /* ===== night-glow: clear coastal skies with a low marine layer, northern lights, light rays and a glowing sea =====
