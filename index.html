@@ -7221,10 +7221,10 @@ const labTint=()=>{if(!STYLE.tint&&!STYLE.posterize)return;scene.traverse(o=>{if
       sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=floor(diffuseColor.rgb*'+n+'+0.5)/'+n+';');};m.needsUpdate=true;}}});};
 let styT=0;function styleTick(dt){if((styT-=dt)>0)return;styT=2;labFacets();labTint();}
 if(STYLE.facets||STYLE.tint)styleTick(0);
-/* the fall-storm calendar: about half the dry days of the fall (wet) week; each storm starts at a random hour, takes
+/* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes
    ~3 game-hours to build, blows for most of a day and can carry on into the night; rain pushes it away */
 function fallStormK(){const dF=yearDay();if(dF>=7)return 0;const y=Math.floor((st.day-1)/14),H=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+y*74.7)*43758.5453;return x-Math.floor(x);};
-  let k=0;for(const d of[Math.floor(dF),Math.floor(dF)-1]){if(d<0||H(d,1)>0.6)continue;const s0=d+0.1+H(d,2)*0.35,len=0.35+H(d,3)*0.5;
+  let k=0;for(const d of[Math.floor(dF),Math.floor(dF)-1]){if(d<0)continue;const s0=d+0.1+H(d,2)*0.35,len=0.35+H(d,3)*0.5;
     k=Math.max(k,smooth(s0,s0+0.13,dF)*(1-smooth(s0+len-0.1,s0+len,dF)));}
   const rI=W.kind==='rain'?W.I:0;return k*(1-clamp(rI*2.5,0,1));}
 /* the tree map: where trees stand (every map's trees, plus Oregon Wilds' forest), blurred into a soft density map */
@@ -7292,7 +7292,7 @@ const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
 const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
 const _lc=new THREE.Color(),_fw=new THREE.Vector3();
-function stormTick(dt){const want=LS.on?1:fallStormK();lsK+=(want-lsK)*Math.min(1,dt*(LS.on?1.5:0.05));
+function stormTick(dt){const want=LS.on?1:fallStormK();lsK+=(want-lsK)*Math.min(1,dt*(LS.on?1.5:0.4));
 lsT+=dt*LS.speed;for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=F.u,cp=camera.position;
     /* speed scales everything (travel, spin, flutter); gravity sets how fast they sink: 0 = hanging in the air, 100% = dropping fast */
     const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+LS.wind*7)*LS.speed,fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
