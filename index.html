@@ -6305,7 +6305,7 @@ function renderReflection(){const h=WATER_Y,c=camera;
   renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(0.05,(now-last)/1000);last=now;T+=dt;
+function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
@@ -7334,25 +7334,27 @@ lsT+=dt*LS.speed;for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=
     const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
     u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}}
 
-/* ---------- Grass (Look Lab test): instanced clumps of blades on open walkable ground, built in 8 m cells around the hiker.
+/* ---------- Grass (every map; tuned in the Look Lab): instanced clumps of blades on open walkable ground, built in 8 m cells around the hiker.
    A normal lit material, so the sun/moon, sky light, fog and snow all reach it like the ground; the shader adds wind sway
    (the leaf storm's wind, with rolling gusts), bending away from the hiker, animals and Watchers, a back-lit glow and
    burying under deep snow. Fewer blades and a shorter reach on touch devices and with Lighter graphics. ---------- */
-const grDef=()=>({on:true,dens:0.45,edge:0.45,rnd:0.55,len:0.45,wid:0.5,dry:0.45,bright:0.6,trans:0.5,sway:0.5,bend:0.6,
+const grDef=()=>({on:true,dens:1,edge:0.71,rnd:0.85,len:0.53,wid:0.32,dry:0.16,bright:0.37,trans:0.92,sway:0.73,bend:0.79,
   bg:'#7d8048',tg:'#c9c27a',bd:'#'+new THREE.Color(P.fern).getHexString(),td:'#'+new THREE.Color(P.sage).getHexString()}),GS=grDef();
-if(LAB){try{Object.assign(GS,JSON.parse(localStorage.getItem('plw-lab-grass1')||'{}'));}catch(e){}}
+try{Object.assign(GS,JSON.parse(localStorage.getItem('plw-lab-grass1')||'{}'));}catch(e){}   /* the Look Lab's grass settings, per device, in every map */
 const grSave=()=>{try{localStorage.setItem('plw-lab-grass1',JSON.stringify(GS));}catch(e){}};
-const GR=!LAB?null:(()=>{
+const GR=(()=>{
   const CELL=8,low=isTouch||LITE,cells=new Map(),pushV=[];for(let i=0;i<8;i++)pushV.push(new THREE.Vector4(0,0,0,0));
   const u={uT:{value:0},uWind:{value:new THREE.Vector3()},uPush:{value:pushV},uCam:{value:new THREE.Vector3()},uR:{value:30},
     uBG:{value:new THREE.Color()},uTG:{value:new THREE.Color()},uBD:{value:new THREE.Color()},uTD:{value:new THREE.Color()},
-    uBright:{value:1},uTrans:{value:0.5},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSnowG:SNOWU.uSnow};
+    uBright:{value:1},uLife:{value:1},uTrans:{value:0.5},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSnowG:SNOWU.uSnow};
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-    sh.vertexShader='uniform float uT,uR,uSnowG;uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;varying float vH;varying vec4 vI;varying vec3 vGW;\n'+
+    sh.vertexShader='uniform float uT,uR,uSnowG,uLife;varying float vLive;float gSnH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;varying float vH;varying vec4 vI;varying vec3 vGW;\n'+
       sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
   vec3 gB=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float gFd=1.-smoothstep(uR*.72,uR,distance(gB.xz,uCam.xz));
-  transformed.y*=gFd*(1.-.88*smoothstep(.2,.95,uSnowG));transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;`)
+  float gNz=gSnH(gB.xz*1.3)*.6+gSnH(gB.xz*4.1)*.4,gCov=clamp(uSnowG*1.5-.15+(gNz-.5)*.55,0.,1.);   /* the same snow patches as on the ground */
+  vLive=smoothstep(gNz-.12,gNz+.12,uLife*1.45-.25)*(1.-smoothstep(.05,.35,gCov));   /* spots that melt first (low gNz) green up first */
+  transformed.y*=gFd*mix(.38,1.,vLive)*(1.-.92*smoothstep(.25,.85,gCov));transformed.xz*=mix(1.25,1.,vLive);transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;`)
       .replace('#include <project_vertex>',`#include <project_vertex>
   {float Hs=length(instanceMatrix[1].xyz),hb=aH*aH;vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vec2 wd=uWind.xy;
    float g=.5+.5*sin(dot(gB.xz,wd)*.16-uT*1.5+sin(dot(gB.xz,vec2(-wd.y,wd.x))*.07+uT*.3)*2.);g=g*g*(.55+.45*sin(dot(gB.xz,vec2(.05,.031))+uT*.21));
@@ -7362,9 +7364,9 @@ const GR=!LAB?null:(()=>{
      off.xz+=(d/max(dl,.05))*k*hb*Hs*1.15;off.y-=k*aH*Hs*.5;}
    float ol=length(off.xz);off.y-=ol*ol/max(Hs,.05)*.45*aH;
    wp.xyz+=off;vGW=wp.xyz;mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;}`);
-    sh.fragmentShader='uniform vec3 uBG,uTG,uBD,uTD,uSunDir,uSunCol;uniform float uBright,uTrans;varying float vH;varying vec4 vI;varying vec3 vGW;\n'+
-      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(.8+.4*vI.y)*uBright*(.65+.35*smoothstep(0.,.55,vH));}
-#include <color_fragment>`).replace('#include <tonemapping_fragment>',`{vec3 V=normalize(vGW-cameraPosition);float bk=pow(max(0.,dot(V,uSunDir)),3.)*uTrans*vH;gl_FragColor.rgb+=diffuseColor.rgb*uSunCol*bk*1.3;}
+    sh.fragmentShader='uniform vec3 uBG,uTG,uBD,uTD,uSunDir,uSunCol;uniform float uBright,uTrans;varying float vH;varying vec4 vI;varying vec3 vGW;varying float vLive;\n'+
+      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(.8+.4*vI.y)*uBright*(.65+.35*smoothstep(0.,.55,vH));diffuseColor.rgb=mix(mix(uBD,uTD,vH*.6)*vec3(.62,.52,.42)*uBright*(.8+.4*vI.y),diffuseColor.rgb,vLive);}
+#include <color_fragment>`).replace('#include <tonemapping_fragment>',`{vec3 V=normalize(vGW-cameraPosition);float bk=pow(max(0.,dot(V,uSunDir)),3.)*uTrans*vH*(.3+.7*vLive);gl_FragColor.rgb+=diffuseColor.rgb*uSunCol*bk*1.3;}
 #include <tonemapping_fragment>`);};
   mat.customProgramCacheKey=()=>'grass1';
   /* one clump: three tapered, slightly curved blades of 5 triangles, normals tilted up so they light softly like the ground */
@@ -7382,7 +7384,7 @@ const GR=!LAB?null:(()=>{
   const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?0.4:1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
+  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[];const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
@@ -7401,10 +7403,12 @@ const GR=!LAB?null:(()=>{
     const me=new THREE.InstancedMesh(g,mat,Math.max(1,n));me.count=n;M.forEach((m,i)=>me.setMatrixAt(i,m));me.instanceMatrix.needsUpdate=true;
     me.receiveShadow=!low;me.castShadow=false;scene.add(me);return {me,n};};
   const clear=()=>{for(const c of cells.values()){scene.remove(c.me);c.me.geometry.dispose();c.me.dispose&&c.me.dispose();}cells.clear();if(geo)geo.dispose();geo=null;};
-  let acc=0;const _sd=new THREE.Vector3();
+  let acc=0,life=(st.snow||0)>0.3?0:1;const _sd=new THREE.Vector3();
   const tick=dt=>{u.uT.value+=dt;
+    /* life: once snow has settled the grass dies back (about a minute); after the thaw it greens up again over about half a day */
+    {const sn=st.snow||0;if(sn>0.3)life=Math.max(0,life-dt/60);else if(sn<0.25)life=Math.min(1,life+dt/(CYCLE*0.5));u.uLife.value=life;}
     if(!GS.on){if(cells.size)clear();return;}if(!geo)geo=mkGeo();
-    const Rr=(low?20:30);u.uR.value=Rr;u.uCam.value.set(player.x,player.y,player.z);
+    const Rr=(low?(isTouch&&LITE?15:18):30);u.uR.value=Rr;u.uCam.value.set(player.x,player.y,player.z);
     /* cells: build the nearest missing ones (a few per frame), thin the far ones, drop the ones out of reach */
     if((acc-=dt)<=0){acc=0.2;const pi=Math.floor(player.x/CELL),pj=Math.floor(player.z/CELL),K=Math.ceil(Rr/CELL)+1,want=[];
       for(let j=pj-K;j<=pj+K;j++)for(let i=pi-K;i<=pi+K;i++){const d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);const key=i+','+j,c=cells.get(key);
@@ -7423,7 +7427,7 @@ const GR=!LAB?null:(()=>{
     /* colours and light */
     u.uBG.value.set(GS.bg);u.uTG.value.set(GS.tg);u.uBD.value.set(GS.bd);u.uTD.value.set(GS.td);u.uBright.value=0.55+GS.bright*0.9;u.uTrans.value=GS.trans*1.6;
     _sd.copy(sun.position).sub(sun.target.position).normalize();u.uSunDir.value.copy(_sd);u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);};
-  return {tick,clear,cells,u,mat};})();
+  return {tick,clear,cells,u,mat,setLife:v=>{life=v;}};})();
 function grassTick(dt){if(GR)GR.tick(dt);}
 
 /* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on. ---------- */
