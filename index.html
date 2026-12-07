@@ -2184,6 +2184,13 @@ function quad(o){
   return {g,legs,head,torso};
 }
 const animals=[];
+/* Look Lab: the animal you are playing (Lab panel → Play as animal). It copies the hiker's position, heading and speed, so it
+   uses the hiker's controls, collisions and camera while the hiker hides. LABBEAR: a bear for the Lab, which has none of its own. */
+let LABCTL=null,LABBEAR=null;
+function labCtlTick(dt){const a=LABCTL;if(!a)return;const dr=Math.atan2(Math.sin(player.rot-a.rot),Math.cos(player.rot-a.rot));
+  a.turnV=(a.turnV||0)+(dr/Math.max(dt,1e-4)-(a.turnV||0))*Math.min(1,dt*8);
+  a.x=player.x;a.z=player.z;a.rot=player.rot;a.spd=(player.spd||0)*1.3;a.state='idle';a.headDown=false;a.rear=0;a.sit=0;a.crouch=0;a.paw=0;a.watch=false;a.look=0;
+  a.g.visible=true;if(a.ringG)a.ringG.visible=false;player.g.visible=false;}
 const depthAt=(x,z,lv)=>{const w=waterAt(x,z);if(w===null)return 0;return Math.max(0,w-heightAt(x,z,lv));};
 const wadeK=d=>1-0.4*clamp(d/0.75,0,1);
 function addAnimal(kind,parts,x,z,extra){const a=Object.assign({kind,x,z,rot:rng()*6,state:'idle',timer:0,tx:x,tz:z,phase:rng()*6,spd:0,rad:0.4,rear:0},parts,extra);scene.add(a.g);animals.push(a);return a;}
@@ -2222,6 +2229,7 @@ function makeBear(x0,z0){const q=quad({W:1.0,H:0.95,L:1.7,leg:0.5,lt:0.27,body:P
   for(const s of[-1,1]){const e=mesh(G.cone4,P.earth);e.scale.set(0.09,0.12,0.07);e.position.set(s*0.2,0.27,0.1);q.head.add(e);}
   return addAnimal('bear',q,x0,z0,{rad:0.8});}
 const BEARSP=!BEAR?[]:WORLD?[[-58,-42],[54,46]]:[[BEAR.x,BEAR.z],[13,13]];
+if(LAB&&!BEARSP.length){LABBEAR=makeBear(0,-60);LABBEAR.g.visible=false;}
 const bears=BEARSP.map(([x,z])=>{for(let k=0;k<80;k++){const a=k*2.4,r=k*0.6,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(walkable(X,Z,LIM,'rim')&&!inWater(X,Z)&&!(WORLDM&&WORLDM.solidAt(X,Z,1,true))){x=X;z=Z;break;}}
   const b=makeBear(x,z);b.sx=x;b.sz=z;return b;}),bear=bears[0]||null;
 const ringMat=new THREE.MeshBasicMaterial({color:P.rust,transparent:true,opacity:0.3,depthWrite:false});
@@ -4003,7 +4011,7 @@ const CH3D=[];
     if(J.props)tryOne('World props',()=>usePropModels(J.props));
     tryOne('Owl',()=>makeOwl(J.Owl?KIT.buildModelChar('owl',J.Owl,KIT.buildOwl):null));
     if(J.Wolf)tryOne('Wolf',()=>{for(const w of wolves){const C=KIT.buildModelChar('wolf',J.Wolf,KIT.buildWolf);attach(w.g,C,1.15,animalHide(w),{kind:'wolf',a:w});}});
-    if(J.Bear&&bears.length)tryOne('Bears',()=>{for(const b of bears){const C=KIT.buildModelChar('bear',J.Bear,KIT.buildBear);attach(b.g,C,1.35,animalHide(b),{kind:'bear',a:b});}});
+    const BL=LABBEAR?bears.concat([LABBEAR]):bears;if(J.Bear&&BL.length)tryOne('Bears',()=>{for(const b of BL){const C=KIT.buildModelChar('bear',J.Bear,KIT.buildBear);attach(b.g,C,1.35,animalHide(b),{kind:'bear',a:b});}});
     setTag(done.join(', '));
   }).catch(e=>{setTag('3D models not loaded, using papercraft');makeOwl(null);console.warn(e);});
 })();
@@ -5055,8 +5063,112 @@ function upd3D(dt){
         const lg=B.flL?B.flL.position.length():0.2;B.base.position.y-=2*lg*(1-Math.cos(th))+c*0.02;
         if(B.neck)B.neck.rotation.x+=c*0.38;if(B.head)B.head.rotation.x-=c*0.16;if(B.tail1)B.tail1.rotation.x-=c*0.45;
         if(B.earL)B.earL.rotation.x-=c*0.55;if(B.earR)B.earR.rotation.x-=c*0.55;}
-      a.turnV*=Math.exp(-4*dt);a.look=(a.look||0)*Math.exp(-3*dt);}}
+      a.turnV*=Math.exp(-4*dt);a.look=(a.look||0)*Math.exp(-3*dt);}if(e.a&&QRIG)QR.apply(e,dt);}
 }
+
+/* ---------- planted-paw leg rig for the four-legged animals (deer, wolf, bear) ----------
+   Ported from the Trash Panda raccoon rig (HANDOFF-6). It runs after each animal's own clip has posed its bones:
+   • each paw stays planted until the body has moved far enough that it must step; the step lands where the paw will be
+     needed (speed and turn included) and two-bone IK bends the leg so hip and shoulder stay attached: no sliding feet;
+   • the ground is Paperland's own heightAt(…,'rim'), which already includes rocks, logs, the tent and other props read from
+     their real meshes (PROPH), so paws sit on what is actually there;
+   • body height and pitch follow where the paws stand: on a rock or log the front paws land first and the body tilts, then
+     the hind legs follow (scramble up / step down);
+   • the head stays steadier than the body, the tail swings on a spring (and lifts as the body drops), the ears flick.
+   Look Lab only for now (QRIG). Clips that aren't standing or walking (lie, sit, rear, swipe, leap) fade the rig out. */
+const QRIG=LAB;
+const QR=(()=>{
+  const V=()=>new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
+  const qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),qp=new THREE.Quaternion(),qI=new THREE.Quaternion(),qn=new THREE.Quaternion();
+  const iA=V(),iB=V(),iC=V(),iK=V(),iE=V(),iDir=V(),iN=V(),iF=V(),iT=V(),fw=V(),pl=V(),w1=V();
+  const dmp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt)),lrp=(a,b,t)=>a+(b-a)*t,cl=(x,a,b)=>x<a?a:x>b?b:x,fr=x=>x-Math.floor(x),wrapA=x=>Math.atan2(Math.sin(x),Math.cos(x));
+  const LOCO={idle:1,walk:1,run:1,alert:1,graze:1,eat:1};
+  const OFFW={hl:0,hr:0.5,fl:0.25,fr:0.75},OFFR={hl:0,hr:0.07,fl:0.44,fr:0.55};   /* walk → run phase offsets per leg */
+  const ST={on:true,err:0};
+  function aim(b,from,to,w){if(w<=0.001)return;b.parent.getWorldQuaternion(qp);qb.setFromUnitVectors(from,to);qa.copy(qI).slerp(qb,Math.min(1,w));
+    qn.copy(qp).invert();b.quaternion.premultiply(qn.multiply(qa).multiply(qp));b.updateMatrixWorld(true);}
+  function ik2(L,target,pole,w){const up=L.up,lo=L.lo;
+    up.getWorldPosition(iA);lo.getWorldPosition(iB);iC.copy(L.tip).applyMatrix4(lo.matrixWorld);
+    const a=iA.distanceTo(iB),b=iB.distanceTo(iC);iDir.subVectors(target,iA);let d=iDir.length();if(d<1e-5||a<1e-5||b<1e-5)return;
+    iDir.multiplyScalar(1/d);d=cl(d,Math.abs(a-b)+1e-4,(a+b)*0.998);
+    iN.copy(pole).addScaledVector(iDir,-pole.dot(iDir));if(iN.lengthSq()<1e-8)iN.set(0,1,0).addScaledVector(iDir,-iDir.y);iN.normalize();
+    const ca=cl((a*a+d*d-b*b)/(2*a*d),-1,1),sa=Math.sqrt(1-ca*ca);iK.copy(iA).addScaledVector(iDir,a*ca).addScaledVector(iN,a*sa);
+    iF.subVectors(iB,iA).normalize();iT.subVectors(iK,iA).normalize();aim(up,iF,iT,w);
+    lo.getWorldPosition(iB);iC.copy(L.tip).applyMatrix4(lo.matrixWorld);iE.copy(iA).addScaledVector(iDir,d);
+    iF.subVectors(iC,iB).normalize();iT.subVectors(iE,iB).normalize();aim(lo,iF,iT,w);}
+  /* measure the rig once, in its rest pose: where each paw is, leg lengths, hip height */
+  function init(e){const R=e.C.rig,B=R.bones,host=e.a.g;if(!B.flU||!B.flL||!B.hlU||!B.hlL||!B.pelvis)return null;
+    const sv=R.layers,sp=host.position.clone(),sr=host.rotation.clone();
+    R.layers=[];R.update(0);host.position.set(0,0,0);host.rotation.set(0,0,0);host.updateMatrixWorld(true);
+    const tips=e.C.tips||{},legs=[];
+    for(const n of['hl','hr','fl','fr']){const up=B[n+'U'],lo=B[n+'L'],t=tips[n+'L'];let tw;
+      if(t)tw=R.root.localToWorld(V().fromArray(t));else{const q=R.root.worldToLocal(lo.getWorldPosition(V()));q.y=0;tw=R.root.localToWorld(q);}
+      const pu=up.getWorldPosition(V()),pk=lo.getWorldPosition(V());
+      legs.push({n,hind:n[0]==='h',up,lo,tip:lo.worldToLocal(tw.clone()),home:V().set(tw.x,0,tw.z),sole:Math.max(0,tw.y),len:pu.distanceTo(pk)+pk.distanceTo(tw),
+        plant:V(),from:V(),to:V(),cur:V(),swing:false,lift:0,err:0,sY:0,toY:undefined,bend:1});}
+    const hc=B.pelvis.getWorldPosition(V()).y;
+    host.position.copy(sp);host.rotation.copy(sr);R.layers=sv;R.update(0);host.updateMatrixWorld(true);
+    const sc=e.k*host.scale.x,cw=e.C.clips.walk&&e.C.clips.walk.loco,cr=e.C.clips.run&&e.C.clips.run.loco;
+    return {legs,len:legs.reduce((s,L)=>s+L.len,0)/4,zf:(legs[2].home.z+legs[3].home.z)/2,zh:(legs[0].home.z+legs[1].home.z)/2,hc,
+      vW:(cw?cw.speed:1.2)*sc,sW:(cw?cw.stride:1.2)*sc,vR:(cr?cr.speed:5)*sc,sR:(cr?cr.stride:2.6)*sc,
+      w:0,px:e.a.x,pz:e.a.z,rot:host.rotation.y,vx:0,vz:0,turn:0,phase:0,gp:0,by:null,pitch:0,lastY:null,tY:0,tVY:0,tP:0,tVP:0,ear:0,earT:3,earS:0,look:0,reset:true};}
+  const homeW=(L,x,z,h,out)=>{const c=Math.cos(h),s=Math.sin(h);return out.set(x+L.home.x*c+L.home.z*s,0,z-L.home.x*s+L.home.z*c);};
+  function reset(S,x,z,h,G){for(const L of S.legs){homeW(L,x,z,h,L.plant);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.swing=false;L.lift=0;L.toY=undefined;}S.by=null;S.reset=false;}
+  /* footstep planning (the raccoon's gaitStep): a phase clock per leg; a paw lifts when its phase leaves the stance part */
+  function gait(S,x,z,h,dt,spd,G){
+    const gp=S.gp=cl((spd-S.vW*1.1)/Math.max(0.1,(S.vR-S.vW)*0.8),0,1),duty=lrp(0.64,0.4,gp);
+    const stride=Math.min(lrp(S.sW,S.sR,gp),1.1*S.len/duty);
+    let f=spd>0.05?Math.max(0.9,spd/stride):0;
+    if(!f&&(S.legs.some(L=>L.swing||L.err>0.16*S.len)||Math.abs(S.turn)>0.35))f=2.2;   /* settle steps; turning on the spot */
+    S.phase+=f*dt;
+    for(const L of S.legs){const p=fr(S.phase+lrp(OFFW[L.n],OFFR[L.n],gp)),sw=f>0&&p>=duty;
+      homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);
+      if(sw&&!L.swing){L.swing=true;L.from.copy(L.plant);}
+      if(!sw&&L.swing){L.swing=false;L.plant.set(L.cur.x,0,L.cur.z);L.plant.y=G(L.plant.x,L.plant.z);}
+      if(L.swing){const u=cl((p-duty)/(1-duty),0,1),ff=Math.max(f,0.5),tRem=(1-u)*(1-duty)/ff,stance=duty/ff;
+        homeW(L,x+S.vx*tRem,z+S.vz*tRem,h+S.turn*tRem,L.to);L.to.x+=S.vx*stance*0.5;L.to.z+=S.vz*stance*0.5;
+        const gy=G(L.to.x,L.to.z);L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.5*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
+        const e=u*u*u*(u*(u*6-15)+10);L.cur.lerpVectors(L.from,L.to,e);L.sY=L.cur.y;L.lift=Math.pow(Math.sin(Math.PI*u),0.85);
+        L.cur.y+=(lrp(0.09,0.2,gp)*S.len*(spd<0.05?0.5:1)+Math.max(0,L.to.y-L.from.y)*0.6)*L.lift;}
+      else{L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;L.toY=undefined;}}}
+  function apply(e,dt){const a=e.a,host=a.g;if(!host.visible||dt<=0)return;
+    let S=e.qr;if(S===undefined)S=e.qr=a.qr=init(e);if(!S)return;
+    const R=e.C.rig,B=R.bones,lv=a.lv||'rim',G=(x,z)=>heightAt(x,z,lv),h=host.rotation.y,idt=1/dt;
+    const okClip=ST.on&&!!LOCO[R.cur]&&(a.rear||0)<0.2&&(a.sit||0)<0.3&&(a.crouch||0)<0.3;
+    const jump=Math.hypot(a.x-S.px,a.z-S.pz)>Math.max(1.5,S.len*2);
+    if(jump||(!okClip&&S.w<0.02))S.reset=true;
+    S.w=dmp(S.w,okClip?1:0,okClip?5:8,dt);
+    const vx=jump?0:(a.x-S.px)*idt,vz=jump?0:(a.z-S.pz)*idt;S.vx=dmp(S.vx,vx,12,dt);S.vz=dmp(S.vz,vz,12,dt);const spd=Math.hypot(S.vx,S.vz);
+    S.turn=dmp(S.turn,jump?0:wrapA(h-S.rot)*idt,8,dt);S.px=a.x;S.pz=a.z;S.rot=h;
+    if(S.reset)reset(S,a.x,a.z,h,G);
+    gait(S,a.x,a.z,h,dt,spd,G);
+    /* body: height and pitch from where the paws stand (front paws first on a step up) */
+    const g0=G(a.x,a.z),Ls=S.legs,hy=(Ls[0].sY+Ls[1].sY)/2,fy=(Ls[2].sY+Ls[3].sY)/2;
+    const tgtY=Math.max((fy+hy)/2,g0-0.3*S.len),tgtP=cl(-Math.atan2(fy-hy,Math.max(0.1,S.zf-S.zh)),-0.6,0.6);
+    if(S.by===null)S.by=tgtY;S.by=dmp(S.by,tgtY,10,dt);S.pitch=dmp(S.pitch,tgtP,9,dt);
+    const w=S.w,th=S.pitch*w,sn=Math.sin(th);   /* pitch about the hips, not the feet */
+    host.rotation.x=th;host.position.set(a.x-Math.sin(h)*S.hc*sn,lrp(g0,S.by,w)+S.hc*(1-Math.cos(th)),a.z-Math.cos(h)*S.hc*sn);
+    /* head, tail, ears */
+    if(B.neck)B.neck.rotation.x-=th*0.55;   /* head stays steadier than the body on slopes */
+    let want=0;if(a!==LABCTL){const dx=player.x-a.x,dz=player.z-a.z;if(a.state==='alert'||a.watch||dx*dx+dz*dz<36)want=cl(wrapA(Math.atan2(dx,dz)-h),-1,1);}
+    S.look=dmp(S.look,want,3,dt);if(B.neck){B.neck.rotation.y+=S.look*0.45*w;if(B.head)B.head.rotation.y+=S.look*0.35*w;}
+    const vy=S.lastY===null||jump?0:cl((host.position.y-S.lastY)*idt,-3,3);S.lastY=host.position.y;
+    const drive=-S.turn*0.25+Math.sin(T*1.1)*0.1*(1-Math.min(spd,1)*0.6);
+    S.tVY+=(30*(drive-S.tY)-6*S.tVY)*dt;S.tY+=S.tVY*dt;S.tVP+=(30*(-S.tP)-6*S.tVP-vy*2)*dt;S.tP+=S.tVP*dt;
+    if(B.tail1){B.tail1.rotation.y+=S.tY*w;B.tail1.rotation.x+=cl(S.tP,-0.8,0.8)*w;}
+    S.earT-=dt;if(S.earT<0){S.earT=4+Math.random()*6;S.ear=1;S.earS=Math.random()<0.5?0:1;}S.ear=Math.max(0,S.ear-dt*5);
+    const fl=Math.sin(S.ear*Math.PI)*0.35*w;if(fl){const eb=S.earS?B.earR:B.earL;if(eb)eb.rotation.x-=fl;}
+    host.updateMatrixWorld(true);
+    /* legs: two-bone IK to the planned paw spots, bending the way the clip bends them */
+    if(w>0.001){fw.set(Math.sin(h),0,Math.cos(h));let err=0;
+      for(const L of Ls){L.up.getWorldPosition(iA);L.lo.getWorldPosition(iB);iC.copy(L.tip).applyMatrix4(L.lo.matrixWorld);
+        iDir.subVectors(iC,iA).normalize();pl.subVectors(iB,iA);pl.addScaledVector(iDir,-pl.dot(iDir));const k=pl.dot(fw);if(Math.abs(k)>0.03*L.len)L.bend=k>0?1:-1;
+        pl.copy(fw).multiplyScalar(L.bend).addScaledVector(UPv,0.1);
+        iE.set(L.cur.x,L.cur.y+L.sole,L.cur.z);ik2(L,iE,pl,w);
+        if(w>0.99){iC.copy(L.tip).applyMatrix4(L.lo.matrixWorld);err=Math.max(err,iC.distanceTo(iE));}}
+      ST.err=err;}}
+  return {apply,ST,resetAll:()=>{for(const e of CH3D)if(e.qr)e.qr.reset=true;}};
+})();
 
 /* ---------- bushes & sticks ---------- */
 const bushes=BUSH_POS.map(([x,z])=>{const ry=rng()*6;
@@ -5839,7 +5951,7 @@ function updateWild(dt,night){
     b.rear+=(rearT-b.rear)*Math.min(1,dt*8);b.ringG.position.set(b.x,heightAt(b.x,b.z,'rim')+0.05,b.z);b.ringG.visible=b.g.visible;}
     if(BEAR)ringMat.opacity=0.22+(near<BEAR.aware?0.25+0.15*Math.sin(T*6):0);}
 }
-function poseAnimals(dt){
+function poseAnimals(dt){if(LABCTL)labCtlTick(dt);
   for(const a of animals){a.phase+=dt*(a.spd*3.2+0.0001);const sw=Math.min(1,a.spd/2)*0.6;
     a.legs.forEach((l,i)=>{l.rotation.x=Math.sin(a.phase+((i===0||i===3)?0:Math.PI))*sw;});
     a.g.position.set(a.x,heightAt(a.x,a.z,a.lv||'rim')+Math.abs(Math.sin(a.phase))*sw*0.06+(a.rear||0)*0.45,a.z);a.g.rotation.y=a.rot;
@@ -7461,7 +7573,7 @@ if(LAB){(()=>{
   /* 4. actors that normally roam: pinned in place each frame */
   const wolf=wolves[0];
   const pin=()=>{
-    if(wolf){const[x,z,r]=SPOT.wolf;wolf.role='lab';wolf.x=x;wolf.z=z;wolf.g.visible=true;wolf.g.position.set(x,heightAt(x,z,'rim'),z);wolf.g.rotation.y=r;}
+    if(wolf&&wolf!==LABCTL){const[x,z,r]=SPOT.wolf;wolf.role='lab';wolf.x=x;wolf.z=z;wolf.rot=r;wolf.g.visible=true;if(!wolf.qr){wolf.g.position.set(x,heightAt(x,z,'rim'),z);wolf.g.rotation.y=r;}}
     const Wt=WATCHERS[0];if(Wt&&Wt.R){const[x,z,r]=SPOT.watcher;Wt.x=x;Wt.z=z;Wt.y=heightAt(x,z,'rim');Wt.rot=r;Wt.R.root.position.set(x,Wt.y,z);Wt.R.root.rotation.y=r;Wt.R.root.visible=true;}
     for(let i=1;i<WATCHERS.length;i++){const w=WATCHERS[i];if(w.R)w.R.root.visible=false;}
     if(SHIP.g){const[x,z,r]=SPOT.ship;if(SHIP.x!==x||SHIP.z!==z){SHIP.x=x;SHIP.z=z;SHIP.rot=r;if(SHIP.col){SHIP.col.x=x;SHIP.col.z=z;}}
@@ -7507,6 +7619,7 @@ if(LAB){(()=>{
     <h5>Look preset</h5><div class="r"><select id="labS">${keys_.map(k=>`<option value="${k}"${k===STYLE_KEY?' selected':''}>${STYLE_PRESETS[k].name||k}</option>`).join('')}</select>
       <button id="labAB" title="Swap between today's look and the new preset">A/B</button></div>
     <h5>Camera</h5><div class="r" id="labC"></div>
+    <h5>Play as animal</h5><div class="r" id="labZ"></div><div class="r" style="margin-top:4px"><button id="labRig" title="Planted paws and leg bending (before / after)">Leg rig: On</button></div>
     <h5></h5><div class="r"><button id="labShot">📷 Screenshot</button></div>`;
   document.body.appendChild(box);
   const open=document.createElement('button');open.id='labOpen';open.textContent='Look Lab';open.className='mini';open.hidden=true;document.body.appendChild(open);
@@ -7543,7 +7656,17 @@ if(LAB){(()=>{
   if(!bKey)bKey=STYLE_DEFAULT==='current'?'autumn':STYLE_DEFAULT;$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   /* test/automation handle */
-  window.LAB_API={LS,GS,GR,storm:on=>{LS.on=!!on;},clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
+  /* 6. play as an animal: the four-legged ones only (not the hiker or the Watchers, who walk on two feet) */
+  const ZOO=(()=>{const Z=[['Hiker',null],['Stag',herd.find(d=>d.dk==='stag')],['Doe',herd.find(d=>d.dk==='doe')],['Fawn',herd.find(d=>d.dk==='fawn')],['Wolf',wolves[0]],['Bear',bears[0]||LABBEAR]].filter(z=>!z[0].indexOf('Hiker')||z[1]);
+    const zb=$('labZ'),btn=[];
+    const pick=a=>{const prev=LABCTL;   /* the animal you leave steps aside (the herd hides again if it is away; the wolf goes back to its spot) */
+      if(prev&&prev!==a){if(prev.kind==='deer'&&HS.mode==='away')prev.g.visible=false;else if(prev.kind!=='wolf'){const d=prev.kind==='bear'?3:2.2;prev.x+=Math.cos(player.rot)*d;prev.z-=Math.sin(player.rot)*d;}}
+      LABCTL=a;player.g.visible=!a;if(a){a.x=player.x;a.z=player.z;a.rot=player.rot;a.g.visible=true;}QR.resetAll();btn.forEach(([b,x])=>b.classList.toggle('on',x===a));};
+    for(const[n,a]of Z){const b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(a);zb.appendChild(b);btn.push([b,a]);}
+    btn[0][0].classList.add('on');
+    const rb=$('labRig'),rs=()=>{rb.textContent='Leg rig: '+(QR.ST.on?'On':'Off');rb.classList.toggle('on',QR.ST.on);};rb.onclick=()=>{QR.ST.on=!QR.ST.on;rs();};rs();
+    return {pick:n=>{const z=Z.find(z=>z[0]===n);if(z)pick(z[1]);},rig:on=>{QR.ST.on=!!on;rs();},list:Z.map(z=>z[0])};})();
+  window.LAB_API={ZOO,LS,GS,GR,storm:on=>{LS.on=!!on;},clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
   /* go straight in: no start screen */
   let tries=0;const go=()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn'),intro=$('intro');
     if(b&&(!st.playing||(intro&&!intro.classList.contains('hide')))){b.click();if(intro)intro.classList.add('hide');}
