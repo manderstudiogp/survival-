@@ -1112,6 +1112,33 @@ function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mes
     for(let j=Math.max(0,Math.floor((cz-R-z0)/res));j<=Math.min(nz-1,Math.ceil((cz+R-z0)/res));j++)for(let i=Math.max(0,Math.floor((cx-R-x0)/res));i<=Math.min(nx-1,Math.ceil((cx+R-x0)/res));i++){
       const dx=x0+i*res-cx,dz=z0+j*res-cz,r_=dx*ca+dz*sa,t_=-dx*sa+dz*ca;if(Math.abs(r_)<=hd&&Math.abs(t_)<=hw){const k=j*nx+i;if(y>H[k])H[k]=y;}}}};
   PROPH.push(g);return g;}
+/* ---------- climbable solids: rocks, logs and other low props, read from their real triangles ----------
+   While SOLIDS.rec is on, every rock (dodecahedron) and log (6-sided cylinder) added to a Merger also writes a small height map
+   of its top surface (7 cm cells), kept in a 2 m spatial hash. heightAt then stands the hiker, the animals and the van on them;
+   walkable refuses only ones too tall to climb (SOLIDS.MAXUP above the ground: a wall). Camp log seats count too, wherever moved.
+   Look Lab only for now (CLIMBOVER). */
+const CLIMBOVER=LAB;
+const SOLIDS={rec:false,live:false,cells:new Map(),C:2,res:0.07,MAXUP:1.0,base:null,skip:null};
+function solidTris(a){const res=SOLIDS.res;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<a.length;i+=3){const x=a[i],y=a[i+1],z=a[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(y1-y0<0.05||x1-x0>8||z1-z0>8)return;
+  const nx=Math.floor((x1-x0)/res)+2,nz=Math.floor((z1-z0)/res)+2,H=new Float32Array(nx*nz).fill(-1e9);
+  for(let t=0;t<a.length;t+=9){const ax=a[t],ay=a[t+1],az=a[t+2],bx=a[t+3],by=a[t+4],bz=a[t+5],cx=a[t+6],cy=a[t+7],cz=a[t+8],d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-10)continue;
+    const i0=Math.max(0,Math.floor((Math.min(ax,bx,cx)-x0)/res)),i1=Math.min(nx-1,Math.ceil((Math.max(ax,bx,cx)-x0)/res)),j0=Math.max(0,Math.floor((Math.min(az,bz,cz)-z0)/res)),j1=Math.min(nz-1,Math.ceil((Math.max(az,bz,cz)-z0)/res));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const px=x0+i*res,pz=z0+j*res,l1=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/d,l2=((cz-az)*(px-cx)+(ax-cx)*(pz-cz))/d,l3=1-l1-l2;
+      if(l1<-1e-4||l2<-1e-4||l3<-1e-4)continue;const y=l1*ay+l2*by+l3*cy,k=j*nx+i;if(y>H[k])H[k]=y;}}
+  const g={x0,z0,nx,nz,H},C=SOLIDS.C;
+  for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=i*100003+j;let L=SOLIDS.cells.get(k);if(!L)SOLIDS.cells.set(k,L=[]);L.push(g);}}
+function solidH(x,z){let h=-1e9;const res=SOLIDS.res,L=SOLIDS.cells.get(Math.floor(x/SOLIDS.C)*100003+Math.floor(z/SOLIDS.C));
+  if(L)for(const g of L){const fx=(x-g.x0)/res,fz=(z-g.z0)/res;if(fx<0||fz<0||fx>=g.nx-1||fz>=g.nz-1)continue;
+    const i=fx|0,j=fz|0,u=fx-i,v=fz-j,k=j*g.nx+i,a=g.H[k],b=g.H[k+1],c=g.H[k+g.nx],d=g.H[k+g.nx+1];
+    const y=(a>-1e8&&b>-1e8&&c>-1e8&&d>-1e8)?(a*(1-u)+b*u)*(1-v)+(c*(1-u)+d*u)*v:Math.max(a,b,c,d);if(y>h)h=y;}
+  if(typeof SEATS!=='undefined')for(const s_ of SEATS){if(s_.carried)continue;const dx=x-s_.x,dz=z-s_.z;if(dx*dx+dz*dz>0.64)continue;   /* camp log seats (they move) */
+    const c=Math.cos(s_.yaw),sn=Math.sin(s_.yaw),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<0.75&&Math.abs(lz)<0.2){const y=s_.me.position.y+0.2+Math.sqrt(0.04-lz*lz);if(y>h)h=y;}}
+  return h;}
+if(CLIMBOVER){const hB=heightAt,wkB=walkable;SOLIDS.base=hB;
+  heightAt=(x,z,lv)=>{const g=hB(x,z,lv);if(!SOLIDS.live)return g;const s=solidH(x,z);return s>g?s:g;};
+  walkable=(x,z,lim,lv)=>{if(SOLIDS.live){const s=solidH(x,z);if(s>-1e8&&s-hB(x,z,lv)>SOLIDS.MAXUP)return false;}return wkB(x,z,lim,lv);};}
 {const hA=heightAt,wk=walkable,top=(x,z)=>Math.max(propH(x,z),hA(x,z,'rim'));
   heightAt=(x,z,lv)=>{const g=hA(x,z,lv);if(!PROPH.length)return g;const p=propH(x,z);return p>g?p:g;};
   camFloorAt=(x,z)=>{const g=hA(x,z,'rim');if(!PROPH.length)return g;const p=propH(x,z,true);return p>g?p:g;};
@@ -1424,6 +1451,7 @@ const G={cone6:new THREE.ConeGeometry(1,1,6),cone5:new THREE.ConeGeometry(1,1,5)
 /* Merges many shapes into one vertex-coloured mesh (one draw call) */
 class Merger{constructor(){this.p=[];this.c=[];}
   add(geo,color,m){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);const a=g.attributes.position.array;const col=new THREE.Color(color);const o=new Float32Array(a.length);
+    if(SOLIDS.rec&&(geo===G.dod||geo===G.cyl6)&&!(color===P.fern||color===P.pine||color===P.white||color===P.sage))solidTris(a);
     for(let i=0;i<a.length;i+=9){const k=0.9+rng()*0.1;for(let j=0;j<9;j+=3){o[i+j]=col.r*k;o[i+j+1]=col.g*k;o[i+j+2]=col.b*k;}}this.p.push(a);this.c.push(o);}
   build(){let n=0;for(const a of this.p)n+=a.length;const A=new Float32Array(n),C=new Float32Array(n);let o=0;this.p.forEach((a,i)=>{A.set(a,o);C.set(this.c[i],o);o+=a.length;});
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(A,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.computeVertexNormals();return g;}}
@@ -1460,7 +1488,7 @@ const colliders=[],edges=[];
    O: the coast (OC, or WORLD_.C). Sx.add(geo,colour,matrix) takes every piece (one merger on the bench, the 25 m chunk under it in the world).
    R: random numbers. o: {K: coast length scale (1 = bench), KB/BS: long-beach count and width scale, plants: how many, spot(): a random [x,z] to try,
    skip(x,z): keep clear, coll(x,z,r): solid, stackTree(x,y,z): a bent tree on a tall stack, trails: stones along TRAILS} */
-function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;
+function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;SOLIDS.rec=CLIMBOVER;
   const dk=(c,k)=>(Math.round(((c>>16)&255)*k)<<16)|(Math.round(((c>>8)&255)*k)<<8)|Math.round((c&255)*k);
   const ROCK=[P.shale,dk(P.shale,0.88),dk(P.shale,0.76)],WET=dk(P.earth,0.95),rc=y=>y<SEA+0.8?WET:ROCK[(RN()*3)|0];
   const pick=a=>a[(RN()*a.length)|0],rr=(a,b)=>a+RN()*(b-a),K=o.K||1,KB=o.KB||1,BS=o.BS||1;
@@ -1527,7 +1555,7 @@ function coastDeco(O,Sx,RN,o){const SEA=O.SEA,hA=O.hAt;
     if(zone==='top'&&RN()<0.35)continue;PLANTS[pick(MIX[zone])](x,y,z);n++;}
   if(o.trails)for(const L_ of TRAILS.slice(o.trailsFrom||0))for(let i=0;i<L_.length-1;i++){const a=L_[i],b=L_[i+1],l=hyp(b[0]-a[0],b[1]-a[1]);
     for(let t=0;t<l;t+=0.6){const x=a[0]+(b[0]-a[0])*t/l+rr(-.25,.25),z=a[1]+(b[1]-a[1])*t/l+rr(-.25,.25);if(O.slopeAt(x,z)>0.9||hA(x,z)<O.SEA+1.3)continue;Sx.add(G.dod,P.shale,M(x,hA(x,z)+0.01,z,RN()*6,0.2,0.05,0.22));}}
-}
+SOLIDS.rec=false;}
 let WORLDM=null;
 if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(ws,1664525)+1013904223)>>>0;return ws/4294967296;},wrr=(a,b)=>a+(b-a)*wr();
   /* ground: same half-faceted blend as the hollow; anything inside the hollow sits hidden under it */
@@ -1969,8 +1997,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   WTREES={meshes,mat:tm,count:items.length,convert,items};}
 {
   // rocks
-  for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
-    S.add(G.dod,P.shale,M(x,gh(x,z)+r*0.15,z,rng()*6,r,r*rr(.5,.8),r*rr(.8,1.1)));if(r>0.45)colliders.push({x,z,r:r*0.85});n++;}
+  SOLIDS.rec=CLIMBOVER;for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
+    S.add(G.dod,P.shale,M(x,gh(x,z)+r*0.15,z,rng()*6,r,r*rr(.5,.8),r*rr(.8,1.1)));if(r>0.45&&!CLIMBOVER)colliders.push({x,z,r:r*0.85});n++;}SOLIDS.rec=false;
   // ferns
   for(let i=0,n=0;i<600&&n<95;i++){const x=rr(-18,18),z=rr(-18,18);if(!free(x,z,0.7)||hyp(x-FIRE.x,z-FIRE.z)<3.2)continue;const c=rng()<0.75?P.fern:P.pine;
     for(let k=0;k<4;k++){const a=k*1.57+rng();S.add(G.cone4,c,M(x+Math.sin(a)*0.16,gh(x,z)+0.2,z+Math.cos(a)*0.16,a,0.17,0.48,0.05,Math.cos(a)*0.6,-Math.sin(a)*0.6));}n++;}
@@ -5040,9 +5068,11 @@ function upd3D(dt){
   for(const e of CH3D){const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
     if(e.kind==='hiker'){x=player.x;z=player.z;
       if(player.pose==='lie')want='lie';else if(player.pose)want=player.sitOnLog&&has('sitlog')?'sitlog':'sit';else if(player.climb&&player.climb.oc)want=player.climb.want||'idle';else if(player.climb&&player.climb.rapids)want=player.climb.climbing?'scramble':'walk';else if(player.climb)want='climb';else if(player.chopTree)want='chop';else if(fish.state!=='idle')want='cast';
+      else if(CLIMBOVER&&(player.scr||0)>0.35&&has('scramble'))want='scramble';
       else if(player.moving>0)want=player.moving>1.2?'run':'walk';}
     else{const a=e.a;x=a.x;z=a.z;
-      if(e.kind==='bear'&&(a.state==='rear'||a.rear>0.3))want='rear';
+      if(a.leap)want=has('leap')?'leap':'run';
+      else if(e.kind==='bear'&&(a.state==='rear'||a.rear>0.3))want='rear';
       else if(e.kind==='bear'&&a.paw)want='swipe';
       else if(a.spd>3.3)want='run';else if(a.spd>0.15)want='walk';
       else if((a.sit||0)>0.5)want=has('sit')?'sit':'idle';
@@ -5051,7 +5081,7 @@ function upd3D(dt){
       a.g.rotation.x=0;a.g.position.y=heightAt(a.x,a.z,a.lv||'rim');}
     const tv=e.a?(e.a.turnV||0):0;if(e.a&&want!=='run'&&want!=='rear'&&(e.a.spd||0)<0.15&&Math.abs(tv)>0.45&&!(e.a.sit>0.5)){want='walk';R.phase+=Math.abs(tv)*dt*0.22;}
     if(!has(want))want='idle';if(R.cur!==want)R.play(want);
-    if(want==='scramble'){const Ls=R.layers.find(l=>l.name==='scramble');if(Ls)Ls.t=(player.climb.climbU||0)*Ls.clip.dur;}
+    if(want==='scramble'){const Ls=R.layers.find(l=>l.name==='scramble');if(Ls)Ls.t=(player.climb?player.climb.climbU||0:player.scrU||0)*Ls.clip.dur;}
     if(e.lx!==null){const d=hyp(x-e.lx,z-e.lz),lo=R.loco();if(lo.stride>0&&d<3)R.phase+=d/(lo.stride*e.k);}
     e.lx=x;e.lz=z;R.update(dt);
     if(e.a){const a=e.a,B=R.bones,tvv=clamp(a.turnV||0,-3,3),lk=clamp(a.look||0,-0.9,0.9),sp=Math.min(1,(a.spd||0)/3);
@@ -5113,41 +5143,48 @@ const QR=(()=>{
       vW:(cw?cw.speed:1.2)*sc,sW:(cw?cw.stride:1.2)*sc,vR:(cr?cr.speed:5)*sc,sR:(cr?cr.stride:2.6)*sc,
       w:0,px:e.a.x,pz:e.a.z,rot:host.rotation.y,vx:0,vz:0,turn:0,phase:0,gp:0,by:null,pitch:0,lastY:null,tY:0,tVY:0,tP:0,tVP:0,ear:0,earT:3,earS:0,look:0,reset:true};}
   const homeW=(L,x,z,h,out)=>{const c=Math.cos(h),s=Math.sin(h);return out.set(x+L.home.x*c+L.home.z*s,0,z-L.home.x*s+L.home.z*c);};
-  function reset(S,x,z,h,G){for(const L of S.legs){homeW(L,x,z,h,L.plant);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.swing=false;L.lift=0;L.toY=undefined;}S.by=null;S.reset=false;}
-  /* footstep planning (the raccoon's gaitStep): a phase clock per leg; a paw lifts when its phase leaves the stance part */
-  function gait(S,x,z,h,dt,spd,G){
+  function reset(S,x,z,h,G){for(const L of S.legs){homeW(L,x,z,h,L.plant);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.swing=false;L.u=0;L.lift=0;L.toY=undefined;L.cyc=undefined;}S.by=null;S.reset=false;}
+  /* footstep planning (the raccoon's gaitStep). Walking: a phase clock per leg starts each step. Standing: one leg at a time
+     steps back under the body only if it is clearly out of place, then all four stay still (no endless settling). */
+  const start=(L,dur)=>{L.swing=true;L.u=0;L.dur=Math.max(0.08,dur);L.from.copy(L.plant);};
+  function gait(S,x,z,h,dt,spd,G,g0){
     const gp=S.gp=cl((spd-S.vW*1.1)/Math.max(0.1,(S.vR-S.vW)*0.8),0,1),duty=lrp(0.64,0.4,gp);
-    const stride=Math.min(lrp(S.sW,S.sR,gp),1.1*S.len/duty);
-    let f=spd>0.05?Math.max(0.9,spd/stride):0;
-    if(!f&&(S.legs.some(L=>L.swing||L.err>0.16*S.len)||Math.abs(S.turn)>0.35))f=2.2;   /* settle steps; turning on the spot */
-    S.phase+=f*dt;
-    for(const L of S.legs){const p=fr(S.phase+lrp(OFFW[L.n],OFFR[L.n],gp)),sw=f>0&&p>=duty;
-      homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);
-      if(sw&&!L.swing){L.swing=true;L.from.copy(L.plant);}
-      if(!sw&&L.swing){L.swing=false;L.plant.set(L.cur.x,0,L.cur.z);L.plant.y=G(L.plant.x,L.plant.z);}
-      if(L.swing){const u=cl((p-duty)/(1-duty),0,1),ff=Math.max(f,0.5),tRem=(1-u)*(1-duty)/ff,stance=duty/ff;
-        homeW(L,x+S.vx*tRem,z+S.vz*tRem,h+S.turn*tRem,L.to);L.to.x+=S.vx*stance*0.5;L.to.z+=S.vz*stance*0.5;
-        const gy=G(L.to.x,L.to.z);L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.5*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
+    const stride=Math.min(lrp(S.sW,S.sR,gp),1.1*S.len/duty),moving=spd>0.12,f=moving?Math.max(0.9,spd/stride):0;
+    S.phase+=f*dt;let nSw=0;
+    for(const L of S.legs){homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);if(L.swing)nSw++;}
+    if(moving){for(const L of S.legs){if(L.swing||nSw>=2)continue;const q=S.phase+lrp(OFFW[L.n],OFFR[L.n],gp),c=Math.floor(q);
+        if(q-c>=duty&&L.cyc!==c){L.cyc=c;start(L,(1-duty)/f);nSw++;}}}
+    else if(!nSw){let best=null;for(const L of S.legs){const need=L.err>0.12*S.len||(Math.abs(S.turn)>0.3&&L.err>0.05*S.len);if(need&&(!best||L.err>best.err))best=L;}
+      if(best)start(best,0.2+0.12*S.len);}
+    const lo=g0-0.45*S.len,hi=g0+0.9*S.len;
+    for(const L of S.legs){
+      if(L.swing){L.u=Math.min(1,L.u+dt/L.dur);const u=L.u,tRem=(1-u)*L.dur,stance=moving?duty/f:0,cx=x+S.vx*tRem,cz=z+S.vz*tRem;
+        homeW(L,cx,cz,h+S.turn*tRem,L.to);L.to.x+=S.vx*stance*0.5;L.to.z+=S.vz*stance*0.5;
+        let gy=G(L.to.x,L.to.z);
+        if(gy<lo||gy>hi)for(let k=1;k<=5;k++){const t=1-k/6,px=cx+(L.to.x-cx)*t,pz=cz+(L.to.z-cz)*t,y=G(px,pz);if(y>=lo&&y<=hi){L.to.x=px;L.to.z=pz;gy=y;break;}}   /* never reach over a drop or into a wall */
+        L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.5*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
         const e=u*u*u*(u*(u*6-15)+10);L.cur.lerpVectors(L.from,L.to,e);L.sY=L.cur.y;L.lift=Math.pow(Math.sin(Math.PI*u),0.85);
-        L.cur.y+=(lrp(0.09,0.2,gp)*S.len*(spd<0.05?0.5:1)+Math.max(0,L.to.y-L.from.y)*0.6)*L.lift;}
-      else{L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;L.toY=undefined;}}}
+        L.cur.y+=(lrp(0.09,0.2,gp)*S.len*(moving?1:0.5)+Math.max(0,L.to.y-L.from.y)*0.6)*L.lift;
+        if(u>=1){L.swing=false;L.plant.set(L.to.x,0,L.to.z);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;L.toY=undefined;}}
+      else{L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;}}}
   function apply(e,dt){const a=e.a,host=a.g;if(!host.visible||dt<=0)return;
     let S=e.qr;if(S===undefined)S=e.qr=a.qr=init(e);if(!S)return;
     const R=e.C.rig,B=R.bones,lv=a.lv||'rim',G=(x,z)=>heightAt(x,z,lv),h=host.rotation.y,idt=1/dt;
-    const okClip=ST.on&&!!LOCO[R.cur]&&(a.rear||0)<0.2&&(a.sit||0)<0.3&&(a.crouch||0)<0.3;
+    const okClip=ST.on&&!a.leap&&!!LOCO[R.cur]&&(a.rear||0)<0.2&&(a.sit||0)<0.3&&(a.crouch||0)<0.3;
     const jump=Math.hypot(a.x-S.px,a.z-S.pz)>Math.max(1.5,S.len*2);
     if(jump||(!okClip&&S.w<0.02))S.reset=true;
     S.w=dmp(S.w,okClip?1:0,okClip?5:8,dt);
     const vx=jump?0:(a.x-S.px)*idt,vz=jump?0:(a.z-S.pz)*idt;S.vx=dmp(S.vx,vx,12,dt);S.vz=dmp(S.vz,vz,12,dt);const spd=Math.hypot(S.vx,S.vz);
     S.turn=dmp(S.turn,jump?0:wrapA(h-S.rot)*idt,8,dt);S.px=a.x;S.pz=a.z;S.rot=h;
     if(S.reset)reset(S,a.x,a.z,h,G);
-    gait(S,a.x,a.z,h,dt,spd,G);
-    /* body: height and pitch from where the paws stand (front paws first on a step up) */
-    const g0=G(a.x,a.z),Ls=S.legs,hy=(Ls[0].sY+Ls[1].sY)/2,fy=(Ls[2].sY+Ls[3].sY)/2;
-    const tgtY=Math.max((fy+hy)/2,g0-0.3*S.len),tgtP=cl(-Math.atan2(fy-hy,Math.max(0.1,S.zf-S.zh)),-0.6,0.6);
+    const g0=G(a.x,a.z);gait(S,a.x,a.z,h,dt,spd,G,g0);
+    /* body: height and pitch from where the paws stand (front paws first on a step up); never so high a planted leg can't reach */
+    const Ls=S.legs,hy=(Ls[0].sY+Ls[1].sY)/2,fy=(Ls[2].sY+Ls[3].sY)/2,minY=Math.min(Ls[0].sY,Ls[1].sY,Ls[2].sY,Ls[3].sY);
+    const tgtY=Math.min(Math.max((fy+hy)/2,g0-0.3*S.len),minY+0.12*S.len),tgtP=cl(-Math.atan2(fy-hy,Math.max(0.1,S.zf-S.zh)),-0.4,0.4);
     if(S.by===null)S.by=tgtY;S.by=dmp(S.by,tgtY,10,dt);S.pitch=dmp(S.pitch,tgtP,9,dt);
     const w=S.w,th=S.pitch*w,sn=Math.sin(th);   /* pitch about the hips, not the feet */
     host.rotation.x=th;host.position.set(a.x-Math.sin(h)*S.hc*sn,lrp(g0,S.by,w)+S.hc*(1-Math.cos(th)),a.z-Math.cos(h)*S.hc*sn);
+    if(a.leap){host.position.y=a.leap.y;host.rotation.x=a.leap.p||0;}
     /* head, tail, ears */
     if(B.neck)B.neck.rotation.x-=th*0.55;   /* head stays steadier than the body on slopes */
     let want=0;if(a!==LABCTL){const dx=player.x-a.x,dz=player.z-a.z;if(a.state==='alert'||a.watch||dx*dx+dz*dz<36)want=cl(wrapA(Math.atan2(dx,dz)-h),-1,1);}
@@ -5442,9 +5479,22 @@ function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
     if(WORLD_?WORLD_.cdAt(px_,pz_)<1.2||WORLD_.WMT.some(m=>hyp(px_-m.x,pz_-m.z)<m.r*0.75):Math.abs(px_)>LIM||Math.abs(pz_)>LIM)return true;
     {const w=waterAt(px_,pz_);if(w!==null&&!onBridge(px_,pz_)&&!(WORLD_&&WORLD_.wBridge(px_,pz_))&&w-heightAt(px_,pz_,'low')>1.05)return true;}
     if(WORLDM&&WORLDM.solidAt(px_,pz_,0.05,true))return true;if(cabinHit(px_,pz_,0.1,car.y))return true;
+    if(CLIMBOVER&&SOLIDS.live){const s_=solidH(px_,pz_);if(s_>-1e8&&s_-SOLIDS.base(px_,pz_,'rim')>0.55)return true;}   /* only rocks taller than the wheels can climb stop the van */
     for(const c of colliders){if(car.cols.includes(c))continue;const dx=px_-c.x,dz=pz_-c.z;if(dx*dx+dz*dz<c.r*c.r)return true;}
     for(const tr of trees){if(tr.state!=='up')continue;const dx=px_-tr.x,dz=pz_-tr.z;const tr_=0.2+tr.s*0.03;if(dx*dx+dz*dz<tr_*tr_)return true;}}
   return false;}
+/* the van on rough ground (Look Lab, CLIMBOVER): four wheels each read the ground (rocks and logs included); the body has weight,
+   falls under gravity when the wheels lose the ground, and sits on springs, so it rocks and pitches over bumps and settles. */
+function vanSuspension(dt){const sx=Math.sin(car.rot),cz=Math.cos(car.rot),W=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]],g=W.map(([lx,lz])=>heightAt(car.x+cz*lx+sx*lz,car.z-sx*lx+cz*lz,'rim'));
+  const yS=(g[0]+g[1]+g[2]+g[3])/4,pT=clamp(-Math.atan2((g[0]+g[1])-(g[2]+g[3]),2*2.6),-0.45,0.45),rT=clamp(Math.atan2((g[0]+g[2])-(g[1]+g[3]),2*1.64),-0.4,0.4);
+  if(car.vy===undefined||Math.abs(car.y-yS)>3){car.vy=0;car.y=yS;car.vtp=0;car.vtr=0;}
+  const n=Math.max(1,Math.ceil(dt/0.008)),h=dt/n;
+  for(let i=0;i<n;i++){const comp=yS+0.12-car.y,contact=comp>0;
+    car.vy+=(-9.8+(contact?82*comp-14*car.vy:0))*h;car.y+=car.vy*h;
+    if(car.y<yS-0.22){car.y=yS-0.22;if(car.vy<0)car.vy=0;}   /* springs bottom out */
+    const kA=contact?70:4,cA=contact?13:1;car.vtp=(car.vtp||0)+(kA*(pT-(car.tp||0))-cA*car.vtp)*h;car.tp=(car.tp||0)+car.vtp*h;
+    car.vtr=(car.vtr||0)+(kA*(rT-(car.tr||0))-cA*car.vtr)*h;car.tr=(car.tr||0)+car.vtr*h;}
+  if(car.vy<-4&&car.y<=yS+0.02)st.shake=Math.max(st.shake,0.15);}
 function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.right?1:0),thr=1;const boost=keys.run||runHeld;
   /* touch stick, the same whatever the camera does: up drives forward, down reverses, sideways steers; how far you push sets the throttle */
   if(hyp(joy.x,joy.y)>0.2){if(joy.y<-0.25){fwd=true;thr=Math.min(1,-joy.y*1.25);}else if(joy.y>0.25){back=true;thr=Math.min(1,joy.y*1.25);}
@@ -5468,11 +5518,12 @@ function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.
     for(let r=0.6;r<8&&!done;r+=0.6)for(let k=0;k<12&&!done;k++){const a=car.rot+(dir>0?0:Math.PI)+(k%2?1:-1)*Math.ceil(k/2)*0.52,x=car.x+Math.sin(a)*r,z=car.z+Math.cos(a)*r;
       if(!carBlocked(x,z,car.rot)){car.x=x;car.z=z;car.v=0;done=true;}}
     if(done&&T-(car.rft||-99)>10){car.rft=T;toast('The van rocks free.',1.4);}}
-  car.y+=(heightAt(car.x,car.z)-car.y)*Math.min(1,dt*10);
   const acc=(car.v-v0)/Math.max(dt,1e-4);car.pitch=(car.pitch||0)+((-acc*0.012)-(car.pitch||0))*Math.min(1,dt*6);car.roll=(car.roll||0)+((-yaw*car.v*0.012)-(car.roll||0))*Math.min(1,dt*6);
+  if(CLIMBOVER)vanSuspension(dt);
+  else{car.y+=(heightAt(car.x,car.z)-car.y)*Math.min(1,dt*10);
   {const sx=Math.sin(car.rot),cz=Math.cos(car.rot),hf=heightAt(car.x+sx*1.7,car.z+cz*1.7),hb=heightAt(car.x-sx*1.7,car.z-cz*1.7),hr=heightAt(car.x+cz*0.85,car.z-sx*0.85),hl=heightAt(car.x-cz*0.85,car.z+sx*0.85);
     car.tp=(car.tp||0)+((-Math.atan2(hf-hb,3.4))-(car.tp||0))*Math.min(1,dt*8);car.tr=(car.tr||0)+((Math.atan2(hr-hl,1.7))-(car.tr||0))*Math.min(1,dt*8);
-    car.y=Math.max(car.y,(hf+hb)/2-0.05);}
+    car.y=Math.max(car.y,(hf+hb)/2-0.05);}}
   car.g.rotation.x=car.pitch+car.tp;car.g.rotation.z=car.roll+car.tr;
   player.x=car.x;player.z=car.z;player.rot=car.rot;player.y=car.y;carSync();}
 const wolfIt={get x(){const w=visitor||pet;return w?w.x:999},get z(){const w=visitor||pet;return w?w.z:999},get lv(){const w=visitor||pet;return w?w.lv:'rim'},
@@ -5772,13 +5823,25 @@ const TURN={deer:4.2,wolf:2.4,bear:1.6};
 const angD=(b,a)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
 function steer(a,goal,dt,k){const d=angD(goal,a.rot),mx=(TURN[a.kind]||3)*k*dt,st_=clamp(d,-mx,mx);a.rot+=st_;
   a.turnV=(a.turnV||0)+(st_/Math.max(dt,1e-4)-(a.turnV||0))*Math.min(1,dt*8);a.look=d;return d;}
-function amove(a,dx,dz,spd,dt){const want=Math.atan2(dx,dz);let goal=null;
-  for(const off of OFFS){const ang=want+off;if(!aBlocked(a.x+Math.sin(ang)*0.7,a.z+Math.cos(ang)*0.7,a.rad,a.lv)){goal=ang;break;}}
-  if(goal===null){a.spd=0;return false;}
+/* Look Lab (QRIG): an animal keeps the way round it chose for a moment instead of flip-flopping each frame; cornered (e.g. on a
+   cliff edge) it settles for a moment, or a deer leaps down if there is somewhere to land */
+function tryLeap(a,want){const lv=a.lv||'rim',y0=heightAt(a.x,a.z,lv);
+  for(const da of[0,0.45,-0.45,0.9,-0.9])for(const d of[1.6,2.2,2.8,3.4]){const ang=want+da,x=a.x+Math.sin(ang)*d,z=a.z+Math.cos(ang)*d,y1=heightAt(x,z,lv),drop=y0-y1;
+    if(drop>-0.3&&drop<3.2&&!aBlocked(x,z,a.rad,a.lv)&&!inWater(x,z)){const dur=0.45+0.1*d+0.08*Math.sqrt(Math.max(0,drop));a.rot=ang;
+      a.leap={x0:a.x,z0:a.z,y0,x1:x,z1:z,y1,y:y0,p:0,t:0,dur,hh:0.3+0.12*d,v:d/dur};return true;}}return false;}
+function leapTick(a,dt){const L=a.leap;L.t+=dt/L.dur;const u=Math.min(1,L.t);a.x=L.x0+(L.x1-L.x0)*u;a.z=L.z0+(L.z1-L.z0)*u;
+  const y=L.y0+(L.y1-L.y0)*u+L.hh*4*u*(1-u);L.p=clamp(-(L.hh*4*(1-2*u)+(L.y1-L.y0))/Math.max(0.5,Math.hypot(L.x1-L.x0,L.z1-L.z0))*0.6,-0.5,0.5);L.y=y;a.spd=L.v;
+  if(u>=1){a.leap=null;a.restT=0.3;a.spd=0;}}
+function amove(a,dx,dz,spd,dt){if(a.leap)return true;if(QRIG&&a.restT>0){a.restT-=dt;a.spd=0;return false;}
+  const want=Math.atan2(dx,dz);let goal=null;
+  if(QRIG&&a.goalT>0){a.goalT-=dt;if(!aBlocked(a.x+Math.sin(a.goalA)*0.7,a.z+Math.cos(a.goalA)*0.7,a.rad,a.lv))goal=a.goalA;}
+  if(goal===null)for(const off of OFFS){const ang=want+off;if(!aBlocked(a.x+Math.sin(ang)*0.7,a.z+Math.cos(ang)*0.7,a.rad,a.lv)){goal=ang;if(QRIG){a.goalA=ang;a.goalT=off?0.6:0;}break;}}
+  if(goal===null){a.spd=0;if(QRIG){a.stuck=(a.stuck||0)+dt;if(a.stuck>0.4){a.stuck=0;a.goalT=0;if(!(a.kind==='deer'&&tryLeap(a,want)))a.restT=1.2+Math.random()*1.5;}}return false;}
+  a.stuck=0;
   const d=steer(a,goal,dt,spd>3?1.25:1),ad_=Math.abs(d);
   const v=spd*(ad_>2.2?0.18:clamp(0.25+0.75*Math.cos(Math.min(ad_,1.5)),0.25,1))*wadeK(depthAt(a.x,a.z,a.lv));
   const nx=a.x+Math.sin(a.rot)*v*dt,nz=a.z+Math.cos(a.rot)*v*dt;
-  if(aBlocked(nx,nz,a.rad,a.lv)){a.spd=0;return true;}
+  if(aBlocked(nx,nz,a.rad,a.lv)){a.spd=0;if(QRIG)a.stuck=(a.stuck||0)+dt;return true;}
   a.x=nx;a.z=nz;a.spd=v;return true;}
 function face(a,x,z,dt){steer(a,Math.atan2(x-a.x,z-a.z),dt,0.6);a.spd=0;}
 function wander(a,home,rad,spd,dt){a.timer-=dt;
@@ -5951,7 +6014,7 @@ function updateWild(dt,night){
     b.rear+=(rearT-b.rear)*Math.min(1,dt*8);b.ringG.position.set(b.x,heightAt(b.x,b.z,'rim')+0.05,b.z);b.ringG.visible=b.g.visible;}
     if(BEAR)ringMat.opacity=0.22+(near<BEAR.aware?0.25+0.15*Math.sin(T*6):0);}
 }
-function poseAnimals(dt){if(LABCTL)labCtlTick(dt);
+function poseAnimals(dt){if(LABCTL)labCtlTick(dt);for(const a of animals)if(a.leap)leapTick(a,dt);
   for(const a of animals){a.phase+=dt*(a.spd*3.2+0.0001);const sw=Math.min(1,a.spd/2)*0.6;
     a.legs.forEach((l,i)=>{l.rotation.x=Math.sin(a.phase+((i===0||i===3)?0:Math.PI))*sw;});
     a.g.position.set(a.x,heightAt(a.x,a.z,a.lv||'rim')+Math.abs(Math.sin(a.phase))*sw*0.06+(a.rear||0)*0.45,a.z);a.g.rotation.y=a.rot;
@@ -6239,7 +6302,7 @@ function sim(dt,night){
     if(dx*dx+dz*dz<0.7&&(GZ?s_.lv===player.level:true)){st.sticks++;s_.active=false;s_.mesh.visible=false;if(s_.respawn)s_.timer=35;else s_.free=true;pop('+1 twig');}}
   if(moving&&player.chopTree)player.chopTree=null;chopTick(dt);updFish(dt,moving);
   /* bench pace: walk 1.3 m/s, jog 3.3 m/s, easing up gently and settling quickly */
-  {const tgt=moving?(running?3.3:1.3)*Math.max(len,0.45):0,cur=player.spd||0;player.spd=player.climb?0:cur+(tgt-cur)*Math.min(1,dt*(tgt>cur?1.6:5));
+  {const tgt=moving?(running?3.3:1.3)*Math.max(len,0.45)*(1-0.55*(player.scr||0)):0,cur=player.spd||0;player.spd=player.climb?0:cur+(tgt-cur)*Math.min(1,dt*(tgt>cur?1.6:5));
    if(moving){const l=hyp(ix,iz)||1;player.dx=ix/l;player.dz=iz/l;}
    const sp=player.spd*wadeK(depthAt(player.x,player.z,player.level))*(1-0.35*clamp(((st.snow||0)-0.3)/0.7,0,1));
    if(sp>0.03&&player.dx!==undefined&&!player.climb){const nx=player.x+player.dx*sp*dt,nz=player.z+player.dz*sp*dt;
@@ -6329,7 +6392,9 @@ function visuals(dt){
   if(BRG){const onB=GZ.onSwing(player.x,player.z)&&player.level==='rim'&&!player.climb;
     BRG.amp+=((onB?(player.moving?0.075:0.045):0.025)-BRG.amp)*Math.min(1,dt*1.5);BRG.ang=BRG.amp*Math.sin(T*1.6);BRG.mesh.rotation.x=BRG.ang;}
   // player pose
-  if(!player.climb&&!(car&&car.occupied))player.y+=(Math.max(heightAt(player.x,player.z,player.level),CABINKIT.standY(player.x,player.z,player.y))-player.y)*Math.min(1,dt*12);
+  if(!player.climb&&!(car&&car.occupied)){const ty=Math.max(heightAt(player.x,player.z,player.level),CABINKIT.standY(player.x,player.z,player.y)),up=ty-player.y;
+    if(CLIMBOVER){player.scr=clamp((player.scr||0)+(up>0.18?dt*4:-dt*3),0,1);player.scrU=((player.scrU||0)+dt*1.4)%1;}   /* climbing over a rock or log */
+    player.y+=up*Math.min(1,dt*(CLIMBOVER&&up>0.18?6:12));}
   const sw=player.moving*0.55,ph=player.phase;
   player.g.position.set(player.x,player.y+Math.abs(Math.sin(ph))*0.05*player.moving,player.z);player.g.rotation.y=player.rot;
   {const lt=player.pose==='lie'?1:0,stt=player.pose==='sit'?1:0;player.lieK=(player.lieK||0)+(lt-(player.lieK||0))*Math.min(1,dt*2.2);player.sitK=(player.sitK||0)+(stt-(player.sitK||0))*Math.min(1,dt*3);
@@ -7571,10 +7636,15 @@ if(LAB){(()=>{
   if(STYLE.skyMix){const sm=SKY.mesh.material;SKY.U.uLabK={value:STYLE.skyMix};sm.uniforms=SKY.U;   /* pull the sky toward the haze colour (cream by day, plum at night) */
     sm.fragmentShader=sm.fragmentShader.replace('uniform vec3 uSun,','uniform float uLabK;uniform vec3 uSun,').replace('  if(uAur>.003){','  col=mix(col,uFog*.96,uLabK);\n  if(uAur>.003){');sm.needsUpdate=true;}
   /* 4. actors that normally roam: pinned in place each frame */
-  const wolf=wolves[0];
+  const wolf=wolves[0];let labW=0;
   const pin=()=>{
     if(wolf&&wolf!==LABCTL){const[x,z,r]=SPOT.wolf;wolf.role='lab';wolf.x=x;wolf.z=z;wolf.rot=r;wolf.g.visible=true;if(!wolf.qr){wolf.g.position.set(x,heightAt(x,z,'rim'),z);wolf.g.rotation.y=r;}}
-    const Wt=WATCHERS[0];if(Wt&&Wt.R){const[x,z,r]=SPOT.watcher;Wt.x=x;Wt.z=z;Wt.y=heightAt(x,z,'rim');Wt.rot=r;Wt.R.root.position.set(x,Wt.y,z);Wt.R.root.rotation.y=r;Wt.R.root.visible=true;}
+    /* the Watcher: placed once in an open spot away from camp, then left to its own AI (it used to be pinned every frame, so it never moved) */
+    const Wt=WATCHERS[0];if(Wt&&Wt.R&&!labW){labW=1;let x=SPOT.watcher[0],z=SPOT.watcher[1];
+      for(let r=7,f=0;r<14&&!f;r+=0.5)for(let k=0;k<24&&!f;k++){const a=k/24*6.283+0.4,X=C0.x+Math.cos(a)*r,Z=C0.z+Math.sin(a)*r;
+        if(walkable(X,Z,LIM,'rim')&&!inWater(X,Z)&&!(CLIMBOVER&&solidH(X,Z)>-1e8)&&!colliders.some(c=>hyp(X-c.x,Z-c.z)<c.r+1)){x=X;z=Z;f=1;}}
+      WCFG.always=true;   /* in the Lab it is about by day too, so you can watch it move */
+      const r=Math.atan2(C0.x-x,C0.z-z);Wt.x=x;Wt.z=z;Wt.y=heightAt(x,z,'rim');Wt.rot=r;Wt.R.root.position.set(x,Wt.y,z);Wt.R.root.rotation.y=r;Wt.R.root.visible=true;}
     for(let i=1;i<WATCHERS.length;i++){const w=WATCHERS[i];if(w.R)w.R.root.visible=false;}
     if(SHIP.g){const[x,z,r]=SPOT.ship;if(SHIP.x!==x||SHIP.z!==z){SHIP.x=x;SHIP.z=z;SHIP.rot=r;if(SHIP.col){SHIP.col.x=x;SHIP.col.z=z;}}
       SHIP.day=st.day;SHIP.on=true;SHIP.g.visible=true;SHIP.g.position.set(x,wGY(x,z),z);SHIP.g.rotation.y=r;}
@@ -7672,7 +7742,7 @@ if(LAB){(()=>{
     if(b&&(!st.playing||(intro&&!intro.classList.contains('hide')))){b.click();if(intro)intro.classList.add('hide');}
     if(tries===0){putPlayer();setTime(0.15);setCam('game');}if(++tries<40)setTimeout(go,500);};setTimeout(go,50);
 })();}
-hud();requestAnimationFrame(frame);
+SOLIDS.live=CLIMBOVER;hud();requestAnimationFrame(frame);
 })();
 </script>
 </body>
