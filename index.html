@@ -7840,12 +7840,15 @@ const GR=(()=>{
     uBright:{value:1},uLife:{value:1},uTrans:{value:0.5},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSnowG:SNOWU.uSnow};
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-    sh.vertexShader='uniform float uT,uR,uSnowG,uLife;varying float vLive;float gSnH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;varying float vH;varying vec4 vI;varying vec3 vGW;\n'+
+    sh.vertexShader='uniform float uT,uR,uSnowG,uLife;varying float vLive;float gSnH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;attribute vec3 aG;varying float vH;varying vec4 vI;varying vec3 vGW;varying vec3 vG;varying float vFar;\n'+
       sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
   vec3 gB=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float gFd=1.-smoothstep(uR*.72,uR,distance(gB.xz,uCam.xz));
   float gNz=gSnH(gB.xz*1.3)*.6+gSnH(gB.xz*4.1)*.4,gCov=clamp(uSnowG*1.5-.15+(gNz-.5)*.55,0.,1.);   /* the same snow patches as on the ground */
   vLive=smoothstep(gNz-.12,gNz+.12,uLife*1.45-.25)*(1.-smoothstep(.05,.35,gCov));   /* spots that melt first (low gNz) green up first */
-  transformed.y*=gFd*mix(.38,1.,vLive)*(1.-.92*smoothstep(.25,.85,gCov));transformed.xz*=mix(1.25,1.,vLive);transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;`)
+  transformed.y*=gFd*mix(.38,1.,vLive)*(1.-.92*smoothstep(.25,.85,gCov));transformed.xz*=mix(1.25,1.,vLive);transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;vG=aG;
+  /* away from the camera: blades get a little wider (never thinner than a pixel, which flickered as static) and shorter, and
+     their colour melts into the ground's, so distant grass reads as a soft texture on the land, not noise */
+  {float cd=distance(gB,cameraPosition);vFar=smoothstep(5.,uR*.85,cd);transformed.xz*=1.+clamp(cd/9.,0.,1.6);transformed.y*=mix(1.,.6,vFar)*smoothstep(1.5,4.5,cd);}   /* and none right in front of the lens, where big blurred blades filled the screen */`)
       .replace('#include <project_vertex>',`#include <project_vertex>
   {float Hs=length(instanceMatrix[1].xyz),hb=aH*aH;vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vec2 wd=uWind.xy;
    float g=.5+.5*sin(dot(gB.xz,wd)*.16-uT*1.5+sin(dot(gB.xz,vec2(-wd.y,wd.x))*.07+uT*.3)*2.);g=g*g*(.55+.45*sin(dot(gB.xz,vec2(.05,.031))+uT*.21));
@@ -7855,11 +7858,16 @@ const GR=(()=>{
      off.xz+=(d/max(dl,.05))*k*hb*Hs*1.15;off.y-=k*aH*Hs*.5;}
    float ol=length(off.xz);off.y-=ol*ol/max(Hs,.05)*.45*aH;
    wp.xyz+=off;vGW=wp.xyz;mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;}`);
-    sh.fragmentShader='uniform vec3 uBG,uTG,uBD,uTD,uSunDir,uSunCol;uniform float uBright,uTrans;varying float vH;varying vec4 vI;varying vec3 vGW;varying float vLive;\n'+
-      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(.8+.4*vI.y)*uBright*(.65+.35*smoothstep(0.,.55,vH));diffuseColor.rgb=mix(mix(uBD,uTD,vH*.6)*vec3(.62,.52,.42)*uBright*(.8+.4*vI.y),diffuseColor.rgb,vLive);}
-#include <color_fragment>`).replace('#include <tonemapping_fragment>',`{vec3 V=normalize(vGW-cameraPosition);float bk=pow(max(0.,dot(V,uSunDir)),3.)*uTrans*vH*(.3+.7*vLive);gl_FragColor.rgb+=diffuseColor.rgb*uSunCol*bk*1.3;}
+    sh.fragmentShader='uniform vec3 uBG,uTG,uBD,uTD,uSunDir,uSunCol;uniform float uBright,uTrans;varying float vH;varying vec4 vI;varying vec3 vGW;varying float vLive;varying vec3 vG;varying float vFar;\n'+
+      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);t=mix(b,t,.65);b*=.9;t*=.9;   /* tips a little closer to the bases: a calmer meadow; a touch darker now no blade back is black */diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(.93+.14*vI.y)*uBright*(.86+.14*smoothstep(0.,.55,vH));diffuseColor.rgb=mix(mix(uBD,uTD,vH*.6)*vec3(.62,.52,.42)*uBright*(.93+.14*vI.y),diffuseColor.rgb,vLive);
+  /* rooted in the ground: each blade starts in the colour of the soil it grows from, and far blades take it over entirely */
+  diffuseColor.rgb=mix(vG,diffuseColor.rgb,smoothstep(0.,.65,vH)*(1.-vFar*.85));}
+#include <color_fragment>`).replace('#include <tonemapping_fragment>',`{vec3 V=normalize(vGW-cameraPosition);float bk=pow(max(0.,dot(V,uSunDir)),3.)*uTrans*vH*vH*(.3+.7*vLive)*(1.-vFar);gl_FragColor.rgb+=diffuseColor.rgb*uSunCol*bk*.8;}
 #include <tonemapping_fragment>`);};
-  mat.customProgramCacheKey=()=>'grass1';
+  /* both sides of a blade lit as its front: Lambert lit the back of a two-sided blade as if it faced away from the light, so half the
+     blades came out near-black among pale ones, the salt-and-pepper 'static' on the meadow */
+  {const ob=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack','vIndirectFront').replace('( gl_FrontFacing ) ? vLightFront : vLightBack','vLightFront');};}
+  mat.customProgramCacheKey=()=>'grass3';
   /* one clump: three tapered, slightly curved blades of 5 triangles, normals tilted up so they light softly like the ground */
   let geo=null;const mkGeo=()=>{const W=0.012+GS.wid*0.05,pos=[],nor=[],hh=[],idx=[];
     for(let b=0;b<3;b++){const a=b*2.094+0.4,ca=Math.cos(a),sa=Math.sin(a),ox=Math.cos(a+1.3)*0.05,oz=Math.sin(a+1.3)*0.05,lean=0.12+0.1*b,o=pos.length/3;
@@ -7877,7 +7885,7 @@ const GR=(()=>{
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
   const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
-    const M=[],A=[];const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
+    const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
       const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;if(waterAt(x,z)!==null)continue;
       let e=Math.min(trailD(x,z)-0.8,WORLD_?WORLD_.roadD(x,z)-2.3:99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
@@ -7888,8 +7896,9 @@ const GR=(()=>{
       const keep=smooth(0,eW,e)*(1-GS.rnd*0.85*smooth(0.05,0.6,-n1));if(r1>keep)continue;
       const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e));
       const dry=clamp(GS.dry+(n2*0.55+(r3-0.5)*0.5)*(0.35+GS.rnd),0,1);
-      ps.set(x,h-0.02,z);q.setFromAxisAngle(ax,r4*6.283);const ws=0.8+0.5*R();sc.set(ws,hs,ws);m4.compose(ps,q,sc);M.push(m4.clone());A.push(dry,R(),R(),0);}
-    const g=geo.clone(),n=M.length;g.setAttribute('aI',new THREE.InstancedBufferAttribute(new Float32Array(A),4));
+      ps.set(x,h-0.02,z);q.setFromAxisAngle(ax,r4*6.283);const ws=0.8+0.5*R();sc.set(ws,hs,ws);m4.compose(ps,q,sc);M.push(m4.clone());A.push(dry,R(),R(),0);
+      gc.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));GC.push(gc.r,gc.g,gc.b);}
+    const g=geo.clone(),n=M.length;g.setAttribute('aI',new THREE.InstancedBufferAttribute(new Float32Array(A),4));g.setAttribute('aG',new THREE.InstancedBufferAttribute(new Float32Array(GC),3));
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(x0+CELL/2,heightAt(x0+CELL/2,z0+CELL/2,'rim'),z0+CELL/2),CELL*0.75+2);
     const me=new THREE.InstancedMesh(g,mat,Math.max(1,n));me.count=n;M.forEach((m,i)=>me.setMatrixAt(i,m));me.instanceMatrix.needsUpdate=true;
     me.receiveShadow=!low;me.castShadow=false;scene.add(me);return {me,n};};
