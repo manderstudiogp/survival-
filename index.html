@@ -1388,7 +1388,7 @@ uniform sampler2D tDepth,tBok;uniform float cN,cF,focusZ,lens,maxCoc,focusRange,
 varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
 /* circle of confusion in pixels: zero inside the focus depth around the hiker, growing in front of and behind it */
-float cocZ(float z){float k=abs(1.-focusZ/z);k=max(0.,k-focusRange)/(1.-focusRange+1e-4);return min(1.,k*1.7)*maxCoc;}
+float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=texture2D(tIn,uv+vec2(1.,-1.)*rp).rgb,sw=texture2D(tIn,uv+vec2(-1.,1.)*rp).rgb,se=texture2D(tIn,uv+vec2(1.,1.)*rp).rgb,m=texture2D(tIn,uv).rgb;
   vec3 lu=vec3(0.299,0.587,0.114);float a=dot(nw,lu),b=dot(ne,lu),c=dot(sw,lu),d=dot(se,lu),e=dot(m,lu);
@@ -1400,7 +1400,7 @@ vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=tex
   return (lb<lo||lb>hi)?A:B;}
 void main(){
   vec3 col=fxaa(vUv,1./res);
-  if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.6,2.6,c));}
+  if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.35,7.,c));}
   float tb=lens>0.5?0.:tilt*0.009*smoothstep(tiltWidth,tiltWidth+0.32,abs(vUv.y-tiltCenter));
   if(tb>0.0003){vec3 acc=col;float a0=h21(vUv*res)*6.2831;float asp=res.y/res.x;
     for(int i=0;i<16;i++){float fi=float(i);float a=a0+fi*2.39996;vec2 o=vec2(cos(a)*asp,sin(a))*sqrt((fi+0.5)/16.)*tb;acc+=texture2D(tIn,vUv+o).rgb;}
@@ -1415,11 +1415,11 @@ const tiltScene=new THREE.Scene();tiltScene.add(new THREE.Mesh(new THREE.PlaneGe
    if its own blur disc reaches here; bright points weigh more so they bloom into round bokeh with soft brighter rims, clipped to
    cat's-eyes toward the frame edges), (2) a soft pass melts the samples together so discs are smooth, not dotted,
    (3) the final pass blends that over the sharp image wherever things are out of focus. */
-const rtH1=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false}),rtH2=rtH1.clone();
-const BU={tIn:{value:rtB.texture},tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(2,2)},hres:{value:new THREE.Vector2(1,1)},cN:UT.cN,cF:UT.cF,focusZ:UT.focusZ,maxCoc:UT.maxCoc,focusRange:UT.focusRange,bokeh:UT.bokeh,catEye:UT.catEye};
+const rtH1=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false}),rtH2=rtH1.clone(),rtP=rtH1.clone();
+const BU={tIn:{value:rtP.texture},tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(2,2)},hres:{value:new THREE.Vector2(1,1)},cN:UT.cN,cF:UT.cF,focusZ:UT.focusZ,maxCoc:UT.maxCoc,focusRange:UT.focusRange,bokeh:UT.bokeh,catEye:UT.catEye};
 const BOKCOMMON=`uniform sampler2D tIn,tDepth;uniform vec2 res,hres;uniform float cN,cF,focusZ,maxCoc,focusRange,bokeh,catEye;varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
-float cocZ(float z){float k=abs(1.-focusZ/z);k=max(0.,k-focusRange)/(1.-focusRange+1e-4);return min(1.,k*1.7)*maxCoc;}`;
+float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */`;
 const bokMat=new THREE.ShaderMaterial({uniforms:BU,depthTest:false,depthWrite:false,defines:{NS:isTouch?32:72},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:BOKCOMMON+`
@@ -1435,13 +1435,20 @@ void main(){float zc=vz(vUv),c0=cocZ(zc);vec3 cc=texture2D(tIn,vUv).rgb;vec3 acc
 const softMat=new THREE.ShaderMaterial({uniforms:{tIn:{value:rtH1.texture},hres:BU.hres},depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`uniform sampler2D tIn;uniform vec2 hres;varying vec2 vUv;
-void main(){vec2 p=1./hres;vec4 c=texture2D(tIn,vUv)*0.2;float r=1.6;
-  for(int i=0;i<8;i++){float a=float(i)*0.7854;c+=texture2D(tIn,vUv+vec2(cos(a),sin(a))*p*r)*0.1;}
+void main(){vec2 p=1./hres;vec4 c=texture2D(tIn,vUv)*0.12;
+  for(int i=0;i<8;i++){float a=float(i)*0.7854;vec2 d=vec2(cos(a),sin(a))*p;c+=texture2D(tIn,vUv+d*1.2)*0.065+texture2D(tIn,vUv+(d*2.6).yx*vec2(1.,-1.)+d*0.4)*0.045;}
   gl_FragColor=c;}`});
+/* (0) before gathering, the sharp image is shrunk to half size through a 4x4 tent, so thin grass blades are already averaged:
+   the sparse disc samples then see smooth colour instead of picking single blades, which sparkled like static as the grass moved */
+const preMat=new THREE.ShaderMaterial({uniforms:{tIn:{value:rtB.texture},res:BU.res},depthTest:false,depthWrite:false,
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D tIn;uniform vec2 res;varying vec2 vUv;
+void main(){vec2 p=1./res;gl_FragColor=0.25*(texture2D(tIn,vUv+vec2(-1.,-1.)*p)+texture2D(tIn,vUv+vec2(1.,-1.)*p)+texture2D(tIn,vUv+vec2(-1.,1.)*p)+texture2D(tIn,vUv+vec2(1.,1.)*p));}`});
+const preScene=new THREE.Scene();preScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),preMat));
 const bokScene=new THREE.Scene();bokScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),bokMat));
 const softScene=new THREE.Scene();softScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),softMat));
 UT.tBok.value=rtH2.texture;
-function sizeRT(){const pr=renderer.getPixelRatio(),w=Math.max(2,Math.floor(innerWidth*pr*SS)),h=Math.max(2,Math.floor(innerHeight*pr*SS));if(window.__sizeRefl)window.__sizeRefl(w,h);rt.setSize(w,h);U.res.value.set(w,h);rtB.setSize(w,h);UT.res.value.set(w,h);if(typeof rtH1!=='undefined'){const hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);rtH1.setSize(hw,hh);rtH2.setSize(hw,hh);BU.res.value.set(w,h);BU.hres.value.set(hw,hh);}}
+function sizeRT(){const pr=renderer.getPixelRatio(),w=Math.max(2,Math.floor(innerWidth*pr*SS)),h=Math.max(2,Math.floor(innerHeight*pr*SS));if(window.__sizeRefl)window.__sizeRefl(w,h);rt.setSize(w,h);U.res.value.set(w,h);rtB.setSize(w,h);UT.res.value.set(w,h);if(typeof rtH1!=='undefined'){const hw=Math.max(2,w>>1),hh=Math.max(2,h>>1);rtH1.setSize(hw,hh);rtH2.setSize(hw,hh);rtP.setSize(hw,hh);BU.res.value.set(w,h);BU.hres.value.set(hw,hh);}}
 sizeRT();
 
 const mcache={};
@@ -6687,7 +6694,7 @@ function frame(now){requestAnimationFrame(frame);frameN++;perfTick(now-last);con
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
   renderer.shadowMap.autoUpdate=!PERF.sh2;if(PERF.sh2&&(frameN&1))renderer.shadowMap.needsUpdate=true;   /* last resort when slow: the sun's shadows redraw every other frame */
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);if(labPost)labPost();}
 
 /* ---------- render profiler (Look Lab "Profile" button): times each part of a frame with the GPU finished after each
@@ -6701,7 +6708,7 @@ function benchFrames(n){const gl=renderer.getContext(),px=new Uint8Array(4),sync
     renderer.setRenderTarget(rt);renderer.render(scene,camera);calls+=renderer.info.render.calls;tris+=renderer.info.render.triangles;lap('scene');
     renderer.setRenderTarget(rtB);renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
     if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}lap('post');
-    if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}lap('blur');
+    if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}lap('blur');
     phOut(dt);lap('out');}
   const r={px:rt.width+'×'+rt.height,calls:Math.round(calls/n),tris:Math.round(tris/n)};let tot=0;for(const k in t){r[k]=t[k]/n;tot+=t[k]/n;}r.total=tot;return r;}
 function renderProfile(done){
