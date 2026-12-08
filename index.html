@@ -5527,6 +5527,9 @@ function pointsOf(n,fn,color,size){const a=new Float32Array(n*3);for(let i=0;i<n
   const m=new THREE.PointsMaterial({color,size,transparent:true,opacity:0,depthWrite:false});const pts=new THREE.Points(g,m);scene.add(pts);return {g,a,m,pts};}
 const glints=pointsOf(140,sampleWater,P.river,0.13);
 const flies=pointsOf(22,()=>[FIRE.x+rr(-7,7),rr(0.4,1.6),FIRE.z+rr(-7,7)],P.birch,0.07);flies.m.map=DOT;flies.m.alphaTest=0.02;flies.m.needsUpdate=true;   /* small soft dots, not squares */
+/* each firefly glows dimly and, now and then on its own rhythm, swells into a brief yellow flash */
+const flyC=new Float32Array(22*3),flyR=Array.from({length:22},(_,i)=>({ph:i*2.399,f:0.75+((i*37)%11)/11*0.9}));flies.g.setAttribute('color',new THREE.BufferAttribute(flyC,3));
+Object.assign(flies.m,{vertexColors:true,color:new THREE.Color(0xffffff),blending:THREE.AdditiveBlending});flies.m.needsUpdate=true;
 const flyBase=flies.a.slice();
 const foam=OC?pointsOf(110,()=>{const S_=OC.STACKS[(rng()*OC.STACKS.length)|0],a=rng()*6.283,r=S_.r*rr(1.0,1.35);return [S_.x+Math.cos(a)*r,OC.SEA+0.15,S_.z+Math.sin(a)*r];},P.white,0.16)
   :GZ?pointsOf(70,()=>{const a=rng()*3.14,r=rr(0.2,1.8);return [GZ.gx(-16.4)+Math.cos(a)*r,-GZ.FD-0.05,-15.2+Math.sin(a)*r*0.7];},P.river,0.17)
@@ -6662,7 +6665,9 @@ function visuals(dt){
   // water ripple + glints + fireflies
   WU.uT.value=T;const wa=water.arr,wb=water.base;for(let i=0;i<wa.length;i+=3)wa[i+1]=wb[i/3]+Math.sin(T*1.4+wa[i]*1.3+wa[i+2]*0.9)*0.05;
   water.g.attributes.position.needsUpdate=true;water.g.computeVertexNormals();
-  glints.m.opacity=night*(0.55+0.3*Math.sin(T*2.1));flies.m.opacity=night*0.8;
+  glints.m.opacity=night*(0.55+0.3*Math.sin(T*2.1));flies.m.opacity=night*0.9;
+  for(let i=0;i<22;i++){const r=flyR[i],p=Math.pow(Math.max(0,Math.sin(T*r.f+r.ph)),14)*(0.6+0.4*Math.sin(r.ph*3.1)*Math.sin(r.ph*3.1));
+    flyC[i*3]=0.32+0.68*p;flyC[i*3+1]=0.27+0.65*p;flyC[i*3+2]=0.08+0.22*p;}flies.g.attributes.color.needsUpdate=true;
   for(let i=0;i<flies.a.length;i+=3){flies.a[i]=flyBase[i]+Math.sin(T*0.5+i)*0.8;flies.a[i+1]=flyBase[i+1]+Math.sin(T*1.3+i*0.7)*0.3;flies.a[i+2]=flyBase[i+2]+Math.cos(T*0.4+i*1.3)*0.8;}
   flies.g.attributes.position.needsUpdate=true;
   if(FALL){const fa=FALL.fa,fb=FALL.base;for(let i=0;i<fa.length;i+=3){fa[i]=fb[i]+Math.sin(T*6+fb[i+1]*3+i)*0.05;fa[i+2]=fb[i+2]+Math.sin(T*5+fb[i+1]*2)*0.06;}
