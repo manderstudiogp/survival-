@@ -1476,7 +1476,19 @@ class Merger{constructor(){this.p=[];this.c=[];}
   buildChunks(cell){const bins=new Map();this.p.forEach((a,i)=>{let sx=0,sz=0;const n=a.length/3;for(let k=0;k<a.length;k+=3){sx+=a[k];sz+=a[k+2];}
       const key=Math.floor(sx/n/cell)+','+Math.floor(sz/n/cell);let b=bins.get(key);if(!b)bins.set(key,b={p:[],c:[]});b.p.push(a);b.c.push(this.c[i]);});
     const out=[];for(const b of bins.values()){const m=new Merger();m.p=b.p;m.c=b.c;const g=m.build();g.computeBoundingSphere();out.push(g);}return out;}}
-const S=new Merger(),TENTM=new Merger(),CARM=new Merger();S.solid=true;   /* every rock and log in the world mergers is climbable, wherever it is placed from */
+const S=new Merger(),TENTM=new Merger(),CARM=new Merger();
+/* ---------- campfire pit, after the owner's reference: a dusty pad with an ash centre and pebbles, a ring of 12 rounded pale
+   stones, a teepee of split logs over kindling. Laid out with its own random numbers (the world's stream is left untouched). */
+function firePit(m,ox,oy,oz){let h=1234567;const r=()=>{h=Math.imul(h^h>>>13,1274126177)+0x6D2B79F5|0;return ((h>>>0)%100000)/100000;};const sv=seed;
+  m.add(G.cyl8,0x6E5038,M(ox,oy-0.005,oz,0.3,1.08,0.03,1.0));m.add(G.cyl6,0x4A3A2E,M(ox,oy+0.004,oz,0.9,0.62,0.03,0.58));   /* dusty pad, ash centre */
+  for(let k=0;k<12;k++){const a=k/12*6.283+r()*0.12,rr=0.74+r()*0.05,w=0.15+r()*0.05;m.add(G.dod,0xA89F92,M(ox+Math.cos(a)*rr,oy+0.09,oz+Math.sin(a)*rr,r()*6,w,0.12+r()*0.03,w*(0.85+r()*0.3)));}
+  for(let k=0;k<18;k++){const a=r()*6.283,rr=k<12?0.86+r()*0.2:0.2+r()*0.4,w=0.025+r()*0.03;m.add(G.dod,k%3?0x8E857A:0x6F665C,M(ox+Math.cos(a)*rr,oy+0.015,oz+Math.sin(a)*rr,r()*6,w,w*0.7,w));}
+  for(let k=0;k<5;k++){const a=k/5*6.283+0.3,lean=0.62+r()*0.12,len=0.7+r()*0.12;   /* split logs leaning into a teepee */
+    m.add(G.cyl5,k%2?0xB07A45:0x9A6638,M(ox+Math.cos(a)*0.2,oy+0.25,oz+Math.sin(a)*0.2,-a,0.065,len,0.08,0,lean));}
+  for(let k=0;k<2;k++){const a=k*1.7+0.4;m.add(G.box,0xA0703F,M(ox,oy+0.07,oz,a,0.13,0.1,0.62));}
+  for(let k=0;k<7;k++){const a=r()*6.283;m.add(G.cyl6,0x7A5530,M(ox+Math.cos(a)*0.28,oy+0.04,oz+Math.sin(a)*0.28,-a+1.57,0.012,0.3+r()*0.15,0.012,0,1.45));}
+  seed=sv;}
+S.solid=true;   /* every rock and log in the world mergers is climbable, wherever it is placed from */
 const colliders=[],edges=[];
 
 /* ---------- ground ---------- */
@@ -2095,8 +2107,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   for(const[x,y,z]of O.stackTrees){const b=pick(BENT),me=new THREE.Mesh(b.geo,matV);me.position.set(x,y,z);me.rotation.y=wy+rr(-.2,.2);me.scale.setScalar(rr(0.6,0.8));me.castShadow=me.receiveShadow=true;scene.add(me);}
   }
   // campfire ring, logs and seats
-  for(let k=0;k<9;k++){const a=k/9*6.283;S.add(G.dod,P.shale,M(FIRE.x+Math.cos(a)*0.62,0.08,FIRE.z+Math.sin(a)*0.62,a,0.17,0.13,0.17));}
-  for(let k=0;k<3;k++)S.add(G.cyl6,P.earth,M(FIRE.x,0.1,FIRE.z,k*1.05,0.07,0.85,0.07,0,Math.PI/2));
+  firePit(S,FIRE.x,0,FIRE.z);
+  {const tc=g=>(g.index?g.index.count:g.attributes.position.count)/3,n=9*tc(G.dod)+3*tc(G.cyl6);for(let i=0;i<n;i++)rng();}   /* the old 9-stone ring's random draws, so the world after it is unchanged */
 
   // tent facing the fire
   const tr=Math.atan2(-(FIRE.z-TENT.z),FIRE.x-TENT.x),dx=Math.cos(tr),dz=-Math.sin(tr);
@@ -2190,10 +2202,41 @@ function carSync(){if(!car)return;const sx=Math.sin(car.rot),cz=Math.cos(car.rot
 carSync();
 
 /* ---------- campfire flames ---------- */
+/* after the owner's reference: layered faceted flame tongues (deep orange, orange, a pale core) that flicker and sway on their
+   own, glowing coals, sparks that rise and fade, and a few soft smoke wisps. Paper-craft facets, no textures. */
 const flame=new THREE.Group();flame.position.set(FIRE.x,0.1,FIRE.z);scene.add(flame);
-const fOuter=mesh(G.cone5,P.pumpkin,true);fOuter.scale.set(0.34,0.9,0.34);fOuter.position.y=0.45;
-const fInner=mesh(G.cone5,P.birch,true);fInner.scale.set(0.2,0.62,0.2);fInner.position.y=0.33;
-flame.add(fOuter,fInner);fOuter.material.userData.noSnow=true;fInner.material.userData.noSnow=true;
+const FX=(()=>{const tongues=new THREE.Group();flame.add(tongues);
+  /* one tongue: a 5-sided cone in 4 bands, pinched and bent so it licks up like a flame; flat-shaded facets */
+  const tongueGeo=(bend)=>{const g=new THREE.ConeGeometry(1,1,5,4,true).translate(0,0.5,0),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const y=p.getY(i),w=Math.sin(Math.PI*Math.min(1,y*1.15+0.08))*0.9+0.1;p.setX(i,p.getX(i)*w+Math.sin(y*2.6)*bend*y);p.setZ(i,p.getZ(i)*w*0.75);}
+    const n=g.toNonIndexed();n.computeVertexNormals();return n;};
+  const geos=[tongueGeo(0.25),tongueGeo(-0.3),tongueGeo(0.12)];
+  const mk=(c,o,add)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});m.userData.noSnow=true;return m;};
+  const mats=[mk(0xD9481A,0.78),mk(0xF2902A,0.82),mk(0xFFD57A,0.9,true)];
+  const L_=[];/* [layer, angle, radius, height, width] */
+  [[0,0.0,0.12,0.95,0.17],[0,2.1,0.13,0.8,0.15],[0,4.2,0.12,0.88,0.16],[0,1.0,0.06,1.15,0.14],[1,0.6,0.08,0.75,0.12],[1,2.8,0.09,0.68,0.11],[1,4.9,0.07,0.82,0.12],[2,0.2,0.03,0.52,0.08],[2,3.3,0.04,0.45,0.07]].forEach(([l,a,r,h,w],i)=>{
+    const me=new THREE.Mesh(geos[i%3],mats[l]);me.position.set(Math.cos(a)*r,0.06,Math.sin(a)*r);me.rotation.y=a*1.7;w*=1.45;h*=1.1;me.scale.set(w,h,w);me.renderOrder=10+l;tongues.add(me);
+    L_.push({me,h,w,a,ph:i*1.37,sp:5+i%4*1.3,lean:(i%2?1:-1)*0.12});});
+  const coalM=new THREE.MeshBasicMaterial({color:0xFF5A1E});coalM.userData.noSnow=true;
+  for(let k=0;k<9;k++){const a=k/9*6.283,r=0.08+(k%3)*0.06,c=new THREE.Mesh(G.dod,coalM);c.position.set(Math.cos(a)*r,0.0,Math.sin(a)*r);c.scale.set(0.045,0.03,0.045);c.rotation.y=k;flame.add(c);}
+  /* sparks: rise, drift, fade; respawn at the coals */
+  const NS=44,sp=new Float32Array(NS*3),sv=[],sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  const spM=new THREE.PointsMaterial({color:0xFFA040,size:0.045,transparent:true,opacity:0.95,depthWrite:false,blending:THREE.AdditiveBlending});spM.userData.noSnow=true;
+  const sparks=new THREE.Points(sg,spM);sparks.frustumCulled=false;flame.add(sparks);
+  const spawn=(i,age)=>{sv[i]={x:(Math.random()-0.5)*0.25,y:0.2+Math.random()*0.3,z:(Math.random()-0.5)*0.25,vx:(Math.random()-0.5)*0.25,vy:0.7+Math.random()*0.9,vz:(Math.random()-0.5)*0.25,t:age||0,life:1.2+Math.random()*1.4};};
+  for(let i=0;i<NS;i++)spawn(i,Math.random()*2);
+  /* smoke: a few soft grey facets that swell and thin as they rise */
+  const smM=[];const wisps=[];for(let k=0;k<5;k++){const m=new THREE.MeshLambertMaterial({color:0x6a625c,transparent:true,opacity:0,depthWrite:false,flatShading:true});m.userData.noSnow=true;smM.push(m);
+    const w=new THREE.Mesh(G.ico,m);w.renderOrder=9;flame.add(w);wisps.push({w,t:k/5});}
+  function tick(dt,f,lit){tongues.visible=sparks.visible=lit;for(const W_ of wisps)W_.w.visible=lit;if(!lit)return;
+    tongues.scale.set(f,f,f);
+    for(const o of L_){const k=Math.sin(T*o.sp+o.ph)*0.5+Math.sin(T*o.sp*1.9+o.ph*2.1)*0.3;
+      o.me.scale.set(o.w*(1-k*0.08),o.h*(1+k*0.18),o.w*(1-k*0.08));o.me.rotation.z=o.lean+Math.sin(T*2.3+o.ph)*0.12;o.me.rotation.x=Math.sin(T*1.7+o.ph*1.3)*0.08;o.me.rotation.y+=dt*0.6;}
+    for(let i=0;i<NS;i++){const q=sv[i];q.t+=dt;if(q.t>q.life)spawn(i);q.vx+=Math.sin(T*1.3+i)*dt*0.4;q.x+=q.vx*dt;q.y+=q.vy*dt*f;q.z+=q.vz*dt;sp[i*3]=q.x;sp[i*3+1]=q.y*f;sp[i*3+2]=q.z;}
+    sg.attributes.position.needsUpdate=true;spM.opacity=0.9;spM.size=0.04+0.01*Math.sin(T*9);
+    for(const W_ of wisps){W_.t=(W_.t+dt*0.16)%1;const t=W_.t,s_=0.12+t*0.55;W_.w.position.set(Math.sin(T*0.5+t*5)*0.25*t,1.0+t*2.6*f,Math.cos(T*0.4+t*4)*0.2*t);
+      W_.w.scale.set(s_,s_*0.6,s_);W_.w.rotation.set(t*2,t*3,0);W_.w.material.opacity=0.22*Math.sin(Math.PI*t)*f;}}
+  return {tick};})();
 
 /* ---------- lights ---------- */
 const hemi=new THREE.HemisphereLight(0xf2f0e4,0x8b7d5c,0.58);scene.add(hemi);
@@ -2709,6 +2752,22 @@ function autoSkin(R,tips,V,n,size){
     let tot=0;const ws=[];for(let q=0;q<4;q++){const v=Math.exp(-(c[q][0]-c[0][0])/kk);ws.push(v);tot+=v;}
     for(let q=0;q<4;q++){SI[i*4+q]=segs[c[q][1]].bi;SW[i*4+q]=ws[q]/tot;}}
   return {SI,SW};}
+/* coat clean-up: snapping each face to the paper palette and taking its own light/dark from the texture left fur speckled
+   (a dark face here, a pale one there). Stray colour patches of 4 faces or fewer take the colour around them, and each face's
+   shade is blended with its neighbours' (two passes), so coats read as soft patches; eyes, noses and markings stay. */
+function furClean(idx,pal,shade,n,nf){const cnt=new Uint32Array(n+1);for(let i=0;i<nf*3;i++)cnt[idx[i]+1]++;for(let v=0;v<n;v++)cnt[v+1]+=cnt[v];
+  const vf=new Uint32Array(nf*3),fill=cnt.slice(0,n);for(let t=0;t<nf;t++)for(let c=0;c<3;c++)vf[fill[idx[t*3+c]]++]=t;
+  const nbr=t=>{const o=new Set();for(let c=0;c<3;c++){const v=idx[t*3+c];for(let k=cnt[v];k<cnt[v+1];k++)if(vf[k]!==t)o.add(vf[k]);}return o;};
+  const N=[];for(let t=0;t<nf;t++)N.push([...nbr(t)]);
+  const P=Uint8Array.from(pal),seen=new Uint8Array(nf);
+  for(let t=0;t<nf;t++){if(seen[t])continue;const comp=[t],st=[t];seen[t]=1;
+    while(st.length&&comp.length<=4){const f=st.pop();for(const g of N[f])if(!seen[g]&&P[g]===P[t]){seen[g]=1;st.push(g);comp.push(g);}}
+    if(comp.length>4){while(st.length){const f=st.pop();for(const g of N[f])if(!seen[g]&&P[g]===P[t]){seen[g]=1;st.push(g);}}continue;}
+    const votes=new Map();for(const f of comp)for(const g of N[f])if(P[g]!==P[t])votes.set(P[g],(votes.get(P[g])||0)+1);
+    let bk=-1,bv=0;for(const[k,v]of votes)if(v>bv){bv=v;bk=k;}if(bk>=0)for(const f of comp)P[f]=bk;}
+  let S=new Float32Array(nf);for(let t=0;t<nf;t++)S[t]=shade?shade[t]/200:1;
+  if(shade)for(let pass=0;pass<2;pass++){const S2=new Float32Array(nf);for(let t=0;t<nf;t++){let a=0,m=0;for(const g of N[t])if(P[g]===P[t]){a+=S[g];m++;}S2[t]=m?S[t]*0.35+a/m*0.65:S[t];}S=S2;}
+  return {pal:P,sh:S};}
 function buildModelChar(key,M,builder,opts){
   const f=M.fit,C=builder(f),R=C.rig;C.label=C.label;C.isModel=true;
   if(C.bind)for(const n in C.bind)R.bones[n].rotation.set(...C.bind[n]);  /* pose the rig like the model */
@@ -2717,7 +2776,8 @@ function buildModelChar(key,M,builder,opts){
   const size=f.s||1.5,{SI,SW}=autoSkin(R,C.tips,V,n,size);
   const nf=M.f,pos=new Float32Array(nf*9),si=new Float32Array(nf*12),sw=new Float32Array(nf*12),co=new Float32Array(nf*9),cp=new Float32Array(nf*9);
   const shade=M.k?dec(M.k,Uint8Array):null;  /* per-face light/dark taken from your texture */
-  for(let t=0;t<nf;t++){const sh=shade?shade[t]/200:0.9+rng()*0.1,pc=PALC[pal[t]];
+  const {pal:palS,sh:shS}=furClean(idx,pal,shade,n,nf);
+  for(let t=0;t<nf;t++){const sh=shade?shS[t]:0.9+rng()*0.1,pc=PALC[palS[t]];
     for(let c=0;c<3;c++){const v=idx[t*3+c],o=t*9+c*3;pos.set(V.subarray(v*3,v*3+3),o);si.set(SI.subarray(v*4,v*4+4),t*12+c*4);sw.set(SW.subarray(v*4,v*4+4),t*12+c*4);
       for(let k=0;k<3;k++)co[o+k]=col[t*3+k]/255;cp[o]=pc.r*sh;cp[o+1]=pc.g*sh;cp[o+2]=pc.b*sh;}
     if(opts&&opts.dropY!==undefined){const b=t*9;if(pos[b+1]>opts.dropY&&pos[b+4]>opts.dropY&&pos[b+7]>opts.dropY)for(let k=3;k<9;k++)pos[b+k]=pos[b+(k%3)];}}
@@ -5613,7 +5673,7 @@ CAMP.home={fx:FIRE.x,fz:FIRE.z,tx:TENT?TENT.x:0,tz:TENT?TENT.z:0};
 setTimeout(()=>{const hx=CAMP.home.fx,hz=CAMP.home.fz,free=()=>!(CAMP.state==='set'&&hyp(FIRE.x-hx,FIRE.z-hz)<0.5)&&!EXTRA.fires.some(f=>hyp(f.x-hx,f.z-hz)<0.8);
   inter.push({x:hx,z:hz,lv:'rim',r:2.3,on:free,label:()=>st.sticks>=3?'Light the old fire pit (3 sticks)':'Old fire pit. Bring 3 sticks to light it.',can:()=>st.sticks>=3,
     act(){st.sticks-=3;EXAT=[hx,hz];placeExtra('fire');EXAT=null;const f=EXTRA.fires[EXTRA.fires.length-1];if(f)f.fuel=0.3;if(typeof setSpawn==='function')setSpawn(hx,hz);toast('The old fire pit crackles back to life.',2.6);}});},0);
-const campRing=(()=>{const m=new Merger();for(let k=0;k<9;k++){const a=k/9*6.283;m.add(G.dod,P.shale,M(Math.cos(a)*0.62,0.08,Math.sin(a)*0.62,a,0.17,0.13,0.17));}for(let k=0;k<3;k++)m.add(G.cyl6,P.earth,M(0,0.1,0,k*1.05,0.07,0.85,0.07,0,Math.PI/2));
+const campRing=(()=>{const m=new Merger();firePit(m,0,0,0);
   const me=new THREE.Mesh(m.build(),matV);me.receiveShadow=true;me.visible=false;scene.add(me);return me;})();
 const campBox=(()=>{const m=new Merger();m.add(G.box,P.tent,M(0,0.25,0,0,0.9,0.5,0.6));m.add(G.box,P.rust,M(0,0.52,0,0,0.94,0.06,0.64));const me=new THREE.Mesh(m.build(),matV);me.castShadow=true;me.visible=false;scene.add(me);return me;})();
 const fireCol=colliders.find(c=>c.x===FIRE.x&&c.z===FIRE.z&&c.r===0.55),tentCol=TENT?colliders.find(c=>c.x===TENT.x&&c.z===TENT.z&&c.r===1.15):null;
@@ -6572,7 +6632,7 @@ function visuals(dt){
   hemi.intensity=(0.42+0.16*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
-  if(lit){const f=0.35+0.65*Math.min(1,st.fuel*1.6),w=1+Math.sin(T*13)*0.06+Math.sin(T*7.3)*0.05;flame.scale.set(f*(2-w),f*w,f*(2-w));fInner.rotation.y+=dt*2;fOuter.rotation.y-=dt*1.4;}
+  FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
   fireLight.intensity=L.fire*(lit?1:0)*(0.9+2.0*night)*(0.55+0.45*Math.min(1,st.fuel*1.6))*(0.88+0.12*Math.sin(T*11)*Math.sin(T*4.3));
   const hl=car&&st.truckOn?night:0;truckLight.intensity=2.0*hl*L.head;headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
