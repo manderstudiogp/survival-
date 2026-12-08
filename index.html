@@ -4308,11 +4308,32 @@ function hqLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'
     for(const k in(ex.glow||{}))glow[k]=fix(await g.parser.getDependency('texture',ex.glow[k].texture));
     cb({geo:me.geometry,map:fix(me.material.map),glow,anchors:ex.anchors||{},extras:ex});console.log('Model '+name+': loaded');}catch(e){console.warn('Model '+name,e);}},
     undefined,e=>console.warn('Model '+name+' failed, keeping the old one',e));}catch(e){console.warn(e);}});}
+/* the textured Watcher has its own two glowing eyes painted into its textures; the game adds blinking eyes of its own, and where
+   the two pairs did not line up exactly some Watchers showed four. The painted ones are found (the bright discs in the glow
+   map) and painted out of both textures, so only the game's two eyes remain. */
+function wScrubEyes(r){const G=r.glow&&r.glow.lights,Mp=r.map;if(!G||!G.image||!Mp||!Mp.image)return;
+  const toCv=img=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return {c,x,d:x.getImageData(0,0,c.width,c.height)};};
+  const g=toCv(G.image),gw=g.c.width,gh=g.c.height,gd=g.d.data,CS=Math.max(4,Math.round(gw/256)),cw=Math.ceil(gw/CS),ch=Math.ceil(gh/CS),cell=new Uint8Array(cw*ch);
+  for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){let n=0,b=0;for(let y=j*CS;y<Math.min(gh,(j+1)*CS);y+=2)for(let x=i*CS;x<Math.min(gw,(i+1)*CS);x+=2){const o=(y*gw+x)*4;n++;if(gd[o]+gd[o+1]+gd[o+2]>600)b++;}if(n&&b/n>0.55)cell[j*cw+i]=1;}
+  const seen=new Uint8Array(cw*ch),blobs=[];
+  for(let k=0;k<cw*ch;k++){if(!cell[k]||seen[k])continue;const st=[k];seen[k]=1;let x0=1e9,x1=-1,y0=1e9,y1=-1,n=0;
+    while(st.length){const q=st.pop(),qi=q%cw,qj=(q/cw)|0;n++;x0=Math.min(x0,qi);x1=Math.max(x1,qi);y0=Math.min(y0,qj);y1=Math.max(y1,qj);
+      for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=qi+a,nj=qj+b;if(ni<0||nj<0||ni>=cw||nj>=ch)continue;const nk=nj*cw+ni;if(cell[nk]&&!seen[nk]){seen[nk]=1;st.push(nk);}}}
+    if(n>=4&&x1-x0>=1&&y1-y0>=1)blobs.push({cx:(x0+x1+1)/2*CS,cy:(y0+y1+1)/2*CS,r:Math.max(x1-x0+1,y1-y0+1)*CS/2});}
+  if(!blobs.length)return;
+  const m=toCv(Mp.image),mw=m.c.width,mh=m.c.height,md=m.d.data,sx=mw/gw,sy=mh/gh;
+  for(const b of blobs){const R0=b.r*1.8;   /* the glow map: the disc and the arc around it go dark */
+    for(let y=Math.max(0,b.cy-R0|0);y<Math.min(gh,b.cy+R0);y++)for(let x=Math.max(0,b.cx-R0|0);x<Math.min(gw,b.cx+R0);x++)if(hyp(x-b.cx,y-b.cy)<R0){const o=(y*gw+x)*4;gd[o]=gd[o+1]=gd[o+2]=0;}
+    /* the colour map: fill the disc with the average of a ring just outside it */
+    const cx=b.cx*sx,cy=b.cy*sy,rr_=b.r*sx*1.6;let a=[0,0,0],n=0;
+    for(let t=0;t<64;t++){const an=t/64*6.283,x=cx+Math.cos(an)*rr_*1.25|0,y=cy+Math.sin(an)*rr_*1.25|0;if(x<0||y<0||x>=mw||y>=mh)continue;const o=(y*mw+x)*4;a[0]+=md[o];a[1]+=md[o+1];a[2]+=md[o+2];n++;}
+    if(n){a=a.map(v=>v/n);for(let y=Math.max(0,cy-rr_|0);y<Math.min(mh,cy+rr_);y++)for(let x=Math.max(0,cx-rr_|0);x<Math.min(mw,cx+rr_);x++){const dd=hyp(x-cx,y-cy)/rr_;if(dd<1){const o=(y*mw+x)*4,k=smooth(1,0.8,dd);md[o]+= (a[0]-md[o])*k;md[o+1]+=(a[1]-md[o+1])*k;md[o+2]+=(a[2]-md[o+2])*k;}}}}
+  g.x.putImageData(g.d,0,0);m.x.putImageData(m.d,0,0);G.image=g.c;G.needsUpdate=true;Mp.image=m.c;Mp.needsUpdate=true;console.log('Watcher: painted eyes removed ('+blobs.length+')');}
 function wLoadHQ(){const W0=WATCH,ap=r=>{const mat=wPaletteMat(r.map,r.glow.lights||null);let sm;
     if(!wHQR.done){sm=KIT.reskin(W0.C,r.geo,mat);wHQR.done=true;}   /* the first one fits the textured skin to the skeleton; the others reuse it */
     else{sm=new THREE.SkinnedMesh(r.geo,mat);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;W0.R.root.add(sm);sm.bind(W0.C.sm.skeleton,W0.C.sm.bindMatrix);}
     W0.hq=sm;W0.hqMat=mat;wApplyModel();};
-  if(wHQR&&wHQR.r){ap(wHQR.r);return;}if(wHQR){wHQR.q.push(ap);return;}wHQR={q:[ap],r:null,done:false};hqLoad('watcher',r=>{wHQR.r=r;wHQR.q.forEach(f=>f(r));});}
+  if(wHQR&&wHQR.r){ap(wHQR.r);return;}if(wHQR){wHQR.q.push(ap);return;}wHQR={q:[ap],r:null,done:false};hqLoad('watcher',r=>{try{wScrubEyes(r);}catch(e){console.warn('eye scrub',e);}wHQR.r=r;wHQR.q.forEach(f=>f(r));});}
 /* ---------- the van: real model and texture (palette grade baked into the texture, no shader), smooth shading.
    Its own head/tail lamps, warm window glow and a lamp over the side door come on with the van's lights. ---------- */
 const VCFG={hq:true,lamps:1,win:1,door:1};const VAN={me:null,old:null,mat:null};
@@ -4542,10 +4563,16 @@ function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,
 /* eyes blink now and then; lights breathe slowly (every Watcher, yours or a friend's) */
 function wEyes(Wt,dt){const R=Wt.R;
   if((Wt.blinkT-=dt)<=0){Wt.blink=0.16;Wt.blinkT=rr(2.5,6);}Wt.blink=Math.max(0,Wt.blink-dt);
-  const ey=Wt.blink>0?0.12:1;if(Wt.eyeMat)Wt.eyeMat.color.setHex(0x9fd8cf).multiplyScalar(Math.min(1.4,WCFG.eyes));for(const e of Wt.eyes)e.scale.y=ey;
+  /* two eyes, not one blob: from further off the eyes, halos and glints dim (so the screen bloom no longer melts them together)
+     and the fixed-size glints shrink with the gap between the eyes, so they never overlap at any zoom */
+  let far=0,gsz=0.016;if(Wt.eyes.length>=2){Wt.eyes[0].getWorldPosition(_we);const d=_we.distanceTo(camera.position);far=smooth(7,30,d);
+    _wf.copy(_we).project(camera);Wt.eyes[1].getWorldPosition(_wc);_wc.project(camera);const sep=hyp((_wf.x-_wc.x)*camera.aspect,_wf.y-_wc.y);
+    gsz=clamp(0.6*sep/camera.projectionMatrix.elements[5],0.004,0.016);}
+  const ey=Wt.blink>0?0.12:1;if(Wt.eyeMat)Wt.eyeMat.color.setHex(0x9fd8cf).multiplyScalar(Math.min(1.1,WCFG.eyes)*(1-0.12*far));for(const e of Wt.eyes)e.scale.y=ey;
   /* the halos float a little toward the camera so the head never clips them, and fade when it looks away */
   for(let i=0;i<Wt.eyes.length;i++){Wt.eyes[i].getWorldPosition(_we);Wt.eyes[i].getWorldDirection(_wf);_wc.copy(camera.position).sub(_we).normalize();
-    const face=smooth(-0.25,0.35,_wf.dot(_wc));for(const h of[Wt.halo[i*2],Wt.halo[i*2+1]]){h.visible=face>0.01;h.position.copy(_we).addScaledVector(_wc,0.2);h.material.opacity=ey*face*(h.material.sizeAttenuation?0.7:1)*WCFG.eyes;if(h.material.sizeAttenuation)h.scale.setScalar(WCFG.halo);}}
+    const face=smooth(-0.25,0.35,_wf.dot(_wc));for(const h of[Wt.halo[i*2],Wt.halo[i*2+1]]){h.visible=face>0.01;h.position.copy(_we).addScaledVector(_wc,0.2);
+      h.material.opacity=ey*face*(h.material.sizeAttenuation?0.5*(1-0.6*far):0.95)*WCFG.eyes;if(h.material.sizeAttenuation)h.scale.setScalar(WCFG.halo);else h.scale.setScalar(gsz);}}
   if(Wt.glow)Wt.glow.material.opacity=(0.4+0.12*Math.sin(T*1.3))*WCFG.glow;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4) */
   R.bones.head.getWorldPosition(_wh);_wh.y+=0.15;Wt.glp.copy(_wh);Wt.gl=0.05*L.glow*ey*WCFG.eyes;}
