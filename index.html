@@ -8083,7 +8083,8 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired */if(hyp(player.x-C0.x,player.z-C0.z)>40)putPlayer();};
+  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired *//* only a safety net now: it used to send you back to the middle once you were 40 m out, which caught you exploring the lighthouse */
+    if(!isFinite(player.x)||!isFinite(player.z)||hyp(player.x-C0.x,player.z-C0.z)>400||(player.y!==undefined&&player.y<-40))putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
     font:12px/1.3 system-ui,sans-serif;border-radius:10px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.35)}#labP h5{margin:6px 0 3px;font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
