@@ -4519,6 +4519,22 @@ function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,
     Wt.x=player.x;Wt.z=player.z;Wt.rot=player.rot;Wt.mode='ctl';Wt.y=player.g?player.g.position.y:wGY(Wt.x,Wt.z);
     R.root.visible=true;R.root.position.set(Wt.x,Wt.y,Wt.z);R.root.rotation.y=Wt.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);Wt.hy=0;
     wEyes(Wt,dt);if(player.g)player.g.visible=false;if(Wt.mk)Wt.mk.visible=false;return;}
+  /* ...and the others gather round it like a little tribe: each keeps its own spot in a loose ring behind and beside you, walks
+     or dashes to catch up, and when you stop they stand about, look around, crouch, now and then glance at you or each other */
+  if(WATCHERS[0].ctl&&Wt!==WATCHERS[0]){const i=WATCHERS.indexOf(Wt),n=Math.max(1,WATCHERS.length-1),L0=WATCHERS[0];
+    if(Wt.mode!=='tribe'){Wt.mode='tribe';const a0=player.rot+Math.PI+(i-n/2)*0.8;Wt.x=player.x+Math.sin(a0)*9;Wt.z=player.z+Math.cos(a0)*9;
+      Wt.rot=Math.atan2(player.x-Wt.x,player.z-Wt.z);Wt.tv=0;Wt.idT=0;Wt.slot=rr(-0.25,0.25);Wt.sr=rr(1.7,2.8);for(const h of Wt.halo)h.visible=false;}
+    if((Wt.idT-=dt)<=0){Wt.idT=rr(4,9);Wt.slot=rr(-0.3,0.3);Wt.sr=rr(1.6,3);Wt.idle=['idle','idle','look','crouch','standpeek'][Math.floor(rng()*5)];Wt.gaze=rng()<0.5?-1:Math.floor(rng()*WATCHERS.length);}
+    const ang=player.rot+Math.PI+((i-1)-(n-1)/2)*0.95+Wt.slot,tx=player.x+Math.sin(ang)*Wt.sr,tz=player.z+Math.cos(ang)*Wt.sr,dx=tx-Wt.x,dz=tz-Wt.z,d=hyp(dx,dz);
+    const want_=d<0.25?0:d>5?3.2:Math.min(1.1,0.4+d*0.5);Wt.tv+=(want_-Wt.tv)*Math.min(1,dt*(want_>2?5:2.5));
+    const clip=Wt.tv<0.1?(R.clips[Wt.idle]?Wt.idle:'idle'):Wt.tv<2?'walk':'scurry';if(R.cur!==clip)R.play(clip);
+    if(Wt.tv>0.05&&d>0.02){const st_=Math.min(d,Wt.tv*dt);Wt.x+=dx/d*st_;Wt.z+=dz/d*st_;Wt.rot=lerpAng(Wt.rot,Math.atan2(dx,dz),1-Math.exp(-6*dt));
+      const lo=R.loco();if(lo&&lo.stride>0)R.phase+=st_/(lo.stride*WCFG.size);}
+    else{const g=Wt.gaze>=0&&WATCHERS[Wt.gaze]&&WATCHERS[Wt.gaze]!==Wt?WATCHERS[Wt.gaze]:L0;Wt.rot=lerpAng(Wt.rot,Math.atan2(g.x-Wt.x,g.z-Wt.z),1-Math.exp(-1.5*dt));
+      const lc=R.layers.find(l=>l.name===R.cur);if(lc&&lc.clip.loco)R.phase+=dt*lc.clip.loco.speed/lc.clip.loco.stride;}
+    Wt.y=wGY(Wt.x,Wt.z);R.root.visible=true;R.root.position.set(Wt.x,Wt.y,Wt.z);R.root.rotation.y=Wt.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);
+    const hw=wrapA(Math.atan2(L0.x-Wt.x,L0.z-Wt.z)-Wt.rot);Wt.hy=(Wt.hy||0)+(clamp(hw,-0.9,0.9)*(Wt.tv<0.1?1:0.3)-(Wt.hy||0))*Math.min(1,dt*2);
+    R.bones.neck.rotation.y+=Wt.hy*0.6;R.bones.head.rotation.y+=Wt.hy*0.4;wEyes(Wt,dt);if(Wt.mk)Wt.mk.visible=false;return;}
   const heavy=W.I>0.6||U.fogDensity.value>0.17,act=on&&(WCFG.always||(WCFG.needBoth?(night>0.55&&heavy):(night>0.55||heavy)));Wt.act=act;
   const dN=Math.min(hyp(Wt.x-player.x,Wt.z-player.z),wOthersD(Wt.x,Wt.z));   /* the nearest hiker, you or a friend: anyone too close scares it */
   const dP=hyp(Wt.x-player.x,Wt.z-player.z);Wt.t+=dt;
@@ -4590,6 +4606,7 @@ function wOthersD(x,z){let d=1e9;for(const o of NET.others.values())d=Math.min(d
    Ember Hollow keeps its single test Watcher. */
 function watcherTick(dt,night){const W0=WATCHERS[0];if(!W0.ready){WATCH=W0;makeWatcher();}if(!W0.R)return;
   let want=WCFG.count||1;if(WORLD){const n=NETKIT.inSession()?NETKIT.players().length:1;want=Math.max(n<=2?2:1,Math.ceil(4/n));}   /* at least 4 on the map in all */
+  if(W0.ctl)want=Math.max(want,5);   /* Look Lab, playing the Watcher: four more come and keep you company */
   while(WATCHERS.length<want)WATCHERS.push(wNew());
   /* daylight in fair weather: they keep much further off and show up less often (still often enough to notice).
      At night, or in dark rain/fog, they behave as set in WCFG. The slider values are put back right after. */
@@ -8040,7 +8057,7 @@ if(LAB){(()=>{
         if(walkable(X,Z,LIM,'rim')&&!inWater(X,Z)&&!(CLIMBOVER&&solidH(X,Z)>-1e8)&&!colliders.some(c=>hyp(X-c.x,Z-c.z)<c.r+1)){x=X;z=Z;f=1;}}
       WCFG.always=true;   /* in the Lab it is about by day too, so you can watch it move */
       const r=Math.atan2(C0.x-x,C0.z-z);Wt.x=x;Wt.z=z;Wt.y=heightAt(x,z,'rim');Wt.rot=r;Wt.R.root.position.set(x,Wt.y,z);Wt.R.root.rotation.y=r;Wt.R.root.visible=true;}
-    for(let i=1;i<WATCHERS.length;i++){const w=WATCHERS[i];if(w.R)w.R.root.visible=false;}
+    if(!(WATCHERS[0]&&WATCHERS[0].ctl))for(let i=1;i<WATCHERS.length;i++){const w=WATCHERS[i];if(w.R)w.R.root.visible=false;}   /* (not while you play the Watcher: then they are your tribe) */
     if(SHIP.g){const[x,z,r]=SPOT.ship;if(SHIP.x!==x||SHIP.z!==z){SHIP.x=x;SHIP.z=z;SHIP.rot=r;if(SHIP.col){SHIP.col.x=x;SHIP.col.z=z;}}
       SHIP.day=st.day;SHIP.on=true;SHIP.g.visible=true;SHIP.g.position.set(x,wGY(x,z),z);SHIP.g.rotation.y=r;}
     if(car&&!car.occupied){car.x=TRUCK.x;car.z=TRUCK.z;car.rot=TRUCK.rot;}};
@@ -8137,7 +8154,7 @@ if(LAB){(()=>{
   const ZOO=(()=>{const Z=[['Hiker',null],['Stag',herd.find(d=>d.dk==='stag')],['Doe',herd.find(d=>d.dk==='doe')],['Fawn',herd.find(d=>d.dk==='fawn')],['Wolf',wolves[0]],['Bear',bears[0]||LABBEAR],['Watcher','W']].filter(z=>!z[0].indexOf('Hiker')||z[1]);
     const zb=$('labZ'),btn=[];
     const pick=a=>{const W0=WATCHERS[0];   /* the Watcher is played its own way (two feet, its own clips): see watcherTick1 */
-      if(W0&&W0.ctl&&a!=='W'){W0.ctl=false;W0.mode='away';W0.cool=3;if(W0.R)wHide1(W0);player.g.visible=true;}
+      if(W0&&W0.ctl&&a!=='W'){W0.ctl=false;for(const w of WATCHERS){w.mode='away';w.cool=3;if(w.R)wHide1(w);}player.g.visible=true;}
       if(a==='W'){if(!W0||!W0.R){toast('The Watcher has not loaded yet',2);return;}if(LABCTL)pick(null);W0.ctl=true;btn.forEach(([b,x])=>b.classList.toggle('on',x==='W'));return;}
       const prev=LABCTL;   /* the animal you leave steps aside (the herd hides again if it is away; the wolf goes back to its spot) */
       if(prev&&prev!==a){if(prev.kind==='deer'&&HS.mode==='away')prev.g.visible=false;else if(prev.kind!=='wolf'){const d=prev.kind==='bear'?3:2.2;prev.x+=Math.cos(player.rot)*d;prev.z-=Math.sin(player.rot)*d;}}
