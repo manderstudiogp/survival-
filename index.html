@@ -5376,16 +5376,32 @@ function hardBlocked(x,z,r=0.32){if(inWater(x,z)&&!walkable(x,z,LIM,player.level
 /* a short steep bank or a rock's steep side: only the slope says no, and walkable ground lies within a metre on, no more than a
    scramble above him or a hop below, so he scrambles across instead of stopping dead */
 function steepPass(x,z){if(hardBlocked(x,z))return false;const ex=x-player.x,ez=z-player.z,el=hyp(ex,ez)||1,lv=player.level;
+  /* never a cliff: over the next 3.6 m the steep ground adds up to under 1.2 m, and the land rises no more than 2 m or falls no
+     more than 2.2 m. Terraced canyon walls are cliffs: they are climbed with the four-limb climb (OCL), not walked up step by step */
+  {let steep=0;for(let d=0;d<=3.6;d+=0.2){const qx=x+ex/el*d,qz=z+ez/el*d,dh=heightAt(qx,qz,lv)-player.y;if(dh>2.0||dh<-2.2)return false;
+    if(!walkable(qx,qz,LIM,lv)&&!hardBlocked(qx,qz)){if(steep>=0)steep+=0.2;}else if(steep>0)steep=-steep;}if(Math.abs(steep)>1.2)return false;}   /* only the steep stretch in front counts */
   for(const d of[0.2,0.4,0.6,0.8,1.0,1.2,1.4]){const qx=x+ex/el*d,qz=z+ez/el*d;if(!walkable(qx,qz,LIM,lv)||hardBlocked(qx,qz))continue;
     const dh=heightAt(qx,qz,lv)-player.y;if(dh<=MOVES.SCRAMBLE&&dh>=-MOVES.HOP)return true;}
   return false;}
-function climbBlocked(x,z,here){const mu=SOLIDS.MAXUP;SOLIDS.MAXUP=MOVES.HAND;const b=blocked(x,z)&&!steepPass(x,z);SOLIDS.MAXUP=mu;if(here)return false;if(b)return true;
+/* on cliff ground (too steep underneath, rocks aside) with the land rising over 2 m or falling over 2.2 m in the next 3.6 m:
+   the rocks studding a cliff wall are not stepping stones up it; that is a job for the four-limb climb */
+function cliffy(x,z,dx,dz){const lv=player.level;SOLIDS.live=false;const wb=walkable(x,z,LIM,lv);SOLIDS.live=true;if(wb)return false;
+  for(let d=0;d<=3.6;d+=0.3){const dh=heightAt(x+dx*d,z+dz*d,lv)-player.y;if(dh>2.0||dh<-2.2)return true;}return false;}
+function climbBlocked(x,z,here){const mu=SOLIDS.MAXUP;SOLIDS.MAXUP=MOVES.HAND;const b=blocked(x,z)&&!steepPass(x,z);SOLIDS.MAXUP=mu;
+  /* already on ground too steep to stand on: he may always get off it, but not keep going up a cliff that way */
+  if(here){const ex=x-player.x,ez=z-player.z,el=hyp(ex,ez)||1;return heightAt(x,z,player.level)-player.y>0.02&&cliffy(x,z,ex/el,ez/el);}
+  if(b)return true;
+  {const ex=x-player.x,ez=z-player.z,el=hyp(ex,ez)||1;if(cliffy(x,z,ex/el,ez/el))return true;}
   const lv=player.level,dh=heightAt(x,z,lv)-player.y;if(dh>MOVES.SCRAMBLE||dh<-MOVES.HOP)return true;
   if(dh>0.04){const ex=x-player.x,ez=z-player.z,el=hyp(ex,ez)||1,ax=x+ex/el*0.45,az=z+ez/el*0.45;if(heightAt(ax,az,lv)-player.y>MOVES.SCRAMBLE)return true;}
   return false;}
 function climbMove(dt,sp,moving){const dx=player.dx,dz=player.dz,mu=SOLIDS.MAXUP;SOLIDS.MAXUP=MOVES.HAND;const here=blocked(player.x,player.z);SOLIDS.MAXUP=mu;
   const st_=sp*dt,nx=player.x+dx*st_,nz=player.z+dz*st_;
-  if(!climbBlocked(nx,nz,here)){player.x=nx;player.z=nz;player.mt=0;return;}
+  if(!climbBlocked(nx,nz,here)){player.x=nx;player.z=nz;player.mt=0;player.ct=0;return;}
+  /* a cliff face in front (or a cliff edge underfoot): after a moment's push he starts the real four-limb climb, up or down */
+  if(moving&&OCL&&!player.hop&&st.energy>=8){player.ct=(player.ct||0)+dt;if(player.ct>0.3){const c=OCL.find();
+      if(c){const fx=c.dir==='up'?-c.n[0]:c.n[0],fz=c.dir==='up'?-c.n[1]:c.n[1];if(fx*dx+fz*dz>0.55){player.ct=0;player.mt=0;OCL.start(c);return;}}}}
+  else player.ct=0;
   /* a ledge or boulder top within reach: he stops at the face and hand-climbs after a moment's push (no sliding round it) */
   if(moving&&!player.hop){const tg=mantleFind(dx,dz);if(tg){player.mt=(player.mt||0)+dt;if(player.mt>0.12)mantleGo(tg);return;}}
   player.mt=0;
@@ -5399,7 +5415,7 @@ function mantleFind(dx,dz){if(player.climb||player.pose||st.energy<4)return null
     if(rise<=MOVES.SCRAMBLE-0.05||rise>MOVES.HAND)continue;
     /* stand room on top: the spot and a little beyond are about as high (not a spike), and the spot is not blocked */
     const x2=x+dx*0.3,z2=z+dz*0.3,h2=heightAt(x2,z2,player.level);if(Math.abs(h2-h)>0.45)continue;
-    const mu=SOLIDS.MAXUP;SOLIDS.MAXUP=MOVES.HAND;const b=blocked(x,z);SOLIDS.MAXUP=mu;if(b)continue;
+    const mu=SOLIDS.MAXUP;SOLIDS.MAXUP=MOVES.HAND;const b=blocked(x,z);SOLIDS.MAXUP=mu;if(b||cliffy(x,z,dx,dz))continue;
     /* the edge: where the rise starts, so the hands land on the lip */
     let ed=d;for(let e=0.05;e<d;e+=0.05){if(heightAt(player.x+dx*e,player.z+dz*e,player.level)-y0>rise*0.6){ed=e;break;}}
     return {mv2:true,want:'scramble',climbU:0,u:0,dur:0.55+0.4*rise,rise,x0:player.x,z0:player.z,y0,x1:x,z1:z,y1:h,ed,rot:Math.atan2(dx,dz),r0:player.rot};}
