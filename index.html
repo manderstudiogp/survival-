@@ -4567,12 +4567,12 @@ function wEyes(Wt,dt){const R=Wt.R;
      and the fixed-size glints shrink with the gap between the eyes, so they never overlap at any zoom */
   let far=0,gsz=0.016;if(Wt.eyes.length>=2){Wt.eyes[0].getWorldPosition(_we);const d=_we.distanceTo(camera.position);far=smooth(7,30,d);
     _wf.copy(_we).project(camera);Wt.eyes[1].getWorldPosition(_wc);_wc.project(camera);const sep=hyp((_wf.x-_wc.x)*camera.aspect,_wf.y-_wc.y);
-    gsz=clamp(0.6*sep/camera.projectionMatrix.elements[5],0.004,0.016);}
-  const ey=Wt.blink>0?0.12:1;if(Wt.eyeMat)Wt.eyeMat.color.setHex(0x9fd8cf).multiplyScalar(Math.min(1.1,WCFG.eyes)*(1-0.12*far));for(const e of Wt.eyes)e.scale.y=ey;
+    gsz=clamp(0.6*sep/camera.projectionMatrix.elements[5],0.0045,0.016);}
+  const ey=Wt.blink>0?0.12:1;if(Wt.eyeMat)Wt.eyeMat.color.setHex(0x9fd8cf).multiplyScalar(Math.min(1.6,WCFG.eyes*1.35)*(1+0.2*far));for(const e of Wt.eyes)e.scale.y=ey;
   /* the halos float a little toward the camera so the head never clips them, and fade when it looks away */
   for(let i=0;i<Wt.eyes.length;i++){Wt.eyes[i].getWorldPosition(_we);Wt.eyes[i].getWorldDirection(_wf);_wc.copy(camera.position).sub(_we).normalize();
     const face=smooth(-0.25,0.35,_wf.dot(_wc));for(const h of[Wt.halo[i*2],Wt.halo[i*2+1]]){h.visible=face>0.01;h.position.copy(_we).addScaledVector(_wc,0.2);
-      h.material.opacity=ey*face*(h.material.sizeAttenuation?0.5*(1-0.6*far):0.95)*WCFG.eyes;if(h.material.sizeAttenuation)h.scale.setScalar(WCFG.halo);else h.scale.setScalar(gsz);}}
+      h.material.opacity=ey*face*(h.material.sizeAttenuation?0.62*(1-0.45*far):1)*WCFG.eyes;if(h.material.sizeAttenuation)h.scale.setScalar(WCFG.halo);else{h.scale.setScalar(gsz);h.material.color.setHex(0xbff0e8).multiplyScalar(1.3+1.2*far);}}}
   if(Wt.glow)Wt.glow.material.opacity=(0.4+0.12*Math.sin(T*1.3))*WCFG.glow;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4) */
   R.bones.head.getWorldPosition(_wh);_wh.y+=0.15;Wt.glp.copy(_wh);Wt.gl=0.05*L.glow*ey*WCFG.eyes;}
