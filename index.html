@@ -4512,6 +4512,13 @@ function wPanel(){const css=document.createElement('style');css.textContent='#wT
   el.querySelector('#wHideB').onclick=()=>{if(WATCH.mode==='away')return;if(WATCH.mode==='show'){WATCH.mode='hide';WATCH.spot=null;WATCH.cv=0;wLeave();return;}WATCH.spots=wSpots();const s=wPick({min:WCFG.near[0],max:WCFG.near[1],ideal:12,from:[WATCH.x,WATCH.z]});if(s)wGo(s,'sneak');};}
 const _wh=new THREE.Vector3(),_we=new THREE.Vector3(),_wf=new THREE.Vector3(),_wc=new THREE.Vector3();
 function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt.R;if(!R)return;Wt.gl=0;
+  /* Look Lab: playing as the Watcher. It takes the hiker's place, moves with the hiker's controls and steps through its own
+     stand / walk / dash clips by speed (its hiding and fleeing are paused while you play it) */
+  if(Wt.ctl){const sp=player.spd||0,clip=sp<0.12?'idle':sp<2.2?'walk':'scurry';if(R.cur!==clip)R.play(clip);
+    const lo=R.loco();if(lo&&lo.stride>0)R.phase+=sp*dt/(lo.stride*WCFG.size);
+    Wt.x=player.x;Wt.z=player.z;Wt.rot=player.rot;Wt.mode='ctl';Wt.y=player.g?player.g.position.y:wGY(Wt.x,Wt.z);
+    R.root.visible=true;R.root.position.set(Wt.x,Wt.y,Wt.z);R.root.rotation.y=Wt.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);Wt.hy=0;
+    wEyes(Wt,dt);if(player.g)player.g.visible=false;if(Wt.mk)Wt.mk.visible=false;return;}
   const heavy=W.I>0.6||U.fogDensity.value>0.17,act=on&&(WCFG.always||(WCFG.needBoth?(night>0.55&&heavy):(night>0.55||heavy)));Wt.act=act;
   const dN=Math.min(hyp(Wt.x-player.x,Wt.z-player.z),wOthersD(Wt.x,Wt.z));   /* the nearest hiker, you or a friend: anyone too close scares it */
   const dP=hyp(Wt.x-player.x,Wt.z-player.z);Wt.t+=dt;
@@ -6132,17 +6139,23 @@ function steer(a,goal,dt,k){const d=angD(goal,a.rot),mx=(TURN[a.kind]||3)*k*dt,s
 /* Look Lab (QRIG): an animal keeps the way round it chose for a moment instead of flip-flopping each frame; cornered (e.g. on a
    cliff edge) it settles for a moment, or a deer leaps down if there is somewhere to land */
 function tryLeap(a,want){const lv=a.lv||'rim',y0=heightAt(a.x,a.z,lv);
-  for(const da of[0,0.45,-0.45,0.9,-0.9])for(const d of[1.6,2.2,2.8,3.4]){const ang=want+da,x=a.x+Math.sin(ang)*d,z=a.z+Math.cos(ang)*d,y1=heightAt(x,z,lv),drop=y0-y1;
-    if(drop>-0.3&&drop<3.2&&!aBlocked(x,z,a.rad,a.lv)&&!inWater(x,z)){const dur=0.45+0.1*d+0.08*Math.sqrt(Math.max(0,drop));a.rot=ang;
+  for(const da of[0,0.45,-0.45,0.9,-0.9,1.4,-1.4,2,-2,2.6,-2.6,3.14])for(const d of[1.6,2.2,2.8,3.4,4.2]){const ang=want+da,x=a.x+Math.sin(ang)*d,z=a.z+Math.cos(ang)*d,y1=heightAt(x,z,lv),drop=y0-y1;
+    if(drop>-0.3&&drop<5.5&&!aBlocked(x,z,a.rad,a.lv)&&!inWater(x,z)){const dur=0.45+0.1*d+0.08*Math.sqrt(Math.max(0,drop));a.rot=ang;
       a.leap={x0:a.x,z0:a.z,y0,x1:x,z1:z,y1,y:y0,p:0,t:0,dur,hh:0.3+0.12*d,v:d/dur};return true;}}return false;}
 function leapTick(a,dt){const L=a.leap;L.t+=dt/L.dur;const u=Math.min(1,L.t);a.x=L.x0+(L.x1-L.x0)*u;a.z=L.z0+(L.z1-L.z0)*u;
   const y=L.y0+(L.y1-L.y0)*u+L.hh*4*u*(1-u);L.p=clamp(-(L.hh*4*(1-2*u)+(L.y1-L.y0))/Math.max(0.5,Math.hypot(L.x1-L.x0,L.z1-L.z0))*0.6,-0.5,0.5);L.y=y;a.spd=L.v;
   if(u>=1){a.leap=null;a.restT=0.3;a.spd=0;}}
-function amove(a,dx,dz,spd,dt){if(a.leap)return true;if(QRIG&&a.restT>0){a.restT-=dt;a.spd=0;return false;}
+/* a deer pinned in a corner (a cliff edge, rocks) used to shuffle and twitch on the spot: if it has been trying to move for a
+   second but has barely gone anywhere, it bounds off the edge to somewhere it can land, or stands still a moment */
+function deerJam(a,spd,dt){if(a.kind!=='deer'||spd<0.3)return false;a.jT=(a.jT||0)+dt;if(a.jx===undefined){a.jx=a.x;a.jz=a.z;}
+  if(a.jT<0.9)return false;const moved=hyp(a.x-a.jx,a.z-a.jz),lim=Math.min(0.5,0.25*spd);a.jT=0;a.jx=a.x;a.jz=a.z;
+  if(moved>=lim){a.jam=0;return false;}a.jam=(a.jam||0)+1;return true;}
+function amove(a,dx,dz,spd,dt){if(a.leap)return true;if(a.restT>0&&(QRIG||a.kind==='deer')){a.restT-=dt;a.spd=0;a.jT=0;a.jx=a.x;a.jz=a.z;return false;}
+  if(deerJam(a,spd,dt)){a.goalT=0;if(tryLeap(a,Math.atan2(dx,dz)))return true;a.restT=0.8+Math.random();a.spd=0;return false;}
   const want=Math.atan2(dx,dz);let goal=null;
   if(QRIG&&a.goalT>0){a.goalT-=dt;if(!aBlocked(a.x+Math.sin(a.goalA)*0.7,a.z+Math.cos(a.goalA)*0.7,a.rad,a.lv))goal=a.goalA;}
   if(goal===null)for(const off of OFFS){const ang=want+off;if(!aBlocked(a.x+Math.sin(ang)*0.7,a.z+Math.cos(ang)*0.7,a.rad,a.lv)){goal=ang;if(QRIG){a.goalA=ang;a.goalT=off?0.6:0;}break;}}
-  if(goal===null){a.spd=0;if(QRIG){a.stuck=(a.stuck||0)+dt;if(a.stuck>0.4){a.stuck=0;a.goalT=0;if(!(a.kind==='deer'&&tryLeap(a,want)))a.restT=1.2+Math.random()*1.5;}}return false;}
+  if(goal===null){a.spd=0;if(QRIG||a.kind==='deer'){a.stuck=(a.stuck||0)+dt;if(a.stuck>0.4){a.stuck=0;a.goalT=0;if(!(a.kind==='deer'&&tryLeap(a,want)))a.restT=1.2+Math.random()*1.5;}}return false;}
   a.stuck=0;
   const d=steer(a,goal,dt,spd>3?1.25:1),ad_=Math.abs(d);
   const v=spd*(ad_>2.2?0.18:clamp(0.25+0.75*Math.cos(Math.min(ad_,1.5)),0.25,1))*wadeK(depthAt(a.x,a.z,a.lv));
@@ -8071,7 +8084,7 @@ if(LAB){(()=>{
     <h5>Look preset</h5><div class="r"><select id="labS">${keys_.map(k=>`<option value="${k}"${k===STYLE_KEY?' selected':''}>${STYLE_PRESETS[k].name||k}</option>`).join('')}</select>
       <button id="labAB" title="Swap between today's look and the new preset">A/B</button></div>
     <h5>Camera</h5><div class="r" id="labC"></div>
-    <h5>Play as animal</h5><div class="r" id="labZ"></div><div class="r" style="margin-top:4px"><button id="labRig" title="Planted paws and leg bending (before / after)">Leg rig: On</button><button id="labHRig" title="The hiker's planted-foot walk (before / after)">Hiker rig: On</button></div>
+    <h5>Play as character</h5><div class="r" id="labZ"></div><div class="r" style="margin-top:4px"><button id="labRig" title="Planted paws and leg bending (before / after)">Leg rig: On</button><button id="labHRig" title="The hiker's planted-foot walk (before / after)">Hiker rig: On</button></div>
     <h5>Speed</h5><div class="r"><button id="labPerf" title="Times each part of a frame, then turns one feature off at a time">⏱ Profile</button><button id="labAuto">Auto quality: On</button><button id="labPerfCp" hidden>Copy</button></div>
     <div id="labPerfNow" style="font-size:11px;opacity:.8;margin-top:3px"></div><div id="labPerfOut" style="font:10.5px/1.35 ui-monospace,monospace;white-space:pre;overflow-x:auto;margin-top:4px"></div>
     <h5></h5><div class="r"><button id="labShot">📷 Screenshot</button></div>`;
@@ -8120,10 +8133,13 @@ if(LAB){(()=>{
         out.textContent=txt;cp.hidden=false;$('labPerf').disabled=false;console.log('LAB profile\n'+txt);window.__labProfile=rows;}),50);};
     cp.onclick=()=>{try{navigator.clipboard.writeText(txt);toast('Copied',1.5);}catch(e){}};}
   /* test/automation handle */
-  /* 6. play as an animal: the four-legged ones only (not the hiker or the Watchers, who walk on two feet) */
-  const ZOO=(()=>{const Z=[['Hiker',null],['Stag',herd.find(d=>d.dk==='stag')],['Doe',herd.find(d=>d.dk==='doe')],['Fawn',herd.find(d=>d.dk==='fawn')],['Wolf',wolves[0]],['Bear',bears[0]||LABBEAR]].filter(z=>!z[0].indexOf('Hiker')||z[1]);
+  /* 6. play as an animal (and the Watcher, which has its own handling) */
+  const ZOO=(()=>{const Z=[['Hiker',null],['Stag',herd.find(d=>d.dk==='stag')],['Doe',herd.find(d=>d.dk==='doe')],['Fawn',herd.find(d=>d.dk==='fawn')],['Wolf',wolves[0]],['Bear',bears[0]||LABBEAR],['Watcher','W']].filter(z=>!z[0].indexOf('Hiker')||z[1]);
     const zb=$('labZ'),btn=[];
-    const pick=a=>{const prev=LABCTL;   /* the animal you leave steps aside (the herd hides again if it is away; the wolf goes back to its spot) */
+    const pick=a=>{const W0=WATCHERS[0];   /* the Watcher is played its own way (two feet, its own clips): see watcherTick1 */
+      if(W0&&W0.ctl&&a!=='W'){W0.ctl=false;W0.mode='away';W0.cool=3;if(W0.R)wHide1(W0);player.g.visible=true;}
+      if(a==='W'){if(!W0||!W0.R){toast('The Watcher has not loaded yet',2);return;}if(LABCTL)pick(null);W0.ctl=true;btn.forEach(([b,x])=>b.classList.toggle('on',x==='W'));return;}
+      const prev=LABCTL;   /* the animal you leave steps aside (the herd hides again if it is away; the wolf goes back to its spot) */
       if(prev&&prev!==a){if(prev.kind==='deer'&&HS.mode==='away')prev.g.visible=false;else if(prev.kind!=='wolf'){const d=prev.kind==='bear'?3:2.2;prev.x+=Math.cos(player.rot)*d;prev.z-=Math.sin(player.rot)*d;}}
       LABCTL=a;player.g.visible=!a;if(a){a.x=player.x;a.z=player.z;a.rot=player.rot;a.g.visible=true;}QR.resetAll();btn.forEach(([b,x])=>b.classList.toggle('on',x===a));};
     for(const[n,a]of Z){const b=document.createElement('button');b.textContent=n;b.onclick=()=>pick(a);zb.appendChild(b);btn.push([b,a]);}
