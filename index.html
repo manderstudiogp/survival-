@@ -7301,7 +7301,7 @@ addEventListener('keydown',e=>{if(!CP.on)return;const tg=e.target&&e.target.tagN
 {const _u=updMapCompass;updMapCompass=function(){_u();campPlaceTick();};}
 
 /* ===== Build 67: living sky (Photographer test): sunrise, puffy clouds, sunset, stars and moon, driven by time and weather ===== */
-const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMWk:{value:0},uSkyR:{value:new THREE.Matrix3()},uGp:{value:new THREE.Vector3()},uGc:{value:new THREE.Vector3()},uStars:{value:null},uMWT:{value:null},uMWTk:{value:0}}};
+const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMWk:{value:0},uSkyR:{value:new THREE.Matrix3()},uGp:{value:new THREE.Vector3()},uGc:{value:new THREE.Vector3()},uStars:{value:null},uMWT:{value:null},uMWTk:{value:0},uCum:{value:0}}};
 /* the real stars: the 3,249 stars brighter than magnitude 5.6 from the Yale Bright Star Catalog (via github.com/brettonw/
    YaleBrightStarCatalog, MIT), as RA*100, Dec*100, V*100, temperature/100. Painted once into a sky map (RA across, Dec up),
    size and brightness from magnitude, colour from temperature; the sky shader turns it with the night */
@@ -7317,7 +7317,7 @@ const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vect
   const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;SKY.U.uStars.value=t;}
 SKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(100,40,24),new THREE.ShaderMaterial({uniforms:SKY.U,side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:`varying vec3 vDir;void main(){vec4 wp=modelMatrix*vec4(position,1.);vDir=wp.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*wp;gl_Position.z=gl_Position.w*0.99999;}`,
- fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform mat3 uSkyR;uniform vec3 uGp,uGc;uniform sampler2D uStars,uMWT;uniform float uMWTk;varying vec3 vDir;
+ fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform mat3 uSkyR;uniform vec3 uGp,uGc;uniform sampler2D uStars,uMWT;uniform float uMWTk,uCum;varying vec3 vDir;
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
@@ -7344,6 +7344,7 @@ vec3 aurora(vec3 v){float h=v.y;if(h<-.02)return vec3(0.);float ax=abs(v.z),side
 void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
   vec3 dayC=mix(vec3(.718,.843,.816),vec3(.328,.462,.530),pow(hh,.55));
   vec3 nightC=mix(vec3(.107,.151,.173),vec3(.025,.035,.040),pow(hh,.6));
+  dayC=mix(dayC,mix(vec3(.80,.89,.94),vec3(.30,.56,.86),pow(hh,.5)),uClr*.85);   /* clear coastal day: a real blue, deep overhead, pale at the horizon */
   vec3 col=mix(nightC,dayC,uDay);
   vec2 sa=normalize(uSun.xz+1e-4);float az=max(0.,dot(normalize(v.xz+1e-4),sa));
   float band=pow(1.-hh,2.2);vec3 warm=mix(vec3(.839,.339,.138),vec3(.945,.686,.294),az);
@@ -7389,6 +7390,20 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
   col=mix(col,cc,cl*(.92+.08*uStorm));
   col=mix(col,mix(vec3(.054,.075,.086),vec3(.423,.525,.539),uDay),uStorm*.6);
   col*=.74;col=mix(col,uFog*.82,(1.-smoothstep(-.02,.16-.1*uClr,h))*.75*(1.-.5*uClr));col=mix(col,uHzC,uHz*(1.-smoothstep(-.01,.14,h)));
+  /* low puffy cumulus along the horizon, sitting on the marine layer: heaps with domed, billowy tops and flat shaded bases,
+     paper-cut shading in three tones (sunlit tops, mid, cool undersides), bases melting into the haze; most on clear days */
+  if(uCum>.01&&h>-.02&&h<.32){vec2 d2=normalize(v.xz+1e-5);float dr=uT*.0025;
+    float m=fbm(d2*1.7+vec2(dr,7.3)),heap=smoothstep(.40,.60,m);
+    float top=.03+.17*heap*(.5+.5*fbm(d2*5.3+vec2(dr*2.,2.1)));
+    float bil=(fbm(vec2(d2*24.)+vec2(h*34.,dr*4.))-.5)*.05,base=-.008+.012*n2(d2*6.+3.);   /* bases tucked into the marine layer */
+    float cum=smoothstep(top+bil+.006,top+bil-.006,h)*smoothstep(base-.012,base+.01,h)*smoothstep(.05,.25,heap);
+    if(cum>.001){float y01=clamp((h-base)/max(top-base,.02),0.,1.);
+      float lit=.38+.5*y01+.2*az+(fbm(vec2(d2*13.)+vec2(h*22.))-.5)*.45;lit=floor(clamp(lit,0.,.999)*3.)/2.;
+      vec3 cuc=mix(vec3(.66,.74,.82),vec3(.99,.98,.95),lit);
+      cuc=mix(cuc,cuc*vec3(.98,.72,.48)+vec3(.10,.04,.02),uDusk*(.45+.55*az));
+      cuc=mix(cuc,vec3(.05,.07,.09)+vec3(.08,.11,.13)*lit*uMoonA,uNight);
+      cuc=mix(cuc,uFog*.85,(1.-smoothstep(.0,.09,h-base))*.65);   /* the foot sinks into the marine haze */
+      col=mix(col,cuc,cum*uCum*(1.-uStorm));}}
   if(uAur>.003){vec3 au=aurora(v)*uAur*(1.-cl*.8);col+=au*(1.25/(1.+max(au.r,max(au.g,au.b))));}   /* bright but never washed to white: hue kept as it saturates */
   gl_FragColor=vec4(col,1.);}`}));
 SKY.mesh.renderOrder=1e6;SKY.mesh.frustumCulled=false;SKY.mesh.visible=false;scene.add(SKY.mesh);
@@ -7401,7 +7416,7 @@ function skyTick(dt){const ok=owlCam.k||0;
   U.uDay.value=smooth(-0.08,0.22,e);U.uNight.value=1-smooth(-0.2,0.02,e);U.uDusk.value=(1-smooth(0.02,0.34,Math.abs(e+0.04)))*(1-I*0.7);
   {const k=smooth(0,0.45,e);U.uSunCol.value.setRGB(0.988+0.012*k,0.718+0.295*k,0.307+0.706*k);}
   U.uMoonA.value=smooth(-0.02,0.12,-e)*(1-I);
-  const base=0.45+0.08*Math.sin((st.day||1)*1.7+st.t*2.0);U.uCover.value=base+(1.06-base)*smooth(0,0.35,I);U.uStorm.value=smooth(0.05,0.75,I);
+  const base=0.45+0.08*Math.sin((st.day||1)*1.7+st.t*2.0);U.uCover.value=base+(1.06-base)*smooth(0,0.35,I);U.uStorm.value=smooth(0.05,0.75,I);U.uCum.value=(1-smooth(0.15,0.6,I))*(0.6+0.4*smooth(-0.1,0.1,e));   /* low horizon cumulus: all day, fading at night, gone in storms */
   SKY.off+=dt*(1+2.5*I);U.uT.value=SKY.off;U.uTw.value=T;{const la=52*Math.PI/180,   /* ~52° north: the core skims low along the southern horizon */P_=[0,Math.sin(la),-Math.cos(la)],M_=[0,Math.cos(la),Math.sin(la)],W_=[-1,0,0],
       lst=266.4*Math.PI/180+(st.t-0.75)*Math.PI*2,c=Math.cos(lst),s_=Math.sin(lst),r=(a,b,k1,k2)=>a.map((x,i)=>k1*x+k2*b[i]),r1=r(M_,W_,c,s_),r2=r(M_,W_,s_,-c);
     U.uSkyR.value.set(r1[0],r1[1],r1[2],r2[0],r2[1],r2[2],P_[0],P_[1],P_[2]);
@@ -7848,7 +7863,7 @@ const GR=(()=>{
   transformed.y*=gFd*mix(.38,1.,vLive)*(1.-.92*smoothstep(.25,.85,gCov));transformed.xz*=mix(1.25,1.,vLive);transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;vG=aG;
   /* away from the camera: blades get a little wider (never thinner than a pixel, which flickered as static) and shorter, and
      their colour melts into the ground's, so distant grass reads as a soft texture on the land, not noise */
-  {float cd=distance(gB,cameraPosition);vFar=smoothstep(5.,uR*.85,cd);transformed.xz*=1.+clamp(cd/9.,0.,1.6);transformed.y*=mix(1.,.6,vFar)*smoothstep(1.5,4.5,cd);}   /* and none right in front of the lens, where big blurred blades filled the screen */`)
+  {float cd=distance(gB,cameraPosition);vFar=smoothstep(4.,16.,cd);transformed.xz*=1.+clamp(cd/9.,0.,1.6);transformed.y*=mix(1.,.6,vFar)*mix(1.,.5,smoothstep(14.,30.,cd))*smoothstep(1.5,4.5,cd);}   /* zoomed out: lower still */   /* and none right in front of the lens, where big blurred blades filled the screen */`)
       .replace('#include <project_vertex>',`#include <project_vertex>
   {float Hs=length(instanceMatrix[1].xyz),hb=aH*aH;vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vec2 wd=uWind.xy;
    float g=.5+.5*sin(dot(gB.xz,wd)*.16-uT*1.5+sin(dot(gB.xz,vec2(-wd.y,wd.x))*.07+uT*.3)*2.);g=g*g*(.55+.45*sin(dot(gB.xz,vec2(.05,.031))+uT*.21));
@@ -7859,7 +7874,9 @@ const GR=(()=>{
    float ol=length(off.xz);off.y-=ol*ol/max(Hs,.05)*.45*aH;
    wp.xyz+=off;vGW=wp.xyz;mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;}`);
     sh.fragmentShader='uniform vec3 uBG,uTG,uBD,uTD,uSunDir,uSunCol;uniform float uBright,uTrans;varying float vH;varying vec4 vI;varying vec3 vGW;varying float vLive;varying vec3 vG;varying float vFar;\n'+
-      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);t=mix(b,t,.65);b*=.9;t*=.9;   /* tips a little closer to the bases: a calmer meadow; a touch darker now no blade back is black */diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(.93+.14*vI.y)*uBright*(.86+.14*smoothstep(0.,.55,vH));diffuseColor.rgb=mix(mix(uBD,uTD,vH*.6)*vec3(.62,.52,.42)*uBright*(.93+.14*vI.y),diffuseColor.rgb,vLive);
+      sh.fragmentShader.replace('#include <color_fragment>',`{vec3 b=mix(uBG,uBD,vI.x),t=mix(uTG,uTD,vI.x);float dK=clamp(dot(uSunCol,vec3(.33))*1.3-.15,0.,1.);   /* full daylight only: dawn, dusk and night keep the calmer look */
+  t=mix(b,t,mix(.65,.82,dK));b*=mix(.9,.95,dK);t*=mix(.9,.95,dK);diffuseColor.rgb=mix(b,t,smoothstep(0.,1.,vH))*(mix(.93,.89,dK)+mix(.14,.22,dK)*vI.y)*uBright*(mix(.86,.8,dK)+mix(.14,.2,dK)*smoothstep(0.,.55,vH));
+  {float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=max(vec3(0.),mix(vec3(lu),diffuseColor.rgb,1.+.14*dK));}   /* a little more alive in daylight */diffuseColor.rgb=mix(mix(uBD,uTD,vH*.6)*vec3(.62,.52,.42)*uBright*(.93+.14*vI.y),diffuseColor.rgb,vLive);
   /* rooted in the ground: each blade starts in the colour of the soil it grows from, and far blades take it over entirely */
   diffuseColor.rgb=mix(vG,diffuseColor.rgb,smoothstep(0.,.65,vH)*(1.-vFar*.85));}
 #include <color_fragment>`).replace('#include <tonemapping_fragment>',`{vec3 V=normalize(vGW-cameraPosition);float bk=pow(max(0.,dot(V,uSunDir)),3.)*uTrans*vH*vH*(.3+.7*vLive)*(1.-vFar);gl_FragColor.rgb+=diffuseColor.rgb*uSunCol*bk*.8;}
