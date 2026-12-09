@@ -8206,7 +8206,16 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   {const MS=(SHOW?[]:[['meadow','Oregon Wilds']]).concat([['ocean','Ocean'],['alpine','All Mountain Terrain']]),cur=typeof MAPKEY!=='undefined'?MAPKEY:'';   /* reloads on the picked map */
     $('labM').innerHTML=MS.map(([k,n])=>`<button data-k="${k}"${k===cur?' class="on"':''}>${n}</button>`).join('')+(cur==='alpine'?`<button id="labSeed" title="Roll a new layout for this map">🎲 New map (#${ALPSEED})</button>`:'');
     if($('labSeed'))$('labSeed').onclick=e=>{e.stopPropagation();try{localStorage.setItem('plw-alp-seed',String(ALPSEED+1));}catch(e_){}location.reload();};
-    $('labM').onclick=e=>{const k=e.target.dataset.k;if(!k||k===cur)return;if(SHOW){try{localStorage.setItem('plw-lab-map',k);}catch(e_){}}else location.hash=k==='meadow'?'':k;location.reload();};}
+    $('labM').onclick=e=>{const k=e.target.dataset.k;if(!k||k===cur)return;if(SHOW){try{localStorage.setItem('plw-lab-map',k);}catch(e_){}}else location.hash=k==='meadow'?'':k;location.reload();};
+    /* a small Map button (top centre), always there, so maps can be changed without the panel or the main menu */
+    const mb=document.createElement('button');mb.id='labMapBtn';mb.className='mini';mb.textContent='🗺 Map';
+    mb.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:61;padding:3px 8px;font:12px system-ui,sans-serif';
+    const dd=document.createElement('div');dd.id='labMapDD';dd.hidden=true;
+    dd.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);min-width:190px;z-index:61;flex-direction:column;gap:4px;background:rgba(24,22,20,.9);padding:6px;border-radius:8px';
+    dd.innerHTML=$('labM').innerHTML.replace('id="labSeed"','data-seed="1"');dd.querySelectorAll('button').forEach(b=>{b.style.cssText='display:block;width:100%;margin:2px 0;background:'+(b.classList.contains('on')?'#c96a3a':'#3b352f')+';color:#f3ede2;border:1px solid #5a5148;border-radius:6px;padding:4px 8px;font:12px system-ui,sans-serif;text-align:left;cursor:pointer';});
+    dd.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.seed)$('labSeed').click();else if(b.dataset.k)$('labM').querySelector(`[data-k="${b.dataset.k}"]`).click();};
+    mb.onclick=e=>{e.stopPropagation();dd.hidden=!dd.hidden;};addEventListener('pointerdown',e=>{if(!dd.hidden&&!dd.contains(e.target)&&e.target!==mb)dd.hidden=true;});
+    document.body.appendChild(mb);document.body.appendChild(dd);}
   if(!bKey)bKey=STYLE_DEFAULT==='current'?'autumn':STYLE_DEFAULT;$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   {const out=$('labPerfOut'),cp=$('labPerfCp'),au=$('labAuto'),now=$('labPerfNow');let txt='';
