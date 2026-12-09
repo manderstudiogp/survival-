@@ -46,7 +46,7 @@ def main():
         p.on('pageerror', lambda e: (errs.append(str(e)[:300]), print('PAGEERR', str(e)[:600], flush=True)))
         p.on('console', lambda m: (m.type == 'error' and errs.append('console: ' + m.text[:300])) or ('LAB' in m.text and print(m.text, flush=True)))
         p.add_init_script("""window.__nan=[];/*NANHOOK*/const _ce=console.error;console.error=function(...a){if(String(a[0]).includes('NaN')){window.__nan.push(new Error().stack.split('\\n').slice(1,9).join(' <- '));}return _ce.apply(this,a);};""")
-        p.add_init_script(f"""{{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){{if(k==='plw-dev')return {json.dumps(None if os.environ.get('NODEV') else dev)};if(k==='plw-models'&&{json.dumps(bool(os.environ.get('MODELS_OFF')))})return '0';if(k==='plw-lab-style')return {json.dumps(os.environ.get('PRESET','current'))};return g.call(this,k);}};}}""")
+        p.add_init_script(f"""{{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){{if(k==='plw-dev')return {json.dumps(None if os.environ.get('NODEV') else dev)};if(k==='plw-models'&&{json.dumps(bool(os.environ.get('MODELS_OFF')))})return '0';if(k==='plw-lab-style')return {json.dumps(os.environ.get('PRESET','current'))};if(k==='plw-lab-map')return {json.dumps(os.environ.get('LABMAP','ocean'))};return g.call(this,k);}};}}""")
         p.goto(base + hsh, wait_until=os.environ.get('WU','load'), timeout=180000)
         p.wait_for_function('typeof window.__E==="function"', timeout=180000)
         p.evaluate("()=>{const i=document.getElementById('rwIntro');if(i)i.remove();const b=document.getElementById('startBtn');if(b)b.click();}")
