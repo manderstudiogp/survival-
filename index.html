@@ -5585,22 +5585,39 @@ function updChips(dt){for(const c of chipArr){if(c.life<=0)continue;c.life-=dt;c
 /* ---------- night sparkle: water glints & fireflies ---------- */
 function pointsOf(n,fn,color,size){const a=new Float32Array(n*3);for(let i=0;i<n;i++){const p=fn(i);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2];}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
-  const m=new THREE.PointsMaterial({color,size,transparent:true,opacity:0,depthWrite:false});const pts=new THREE.Points(g,m);scene.add(pts);return {g,a,m,pts};}
-/* the night water's bioluminescent sparkle: soft round dots like the fireflies (it used to draw as squares), denser, each one
-   breathing on its own and now and then sparking bright */
-const NGL=230,glints=pointsOf(NGL,sampleWater,P.river,0.085);
-const glC=new Float32Array(NGL*3),glR=Array.from({length:NGL},(_,i)=>({ph:i*2.399,f:0.6+((i*53)%13)/13*1.4,hot:i%9===0}));glints.g.setAttribute('color',new THREE.BufferAttribute(glC,3));
-Object.assign(glints.m,{map:DOT,alphaTest:0.02,vertexColors:true,color:new THREE.Color(0xffffff),blending:THREE.AdditiveBlending});glints.m.needsUpdate=true;
+  const m=new THREE.PointsMaterial({color,size,transparent:true,opacity:0,depthWrite:false,map:DOT,alphaTest:0.02});const pts=new THREE.Points(g,m);scene.add(pts);return {g,a,m,pts};}   /* round, never squares */
+/* the night water's bioluminescent shimmer: tiny glowing motes drifting just above the water like the fireflies, each wandering on
+   its own path, breathing, a few now and then flaring bright. Drawn as round soft dots with a 2.5 px floor, so a far one never
+   shrinks to a lone pixel (the screen blur turned those into little static X shapes) */
+function moteCloud(NGL,fn,col){const a=new Float32Array(NGL*3),ph=new Float32Array(NGL*4);
+  for(let i=0;i<NGL;i++){const p=fn(i);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2];ph[i*4]=i*2.399%6.283;ph[i*4+1]=0.6+((i*53)%13)/13*1.4;ph[i*4+2]=i%9===0?1:0;ph[i*4+3]=Math.random();}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('aP',new THREE.BufferAttribute(ph,4));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+  const u={uT:{value:0},uScale:{value:500},uOp:{value:0},uFogD:{value:0.04},uCol:{value:new THREE.Vector3(col[0],col[1],col[2])}};
+  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+    vertexShader:`uniform float uT,uScale;attribute vec4 aP;varying float vA,vR;
+      void main(){float ph=aP.x,f=aP.y,t=uT;
+        vec3 p=position+vec3(sin(t*0.31*f+ph)*0.55+sin(t*1.7*f+ph*3.)*0.06,0.12+0.1*sin(t*0.9*f+ph*2.)+0.04*sin(t*3.1+ph*5.),cos(t*0.27*f+ph*1.3)*0.55+cos(t*1.5*f+ph*2.)*0.06);
+        float b=0.5+0.5*sin(t*f+ph);float a=0.22+0.3*b*b;
+        float fl=aP.z*pow(max(0.,sin(t*f*0.45+ph)),18.)*(0.6+0.4*sin(t*23.+ph*7.));a+=fl*2.4;
+        vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;
+        gl_PointSize=clamp(uScale*0.075*(1.+0.5*fl)/max(0.5,-mv.z),2.5,16.);vA=a;}`,
+    fragmentShader:`uniform float uOp,uFogD;uniform vec3 uCol;varying float vA,vR;
+      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float k=(1.-d);k*=k;
+        gl_FragColor=vec4(uCol*vA*k*uOp*exp(-vR*uFogD*0.5),1.);}`});
+  const pts=new THREE.Points(g,m);pts.frustumCulled=false;scene.add(pts);return {g,a,m,pts,u};}
+const glints=moteCloud(230,sampleWater,[0.25,0.95,0.85]);
+function moteTick(c,op){const u=c.u;u.uT.value=T;u.uOp.value=op;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;}
 const NFLY=40,flies=pointsOf(NFLY,()=>[FIRE.x+rr(-7,7),rr(0.4,1.6),FIRE.z+rr(-7,7)],P.birch,0.07);flies.m.map=DOT;flies.m.alphaTest=0.02;flies.m.needsUpdate=true;   /* small soft dots, not squares */
 /* each firefly glows dimly and, now and then on its own rhythm, swells into a brief yellow flash */
 const flyC=new Float32Array(NFLY*3),flyR=Array.from({length:NFLY},(_,i)=>({ph:i*2.399,f:0.75+((i*37)%11)/11*0.9,hot:i%6===0}));   /* hot: a few flicker and blaze bright */flies.g.setAttribute('color',new THREE.BufferAttribute(flyC,3));
 Object.assign(flies.m,{vertexColors:true,color:new THREE.Color(0xffffff),blending:THREE.AdditiveBlending});flies.m.needsUpdate=true;
 const flyBase=flies.a.slice();
-const foam=OC?pointsOf(110,()=>{const S_=OC.STACKS[(rng()*OC.STACKS.length)|0],a=rng()*6.283,r=S_.r*rr(1.0,1.35);return [S_.x+Math.cos(a)*r,OC.SEA+0.15,S_.z+Math.sin(a)*r];},P.white,0.16)
+/* the spray round the sea stacks: the same drifting motes (they were big static white squares, which the blur turned into X shapes) */
+const foam=OC?moteCloud(140,()=>{const S_=OC.STACKS[(rng()*OC.STACKS.length)|0],a=rng()*6.283,r=S_.r*rr(1.0,1.4);return [S_.x+Math.cos(a)*r,OC.SEA+0.05,S_.z+Math.sin(a)*r];},[0.7,0.95,1.0])
   :GZ?pointsOf(70,()=>{const a=rng()*3.14,r=rr(0.2,1.8);return [GZ.gx(-16.4)+Math.cos(a)*r,-GZ.FD-0.05,-15.2+Math.sin(a)*r*0.7];},P.river,0.17)
   :pointsOf(60,i=>{const R_=RIVER,k=i%4,s_=R_.sA+(R_.sB-R_.sA)*(k+1)/4-0.05+rr(0,0.35);let j=0;while(R_.RS[j+1]<s_)j++;const a=R_.RP[j],b=R_.RP[j+1],t=(s_-R_.RS[j])/(R_.RS[j+1]-R_.RS[j]),l=hyp(b[0]-a[0],b[1]-a[1]),o=rr(-0.9,0.9);
     return [a[0]+(b[0]-a[0])*t+(b[1]-a[1])/l*o,R_.WL(s_)+0.05,a[1]+(b[1]-a[1])*t-(b[0]-a[0])/l*o];},P.river,0.15);
-const foamBase=foam?foam.a.slice():null;if(foam)foam.m.opacity=0.85;
+const foamBase=foam?foam.a.slice():null;if(foam&&!foam.u)foam.m.opacity=0.85;
 
 /* ---------- game state ---------- */
 const st={visitT:rr(40,70),tool:'hands',fish:0,catches:[0,0,0],speed:1,frozen:false,playing:false,busy:false,t:0.12,day:1,hunger:85,warmth:80,energy:90,sticks:0,berries:0,fuel:0.5,truckOn:true,warned:{},shake:0,logs:0};
@@ -6736,19 +6753,16 @@ function visuals(dt){
   // water ripple + glints + fireflies
   WU.uT.value=T;const wa=water.arr,wb=water.base;for(let i=0;i<wa.length;i+=3)wa[i+1]=wb[i/3]+Math.sin(T*1.4+wa[i]*1.3+wa[i+2]*0.9)*0.05;
   water.g.attributes.position.needsUpdate=true;water.g.computeVertexNormals();
-  glints.m.opacity=night*0.95;flies.m.opacity=night*0.9;
+  moteTick(glints,night*0.95);if(foam&&foam.u)moteTick(foam,0.45+0.5*night);flies.m.opacity=night*0.9;
   for(let i=0;i<NFLY;i++){const r=flyR[i];let p=Math.pow(Math.max(0,Math.sin(T*r.f+r.ph)),14)*(0.6+0.4*Math.sin(r.ph*3.1)*Math.sin(r.ph*3.1));
     if(r.hot){const fl=0.55+0.45*Math.sin(T*23+r.ph*7)*Math.sin(T*9.7+r.ph);p=Math.pow(Math.max(0,Math.sin(T*r.f*0.7+r.ph)),6)*2.6*fl;}   /* flicker, then blaze */
     flyC[i*3]=0.32+0.68*p;flyC[i*3+1]=0.27+0.65*p;flyC[i*3+2]=0.08+0.22*p;}flies.g.attributes.color.needsUpdate=true;
-  for(let i=0;i<NGL;i++){const r=glR[i],b=0.5+0.5*Math.sin(T*r.f+r.ph);let p=0.22+0.3*b*b;
-    if(r.hot)p+=Math.pow(Math.max(0,Math.sin(T*r.f*0.45+r.ph)),18)*2.2;
-    glC[i*3]=0.25*p;glC[i*3+1]=0.95*p;glC[i*3+2]=0.85*p;}glints.g.attributes.color.needsUpdate=true;
   for(let i=0;i<flies.a.length;i+=3){flies.a[i]=flyBase[i]+Math.sin(T*0.5+i)*0.8;flies.a[i+1]=flyBase[i+1]+Math.sin(T*1.3+i*0.7)*0.3;flies.a[i+2]=flyBase[i+2]+Math.cos(T*0.4+i*1.3)*0.8;}
   flies.g.attributes.position.needsUpdate=true;
   if(FALL){const fa=FALL.fa,fb=FALL.base;for(let i=0;i<fa.length;i+=3){fa[i]=fb[i]+Math.sin(T*6+fb[i+1]*3+i)*0.05;fa[i+2]=fb[i+2]+Math.sin(T*5+fb[i+1]*2)*0.06;}
     FALL.fg.attributes.position.needsUpdate=true;FALL.fg.computeVertexNormals();
     for(const s_ of FALL.streaks){s_.v=(s_.v+dt*s_.sp)%1;const p=FALL.fallP(s_.u,s_.v);s_.m.position.set(p[0],p[1],p[2]+0.08);s_.m.rotation.x=-0.42+s_.v*0.6;}
-    for(let i=0;i<foam.a.length;i+=3){foam.a[i+1]=foamBase[i+1]+Math.abs(Math.sin(T*3+i))*0.35;foam.a[i]=foamBase[i]+Math.sin(T*1.3+i)*0.15;}foam.g.attributes.position.needsUpdate=true;}
+    if(!foam.u)for(let i=0;i<foam.a.length;i+=3){foam.a[i+1]=foamBase[i+1]+Math.abs(Math.sin(T*3+i))*0.35;foam.a[i]=foamBase[i]+Math.sin(T*1.3+i)*0.15;}if(!foam.u)foam.g.attributes.position.needsUpdate=true;}
   if(BRG){const onB=GZ.onSwing(player.x,player.z)&&player.level==='rim'&&!player.climb;
     BRG.amp+=((onB?(player.moving?0.075:0.045):0.025)-BRG.amp)*Math.min(1,dt*1.5);BRG.ang=BRG.amp*Math.sin(T*1.6);BRG.mesh.rotation.x=BRG.ang;}
   // player pose
