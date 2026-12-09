@@ -864,7 +864,7 @@ if(MAP==='meadow'){
       for(let k=0;k<n;k++){const[x,z]=rAt(R,k*0.5);m=Math.min(m,rawH0(x,z)-0.3);R.wl[k]=m;}
       /* small riffles: a little step down every ~5 m so the water trickles and froths as it goes */
       for(let k=0;k<n;k++){const s_=k*0.5,st_=Math.floor(s_/5.2),fr=s_/5.2-st_;R.wl[k]-=0.1*(st_+smooth(0.82,1,fr));}
-      R.box=[Math.min(...pts.map(p=>p[0]))-hw-6,Math.max(...pts.map(p=>p[0]))+hw+6,Math.min(...pts.map(p=>p[1]))-hw-6,Math.max(...pts.map(p=>p[1]))+hw+6];RIVS.push(R);return R;};
+      const bx=Math.max(hw+6,pondR+7);R.box=[Math.min(...pts.map(p=>p[0]))-bx,Math.max(...pts.map(p=>p[0]))+bx,Math.min(...pts.map(p=>p[1]))-bx,Math.max(...pts.map(p=>p[1]))+bx];RIVS.push(R);return R;};
     const rAt=(R,s_)=>{let j=0;while(j<R.pts.length-2&&R.S[j+1]<s_)j++;const t=clamp((s_-R.S[j])/(R.S[j+1]-R.S[j]),0,1),a=R.pts[j],b=R.pts[j+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];};
     const rWL=(R,s_)=>{const k=clamp(s_/0.5,0,R.wl.length-1.001),i=Math.floor(k),u=k-i;return R.wl[i]*(1-u)+R.wl[i+1]*u;};
     const rQ=(R,x,z)=>{if(x<R.box[0]||x>R.box[1]||z<R.box[2]||z>R.box[3])return null;let best=1e9,bs=0;
@@ -874,8 +874,19 @@ if(MAP==='meadow'){
     GG.forEach((g,i)=>{const m0=[g.cx-g.ax*(g.L/2-5),g.cz-g.az*(g.L/2-5)],sd=i%2?1:-1,dx=-g.ax*0.45+(-g.az)*sd*0.9,dz=-g.az*0.45+g.ax*sd*0.9;
       const pts=meander(m0[0]-g.ax*3,m0[1]-g.az*3,dx,dz,26,2.2,i*1.7);pts.unshift(m0);while(pts.length>3&&ew(...pts[pts.length-1])<38)pts.pop();mkRiver(pts,1.25,3.6,g.wl);});
     for(const[a,seed]of[[0.05,1],[3.0,4],[1.62,7]]){const r0=ALP?61:Rlow(a)-24,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0;mkRiver(meander(x0,z0,-x0,-z0,r0-43,4,seed),1.5,4.5);}   /* sources well inland of the cliffs */
+    /* ALP: three large lakes on flat valley floors (a big pond on a two-point river, so they share the water look, fishing and swimming).
+       The water sits just under the lowest point of the shore, so it never stands above the ground. */
+    const LAKES=[];if(ALP){let ls=(ALPSEED*7919+13)>>>0;const lr=()=>{ls=(Math.imul(ls,1664525)+1013904223)>>>0;return ls/4294967296;};
+      for(let t=0;t<2500&&LAKES.length<3;t++){const R=8+lr()*5,a=lr()*6.283,d=18+lr()*30,x=Math.cos(a)*d,z=Math.sin(a)*d;   /* in the valley inside the ring road */
+        if(roadD(x,z)<R+5||hyp(x,z)<R+9||LAKES.some(L=>hyp(L.x-x,L.z-z)<L.R+R+8))continue;
+        if(GG.some(g=>{const[u,v]=gLoc(g,x,z);return Math.abs(u)<g.L/2+R+3&&Math.abs(v)<g.Wb/2+R+4;}))continue;
+        if(RIVS.some(Rv=>{const q=rQ(Rv,x,z);return q&&q.d<R+3;}))continue;
+        let lo=1e9,hi=-1e9,rim=1e9;for(let k=0;k<20;k++){const b=k/20*6.283,c=Math.cos(b),sn=Math.sin(b);
+          for(const r_ of[R*0.5,R,R+2.5,R+5]){const y=rawH0(x+c*r_,z+sn*r_);lo=Math.min(lo,y);hi=Math.max(hi,y);}rim=Math.min(rim,rawH0(x+c*(R+1.5),z+sn*(R+1.5)));}
+        if(hi-lo>3+t/120)continue;   /* flattest spots first; the bowl below smooths the rest */
+        const wl=rim-0.35,Rv=mkRiver([[x-0.3,z],[x,z]],0.8,R,wl);Rv.wl.fill(wl);LAKES.push({x,z,R,wl});}}
     const riverAt=(x,z)=>{let best=null;for(const R of RIVS){const q=rQ(R,x,z);if(!q)continue;const dd=Math.min(q.d-R.hw,q.dp);if(!best||dd<best.dd)best={dd,q,R,pond:q.dp<q.d-R.hw};}return best;};
-    function rawH(x,z){let h=rawH0(x,z);const r=riverAt(x,z);if(r&&r.dd<5.5){const wl=r.pond?r.q.wlEnd:r.q.wl,deep=roadD(x,z)<6?0.32:0.62,hw=r.pond?r.R.pondR:r.R.hw,dd=r.dd;
+    function rawH(x,z){let h=rawH0(x,z);for(const Lk of LAKES){const d=hyp(x-Lk.x,z-Lk.z)-Lk.R;if(d<32){const b=d<0?Lk.wl-0.1-0.9*smooth(0,Lk.R*0.7,-d):Lk.wl+0.06+d*0.3;if(b<h)h=b;}}   /* ALP lakes: a gentle bowl round each */const r=riverAt(x,z);if(r&&r.dd<5.5){const wl=r.pond?r.q.wlEnd:r.q.wl,deep=roadD(x,z)<6?0.32:0.62,hw=r.pond?r.R.pondR:r.R.hw,dd=r.dd;
         const bed=dd<0?wl-0.08-deep*smooth(0,hw*0.8,-dd):wl+0.05+dd*0.45;if(bed<h)h=bed;}return h;}
     /* bake: GT = the land as it would be without the sea, CDg = distance inland from the shore, GH = the ground with the coast cut in */
     const NN=GN*GN,GH=new Float32Array(NN),GT=new Float32Array(NN),CDg=new Float32Array(NN);
@@ -955,7 +966,7 @@ if(MAP==='meadow'){
           if(!bc)break;px=bc[0];pz=bc[1];if(s_%2)L_.push([px,pz]);}
         if(L_.length>5)TRAILS.push(L_);}
       sampleWater=()=>{const R=RIVS[(Math.random()*RIVS.length)|0],s_=Math.random()*R.S[R.S.length-1],[x,z]=rAt(R,s_);return [x,rWL(R,s_)+0.03,z];};}
-    WORLD_={snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
+    WORLD_={LAKES,snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
   }
 }else if(MAP==='gorge'){
   /* Canyon Gorge: rim is y=0, the canyon floor sits FD metres below */
@@ -1320,7 +1331,7 @@ $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(P.river);
 scene.fog=null;
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1.5,120);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1.5,ALP?240:120);
 
 /* ---------- lighting settings (tuned live from the Light panel) ---------- */
 const DEF={exposure:1,autoExp:0.65,contrast:1.15,saturation:0.86,split:0.7,vignette:0.5,grain:0.035,bloom:0.8,
@@ -1682,6 +1693,18 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const sd of[-1,1]){for(let v=-g.bh;v<=g.bh+0.01;v+=g.bh/4){const[x,z]=P_(sd*2.05,v);B.add(G.box,P.earth,M(x,g.deck+0.4,z,ry,0.14,0.8,0.14));}
       const[x,z]=P_(sd*2.05,0);B.add(G.box,P.earth,M(x,g.deck+0.78,z,ry,0.12,0.1,g.bh*2));const[x2,z2]=P_(sd*1.6,0);B.add(G.box,P.earth,M(x2,g.deck-0.3,z2,ry,0.3,0.3,g.bh*2));
       for(const v of[-g.Wt/4,g.Wt/4]){const[x3,z3]=P_(sd*1.6,v),lo=W_.gridH(x3,z3);if(lo<g.deck-0.6)B.add(G.box,P.earth,M(x3,(g.deck-0.3+lo)/2,z3,ry,0.32,g.deck-0.3-lo,0.32));}}}
+  /* ALP: a boat dock on every lake, on the shore facing camp: plank deck on posts, a mooring post and a red rowboat tied alongside */
+  for(const Lk of W_.LAKES){let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=hyp(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,ry=Math.atan2(-uz,ux),dk=Lk.wl+0.5;
+    const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],u0=Lk.R+1.6,u1=Lk.R-6.5,mid=(u0+u1)/2,len=u0-u1;
+    for(let u=u1;u<=u0;u+=0.42){const[x,z]=P_(u,0);B.add(G.box,wr()<0.5?P.tent:P.shale,M(x,dk,z,ry,0.36,0.08,1.7));}   /* planks */
+    for(const sd of[-0.72,0.72]){const[x,z]=P_(mid,sd);B.add(G.box,P.earth,M(x,dk-0.12,z,ry,len,0.14,0.16));   /* stringers */
+      for(let u=u1;u<=u0+0.01;u+=len/4){const[px,pz]=P_(u,sd),lo=Math.min(W_.gridH(px,pz),Lk.wl)-0.3;B.add(G.cyl6,P.earth,M(px,(dk+lo)/2,pz,0,0.11,dk-lo+0.2,0.11));}}   /* posts */
+    {const[x,z]=P_(u1+0.3,0.9);B.add(G.cyl6,P.earth,M(x,dk+0.25,z,0,0.09,0.8,0.09));}   /* mooring post */
+    {const[bx,bz]=P_(u1+1.6,1.75),y=Lk.wl+0.08;   /* rowboat */
+      B.add(G.box,P.rust,M(bx,y,bz,ry,2.5,0.1,0.85));for(const sd of[-0.42,0.42])B.add(G.box,P.rust,M(bx+vx*sd,y+0.17,bz+vz*sd,ry,2.5,0.32,0.07));
+      for(const e_ of[-1.25,1.25])B.add(G.box,P.rust,M(bx+ux*e_,y+0.17,bz+uz*e_,ry,0.07,0.32,0.85));
+      for(const e_ of[-0.5,0.45])B.add(G.box,P.tent,M(bx+ux*e_,y+0.24,bz+uz*e_,ry,0.32,0.05,0.8));
+      B.add(G.box,P.birch,M(bx+ux*0.1+vx*0.1,y+0.33,bz+uz*0.1+vz*0.1,ry+0.15,1.9,0.04,0.07));}}
   /* boulders: scattered, more on gorge rims; solid for the van and the hiker */
   const wcol=[];
   for(let i=0,n=0;i<4000&&n<(isTouch?160:260)*(ALP?0.5:1);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
@@ -1713,11 +1736,15 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const c of L){if(c[3]==='tree'&&!trees_)continue;const dx=x-c[0],dz=z-c[1],R=c[2]+r;if(dx*dx+dz*dz<R*R)return true;}}return false;};
   /* undergrowth everywhere: ferns, bushes, wildflowers, fallen logs and stumps, merged per chunk */
   const UG=new Map(),CHU=25;const ugM=(x,z)=>{const k=Math.floor((x+WS)/CHU)*100+Math.floor((z+WS)/CHU);if(!UG.has(k))UG.set(k,{m:Object.assign(new Merger(),{solid:true}),cx:-WS+(Math.floor((x+WS)/CHU)+0.5)*CHU,cz:-WS+(Math.floor((z+WS)/CHU)+0.5)*CHU});return UG.get(k).m;};
-  const nUG=isTouch?3600:7000;
+  const nUG=(isTouch?3600:7000)*(ALP?1.7:1);
   for(let i=0,n=0;i<nUG*3&&n<nUG;i++){const x=wrr(-WS+4,WS-4),z=wrr(-WS+4,WS-4),e=W_.ew(x,z);if((ALP?hyp(x-FIRE.x,z-FIRE.z)<4.5:e<33)||W_.cdAt(x,z)<8||W_.roadD(x,z)<2.6||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.02&&f<0.9)continue;if(!W_.walkW(x,z,'rim')||waterAt(x,z)!==null)continue;
     if(ALP){const y_=W_.gridH(x,z),sy_=W_.snowY(x,z),r_=wr(),m_=ugM(x,z);   /* plants by height: meadows low, alpine cushions higher, bare scree at the top */
       if(y_>sy_+4)continue;
+      const bm_=W_.vn(x/70+17,z/70-29),rk_=W_.vn(x/45-41,z/45+23);   /* areas: forest floor, meadow, rocky barrens */
+      if(rk_>0.45&&y_<sy_-3){if(r_<0.6){const s_=wrr(0.25,0.8);m_.add(G.ico,wr()<0.5?0x8C8577:P.shale,M(x,y_+s_*0.25,z,wr()*6,s_,s_*0.6,s_));}else if(r_<0.75)m_.add(G.cone4,P.sage,M(x,y_+0.15,z,wr()*6,0.08,0.3,0.05));n++;continue;}
+      if(bm_<-0.3&&r_<0.35){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A,0xE07A3C][(wr()*5)|0];for(let k=0;k<4;k++){const ox=wrr(-.4,.4),oz=wrr(-.4,.4);m_.add(G.cyl5,P.fern,M(x+ox,y_+0.12,z+oz,0,0.012,0.24,0.012));m_.add(G.ico,c,M(x+ox,y_+0.26,z+oz,0,0.06));}n++;continue;}   /* meadow flowers */
+      if(bm_>0.25&&r_<0.4){const c=wr()<0.6?P.fern:P.pine;for(let k=0;k<5;k++){const a=k*1.26+wr();m_.add(G.cone4,c,M(x+Math.sin(a)*0.18,y_+0.25,z+Math.cos(a)*0.18,a,0.2,0.6,0.05,Math.cos(a)*0.7,-Math.sin(a)*0.7));}n++;continue;}   /* big ferns under the forest */
       if(y_>sy_-3){if(r_<0.45){const s_=wrr(0.15,0.42);m_.add(G.dod,wr()<0.6?P.truck:0x8A8F94,M(x,y_+s_*0.25,z,wr()*6,s_,s_*0.6,s_));}n++;continue;}
       if(y_>sy_-9&&r_<0.5){if(wr()<0.55){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A][(wr()*4)|0];m_.add(G.dod,P.fern,M(x,y_+0.05,z,0,0.42,0.13,0.42));for(let k=0;k<5;k++)m_.add(G.ico,c,M(x+wrr(-.32,.32),y_+0.13,z+wrr(-.32,.32),0,0.07));}
         else{const s_=wrr(0.35,0.6);m_.add(G.ico,wr()<0.5?P.sage:P.fern,M(x,y_+s_*0.3,z,wr()*6,s_,s_*0.5,s_));}n++;continue;}
@@ -1834,7 +1861,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   let SR=3000;for(const R of W_.RIVS){const rows=[],L=R.S[R.S.length-1];
     for(let s_=0;s_<=L;s_+=0.4){const[x,z]=W_.rAt(R,s_),[x2,z2]=W_.rAt(R,Math.min(L,s_+0.4)),[x1,z1]=W_.rAt(R,Math.max(0,s_-0.4)),tx=x2-x1,tz=z2-z1,tl=hyp(tx,tz)||1,nx=-tz/tl,nz=tx/tl,y=W_.rWL(R,s_),w=R.hw+0.35;
       const drop=W_.rWL(R,Math.max(0,s_-0.6))-W_.rWL(R,Math.min(L,s_+0.6));rows.push({p:[[x-nx*w,y,z-nz*w],[x,y,z],[x+nx*w,y,z+nz*w]],s:SR+s_,f:clamp(drop*4.5,0,1)});}
-    strip(rows,[0,1,0]);const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=20,ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
+    strip(rows,[0,1,0]);const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=Math.max(20,Math.round(R.pondR*5)),ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
     for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],SR+150,SR+150,SR+150,0,0,0,0,1,1,[0,1,0]);SR+=200;}
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
   ge.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(aS),1));ge.setAttribute('aFoam',new THREE.BufferAttribute(new Float32Array(aF),1));
@@ -1967,8 +1994,8 @@ function pineGeo(cols,layers,w,hgt,v){const m=new Merger(),th=hgt*0.28;m.add(G.c
   for(let i=0;i<layers;i++){const k=i/(layers-1),r=(1.3-0.98*k)*w;m.add(G.cone6,cols[i%cols.length],M(0,th*0.8+i*span/layers*0.9+lh/2,0,i*0.7+v,r,lh,r));}
   return {geo:m.build(),H:hgt,R:1.25*w,pine:true};}
 function decidGeo(cols,bark,shape,v){const m0=new Merger(),H=shape==='poplar'?7.4:shape==='oak'?6.0:6.6,c=k=>cols[k%cols.length];
-  /* ALP: each crown blob becomes a cluster of puffs (a smaller core and seven round puffs over its top), so crowns read fluffy, not blocky */
-  const m=!ALP?m0:{add:(g,col,mt)=>{if(g!==G.ico){m0.add(g,col,mt);return;}const e=mt.elements,sx=Math.hypot(e[0],e[1],e[2]),sy=Math.hypot(e[4],e[5],e[6]),sz=Math.hypot(e[8],e[9],e[10]),X=e[12],Y=e[13],Z=e[14];
+  /* puff-cluster crowns (fluffy): switched off, the owner prefers the original autumn crowns; flip true->!ALP to try them again */
+  const m=true?m0:{add:(g,col,mt)=>{if(g!==G.ico){m0.add(g,col,mt);return;}const e=mt.elements,sx=Math.hypot(e[0],e[1],e[2]),sy=Math.hypot(e[4],e[5],e[6]),sz=Math.hypot(e[8],e[9],e[10]),X=e[12],Y=e[13],Z=e[14];
     m0.add(G.ico,col,M(X,Y,Z,v,sx*0.8,sy*0.8,sz*0.8));const lt=new THREE.Color(col).lerp(new THREE.Color(0xfff3d0),0.1).getHex();
     for(let k=0;k<7;k++){const a=k*2.4+v,el=0.35+0.5*((k*0.37)%1),cx=Math.cos(a)*Math.cos(el),cz=Math.sin(a)*Math.cos(el),cy=Math.sin(el);
       m0.add(G.ico,cy>0.6?lt:col,M(X+cx*sx*0.62,Y+cy*sy*0.55,Z+cz*sz*0.62,a,sx*0.46,sy*0.42,sz*0.46));}},build:()=>m0.build()};
@@ -2048,14 +2075,15 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   for(let z=-WS+3;z<WS-3;z+=1.9)for(let x=-WS+3;x<WS-3;x+=1.9){const px=x+wrr(-0.85,0.85),pz=z+wrr(-0.85,0.85),e=W_.ew(px,pz);
     if((ALP?hyp(px-FIRE.x,pz-FIRE.z)<7||hyp(px-TRUCK.x,pz-TRUCK.z)<5||(hyp(px,pz)<16&&wr()>0.12):e<33.5)||W_.cdAt(px,pz)<10||(W_.cdAt(px,pz)<26&&W_.C.slopeW(px,pz)>0.25))continue;const fm=0.8*W_.vn(px/26+3,pz/26+1)+0.3*W_.vn(px/9,pz/9);
     const nearG=W_.GG.some(g=>{const[u,v]=W_.gLoc(g,px,pz);return Math.abs(u)<g.L/2+4&&Math.abs(v)<g.Wt/2+9;});
-    if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
+    if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
+    else if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
     {const r_=W_.riverAt(px,pz);if(r_&&r_.dd<1.4)continue;}
     if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;if(f>=0.97&&wr()<0.75)continue;
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(y>tl+1||wr()<smooth(tl-6,tl+1,y))continue;}   /* treeline: thinning out under the snow */
-    const au=W_.vn(px/40+9,pz/40-4)>0.35,dec=ALP?wr()<(W_.gridH(px,pz)<W_.snowY(px,pz)-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
+    const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),dec=ALP?wr()<(W_.gridH(px,pz)<W_.snowY(px,pz)-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(fm>0.4?1.15:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
-  const cap=isTouch?2300:4600;while(items.length>cap)items.splice((wr()*items.length)|0,1);
+  const cap=(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
   if(!ALP){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
