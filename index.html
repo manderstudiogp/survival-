@@ -1702,6 +1702,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const sd of[-0.72,0.72]){const[x,z]=P_(mid,sd);B.add(G.box,P.earth,M(x,dk-0.12,z,ry,len,0.14,0.16));   /* stringers */
       for(let u=u1;u<=u0+0.01;u+=len/4){const[px,pz]=P_(u,sd),lo=Math.min(W_.gridH(px,pz),Lk.wl)-0.3;B.add(G.cyl6,P.earth,M(px,(dk+lo)/2,pz,0,0.11,dk-lo+0.2,0.11));}}   /* posts */
     {const[x,z]=P_(u1+0.3,0.9);B.add(G.cyl6,P.earth,M(x,dk+0.25,z,0,0.09,0.8,0.09));}   /* mooring post */
+    PROPH.push({noCam:true,fn:(x,z)=>{const dx=x-Lk.x,dz=z-Lk.z,u=dx*ux+dz*uz,v=dx*vx+dz*vz;return u>=u1-0.1&&u<=u0+0.2&&Math.abs(v)<=0.9?dk+0.04:-1e9;}});   /* the deck is ground: walk out on it */
   }   /* the canoe tied here is its own object (CANOES) */
   /* boulders: scattered, more on gorge rims; solid for the van and the hiker */
   const wcol=[];
@@ -1864,7 +1865,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
   ge.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(aS),1));ge.setAttribute('aFoam',new THREE.BufferAttribute(new Float32Array(aF),1));
   ge.setAttribute('aNear',new THREE.BufferAttribute(new Float32Array(aF.map(f=>f*0.8)),1));ge.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(aCx),1));
-  const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;scene.add(m);WORLDM.water=m;}
+  const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
    in the vertex shader, surf foam from the distance to the nearest rock, kelp-dark water, and a fade into the fog/horizon colour
@@ -6239,9 +6240,16 @@ const SEATY=0.2;   /* hiker's feet above the canoe's bottom (the seat sits under
   const fb=new Merger();   /* stand-in hull until the model loads */
   fb.add(G.box,P.rust,M(0,0.08,0,0,0.8,0.12,4.0));for(const sd of[-0.42,0.42])fb.add(G.box,P.rust,M(sd,0.3,0,0,0.06,0.4,4.0));for(const e of[-2,2])fb.add(G.box,P.rust,M(0,0.3,e,0,0.84,0.4,0.06));
   const fbG=fb.build();
+  /* water mask: a lens just inside the gunwales, about 0.26 m above the waterline; drawn after the canoe and hiker (renderOrder 1), before the
+     water (2), it writes depth but no colour, so the hull's inside keeps its own floor even when the canoe dips and rolls */
+  const lp=[];for(let i=0;i<=20;i++){const t=-1+i/10;lp.push([0.5*Math.pow(Math.max(0,1-t*t),0.75),2.0*t]);}
+  const sh=new THREE.Shape();sh.moveTo(0,-2.0);for(const[w,z]of lp)sh.lineTo(w,z);for(let i=lp.length-1;i>=0;i--)sh.lineTo(-lp[i][0],lp[i][1]);
+  const maskG=new THREE.ShapeGeometry(sh);maskG.rotateX(Math.PI/2);maskG.translate(0,0.42,0);
+  const maskM=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide});
   for(const Lk of WORLD_.LAKES){if(Lk.R<8)continue;let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,u1=Lk.R-6.5;
     const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],[tx,tz]=P_(u1+1.7,1.9),[px,pz]=P_(u1+0.3,0.9),[sx,sz]=P_(Lk.R+2.6,0),rot=Math.atan2(-ux,-uz);   /* tied bow-out, toward the lake */
     const g=new THREE.Group();scene.add(g);const stand=new THREE.Mesh(fbG,matV);stand.castShadow=true;g.add(stand);
+    const mask=new THREE.Mesh(maskG,maskM);mask.renderOrder=1;g.add(mask);
     const rp=new Float32Array(30),rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rp,3));
     const rope=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0xC9B48A}));rope.frustumCulled=false;scene.add(rope);
     CANOES.push({Lk,g,stand,rope,rp,x:tx,z:tz,rot,v:0,w:0,tied:true,tie:{x:tx,z:tz,rot},post:{x:px,z:pz,y:Lk.wl+1.1},shore:{x:sx,z:sz},t:Math.random()*9,y:Lk.wl});}
