@@ -9,5 +9,5 @@ When asked "is there anything we didn't do yet that I planned on?", check this l
 - **tools/online-test/two_hikers.py:** "B walked" fails headless on every branch, main included; the test's walk timing needs fixing.
 
 ## Test maps
-- `#alpine`: Visual Lab · All Mountain Terrain (DEV). Oregon Wilds' build with no coast: valley round Ember Hollow, ranges beyond the ring road, a wall of peaks at the edge, snow, scree, treeline. Code: `ALP`, `mtn()`, `snowY()`.
+- `#alpine`: Visual Lab · All Mountain Terrain (DEV). Oregon Wilds' build with no coast and none of Ember Hollow (no hollow river, lake, bridge, cliffs, trails or cone mountains): a seeded layout (`plw-alp-seed`, panel "🎲 New map"), level spawn clearing with a seeded camp, ranges anywhere past it, wall of peaks at the edge, snow, scree, treeline. Gorges, ring road and bridges, rivers, animals, Watchers, grass kept. No hunger/cold/tiredness/fainting there. Code: `ALP`, `ALPSEED`, `mtn()`, `snowY()`.
   In the Look Lab, use the panel's Map row (stored as `plw-lab-map`); in tests, `LABMAP=alpine tools/look-lab/shot.py '#lab' …`.
