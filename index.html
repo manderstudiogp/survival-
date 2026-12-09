@@ -858,29 +858,36 @@ if(MAP==='meadow'){
       const rc=rimCh(x,z);if(rc){const[g2,u,v]=rc;h=Math.min(h,g2.top-0.55*(1-smooth(0.6,1.3,Math.abs(v)))*smooth(g2.L/2-0.4,g2.L/2+0.6,u)+0.0);}
       return h;}
     const RIVS=[];
+    const sinkTail=(R,target)=>{const n=R.wl.length,drop=R.wl[n-1]-target;if(drop<=0)return;const m_=Math.min(n-1,Math.max(8,Math.round(drop*5)));for(let k=n-1-m_;k<n;k++)R.wl[k]-=drop*smooth(0,1,(k-(n-1-m_))/m_);};
     const mkRiver=(pts,hw,pondR,startWL)=>{const R={pts,hw,pondR,S:[0]};for(let i=1;i<pts.length;i++)R.S.push(R.S[i-1]+hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
       /* water level: follows the land downhill and never climbs; little drops become rapids */
       const n=Math.ceil(R.S[R.S.length-1]/0.5)+1;R.wl=new Float32Array(n);let m=startWL!==undefined?startWL:1e9;
       for(let k=0;k<n;k++){const[x,z]=rAt(R,k*0.5);m=Math.min(m,rawH0(x,z)-0.3);R.wl[k]=m;}
       /* small riffles: a little step down every ~5 m so the water trickles and froths as it goes */
       for(let k=0;k<n;k++){const s_=k*0.5,st_=Math.floor(s_/5.2),fr=s_/5.2-st_;R.wl[k]-=0.1*(st_+smooth(0.82,1,fr));}
+      /* the pond at the end sits under the lowest point of its shore (never a floating disc on a slope): if the shore dips, the stream steps down into it over its last metres */
+      if(pondR){const e=pts[pts.length-1];let rim=1e9;for(let k=0;k<32;k++){const c=Math.cos(k/32*6.283),sn=Math.sin(k/32*6.283);for(const r_ of[pondR+0.4,pondR+1.5,pondR+3])rim=Math.min(rim,rawH0(e[0]+c*r_,e[1]+sn*r_));}sinkTail(R,rim-0.4);}
       const bx=Math.max(hw+6,pondR+7);R.box=[Math.min(...pts.map(p=>p[0]))-bx,Math.max(...pts.map(p=>p[0]))+bx,Math.min(...pts.map(p=>p[1]))-bx,Math.max(...pts.map(p=>p[1]))+bx];RIVS.push(R);return R;};
     const rAt=(R,s_)=>{let j=0;while(j<R.pts.length-2&&R.S[j+1]<s_)j++;const t=clamp((s_-R.S[j])/(R.S[j+1]-R.S[j]),0,1),a=R.pts[j],b=R.pts[j+1];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];};
     const rWL=(R,s_)=>{const k=clamp(s_/0.5,0,R.wl.length-1.001),i=Math.floor(k),u=k-i;return R.wl[i]*(1-u)+R.wl[i+1]*u;};
-    const rQ=(R,x,z)=>{if(x<R.box[0]||x>R.box[1]||z<R.box[2]||z>R.box[3])return null;let best=1e9,bs=0;
+    const rQ=(R,x,z,nb)=>{if(!nb&&(x<R.box[0]||x>R.box[1]||z<R.box[2]||z>R.box[3]))return null;let best=1e9,bs=0;
       for(let i=0;i<R.pts.length-1;i++){const a=R.pts[i],b=R.pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz,t=clamp(((x-a[0])*dx+(z-a[1])*dz)/L2,0,1),d=hyp(x-a[0]-t*dx,z-a[1]-t*dz);if(d<best){best=d;bs=R.S[i]+t*Math.sqrt(L2);}}
       const end=R.pts[R.pts.length-1],dp=hyp(x-end[0],z-end[1])-R.pondR;return {d:best,s:bs,dp,wl:rWL(R,bs),wlEnd:R.wl[R.wl.length-1]};};
     const meander=(x0,z0,dx,dz,len,amp,seed)=>{const out=[];const l=hyp(dx,dz);dx/=l;dz/=l;for(let s_=0;s_<=len;s_+=3.5){const o=amp*Math.sin(s_*0.12+seed)+amp*0.5*Math.sin(s_*0.27+seed*2);out.push([x0+dx*s_-dz*o,z0+dz*s_+dx*o]);}return out;};
     GG.forEach((g,i)=>{const m0=[g.cx-g.ax*(g.L/2-5),g.cz-g.az*(g.L/2-5)],sd=i%2?1:-1,dx=-g.ax*0.45+(-g.az)*sd*0.9,dz=-g.az*0.45+g.ax*sd*0.9;
       const pts=meander(m0[0]-g.ax*3,m0[1]-g.az*3,dx,dz,26,2.2,i*1.7);pts.unshift(m0);while(pts.length>3&&ew(...pts[pts.length-1])<38)pts.pop();mkRiver(pts,1.25,3.6,g.wl);});
     for(const[a,seed]of[[0.05,1],[3.0,4],[1.62,7]]){const r0=ALP?61:Rlow(a)-24,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0;mkRiver(meander(x0,z0,-x0,-z0,r0-43,4,seed),1.5,4.5);}   /* sources well inland of the cliffs */
+    /* a pond that runs into another stream or pond takes that water's level (no stacked pools, one floating above the other's bowl) */
+    for(let pass=0;pass<2;pass++)for(const R of RIVS){if(!R.pondR)continue;const e=R.pts[R.pts.length-1];let tg=1e9;
+      for(const R2 of RIVS){if(R2===R)continue;const q=rQ(R2,e[0],e[1]);if(!q)continue;const pd=q.dp<q.d-R2.hw;if(Math.min(q.d-R2.hw,q.dp)<R.pondR+4)tg=Math.min(tg,(pd?q.wlEnd:q.wl)-0.03);}
+      if(tg<1e9)sinkTail(R,tg);}
     /* ALP: one big lake and four small ponds on valley floors (a big pond on a two-point river, so they share the water look, fishing and swimming).
        The water sits just under the lowest point of the shore, so it never stands above the ground. */
     const LAKES=[];if(ALP){let ls=(ALPSEED*7919+13)>>>0;const lr=()=>{ls=(Math.imul(ls,1664525)+1013904223)>>>0;return ls/4294967296;};
-      for(const R0 of[24,5,4.5,4,3.5]){const big=R0>10;for(let t=0;t<2500;t++){const R=big?R0-t/250:R0*(0.8+0.4*lr()),a=lr()*6.283,d=(big?R*0.6:15)+lr()*(big?20:34),x=Math.cos(a)*d,z=Math.sin(a)*d;   /* one big lake (as big as the valley allows), then small ponds */
+      for(const R0 of[24,5,4.5,4,3.5]){const big=R0>10;for(let t=0;t<2500;t++){const R=big?R0-t/160:R0*(0.8+0.4*lr()),a=lr()*6.283,d=(big?R*0.6:15)+lr()*(big?20:34),x=Math.cos(a)*d,z=Math.sin(a)*d;   /* one big lake (as big as the valley allows), then small ponds */
         if(roadD(x,z)<R+(big?3:4)||hyp(x,z)<R+(big?6:8)||LAKES.some(L=>hyp(L.x-x,L.z-z)<L.R+R+8))continue;
         if(GG.some(g=>{const[u,v]=gLoc(g,x,z);return Math.abs(u)<g.L/2+R+2&&Math.abs(v)<g.Wb/2+R+3;}))continue;
-        if(RIVS.some(Rv=>{const q=rQ(Rv,x,z);return q&&q.d<R+3;}))continue;
+        if(RIVS.some(Rv=>{const q=rQ(Rv,x,z,1);return q.d<R+Rv.hw+7||q.dp<R+7;}))continue;   /* clear of every stream's channel and pond (their carving would cut the shore below the lake) */
         let lo=1e9,hi=-1e9,rim=1e9;for(let k=0;k<20;k++){const b=k/20*6.283,c=Math.cos(b),sn=Math.sin(b);
           for(const r_ of[R*0.5,R,R+2.5,R+5]){const y=rawH0(x+c*r_,z+sn*r_);lo=Math.min(lo,y);hi=Math.max(hi,y);}rim=Math.min(rim,rawH0(x+c*(R+1.5),z+sn*(R+1.5)));}
         if(hi-lo>(big?4:2)+t/120)continue;   /* flattest spots first; the bowl below smooths the rest */
@@ -1756,6 +1763,18 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     else if(r<0.9){for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3);m.add(G.cyl5,P.fern,M(x+ox,y+0.15,z+oz,0,0.015,0.3,0.015));m.add(G.ico,[P.birch,P.rust,P.pumpkin,P.white][(wr()*4)|0],M(x+ox,y+0.32,z+oz,0,0.06));}}
     else if(r<0.96&&fm>-0.1){const L=wrr(1.4,3),a=wr()*6.28;m.add(G.cyl6,P.earth,M(x,y+0.16,z,a,0.17,L,0.17,0,Math.PI/2));if(L>2.2)addC(x,z,0.4,'rock');}
     else{m.add(G.cyl6,P.earth,M(x,y+0.18,z,wr()*6,0.24,0.36,0.24));m.add(G.cyl6,P.tent,M(x,y+0.37,z,0,0.22,0.02,0.22));}}
+  /* gorge floors: a thicket of small and mid plants (shrubs, ferns, mossy boulders, fallen logs and driftwood) along the stream, never in the water */
+  for(const g of W_.GG){const N=Math.round(g.L*g.Wb*(isTouch?0.25:0.45));
+    for(let i=0;i<N;i++){const u=wrr(-g.L/2,g.L/2),v=wrr(-g.Wb/2,g.Wb/2),x=g.cx+u*g.ax-v*g.az,z=g.cz+u*g.az+v*g.ax;
+      if(W_.gorgeAt(x,z)[0]<0.9||waterAt(x,z)!==null||W_.wBridge(x,z)||!W_.walkW(x,z,'rim'))continue;
+      const q=W_.riverAt(x,z),wd=q?q.dd:9;if(wd<0.5)continue;
+      const y=W_.gridH(x,z),r=wr(),m=ugM(x,z);
+      if(r<0.3){const s_=wrr(0.35,0.95);m.add(G.dod,wr()<0.5?P.fern:wr()<0.5?P.pine:P.sage,M(x,y+s_*0.45,z,wr()*6,s_,s_*0.75,s_));if(wr()<0.35)m.add(G.ico,wr()<0.5?P.rust:P.pumpkin,M(x+s_*0.3,y+s_*0.85,z,0,0.07));}   /* shrubs */
+      else if(r<0.5){const c=wr()<0.7?P.fern:0x4E7A6A;for(let k=0;k<5;k++){const a_=k*1.26+wr();m.add(G.cone4,c,M(x+Math.sin(a_)*0.16,y+0.22,z+Math.cos(a_)*0.16,a_,0.18,0.55,0.05,Math.cos(a_)*0.65,-Math.sin(a_)*0.65));}}   /* ferns */
+      else if(r<0.68){const s_=wrr(0.35,1.1);m.add(G.ico,wr()<0.6?0x8C8577:P.shale,M(x,y+s_*0.3,z,wr()*6,s_,s_*0.65,s_*0.9));m.add(G.ico,P.fern,M(x,y+s_*0.62,z,wr()*6,s_*0.75,s_*0.18,s_*0.7));if(s_>0.7)addC(x,z,s_*0.8,'rock');}   /* mossy boulders */
+      else if(r<0.8){const L=wrr(1.6,3.6),a_=wr()*6.28;m.add(G.cyl6,wr()<0.5?P.earth:0x9A8B78,M(x,y+0.18,z,a_,0.19,L,0.19,0,Math.PI/2));if(L>2.4)addC(x,z,0.45,'rock');}   /* fallen logs, bleached driftwood */
+      else if(r<0.9){for(let k=0;k<6;k++){const a_=k*1.05+wr();m.add(G.cone4,wr()<0.5?P.sage:P.birch,M(x+Math.sin(a_)*0.1,y+0.18,z+Math.cos(a_)*0.1,a_,0.05,0.45,0.03,Math.cos(a_)*0.35,-Math.sin(a_)*0.35));}}   /* reeds and grass */
+      else{for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3);m.add(G.cyl5,P.fern,M(x+ox,y+0.15,z+oz,0,0.015,0.3,0.015));m.add(G.ico,[P.birch,P.rust,P.pumpkin,P.white][(wr()*4)|0],M(x+ox,y+0.32,z+oz,0,0.06));}}}}
   /* the coast: cliff slabs, the rock shelf, the long beach, stacks and arches, and shore plants, each into the 25 m chunk it stands in */
   W_.C.coastTrees=[];if(!ALP){const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
     /* trails to the shore: down the long beach and every gentle slope, from well inland to the water's edge */
@@ -2076,12 +2095,12 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     const nearG=W_.GG.some(g=>{const[u,v]=W_.gLoc(g,px,pz);return Math.abs(u)<g.L/2+4&&Math.abs(v)<g.Wt/2+9;});
     if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
     else if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
-    {const r_=W_.riverAt(px,pz);if(r_&&r_.dd<1.4)continue;}
-    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;if(f>=0.97&&wr()<0.75)continue;
+    const rq_=W_.riverAt(px,pz);if(rq_&&rq_.dd<2.2)continue;
+    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;const gf_=f>=0.97;if(gf_&&(wr()<0.92||(rq_&&rq_.dd<3.5)))continue;   /* gorge floors: only the odd tree, on dry ground away from the stream */
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(y>tl+1||wr()<smooth(tl-6,tl+1,y))continue;}   /* treeline: thinning out under the snow */
     const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),dec=ALP?wr()<(W_.gridH(px,pz)<W_.snowY(px,pz)-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
-    const s=wrr(0.75,1.2)*(fm>0.4?1.15:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
+    const s=wrr(0.75,1.2)*(fm>0.4?1.15:1)*(gf_?0.6:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
   const cap=(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
@@ -6344,6 +6363,9 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       MIXED=['bush_purple','shrub_green','shrub_yellow','bush_rose','fern_a','bush_green','shrub_flowering'];
     for(let i=0,m=0;i<9000&&m<460*NB;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-7||grad(x,z)[0]>0.55||!dry(x,z)||!clear(x,z,0.8))continue;
       const bm=W.vn(x/70+17,z/70-29),nm=pick(bm>0.25?FOREST:bm<-0.3?MEADOW:MIXED);put(mg,A[nm],x,y-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.8,1.25));m++;n++;}
+    for(const g of W.GG)for(let i=0,m=0;i<600&&m<Math.round(g.L*g.Wb*0.05*NB);i++){const u=krr(-g.L/2,g.L/2),v=krr(-g.Wb/2,g.Wb/2),x=g.cx+u*g.ax-v*g.az,z=g.cz+u*g.az+v*g.ax;   /* gorge floors: kit shrubs, ferns and logs by the stream */
+      if(W.gorgeAt(x,z)[0]<0.9||!dry(x,z)||!clear(x,z,0.5)){continue;}const q=W.riverAt(x,z);if(q&&q.dd<0.7)continue;const nm=pick(FOREST.concat(['bush_purple','shrub_green','log_mossy']));
+      put(mg,A[nm],x,H(x,z)-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.7,1.05));m++;n++;}
     for(let i=0,m=0;i<6000&&m<24*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-14||y>sy+2||grad(x,z)[0]>0.5||!dry(x,z)||!clear(x,z,1.5))continue;
       const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
     KITS.plants=build(mg,true,false);console.log('Plant kit placed: '+n);});
@@ -7052,7 +7074,7 @@ function visuals(dt){
    camLift+=(Math.max(0,gy-C.y)-camLift)*Math.min(1,dt*4);C.y+=camLift;if(C.y<gy-0.5)C.y=gy-0.5;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
-  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?95:72)**2,cx_=camT.x,cz_=camT.z;
+  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=camT.x,cz_=camT.z;
     if(WTREES)for(const m of WTREES.meshes){const d=(m.position.x-cx_)**2+(m.position.z-cz_)**2;m.visible=d<R2;}
     if(WORLDM){for(const m of WORLDM.ug){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*0.7;}
       for(const m of WORLDM.band){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.3;}}}
