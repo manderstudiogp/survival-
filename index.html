@@ -6381,7 +6381,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
      
       LEDGE=['ledge_moss','ledge_overhang','cliff_block','rock_wall'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],
       PLAT=['platform_rootlog','platform_dirt','platform_moss','stump_roots'],STAIRS=['stairs_stone','stairs_wide'];
-    const hgt=nm=>{const b=A[nm];b.computeBoundingBox();return b.boundingBox.max.y;};
+    const hgt=nm=>{const b=A[nm];if(!b)return 0;b.computeBoundingBox();return b.boundingBox.max.y;};
     /* which way each stair climbs: the half with the higher vertices is the back */
     const up={};for(const nm of STAIRS){const a=A[nm].attributes.position.array;let f=0,fb=0,bk=0,bb=0;for(let i=0;i<a.length;i+=3){if(a[i+2]>0){f+=a[i+1];fb++;}else{bk+=a[i+1];bb++;}}up[nm]=f/Math.max(fb,1)>bk/Math.max(bb,1)?1:-1;}
     /* cliff faces: most are dressed as a broken, stepped descent (rock ledges every couple of metres down the face, vines over the lip, a talus of boulders and ferns at the foot);
