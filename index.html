@@ -786,8 +786,14 @@ if(MAP==='meadow'){
       base=(x,z)=>(low(x,z)+1.1*vn(x/13+7,z/13-3)+0.35*vn(x/4.7,z/4.7)+plat(x,z))*(ALP?0.12+0.88*smooth(7,26,hyp(x,z)):smooth(30,46,ew(x,z)))+(ALP?mtn(x,z):0);
     /* ALP: a level clearing at the spawn, then ridged ranges (sharp crests, broad valleys between) laid out by the seed, kept low along the road, and a wall of peaks at the edge */
     const rid=(x,z)=>{const n=1-Math.abs(vn(x,z));return n*n;};
-    const mtn=(x,z)=>{const e=ew(x,z),rg=smooth(-0.2,0.35,vn(x/50+31,z/50-17)),r1=rid(x/24+3,z/24+5),r2=rid(x/9.5-2,z/9.5+9),r3=rid(x/4.2+6,z/4.2-1);
-      let h=(16*r1+5*r2*r1+0.9*r3*r1)*(0.25+0.75*rg)*smooth(14,40,hyp(x,z))+30*smooth(84,98,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};   /* ranges anywhere past the spawn clearing (broad valleys where rg is low) */
+    const mtn0=(x,z)=>{const e=ew(x,z),rg=smooth(-0.2,0.35,vn(x/50+31,z/50-17)),r1=rid(x/24+3,z/24+5),r2=rid(x/10-2,z/10+9);
+      let h=(16*r1+3*r2*r1)*(0.25+0.75*rg)*smooth(14,40,hyp(x,z));   /* ranges anywhere past the spawn clearing (broad valleys where rg is low) */
+      const tm=smooth(0.0,0.4,vn(x/36+13,z/36+71));if(tm>0&&h>2){const S=5.2,k=Math.floor(h/S),f=h/S-k;h+=(S*(k+smooth(0.5,0.92,f))-h)*tm;}   /* benches: flat shelves on the slopes, places to camp and build */
+      h+=30*smooth(84,98,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};
+    /* the range is built from big flat facets (about 3.8 m, four ground cells, split the same way as the ground mesh) so it reads like the mountain models */
+    const FS=200/210*4,MC=new Map(),mC=(i,j)=>{const k=i*4096+j;let v=MC.get(k);if(v===undefined){v=mtn0(i*FS-100,j*FS-100);MC.set(k,v);}return v;};
+    const mtn=(x,z)=>{const gx=(x+100)/FS,gz=(z+100)/FS,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j;
+      if(u+v<1){const a=mC(i,j);return a+(mC(i+1,j)-a)*u+(mC(i,j+1)-a)*v;}const d=mC(i+1,j+1);return d+(mC(i,j+1)-d)*(1-u)+(mC(i+1,j)-d)*(1-v);};
     const snowY=(x,z)=>ALP?13.5+3*vn(x/20+5,z/20-2):1e9;   /* snow line; the treeline sits a few metres under it */
     /* four gorges, one on each diagonal where the ring road crosses them on a bridge; the waterfall is at the outer end */
     const GG=[0.785,2.356,3.927,5.498].map((a,i)=>{const r=ringR(a),cx=Math.cos(a)*r,cz=Math.sin(a)*r,r2=ringR(a+0.01),tx=Math.cos(a+0.01)*r2-cx,tz=Math.sin(a+0.01)*r2-cz,tl=hyp(tx,tz);
@@ -922,10 +928,11 @@ if(MAP==='meadow'){
       if(d>CWc&&d<CWc+0.9&&cliffK(x,z)>0.6)return n>0.1?P.birch:P.sage;
       return null;};
     const worldCol=(x,y,z,ny,n)=>{const rd=roadD(x,z),[f]=gorgeAt(x,z),m=vn(x/9,z/9),au=vn(x/40+9,z/40-4);
-      if(ALP){const sy=snowY(x,z)+1.2*m;   /* snow on the gentler tops, bare rock on the steep; scree and alpine meadow below the snow */
-        if(y>sy){if(ny>0.6-0.1*smooth(sy,sy+8,y))return m>0.62&&y<sy+2?P.shale:0xEEF1F2;return m>0.2?P.shale:0xC9CDD0;}
-        if(y>sy-4.5){if(ny<0.7)return m>0.1?P.shale:P.tent;return m>0.45?P.shale:m>-0.1?P.sage:P.birch;}
-        if(y>sy-8&&ny>0.7&&m<-0.25)return P.tent;}
+      if(ALP){const big=vn(x/28+3,z/28-7),sy=snowY(x,z)+2*vn(x/30+4,z/30+9);   /* colour in big regions, not per triangle */
+        if(TRAILS.length&&trailDist(x,z)<0.85)return big>0.25?P.sage:P.earth;
+        if(y>sy-2){if(ny>0.74-0.14*smooth(sy,sy+12,y))return big>0.45?0xE1E8EF:0xF4F6F6;return big>0?P.truck:0x4E6F82;}   /* snow on up-facing facets, slate faces */
+        if(y>sy-7){if(ny<0.78)return big>0.1?P.truck:0x6A7F8C;return big>0.3?0x9AA58A:P.sage;}   /* crags and alpine grass */
+        if(ny<0.62)return y>sy-15?0x6A7F8C:big>0?P.shale:0x7A6A58;}
       const band=[P.shale,P.tent,P.shale,P.earth,P.sage][((Math.floor((y+40+m*0.4)/1.25))%5+5)%5];
       if(f>0.02&&ny<0.8)return band;if(f>0.02&&f<0.95)return m>0.1?P.fern:P.sage;if(f>0.9)return m>0.35?P.shale:m>-0.2?P.sage:P.fern;
       {const d=cdAt(x,z);if(d<CZ-6){const c=cCol(x,y,z,ny,n,d);if(c!==null)return c;}}
@@ -940,6 +947,13 @@ if(MAP==='meadow'){
       const a=(ALPSEED*2.39)%6.283;FIRE={x:Math.cos(a)*2.5,z:Math.sin(a)*2.5};TENT={x:FIRE.x+Math.cos(a+1.9)*3.4,z:FIRE.z+Math.sin(a+1.9)*3.4};
       START={x:FIRE.x+Math.cos(a-1.7)*2.6,z:FIRE.z+Math.sin(a-1.7)*2.6};TRUCK={x:SPOKE[0][0]+1.5,z:SPOKE[0][1],rot:Math.PI/2};
       freeMap=(x,z,m)=>Math.abs(x)<LIM-1&&Math.abs(z)<LIM-1&&walkW(x,z,'rim')&&wWater(x,z)===null&&slopeAt(x,z)<0.7&&hyp(x-FIRE.x,z-FIRE.z)>m+3&&hyp(x-TENT.x,z-TENT.z)>m+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>m+3;
+      TRAILS.length=0;for(let t=0;t<4;t++){const a0=(ALPSEED*1.7+t*1.571)%6.283;let best=null;   /* trails: from camp to the highest walkable spot in each quarter */
+        for(let r=28;r<=72;r+=4)for(let k=-4;k<=4;k++){const a=a0+k*0.1,X=Math.cos(a)*r,Z=Math.sin(a)*r;if(!walkW(X,Z,'rim')||wWater(X,Z)!==null||gorgeAt(X,Z)[0]>0.01||slopeAt(X,Z)>0.5)continue;const y=hAt(X,Z);if(!best||y>best[2])best=[X,Z,y];}
+        if(!best)continue;const L_=[[FIRE.x,FIRE.z]];let px=FIRE.x,pz=FIRE.z;
+        for(let s_=0;s_<110&&hyp(px-best[0],pz-best[1])>2;s_++){const ta=Math.atan2(best[1]-pz,best[0]-px);let bc=null;
+          for(const d of[0,0.35,-0.35,0.7,-0.7,1.1,-1.1]){const X=px+Math.cos(ta+d)*1.4,Z=pz+Math.sin(ta+d)*1.4;if(!walkW(X,Z,'rim')||wWater(X,Z)!==null||gorgeAt(X,Z)[0]>0.01)continue;const c=Math.abs(d)*0.6+3*Math.abs(hAt(X,Z)-hAt(px,pz));if(!bc||c<bc[2])bc=[X,Z,c];}
+          if(!bc)break;px=bc[0];pz=bc[1];if(s_%2)L_.push([px,pz]);}
+        if(L_.length>5)TRAILS.push(L_);}
       sampleWater=()=>{const R=RIVS[(Math.random()*RIVS.length)|0],s_=Math.random()*R.S[R.S.length-1],[x,z]=rAt(R,s_);return [x,rWL(R,s_)+0.03,z];};}
     WORLD_={snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
   }
@@ -1627,8 +1641,8 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   const gnd=gg.toNonIndexed(),pa=gnd.attributes.position.array,ca=gnd.attributes.color.array,na=gnd.attributes.normal.array;
   for(let i=0;i<pa.length;i+=9){const cx=(pa[i]+pa[i+3]+pa[i+6])/3,cy=(pa[i+1]+pa[i+4]+pa[i+7])/3,cz=(pa[i+2]+pa[i+5]+pa[i+8])/3;
     const ax=pa[i+3]-pa[i],ay=pa[i+4]-pa[i+1],az=pa[i+5]-pa[i+2],bx=pa[i+6]-pa[i],by=pa[i+7]-pa[i+1],bz=pa[i+8]-pa[i+2];let fx=ay*bz-az*by,fy=az*bx-ax*bz,fz=ax*by-ay*bx;const fl=hyp(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;if(fy<0){fx=-fx;fy=-fy;fz=-fz;}
-    col.setHex(W_.worldCol(cx,cy,cz,fy,noise(cx,cz)));const k=0.92+wr()*0.08;
-    for(let j=0;j<9;j+=3){ca[i+j]=0.5*ca[i+j]+0.5*col.r*k;ca[i+j+1]=0.5*ca[i+j+1]+0.5*col.g*k;ca[i+j+2]=0.5*ca[i+j+2]+0.5*col.b*k;let x=0.5*na[i+j]+0.5*fx,y=0.5*na[i+j+1]+0.5*fy,z=0.5*na[i+j+2]+0.5*fz;const l=hyp(x,y,z)||1;na[i+j]=x/l;na[i+j+1]=y/l;na[i+j+2]=z/l;}}
+    col.setHex(W_.worldCol(cx,cy,cz,fy,noise(cx,cz)));const k=ALP?0.97+wr()*0.03:0.92+wr()*0.08,fw=ALP&&cy>W_.snowY(cx,cz)-10?0.85:0.5,gw=1-fw;   /* ALP: crisp flat facets up high */
+    for(let j=0;j<9;j+=3){ca[i+j]=gw*ca[i+j]+fw*col.r*k;ca[i+j+1]=gw*ca[i+j+1]+fw*col.g*k;ca[i+j+2]=gw*ca[i+j+2]+fw*col.b*k;let x=gw*na[i+j]+fw*fx,y=gw*na[i+j+1]+fw*fy,z=gw*na[i+j+2]+fw*fz;const l=hyp(x,y,z)||1;na[i+j]=x/l;na[i+j+1]=y/l;na[i+j+2]=z/l;}}
   /* the coast band below takes over within a few metres of the shore and out to sea: drop those triangles here */
   {const C=W_.C,keep=[];for(let i=0;i<pa.length;i+=9){if(Math.max(C.cdAt(pa[i],pa[i+2]),C.cdAt(pa[i+3],pa[i+5]),C.cdAt(pa[i+6],pa[i+8]))>=C.BAND-1)keep.push(i);}
     const f=a=>{const o=new Float32Array(keep.length*9);keep.forEach((i,n)=>o.set(a.subarray(i,i+9),n*9));return o;};
@@ -1670,8 +1684,8 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
       for(const v of[-g.Wt/4,g.Wt/4]){const[x3,z3]=P_(sd*1.6,v),lo=W_.gridH(x3,z3);if(lo<g.deck-0.6)B.add(G.box,P.earth,M(x3,(g.deck-0.3+lo)/2,z3,ry,0.32,g.deck-0.3-lo,0.32));}}}
   /* boulders: scattered, more on gorge rims; solid for the van and the hiker */
   const wcol=[];
-  for(let i=0,n=0;i<4000&&n<(isTouch?160:260);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
-    const[f]=W_.gorgeAt(x,z);if(f>0.05&&f<0.95&&wr()<0.6)continue;const r=wrr(0.3,1.3)*(wr()<0.15?1.8:1),y=W_.gridH(x,z);B.add(G.dod,P.shale,M(x,y+r*0.2,z,wr()*6,r,r*wrr(.55,.9),r*wrr(.8,1.15)));if(r>0.5)wcol.push([x,z,r*0.85]);n++;}
+  for(let i=0,n=0;i<4000&&n<(isTouch?160:260)*(ALP?0.5:1);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
+    const[f]=W_.gorgeAt(x,z);if(f>0.05&&f<0.95&&wr()<0.6)continue;const r=wrr(0.3,1.3)*(wr()<0.15?1.8:1),y=W_.gridH(x,z);B.add(ALP?G.ico:G.dod,ALP?(y>W_.snowY(x,z)-9?P.truck:wr()<0.5?0x8C8577:P.shale):P.shale,M(x,y+r*0.2,z,wr()*6,r,r*wrr(.55,.9),r*wrr(.8,1.15)));if(r>0.5)wcol.push([x,z,r*0.85]);n++;}
   /* gorges: rows of rim boulders, rocks on the strata ledges, ferns and logs on the floor, a ring of stones round each plunge pool */
   for(const g of W_.GG){const P_=(u,v)=>[g.cx+g.ax*u-g.az*v,g.cz+g.az*u+g.ax*v];
     for(let u=-g.L/2+9;u<g.L/2+2;u+=wrr(1.6,2.8))for(const sd of[-1,1]){if(Math.abs(u)<3)continue;const v=sd*(g.Wt/2+wrr(0.6,1.8)),[x,z]=P_(u,v),r=wrr(0.45,1.25),y=W_.gridH(x,z);
@@ -1702,7 +1716,14 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   const nUG=isTouch?3600:7000;
   for(let i=0,n=0;i<nUG*3&&n<nUG;i++){const x=wrr(-WS+4,WS-4),z=wrr(-WS+4,WS-4),e=W_.ew(x,z);if((ALP?hyp(x-FIRE.x,z-FIRE.z)<4.5:e<33)||W_.cdAt(x,z)<8||W_.roadD(x,z)<2.6||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.02&&f<0.9)continue;if(!W_.walkW(x,z,'rim')||waterAt(x,z)!==null)continue;
-    if(ALP&&W_.gridH(x,z)>W_.snowY(x,z)-3)continue;
+    if(ALP){const y_=W_.gridH(x,z),sy_=W_.snowY(x,z),r_=wr(),m_=ugM(x,z);   /* plants by height: meadows low, alpine cushions higher, bare scree at the top */
+      if(y_>sy_+4)continue;
+      if(y_>sy_-3){if(r_<0.45){const s_=wrr(0.15,0.42);m_.add(G.dod,wr()<0.6?P.truck:0x8A8F94,M(x,y_+s_*0.25,z,wr()*6,s_,s_*0.6,s_));}n++;continue;}
+      if(y_>sy_-9&&r_<0.5){if(wr()<0.55){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A][(wr()*4)|0];m_.add(G.dod,P.fern,M(x,y_+0.05,z,0,0.42,0.13,0.42));for(let k=0;k<5;k++)m_.add(G.ico,c,M(x+wrr(-.32,.32),y_+0.13,z+wrr(-.32,.32),0,0.07));}
+        else{const s_=wrr(0.35,0.6);m_.add(G.ico,wr()<0.5?P.sage:P.fern,M(x,y_+s_*0.3,z,wr()*6,s_,s_*0.5,s_));}n++;continue;}
+      if(r_<0.1){const c=wr()<0.6?0x7E6BC4:0xE8E2F0;for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3),hh=wrr(0.35,0.6);m_.add(G.cyl5,P.fern,M(x+ox,y_+hh/2,z+oz,0,0.02,hh,0.02));m_.add(G.cone6,c,M(x+ox,y_+hh+0.12,z+oz,0,0.07,0.3,0.07));}n++;continue;}   /* lupine spikes */
+      if(r_<0.18){const c=wr()<0.5?P.fern:0x4E7A6A;for(let k=0;k<7;k++){const t=(k-3)*0.32;m_.add(G.box,c,M(x,y_+0.22,z,wr()*0.3,0.11,0.48,0.012,0,t));}n++;continue;}   /* fan ferns */
+      if(r_<0.27){for(let k=0;k<6;k++){const a=k*1.05+wr();m_.add(G.cone4,wr()<0.5?P.sage:P.birch,M(x+Math.sin(a)*0.1,y_+0.18,z+Math.cos(a)*0.1,a,0.05,0.42,0.03,Math.cos(a)*0.35,-Math.sin(a)*0.35));}n++;continue;}}   /* grass tufts */
     const fm=0.8*W_.vn(x/26+3,z/26+1)+0.3*W_.vn(x/9,z/9),y=W_.gridH(x,z),r=wr(),m=ugM(x,z);n++;
     if(fm>0.05&&r<0.55){const c=wr()<0.75?P.fern:P.pine;for(let k=0;k<4;k++){const a=k*1.57+wr();m.add(G.cone4,c,M(x+Math.sin(a)*0.16,y+0.2,z+Math.cos(a)*0.16,a,0.17,0.48,0.05,Math.cos(a)*0.6,-Math.sin(a)*0.6));}}
     else if(r<0.72){const s_=wrr(0.3,0.7);m.add(G.dod,wr()<0.6?P.fern:P.pine,M(x,y+s_*0.5,z,wr()*6,s_,s_*0.8,s_));if(wr()<0.3)m.add(G.ico,wr()<0.5?P.rust:P.pumpkin,M(x+s_*0.4,y+s_*0.9,z,0,0.08));}
@@ -1945,7 +1966,12 @@ function pineGeo(cols,layers,w,hgt,v){const m=new Merger(),th=hgt*0.28;m.add(G.c
   const span=hgt-th*0.8,lh=span/layers*1.55;
   for(let i=0;i<layers;i++){const k=i/(layers-1),r=(1.3-0.98*k)*w;m.add(G.cone6,cols[i%cols.length],M(0,th*0.8+i*span/layers*0.9+lh/2,0,i*0.7+v,r,lh,r));}
   return {geo:m.build(),H:hgt,R:1.25*w,pine:true};}
-function decidGeo(cols,bark,shape,v){const m=new Merger(),H=shape==='poplar'?7.4:shape==='oak'?6.0:6.6,c=k=>cols[k%cols.length];
+function decidGeo(cols,bark,shape,v){const m0=new Merger(),H=shape==='poplar'?7.4:shape==='oak'?6.0:6.6,c=k=>cols[k%cols.length];
+  /* ALP: each crown blob becomes a cluster of puffs (a smaller core and seven round puffs over its top), so crowns read fluffy, not blocky */
+  const m=!ALP?m0:{add:(g,col,mt)=>{if(g!==G.ico){m0.add(g,col,mt);return;}const e=mt.elements,sx=Math.hypot(e[0],e[1],e[2]),sy=Math.hypot(e[4],e[5],e[6]),sz=Math.hypot(e[8],e[9],e[10]),X=e[12],Y=e[13],Z=e[14];
+    m0.add(G.ico,col,M(X,Y,Z,v,sx*0.8,sy*0.8,sz*0.8));const lt=new THREE.Color(col).lerp(new THREE.Color(0xfff3d0),0.1).getHex();
+    for(let k=0;k<7;k++){const a=k*2.4+v,el=0.35+0.5*((k*0.37)%1),cx=Math.cos(a)*Math.cos(el),cz=Math.sin(a)*Math.cos(el),cy=Math.sin(el);
+      m0.add(G.ico,cy>0.6?lt:col,M(X+cx*sx*0.62,Y+cy*sy*0.55,Z+cz*sz*0.62,a,sx*0.46,sy*0.42,sz*0.46));}},build:()=>m0.build()};
   m.add(G.cyl5,bark,M(0,H*0.24,0,0,0.18,H*0.48,0.18));m.add(G.cyl5,bark,M(0.35,H*0.42,0,v,0.07,1.1,0.07,0,-0.7));m.add(G.cyl5,bark,M(-0.3,H*0.5,0.1,v,0.06,0.9,0.06,0,0.75));
   if(shape==='poplar'){[[0.42,1.0,1.5],[0.62,0.9,1.45],[0.82,0.62,1.3]].forEach(([y,r,sy],k)=>m.add(G.ico,c(k),M(0,H*y,0,v+k,r,r*sy,r)));return {geo:m.build(),H,R:1.0};}
   if(shape==='oak'){m.add(G.ico,c(0),M(0,H*0.68,0,v,1.75,1.25,1.75));[[1.2,0.55,0.3],[-1.15,0.6,-0.35],[0.2,0.62,1.1],[-0.3,0.82,-0.9]].forEach(([x,y,z],k)=>m.add(G.ico,c(k+1),M(x,H*y,z,v*2+k,1.05)));return {geo:m.build(),H,R:1.9};}
@@ -2027,7 +2053,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;if(f>=0.97&&wr()<0.75)continue;
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(y>tl+1||wr()<smooth(tl-6,tl+1,y))continue;}   /* treeline: thinning out under the snow */
-    const au=W_.vn(px/40+9,pz/40-4)>0.35,dec=au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
+    const au=W_.vn(px/40+9,pz/40-4)>0.35,dec=ALP?wr()<(W_.gridH(px,pz)<W_.snowY(px,pz)-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(fm>0.4?1.15:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
   const cap=isTouch?2300:4600;while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
