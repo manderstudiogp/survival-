@@ -1843,6 +1843,8 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
     vSh=aSh;vSk=aSk;vSw=sin(ph-aSh*0.35);vCr=h/(A*1.03+0.001);}`).replace('#include <project_vertex>','#include <project_vertex>\n  { vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vW=wpR.xyz; }');
     shd.fragmentShader='uniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[12];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
       'float oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1.,0.)),f.x),mix(oh(i+vec2(0.,1.)),oh(i+vec2(1.,1.)),f.x),f.y);}\n'+
+      /* bdot: a field of small soft round specks (one jittered speck per cell, each breathing, a few flaring) for the night glow */
+      'float bdot(vec2 bp,float t){vec2 bi=floor(bp),bf=fract(bp);float s=0.0;for(int by=-1;by<=1;by++)for(int bx=-1;bx<=1;bx++){vec2 o=vec2(float(bx),float(by));float h=oh(bi+o);vec2 c=o+0.15+0.7*vec2(oh(bi+o+3.7),oh(bi+o+9.1))-bf;float d=length(c)/(0.2+0.12*h);if(d<1.0){float k=1.0-d*d;k*=k;float tw=0.5+0.5*sin(t*(0.8+1.6*h)+h*40.0);s+=k*(0.25+0.75*tw*tw+step(0.9,h)*pow(max(0.0,sin(t*0.5+h*70.0)),14.0)*3.0);}}return s;}\n'+
       shd.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
   { float dist=length(vViewPosition);
     vec3 nn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
@@ -1860,13 +1862,15 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(0.33)))*vec3(0.86,0.95,0.96),uStorm*0.3);
     float gE=0.0;
     if(uGlow>0.001){float gT=uGT;
-      float sp=on2(vW.xz*2.3+vec2(gT*0.04,-gT*0.03)),sp2=on2(vW.xz*7.0-vec2(gT*0.09,gT*0.05));
-      float base=smoothstep(0.74,0.95,sp2)*(0.35+0.65*sp)*0.22*uGlowB*(1.0-0.85*smoothstep(2.0,14.0,vSh));
-      float dots=0.45+0.55*smoothstep(0.45,0.85,sp2);
+      /* the glow is made of small soft round specks, like the fireflies (it was value noise, which broke into square blocks):
+         one jittered speck per cell, each breathing on its own, a few now and then flaring bright */
+      float sp=on2(vW.xz*2.3+vec2(gT*0.04,-gT*0.03)),sp2=bdot(vW.xz*5.5-vec2(gT*0.09,gT*0.05),gT);
+      float base=sp2*(0.35+0.65*sp)*0.36*uGlowB*(1.0-0.85*smoothstep(2.0,14.0,vSh));
+      float dots=0.62+0.6*min(1.0,sp2*1.6);
       float shore=(f1+f2*0.5)*smoothstep(0.5,2.4,vSk)*0.9*dots;
       float vk=max(vSk,0.0),ek=exp(-vk*3.2)+0.3*exp(-vk*0.9),stk=1.9*ek*(0.55+0.45*sw*sw)*(0.65+0.35*smoothstep(0.3,0.8,lace));
       float dz=0.0;for(int i=0;i<12;i++){vec4 q=uDst[i];if(q.w>0.0){float dd=distance(vW.xz,q.xy),ag=q.z;
-        dz+=q.w*exp(-ag*1.2)*(exp(-pow((dd-0.2-ag*0.8)/0.22,2.0))*0.8+exp(-dd*dd*3.0)*0.6)*(0.55+0.45*smoothstep(0.3,0.7,on2(vW.xz*9.0+q.xy)));}}
+        dz+=q.w*exp(-ag*1.2)*(exp(-pow((dd-0.2-ag*0.8)/0.22,2.0))*0.8+exp(-dd*dd*3.0)*0.6)*(0.35+1.1*min(1.3,bdot(vW.xz*6.0+q.xy,gT)));}}
       float gs=base+shore+stk+min(dz,1.2)*1.0;
       vec3 gc=mix(vec3(0.04,0.42,1.0),vec3(0.08,0.85,1.0),sp*sp)*1.7;float gk=gs*uGlow*(1.0-smoothstep(34.0,80.0,dist));
       gl_FragColor.rgb=gl_FragColor.rgb*(1.0-0.4*min(gk,1.0))+gc*gk;gE=min(gk,0.9);}
@@ -2863,6 +2867,9 @@ function buildWatcher(fit){const C=buildHiker(fit),R=C.rig,m=v=>v/R.ps;
     freeze:{label:'Freeze',fade:0.15,fn(o,t){CR(o,0.55);ad(o,{'armL.x':-0.2,'armR.x':-0.2,'armL.z':0.05,'armR.z':-0.05,'foreL.x':-1.6,'foreR.x':-1.6,'neck.x':-0.15});
       A_(o,'chest.z',0.012*sin(t*31));A_(o,'neck.y',0.02*sin(t*23));lvl(o);}},
   };
+  /* the hiker's climbing / scrambling / mantling clips ride along hidden (not listed, never used by the Watcher's own AI), so a
+     Watcher you play in the Look Lab can climb the way the hiker does; 'run' points at its own dash */
+  {const HC=C.clips;for(const k in HC)if(!(k in C2))Object.defineProperty(C2,k,{value:k==='run'?C2.scurry:HC[k],enumerable:false,configurable:true});}
   C.clips=C2;R.clips=C2;C.key='watcher';C.label='Watcher';C.order=Object.keys(C2);C.walk='sneak';C.run='scurry';return C;}
 /* skin an imported, textured geometry (same T-pose space as the fitted rig) onto a character built by buildModelChar */
 function reskin(C,geo,material){const R=C.rig,sc=R.root.scale.x,p0=R.root.position.clone(),ry=R.root.rotation.y;
@@ -4514,11 +4521,12 @@ const _wh=new THREE.Vector3(),_we=new THREE.Vector3(),_wf=new THREE.Vector3(),_w
 function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,R=Wt.R;if(!R)return;Wt.gl=0;
   /* Look Lab: playing as the Watcher. It takes the hiker's place, moves with the hiker's controls and steps through its own
      stand / walk / dash clips by speed (its hiding and fleeing are paused while you play it) */
-  if(Wt.ctl){const sp=player.spd||0,clip=sp<0.12?'idle':sp<2.2?'walk':'scurry';if(R.cur!==clip)R.play(clip);
-    const lo=R.loco();if(lo&&lo.stride>0)R.phase+=sp*dt/(lo.stride*WCFG.size);
-    Wt.x=player.x;Wt.z=player.z;Wt.rot=player.rot;Wt.mode='ctl';Wt.y=player.g?player.g.position.y:wGY(Wt.x,Wt.z);
-    R.root.visible=true;R.root.position.set(Wt.x,Wt.y,Wt.z);R.root.rotation.y=Wt.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);Wt.hy=0;
-    wEyes(Wt,dt);if(player.g)player.g.visible=false;if(Wt.mk)Wt.mk.visible=false;return;}
+  if(Wt.ctl){   /* it rides the hiker's body: same physics, climbing, scrambling, mantling and planted feet (upd3D + HR), its own walk and dash */
+    if(!Wt.ce){Wt.ce={kind:'hiker',wat:true,C:{rig:R,tips:Wt.C.tips,clips:R.clips},host:player.g,k:WCFG.size,lx:null,lz:null,map:{run:'scurry'}};
+      player.g.add(R.root);R.root.position.set(0,0,0);R.root.rotation.set(0,0,0);R.root.scale.setScalar(WCFG.size);CH3D.push(Wt.ce);}
+    for(const e of CH3D)if(e.kind==='hiker'&&!e.wat)e.C.rig.root.visible=false;
+    player.g.visible=true;R.root.visible=true;Wt.x=player.x;Wt.z=player.z;Wt.rot=player.rot;Wt.mode='ctl';Wt.hy=0;
+    wEyes(Wt,dt);if(Wt.mk)Wt.mk.visible=false;return;}
   /* ...and the others gather round it like a little tribe: each keeps its own spot in a loose ring behind and beside you, walks
      or dashes to catch up, and when you stop they stand about, look around, crouch, now and then glance at you or each other */
   if(WATCHERS[0].ctl&&Wt!==WATCHERS[0]){const i=WATCHERS.indexOf(Wt),n=Math.max(1,WATCHERS.length-1),L0=WATCHERS[0];
@@ -4599,6 +4607,8 @@ function wEyes(Wt,dt){const R=Wt.R;
   if(Wt.glow)Wt.glow.material.opacity=(0.4+0.12*Math.sin(T*1.3))*WCFG.glow;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4) */
   R.bones.head.getWorldPosition(_wh);_wh.y+=0.15;Wt.glp.copy(_wh);Wt.gl=0.05*L.glow*ey*WCFG.eyes;}
+function wUnplay(w){const e=w.ce;if(!e)return;const k=CH3D.indexOf(e);if(k>=0)CH3D.splice(k,1);w.ce=null;scene.add(w.R.root);
+  for(const h of CH3D)if(h.kind==='hiker')h.C.rig.root.visible=true;}
 function wHide1(w){if(!w.R)return;w.R.root.visible=false;for(const h of w.halo)h.visible=false;w.gl=0;}
 function wOthersD(x,z){let d=1e9;for(const o of NET.others.values())d=Math.min(d,hyp(o.x-x,o.z-z));return d;}
 /* Oregon Wilds: two Watchers keep to you when you are alone or with one friend, one each with three or four hikers (four at most
@@ -5221,7 +5231,7 @@ function upd3D(dt){
       else if(a.state==='alert'||a.watch)want='alert';
       a.g.rotation.x=0;a.g.position.y=heightAt(a.x,a.z,a.lv||'rim');}
     const tv=e.a?(e.a.turnV||0):0;if(e.a&&want!=='run'&&want!=='rear'&&(e.a.spd||0)<0.15&&Math.abs(tv)>0.45&&!(e.a.sit>0.5)){want='walk';R.phase+=Math.abs(tv)*dt*0.22;}
-    if(!has(want))want='idle';if(R.cur!==want)R.play(want);
+    if(e.map&&e.map[want])want=e.map[want];if(!has(want))want='idle';if(R.cur!==want)R.play(want);
     if(want==='scramble'){const Ls=R.layers.find(l=>l.name==='scramble');if(Ls)Ls.t=(player.climb?player.climb.climbU||0:player.scrU||0)*Ls.clip.dur;}
     if(e.lx!==null){const d=hyp(x-e.lx,z-e.lz),lo=R.loco();if(lo.stride>0&&d<3)R.phase+=d/(lo.stride*e.k);}
     e.lx=x;e.lz=z;R.update(dt);
@@ -5367,7 +5377,7 @@ const HR=(()=>{
   const iA=V(),iB=V(),iC=V(),iK=V(),iE=V(),iDir=V(),iN=V(),iF=V(),iT=V(),fw=V(),rt=V(),pl=V(),w1=V();
   const dmp=(a,b,l,dt)=>a+(b-a)*(1-Math.exp(-l*dt)),lrp=(a,b,t)=>a+(b-a)*t,cl=(x,a,b)=>x<a?a:x>b?b:x,wrapA=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const ss=(a,b,x)=>{const t=cl((x-a)/(b-a),0,1);return t*t*(3-2*t);};
-  const LOCO={idle:1,walk:1,run:1};
+  const LOCO={idle:1,walk:1,run:1,scurry:1};
   const ST={on:true,err:0,w:0};
   function aim(b,from,to,w){if(w<=0.001)return;b.parent.getWorldQuaternion(qp);qb.setFromUnitVectors(from,to);qa.copy(qI).slerp(qb,Math.min(1,w));
     qn.copy(qp).invert();b.quaternion.premultiply(qn.multiply(qa).multiply(qp));b.updateMatrixWorld(true);}
@@ -5576,10 +5586,14 @@ function updChips(dt){for(const c of chipArr){if(c.life<=0)continue;c.life-=dt;c
 function pointsOf(n,fn,color,size){const a=new Float32Array(n*3);for(let i=0;i<n;i++){const p=fn(i);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2];}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));
   const m=new THREE.PointsMaterial({color,size,transparent:true,opacity:0,depthWrite:false});const pts=new THREE.Points(g,m);scene.add(pts);return {g,a,m,pts};}
-const glints=pointsOf(140,sampleWater,P.river,0.13);
-const flies=pointsOf(22,()=>[FIRE.x+rr(-7,7),rr(0.4,1.6),FIRE.z+rr(-7,7)],P.birch,0.07);flies.m.map=DOT;flies.m.alphaTest=0.02;flies.m.needsUpdate=true;   /* small soft dots, not squares */
+/* the night water's bioluminescent sparkle: soft round dots like the fireflies (it used to draw as squares), denser, each one
+   breathing on its own and now and then sparking bright */
+const NGL=230,glints=pointsOf(NGL,sampleWater,P.river,0.085);
+const glC=new Float32Array(NGL*3),glR=Array.from({length:NGL},(_,i)=>({ph:i*2.399,f:0.6+((i*53)%13)/13*1.4,hot:i%9===0}));glints.g.setAttribute('color',new THREE.BufferAttribute(glC,3));
+Object.assign(glints.m,{map:DOT,alphaTest:0.02,vertexColors:true,color:new THREE.Color(0xffffff),blending:THREE.AdditiveBlending});glints.m.needsUpdate=true;
+const NFLY=40,flies=pointsOf(NFLY,()=>[FIRE.x+rr(-7,7),rr(0.4,1.6),FIRE.z+rr(-7,7)],P.birch,0.07);flies.m.map=DOT;flies.m.alphaTest=0.02;flies.m.needsUpdate=true;   /* small soft dots, not squares */
 /* each firefly glows dimly and, now and then on its own rhythm, swells into a brief yellow flash */
-const flyC=new Float32Array(22*3),flyR=Array.from({length:22},(_,i)=>({ph:i*2.399,f:0.75+((i*37)%11)/11*0.9}));flies.g.setAttribute('color',new THREE.BufferAttribute(flyC,3));
+const flyC=new Float32Array(NFLY*3),flyR=Array.from({length:NFLY},(_,i)=>({ph:i*2.399,f:0.75+((i*37)%11)/11*0.9,hot:i%6===0}));   /* hot: a few flicker and blaze bright */flies.g.setAttribute('color',new THREE.BufferAttribute(flyC,3));
 Object.assign(flies.m,{vertexColors:true,color:new THREE.Color(0xffffff),blending:THREE.AdditiveBlending});flies.m.needsUpdate=true;
 const flyBase=flies.a.slice();
 const foam=OC?pointsOf(110,()=>{const S_=OC.STACKS[(rng()*OC.STACKS.length)|0],a=rng()*6.283,r=S_.r*rr(1.0,1.35);return [S_.x+Math.cos(a)*r,OC.SEA+0.15,S_.z+Math.sin(a)*r];},P.white,0.16)
@@ -6722,9 +6736,13 @@ function visuals(dt){
   // water ripple + glints + fireflies
   WU.uT.value=T;const wa=water.arr,wb=water.base;for(let i=0;i<wa.length;i+=3)wa[i+1]=wb[i/3]+Math.sin(T*1.4+wa[i]*1.3+wa[i+2]*0.9)*0.05;
   water.g.attributes.position.needsUpdate=true;water.g.computeVertexNormals();
-  glints.m.opacity=night*(0.55+0.3*Math.sin(T*2.1));flies.m.opacity=night*0.9;
-  for(let i=0;i<22;i++){const r=flyR[i],p=Math.pow(Math.max(0,Math.sin(T*r.f+r.ph)),14)*(0.6+0.4*Math.sin(r.ph*3.1)*Math.sin(r.ph*3.1));
+  glints.m.opacity=night*0.95;flies.m.opacity=night*0.9;
+  for(let i=0;i<NFLY;i++){const r=flyR[i];let p=Math.pow(Math.max(0,Math.sin(T*r.f+r.ph)),14)*(0.6+0.4*Math.sin(r.ph*3.1)*Math.sin(r.ph*3.1));
+    if(r.hot){const fl=0.55+0.45*Math.sin(T*23+r.ph*7)*Math.sin(T*9.7+r.ph);p=Math.pow(Math.max(0,Math.sin(T*r.f*0.7+r.ph)),6)*2.6*fl;}   /* flicker, then blaze */
     flyC[i*3]=0.32+0.68*p;flyC[i*3+1]=0.27+0.65*p;flyC[i*3+2]=0.08+0.22*p;}flies.g.attributes.color.needsUpdate=true;
+  for(let i=0;i<NGL;i++){const r=glR[i],b=0.5+0.5*Math.sin(T*r.f+r.ph);let p=0.22+0.3*b*b;
+    if(r.hot)p+=Math.pow(Math.max(0,Math.sin(T*r.f*0.45+r.ph)),18)*2.2;
+    glC[i*3]=0.25*p;glC[i*3+1]=0.95*p;glC[i*3+2]=0.85*p;}glints.g.attributes.color.needsUpdate=true;
   for(let i=0;i<flies.a.length;i+=3){flies.a[i]=flyBase[i]+Math.sin(T*0.5+i)*0.8;flies.a[i+1]=flyBase[i+1]+Math.sin(T*1.3+i*0.7)*0.3;flies.a[i+2]=flyBase[i+2]+Math.cos(T*0.4+i*1.3)*0.8;}
   flies.g.attributes.position.needsUpdate=true;
   if(FALL){const fa=FALL.fa,fb=FALL.base;for(let i=0;i<fa.length;i+=3){fa[i]=fb[i]+Math.sin(T*6+fb[i+1]*3+i)*0.05;fa[i+2]=fb[i+2]+Math.sin(T*5+fb[i+1]*2)*0.06;}
@@ -8155,7 +8173,7 @@ if(LAB){(()=>{
   const ZOO=(()=>{const Z=[['Hiker',null],['Stag',herd.find(d=>d.dk==='stag')],['Doe',herd.find(d=>d.dk==='doe')],['Fawn',herd.find(d=>d.dk==='fawn')],['Wolf',wolves[0]],['Bear',bears[0]||LABBEAR],['Watcher','W']].filter(z=>!z[0].indexOf('Hiker')||z[1]);
     const zb=$('labZ'),btn=[];
     const pick=a=>{const W0=WATCHERS[0];   /* the Watcher is played its own way (two feet, its own clips): see watcherTick1 */
-      if(W0&&W0.ctl&&a!=='W'){W0.ctl=false;for(const w of WATCHERS){w.mode='away';w.cool=3;if(w.R)wHide1(w);}player.g.visible=true;}
+      if(W0&&W0.ctl&&a!=='W'){W0.ctl=false;wUnplay(W0);for(const w of WATCHERS){w.mode='away';w.cool=3;if(w.R)wHide1(w);}player.g.visible=true;}
       if(a==='W'){if(!W0||!W0.R){toast('The Watcher has not loaded yet',2);return;}if(LABCTL)pick(null);W0.ctl=true;btn.forEach(([b,x])=>b.classList.toggle('on',x==='W'));return;}
       const prev=LABCTL;   /* the animal you leave steps aside (the herd hides again if it is away; the wolf goes back to its spot) */
       if(prev&&prev!==a){if(prev.kind==='deer'&&HS.mode==='away')prev.g.visible=false;else if(prev.kind!=='wolf'){const d=prev.kind==='bear'?3:2.2;prev.x+=Math.cos(player.rot)*d;prev.z-=Math.sin(player.rot)*d;}}
