@@ -1861,7 +1861,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
     for(let s_=0;s_<=L;s_+=0.4){const[x,z]=W_.rAt(R,s_),[x2,z2]=W_.rAt(R,Math.min(L,s_+0.4)),[x1,z1]=W_.rAt(R,Math.max(0,s_-0.4)),tx=x2-x1,tz=z2-z1,tl=hyp(tx,tz)||1,nx=-tz/tl,nz=tx/tl,y=W_.rWL(R,s_),w=R.hw+0.35;
       const drop=W_.rWL(R,Math.max(0,s_-0.6))-W_.rWL(R,Math.min(L,s_+0.6));rows.push({p:[[x-nx*w,y,z-nz*w],[x,y,z],[x+nx*w,y,z+nz*w]],s:SR+s_,f:clamp(drop*4.5,0,1)});}
     strip(rows,[0,1,0]);const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=Math.max(20,Math.round(R.pondR*5)),ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
-    for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],SR+150,SR+150,SR+150,0,0,0,0,1,1,[0,1,0]);SR+=200;}
+    for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],-10,-10,-10,0,0,0,0,1,1,[0,1,0]);   /* ponds and lakes are still water (aS<-5): no current bands drifting over them */SR+=200;}
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
   ge.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(aS),1));ge.setAttribute('aFoam',new THREE.BufferAttribute(new Float32Array(aF),1));
   ge.setAttribute('aNear',new THREE.BufferAttribute(new Float32Array(aF.map(f=>f*0.8)),1));ge.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(aCx),1));
@@ -6277,8 +6277,8 @@ function leaveCanoe(o){const C=player.canoe;player.canoe=null;player.pose=null;p
   if(o.tie){C.tied=true;C.v=0;C.w=0;toast('Canoe tied up at the dock.',2.2);}PADL.k=0;}
 function canoeDrive(C,dt,ix,iz,len){let thrust=0,wt=0;
   if(len>0.15){const want=Math.atan2(ix,iz);let d=want-C.rot;d=Math.atan2(Math.sin(d),Math.cos(d));
-    if(Math.abs(d)>2.4)thrust=-0.55*len;else{wt=clamp(d*1.6,-1.1,1.1);thrust=len*Math.max(0.15,Math.cos(d));}}
-  C.w+=(wt-C.w)*Math.min(1,dt*2.2);C.rot+=C.w*dt;C.v+=thrust*1.8*dt;C.v*=Math.exp(-0.5*dt);C.v=clamp(C.v,-1,2.2);
+    if(Math.abs(d)>2.4)thrust=-0.55*len;else{wt=clamp(d*1.4,-0.8,0.8);thrust=len*Math.max(0.15,Math.cos(d));}}
+  C.w+=(wt-C.w)*Math.min(1,dt*2.2);C.rot+=C.w*dt;C.v+=thrust*1.0*dt;C.v*=Math.exp(-0.6*dt);C.v=clamp(C.v,-0.6,1.3);
   const fx=Math.sin(C.rot),fz=Math.cos(C.rot),nx=C.x+fx*C.v*dt,nz=C.z+fz*C.v*dt;if(canoeOK(nx,nz,C.rot)){C.x=nx;C.z=nz;}else C.v*=-0.25;
   const on=Math.abs(thrust)>0.05||Math.abs(wt)>0.15;PADL.k+=((on?1:0)-PADL.k)*Math.min(1,dt*4);
   if(on){PADL.u+=dt/1.1;if(PADL.u>=1){PADL.u-=1;PADL.side=Math.abs(wt)>0.4?(wt>0?-1:1):-PADL.side;}}   /* strokes alternate; turning hard, paddle on the outside of the turn */
@@ -6289,7 +6289,20 @@ function paddleProp(){const R=HIKER3D&&HIKER3D.rig;if(!R||!R.props.paddle)return
   const reach=seg(u,[0,1,0.15,1,0.6,-0.55,0.78,-0.45,1,1]),lift=seg(u,[0,0,0.6,0,0.72,0.28,0.92,0.28,1,0]);
   const A=[sd*0.34,0.05+lift,0.26+0.22*reach],B=[-0.72,-0.32,0.3],ra=[-0.5*reach,0,sd*(0.42+0.2*lift)],rb=[0,0,Math.PI/2];
   p.position.set(B[0]+(A[0]-B[0])*k,B[1]+(A[1]-B[1])*k,B[2]+(A[2]-B[2])*k);p.rotation.set(rb[0]+(ra[0]-rb[0])*k,0,rb[2]+(ra[2]-rb[2])*k);}
-function canoeTick(dt){for(const C of CANOES){C.t+=dt;const occ=player.canoe===C;
+/* wake: while a canoe moves, short arcs leave the bow on both sides, spread outward and back, widen and fade (a V behind it), plus a small
+   ring where the paddle dips. Flat, transparent, drawn over the water. */
+const WAKE=[];{const g=new THREE.RingGeometry(0.74,1,18,1,-0.6,1.2);g.rotateX(-Math.PI/2);const ring=new THREE.RingGeometry(0.8,1,24);ring.rotateX(-Math.PI/2);
+  for(let i=0;i<40;i++){const m=new THREE.Mesh(i<32?g:ring,new THREE.MeshBasicMaterial({color:0x4F6D76,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.renderOrder=3;scene.add(m);WAKE.push({m,t:9,T:1,arc:i<32});}}
+let wakeT=0,wakeI=0,dipI=32,lastDip=0;
+function wakeTick(dt,C){const sp=Math.abs(C.v);wakeT+=dt*(0.6+sp*2.6);
+  if(C===player.canoe&&sp>0.12&&wakeT>0.55){wakeT=0;const fx=Math.sin(C.rot),fz=Math.cos(C.rot);
+    for(const sd of[-1,1]){const W=WAKE[wakeI];wakeI=(wakeI+1)%32;W.t=0;W.T=2.6;W.x=C.x+fx*1.6+fz*0.35*sd;W.z=C.z+fz*1.6-fx*0.35*sd;W.y=C.Lk.wl+0.03;
+      const a=C.rot+Math.PI+sd*0.62;W.vx=Math.sin(a)*sp*0.45;W.vz=Math.cos(a)*sp*0.45;W.ry=C.rot+Math.PI/2*sd;W.k=Math.min(1,sp/1.1);}}
+  if(C===player.canoe&&PADL.k>0.5){const ph=PADL.u;if(lastDip<0.15&&ph>=0.15){const W=WAKE[dipI];dipI=32+((dipI-31)%8);W.t=0;W.T=1.6;const fx=Math.sin(C.rot),fz=Math.cos(C.rot),sd=PADL.side;
+    W.x=C.x-fx*0.4-fz*0.75*sd;W.z=C.z-fz*0.4+fx*0.75*sd;W.y=C.Lk.wl+0.03;W.vx=0;W.vz=0;W.ry=0;W.k=0.8;}lastDip=ph;}}
+function wakeDraw(dt){for(const W of WAKE){if(W.t>=W.T){W.m.visible=false;continue;}W.t+=dt;const u=W.t/W.T;W.x+=W.vx*dt;W.z+=W.vz*dt;W.m.visible=true;
+  const s=W.arc?0.6+u*2.6:0.2+u*1.3;W.m.position.set(W.x,W.y,W.z);W.m.rotation.y=W.ry;W.m.scale.set(s,1,s);W.m.material.opacity=0.8*W.k*(1-u)*(1-u)*Math.min(1,u*16);}}
+function canoeTick(dt){wakeDraw(dt);for(const C of CANOES){C.t+=dt;const occ=player.canoe===C;if(occ)wakeTick(dt,C);
     if(C.tied){const s=Math.sin(C.t*0.45),s2=Math.sin(C.t*0.31+1),fx=Math.sin(C.tie.rot),fz=Math.cos(C.tie.rot);   /* tied: drifts a little on its rope */
       C.x=C.tie.x+fz*0.12*s+fx*0.15*s2;C.z=C.tie.z-fx*0.12*s+fz*0.15*s2;C.rot=C.tie.rot+0.06*Math.sin(C.t*0.37);C.v=0;C.w=0;}
     else if(!occ){C.v*=Math.exp(-0.8*dt);C.w*=Math.exp(-1.5*dt);C.rot+=C.w*dt;const fx=Math.sin(C.rot),fz=Math.cos(C.rot),nx=C.x+fx*C.v*dt,nz=C.z+fz*C.v*dt;if(canoeOK(nx,nz,C.rot)){C.x=nx;C.z=nz;}else C.v=0;}
