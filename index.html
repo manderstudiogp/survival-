@@ -874,19 +874,19 @@ if(MAP==='meadow'){
     GG.forEach((g,i)=>{const m0=[g.cx-g.ax*(g.L/2-5),g.cz-g.az*(g.L/2-5)],sd=i%2?1:-1,dx=-g.ax*0.45+(-g.az)*sd*0.9,dz=-g.az*0.45+g.ax*sd*0.9;
       const pts=meander(m0[0]-g.ax*3,m0[1]-g.az*3,dx,dz,26,2.2,i*1.7);pts.unshift(m0);while(pts.length>3&&ew(...pts[pts.length-1])<38)pts.pop();mkRiver(pts,1.25,3.6,g.wl);});
     for(const[a,seed]of[[0.05,1],[3.0,4],[1.62,7]]){const r0=ALP?61:Rlow(a)-24,x0=Math.cos(a)*r0,z0=Math.sin(a)*r0;mkRiver(meander(x0,z0,-x0,-z0,r0-43,4,seed),1.5,4.5);}   /* sources well inland of the cliffs */
-    /* ALP: three large lakes on flat valley floors (a big pond on a two-point river, so they share the water look, fishing and swimming).
+    /* ALP: one big lake and four small ponds on valley floors (a big pond on a two-point river, so they share the water look, fishing and swimming).
        The water sits just under the lowest point of the shore, so it never stands above the ground. */
     const LAKES=[];if(ALP){let ls=(ALPSEED*7919+13)>>>0;const lr=()=>{ls=(Math.imul(ls,1664525)+1013904223)>>>0;return ls/4294967296;};
-      for(let t=0;t<2500&&LAKES.length<3;t++){const R=8+lr()*5,a=lr()*6.283,d=18+lr()*30,x=Math.cos(a)*d,z=Math.sin(a)*d;   /* in the valley inside the ring road */
-        if(roadD(x,z)<R+5||hyp(x,z)<R+9||LAKES.some(L=>hyp(L.x-x,L.z-z)<L.R+R+8))continue;
-        if(GG.some(g=>{const[u,v]=gLoc(g,x,z);return Math.abs(u)<g.L/2+R+3&&Math.abs(v)<g.Wb/2+R+4;}))continue;
+      for(const R0 of[24,5,4.5,4,3.5]){const big=R0>10;for(let t=0;t<2500;t++){const R=big?R0-t/250:R0*(0.8+0.4*lr()),a=lr()*6.283,d=(big?R*0.6:15)+lr()*(big?20:34),x=Math.cos(a)*d,z=Math.sin(a)*d;   /* one big lake (as big as the valley allows), then small ponds */
+        if(roadD(x,z)<R+(big?3:4)||hyp(x,z)<R+(big?6:8)||LAKES.some(L=>hyp(L.x-x,L.z-z)<L.R+R+8))continue;
+        if(GG.some(g=>{const[u,v]=gLoc(g,x,z);return Math.abs(u)<g.L/2+R+2&&Math.abs(v)<g.Wb/2+R+3;}))continue;
         if(RIVS.some(Rv=>{const q=rQ(Rv,x,z);return q&&q.d<R+3;}))continue;
         let lo=1e9,hi=-1e9,rim=1e9;for(let k=0;k<20;k++){const b=k/20*6.283,c=Math.cos(b),sn=Math.sin(b);
           for(const r_ of[R*0.5,R,R+2.5,R+5]){const y=rawH0(x+c*r_,z+sn*r_);lo=Math.min(lo,y);hi=Math.max(hi,y);}rim=Math.min(rim,rawH0(x+c*(R+1.5),z+sn*(R+1.5)));}
-        if(hi-lo>3+t/120)continue;   /* flattest spots first; the bowl below smooths the rest */
-        const wl=rim-0.35,Rv=mkRiver([[x-0.3,z],[x,z]],0.8,R,wl);Rv.wl.fill(wl);LAKES.push({x,z,R,wl});}}
+        if(hi-lo>(big?4:2)+t/120)continue;   /* flattest spots first; the bowl below smooths the rest */
+        const wl=rim-0.35,Rv=mkRiver([[x-0.3,z],[x,z]],0.8,R,wl);Rv.wl.fill(wl);LAKES.push({x,z,R,wl});break;}}}
     const riverAt=(x,z)=>{let best=null;for(const R of RIVS){const q=rQ(R,x,z);if(!q)continue;const dd=Math.min(q.d-R.hw,q.dp);if(!best||dd<best.dd)best={dd,q,R,pond:q.dp<q.d-R.hw};}return best;};
-    function rawH(x,z){let h=rawH0(x,z);for(const Lk of LAKES){const d=hyp(x-Lk.x,z-Lk.z)-Lk.R;if(d<32){const b=d<0?Lk.wl-0.1-0.9*smooth(0,Lk.R*0.7,-d):Lk.wl+0.06+d*0.3;if(b<h)h=b;}}   /* ALP lakes: a gentle bowl round each */const r=riverAt(x,z);if(r&&r.dd<5.5){const wl=r.pond?r.q.wlEnd:r.q.wl,deep=roadD(x,z)<6?0.32:0.62,hw=r.pond?r.R.pondR:r.R.hw,dd=r.dd;
+    function rawH(x,z){let h=rawH0(x,z);for(const Lk of LAKES){const d=hyp(x-Lk.x,z-Lk.z)-Lk.R;if(d<Math.min(32,Lk.R*2+6)){const b=d<0?Lk.wl-0.1-0.9*smooth(0,Lk.R*0.7,-d):Lk.wl+0.06+d*0.3;if(b<h)h=b;}}   /* ALP lakes: a gentle bowl round each */const r=riverAt(x,z);if(r&&r.dd<5.5){const wl=r.pond?r.q.wlEnd:r.q.wl,deep=roadD(x,z)<6?0.32:0.62,hw=r.pond?r.R.pondR:r.R.hw,dd=r.dd;
         const bed=dd<0?wl-0.08-deep*smooth(0,hw*0.8,-dd):wl+0.05+dd*0.45;if(bed<h)h=bed;}return h;}
     /* bake: GT = the land as it would be without the sea, CDg = distance inland from the shore, GH = the ground with the coast cut in */
     const NN=GN*GN,GH=new Float32Array(NN),GT=new Float32Array(NN),CDg=new Float32Array(NN);
@@ -1693,8 +1693,8 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const sd of[-1,1]){for(let v=-g.bh;v<=g.bh+0.01;v+=g.bh/4){const[x,z]=P_(sd*2.05,v);B.add(G.box,P.earth,M(x,g.deck+0.4,z,ry,0.14,0.8,0.14));}
       const[x,z]=P_(sd*2.05,0);B.add(G.box,P.earth,M(x,g.deck+0.78,z,ry,0.12,0.1,g.bh*2));const[x2,z2]=P_(sd*1.6,0);B.add(G.box,P.earth,M(x2,g.deck-0.3,z2,ry,0.3,0.3,g.bh*2));
       for(const v of[-g.Wt/4,g.Wt/4]){const[x3,z3]=P_(sd*1.6,v),lo=W_.gridH(x3,z3);if(lo<g.deck-0.6)B.add(G.box,P.earth,M(x3,(g.deck-0.3+lo)/2,z3,ry,0.32,g.deck-0.3-lo,0.32));}}}
-  /* ALP: a boat dock on every lake, on the shore facing camp: plank deck on posts, a mooring post and a red rowboat tied alongside */
-  for(const Lk of W_.LAKES){let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=hyp(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,ry=Math.atan2(-uz,ux),dk=Lk.wl+0.5;
+  /* ALP: a boat dock on the big lake (ponds have none), on the shore facing camp: plank deck on posts, a mooring post and a red rowboat tied alongside */
+  for(const Lk of W_.LAKES){if(Lk.R<8)continue;let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=hyp(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,ry=Math.atan2(-uz,ux),dk=Lk.wl+0.5;
     const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],u0=Lk.R+1.6,u1=Lk.R-6.5,mid=(u0+u1)/2,len=u0-u1;
     for(let u=u1;u<=u0;u+=0.42){const[x,z]=P_(u,0);B.add(G.box,wr()<0.5?P.tent:P.shale,M(x,dk,z,ry,0.36,0.08,1.7));}   /* planks */
     for(const sd of[-0.72,0.72]){const[x,z]=P_(mid,sd);B.add(G.box,P.earth,M(x,dk-0.12,z,ry,len,0.14,0.16));   /* stringers */
