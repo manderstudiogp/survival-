@@ -1746,7 +1746,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   for(let i=0,n=0;i<nUG*3&&n<nUG;i++){const x=wrr(-WS+4,WS-4),z=wrr(-WS+4,WS-4),e=W_.ew(x,z);if((ALP?hyp(x-FIRE.x,z-FIRE.z)<4.5:e<33)||W_.cdAt(x,z)<8||W_.roadD(x,z)<2.6||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.02&&f<0.9)continue;if(!W_.walkW(x,z,'rim')||waterAt(x,z)!==null)continue;
     if(ALP){const y_=W_.gridH(x,z),sy_=W_.snowY(x,z),r_=wr(),m_=ugM(x,z);   /* plants by height: meadows low, alpine cushions higher, bare scree at the top */
-      if(y_>sy_+4)continue;
+      if(y_>sy_+4)continue;{const e_=0.7,sl_=Math.hypot(W_.gridH(x+e_,z)-W_.gridH(x-e_,z),W_.gridH(x,z+e_)-W_.gridH(x,z-e_))/(2*e_);if(sl_>0.75)continue;}   /* not on steep faces */
       const bm_=W_.vn(x/70+17,z/70-29),rk_=W_.vn(x/45-41,z/45+23);   /* areas: forest floor, meadow, rocky barrens */
       if(rk_>0.45&&y_<sy_-3){if(r_<0.6){const s_=wrr(0.25,0.8);m_.add(G.ico,wr()<0.5?0x8C8577:P.shale,M(x,y_+s_*0.25,z,wr()*6,s_,s_*0.6,s_));}else if(r_<0.75)m_.add(G.cone4,P.sage,M(x,y_+0.15,z,wr()*6,0.08,0.3,0.05));n++;continue;}
       if(bm_<-0.3&&r_<0.35){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A,0xE07A3C][(wr()*5)|0];for(let k=0;k<4;k++){const ox=wrr(-.4,.4),oz=wrr(-.4,.4);m_.add(G.cyl5,P.fern,M(x+ox,y_+0.12,z+oz,0,0.012,0.24,0.012));m_.add(G.ico,c,M(x+ox,y_+0.26,z+oz,0,0.06));}n++;continue;}   /* meadow flowers */
@@ -6363,6 +6363,13 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       MIXED=['bush_purple','shrub_green','shrub_yellow','bush_rose','fern_a','bush_green','shrub_flowering'];
     for(let i=0,m=0;i<9000&&m<460*NB;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-7||grad(x,z)[0]>0.55||!dry(x,z)||!clear(x,z,0.8))continue;
       const bm=W.vn(x/70+17,z/70-29),nm=pick(bm>0.25?FOREST:bm<-0.3?MEADOW:MIXED);put(mg,A[nm],x,y-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.8,1.25));m++;n++;}
+    /* cliff tops: a fringe of ferns, shrubs and flowers just back from every lip */
+    {const LIP=['fern_a','fern_b','fern_on_rock','bush_green','bush_dense','shrub_dark','bush_purple','shrub_green','shrub_yellow','flowers_yellow','flowers_pink','rock_flowers','bush_rose','bush_leafy'],occ=new Set();let m=0;
+     for(let z=-88;z<88&&m<520*NB;z+=2.2)for(let x=-88;x<88&&m<520*NB;x+=2.2){const x0=x+krr(-0.8,0.8),z0=z+krr(-0.8,0.8),[g,gx,gz]=grad(x0,z0);if(g<1.5)continue;
+      const nx=-gx/g,nz=-gz/g;let tx=x0,tz=z0;for(let k=0;k<14&&grad(tx,tz)[0]>0.9;k++){tx-=nx*0.6;tz-=nz*0.6;}
+      const k_=Math.round(tx/1.8)+','+Math.round(tz/1.8);if(occ.has(k_))continue;occ.add(k_);
+      for(let c=0;c<2;c++){if(kr()<0.3)continue;const b=krr(0.5,2.2),sd=krr(-1.2,1.2),x1=tx-nx*b+nz*sd,z1=tz-nz*b-nx*sd,y1=H(x1,z1);
+        if(grad(x1,z1)[0]>0.6||y1>W.snowY(x1,z1)-2||!dry(x1,z1)||!clear(x1,z1,0.5))continue;const nm=pick(LIP);put(mg,A[nm],x1,y1-0.05,z1,kr()*6.283,krr(0.7,1.1));m++;n++;}}}
     for(const g of W.GG)for(let i=0,m=0;i<600&&m<Math.round(g.L*g.Wb*0.05*NB);i++){const u=krr(-g.L/2,g.L/2),v=krr(-g.Wb/2,g.Wb/2),x=g.cx+u*g.ax-v*g.az,z=g.cz+u*g.az+v*g.ax;   /* gorge floors: kit shrubs, ferns and logs by the stream */
       if(W.gorgeAt(x,z)[0]<0.9||!dry(x,z)||!clear(x,z,0.5)){continue;}const q=W.riverAt(x,z);if(q&&q.dd<0.7)continue;const nm=pick(FOREST.concat(['bush_purple','shrub_green','log_mossy']));
       put(mg,A[nm],x,H(x,z)-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.7,1.05));m++;n++;}
@@ -6379,25 +6386,25 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     /* cliff faces: most are dressed as a broken, stepped descent (rock ledges every couple of metres down the face, vines over the lip, a talus of boulders and ferns at the foot);
        some stretches stay sheer (only the odd vine), so in places you have to hunt for a way up or down */
     {const occ=new Set(),ok3=(x,y,z)=>{const k=Math.round(x/1.7)+','+Math.round(y/1.8)+','+Math.round(z/1.7);if(occ.has(k))return false;occ.add(k);return true;};
-     const LEDGE2=LEDGE.concat(LEDGE,VROCK),TAL=['boulder_ivy','rock_roots','cliff_block','rock_ivy','rock_moss_curtain'],FR=560*NB,FV=380*NB,FT=300*NB;let fr=0,fv=0,ft=0;
+     const LEDGE2=LEDGE.concat(LEDGE,VROCK),TAL=['boulder_ivy','rock_roots','cliff_block','rock_ivy','rock_moss_curtain'],FR=480*NB,FV=700*NB,FT=300*NB;let fr=0,fv=0,ft=0;
      const P_=[];for(let z=-88;z<88;z+=2.2)for(let x=-88;x<88;x+=2.2)P_.push([x+krr(-0.8,0.8),z+krr(-0.8,0.8)]);for(let i=P_.length-1;i>0;i--){const j=(kr()*(i+1))|0;[P_[i],P_[j]]=[P_[j],P_[i]];}
      for(const[x0,z0]of P_){const[g,gx,gz]=grad(x0,z0),y0=H(x0,z0);if(g<1.6||y0>W.snowY(x0,z0)+1||!dry(x0,z0)||!clear(x0,z0,1))continue;
       const sheer=W.vn(x0/48+31,z0/48-17)<-0.3,nx=-gx/g,nz=-gz/g,ry=Math.atan2(nx,nz);
-      if(fv<FV&&kr()<(sheer?0.15:0.45)){let tx=x0,tz=z0;for(let k=0;k<10&&grad(tx,tz)[0]>0.9;k++){tx-=nx*0.6;tz-=nz*0.6;}const ty=H(tx,tz);   /* up to the lip */
-        if(ok3(tx,ty+50,tz)){const nm=pick(VINES),s_=krr(0.9,1.3);put(mV,A[nm],tx+nx*0.45,ty-hgt(nm)*s_*0.9,tz+nz*0.45,ry,s_);fv++;}}
+      let tx=x0,tz=z0;for(let k=0;k<14&&grad(tx,tz)[0]>0.9;k++){tx-=nx*0.6;tz-=nz*0.6;}const ty=H(tx,tz);   /* up to the lip */
+      if(kr()<0.5&&ok3(tx,ty+90,tz)){const x1=tx-nx*0.35,z1=tz-nz*0.35;put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],x1,H(x1,z1)-0.08,z1,ry+krr(-0.5,0.5),krr(0.9,1.3));}   /* ferns tucked into the lip */
+      if(fv<FV&&kr()<(sheer?0.2:0.85)){if(ok3(tx,ty+50,tz)){const nm=pick(VINES),s_=krr(0.9,1.3);put(mV,A[nm],tx+nx*0.45,ty-hgt(nm)*s_*0.9,tz+nz*0.45,ry,s_);fv++;}}
       if(sheer)continue;
       let px=x0,pz=z0,last=1e9;for(let k=0;k<18;k++){const py=H(px,pz),g2=grad(px,pz)[0];
         if(g2<0.9){if(ft<FT&&ok3(px,py,pz)){put(mS,A[pick(TAL)],px+nx*0.5,py-0.3,pz+nz*0.5,kr()*6.283,krr(0.55,1.05));ft++;   /* the foot: talus and ferns */
             for(let f=0;f<2;f++)if(kr()<0.6){const fx=px+nx*krr(1.2,2.6)+nz*krr(-1,1),fz=pz+nz*krr(1.2,2.6)-nx*krr(-1,1);if(dry(fx,fz))put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],fx,H(fx,fz)-0.05,fz,kr()*6.283,krr(0.8,1.25));}}break;}
-        if(last-py>=krr(1.6,2.8)&&fr<FR&&ok3(px,py,pz)){if(kr()<0.75){put(mS,A[pick(LEDGE2)],px+nx*0.35,py-0.6,pz+nz*0.35,ry+krr(-0.35,0.35),krr(0.9,1.45));fr++;}last=py;}   /* a ledge every couple of metres down */
+        if(ty-py>2.4&&last-py>=krr(1.8,3)&&fr<FR&&ok3(px,py,pz)){if(kr()<0.7){const sc=krr(0.9,1.35);put(mS,A[pick(LEDGE2)],px-nx*0.3,py-0.7,pz-nz*0.3,ry+krr(-0.3,0.3),sc);fr++;   /* set into the wall, never at the lip */
+            if(fv<FV&&kr()<0.45){const nm=pick(VINES);put(mV,A[nm],px+nx*0.5,py-0.4-hgt(nm)*0.9,pz+nz*0.5,ry,krr(0.8,1.1));fv++;}}last=py;}   /* a ledge every couple of metres down */
         px+=nx*0.6;pz+=nz*0.6;}}
      n+=fr+fv+ft;KITS.faces=[fr,fv,ft];console.log('Cliff faces: '+fr+' ledges, '+fv+' vines, '+ft+' talus');}
     for(let i=0,m=0,l=0;i<14000&&(m<110*NB||l<55*NB);i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z),y=H(x,z);if(g<1.25||y>W.snowY(x,z)+1||!dry(x,z)||!clear(x,z,1))continue;
       const nx=-gx/g,nz=-gz/g,ry=Math.atan2(nx,nz);   /* outward, down the face: the props' front (+z) faces away from the wall */
       if(m<110*NB&&(l>=55*NB||kr()<0.66)){const nm=pick(VINES),s=krr(0.85,1.2);put(mV,A[nm],x+nx*0.12,y-hgt(nm)*s*0.6,z+nz*0.12,ry,s);m++;}
       else if(g<2.4){put(mS,A[pick(LEDGE)],x+nx*0.3,y-0.55,z+nz*0.3,ry,krr(0.8,1.25));l++;}n++;}
-    for(let i=0,m=0;i<9000&&m<46*NB;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)+1||grad(x,z)[0]>0.6||!dry(x,z)||!clear(x,z,1.5))continue;
-      const a=edge(x,z,2);if(a===null)continue;put(mS,A[pick(VROCK)],x+Math.sin(a)*0.9,y-0.45,z+Math.cos(a)*0.9,a,krr(0.8,1.15));m++;n++;}   /* draped rocks at the lip, vines over the drop */
     for(let i=0,m=0;i<9000&&m<14*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.9||g>1.9||!dry(x,z)||!clear(x,z,1.5))continue;const nx=-gx/g,nz=-gz/g,dh=H(x-nx*2.2,z-nz*2.2)-H(x+nx*2.2,z+nz*2.2);
       if(dh<1.4||dh>3.6||H(x,z)>W.snowY(x,z))continue;const nm=pick(STAIRS),ry=Math.atan2(nx,nz)+(up[nm]>0?Math.PI:0);put(mS,A[nm],x+nx*0.6,H(x+nx*1.3,z+nz*1.3)-0.1,z+nz*0.6,ry,1);m++;n++;}   /* stairs up the risers between benches */
     for(let i=0,m=0;i<9000&&m<30*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-15||y>sy||grad(x,z)[0]>0.35||!dry(x,z)||!clear(x,z,1.6))continue;put(mS,A[pick(PLAT)],x,y-0.35,z,kr()*6.283,krr(0.85,1.15));m++;n++;}
