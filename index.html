@@ -1117,8 +1117,8 @@ function makeClimbable(mesh,margin=0){mesh.updateMatrixWorld(true);const geo=mes
    Oregon Wilds rocks and undergrowth chunks), or to any Merger while SOLIDS.rec is on, also writes a small height map of its top
    surface (7 cm cells), kept in a 2 m spatial hash. heightAt then stands the hiker, the animals and the van on them. For the
    hiker the rise in front of him picks the move (MOVES): step, scramble, hand-climb, or a wall he slides along; drops are hopped
-   down. Animals and the van still stop at SOLIDS.MAXUP. Camp log seats count too, wherever moved. Look Lab only for now (CLIMBOVER). */
-const CLIMBOVER=LAB;
+   down. Animals and the van still stop at SOLIDS.MAXUP. Camp log seats count too, wherever moved. On in every map (CLIMBOVER). */
+const CLIMBOVER=true;
 /* height bands for the hiker (HANDOFF 10): what a rise or drop in front of him turns into */
 const MOVES={STEP:0.45,SCRAMBLE:1.0,HAND:2.05,HOP:2.2};
 const SOLIDS={rec:false,live:false,cells:new Map(),C:2,res:0.07,MAXUP:1.0,base:null,skip:null};   /* MAXUP: animals and the van; the hiker may go to MOVES.HAND */
@@ -5256,8 +5256,8 @@ function upd3D(dt){
    • body height and pitch follow where the paws stand: on a rock or log the front paws land first and the body tilts, then
      the hind legs follow (scramble up / step down);
    • the head stays steadier than the body, the tail swings on a spring (and lifts as the body drops), the ears flick.
-   Look Lab only for now (QRIG). Clips that aren't standing or walking (lie, sit, rear, swipe, leap) fade the rig out. */
-const QRIG=LAB;
+   On in every map (QRIG). Clips that aren't standing or walking (lie, sit, rear, swipe, leap) fade the rig out. */
+const QRIG=true;
 const QR=(()=>{
   const V=()=>new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0);
   const qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),qp=new THREE.Quaternion(),qI=new THREE.Quaternion(),qn=new THREE.Quaternion();
@@ -5368,9 +5368,9 @@ const QR=(()=>{
    • the hips sway over the standing foot and drop a little on the swinging side; the body is lowered whenever a planted foot
      would otherwise be out of reach (stepping down off a rock);
    • the arms swing on springs that answer the body's bounce, starts, stops and turns.
-   Look Lab only for now (HRIG); the Lab panel's "Hiker rig" button compares with the plain clip. Climbs, sitting, chopping and
+   On in every map (HRIG); the Lab panel's "Hiker rig" button compares with the plain clip. Climbs, sitting, chopping and
    fishing fade it out. */
-const HRIG=LAB;
+const HRIG=true;
 const HR=(()=>{
   const V=()=>new THREE.Vector3(),UPv=new THREE.Vector3(0,1,0),XA=new THREE.Vector3(1,0,0),ZA=new THREE.Vector3(0,0,1);
   const qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),qp=new THREE.Quaternion(),qI=new THREE.Quaternion(),qn=new THREE.Quaternion(),qr=new THREE.Quaternion(),qt=new THREE.Quaternion();
@@ -6864,7 +6864,8 @@ let last=performance.now(),night=0;
    draws the water mirror every other frame; when they stay fast it steps back up, waiting longer each time it had to back off */
 function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return;PERF.ema+=(ms-PERF.ema)*0.06;PERF.acc+=ms;if(PERF.acc<1000)return;PERF.acc=0;
   if(!PERF.min)PERF.min=Math.max(0.3,0.62/renderer.getPixelRatio());const step=v=>{SS=Math.round(v*100)/100;sizeRT();PERF.log.push([+(T).toFixed(1),SS,PERF.refl2?1:0,+PERF.ema.toFixed(1)]);if(PERF.log.length>40)PERF.log.shift();};
-  if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01){step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
+  if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01&&(isTouch||PERF.ema>33&&PERF.refl2&&PERF.sh2)){   /* desktop: halve mirror and shadow updates first; render scale only drops below today's sharpness under 30 fps */
+    step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
 function frame(now){requestAnimationFrame(frame);frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
