@@ -8,6 +8,13 @@ When asked "is there anything we didn't do yet that I planned on?", check this l
 - **Web deploy:** GitHub Pages is not enabled on the repo (Settings → Pages → Source: GitHub Actions), so the Pages workflow fails on every push.
 - **tools/online-test/two_hikers.py:** "B walked" fails headless on every branch, main included; the test's walk timing needs fixing.
 
+## Boats, lake fishing, kits (Dec 9)
+- Canoe (`models/canoe.json`) tied bow-out at the big lake's dock, sways on a rope; "Get in the canoe"; push where to go; get out at the dock (re-ties) or a shore. Code: `CANOES`, `canoeTick`, `canoeDrive`, `canoeExit`, hiker clips `paddle` / `canoecast`, `paddleProp` (paddle rides the chest bone; `models/paddle.json`).
+- Lake fish (Largemouth/Smallmouth Bass, Lake Trout) bite only in the middle of a big lake (`lakeMid`); cooked at the fire they set hunger to 100 (`st.bigfish`).
+- Plant kit (`models/plantkit.json`, 30 assets) and cliff kit (`models/cliffkit.json`, 27 assets): split from the owner's Hi3D sheets by `tools/hi3d_pack.py` (configs `tools/cfg/plantkit.json`, `cliffkit.json`; names and categories there). Flat vertex colours, 280–790 tris each. Placed on the mountain map by area/height (`packLoad`, `KITS`); rocks, ledges, stairs, platforms climbable.
+- Paddle stroke is a first pass from the owner's schematic; hands are posed, not IK-locked to the shaft.
+- Source GLBs live in `source/` (git-ignored; re-upload if needed).
+
 ## Save points
 - `save/look-alpine-v1` (branch, commit 364fe30; Look Lab version 1796789538-fd98): All Mountain Terrain before the faceted-mountain/fluffy-tree pass. Roll back with `git checkout save/look-alpine-v1 -- index.html`.
 

@@ -1,0 +1,243 @@
+{
+ "src": "source/cliffkit_hi3d.glb",
+ "name": "cliffkit",
+ "palette": 0.3,
+ "tris": {
+  "ledge": 500,
+  "stairs": 600,
+  "platform": 500,
+  "arch": 700,
+  "vinerock": 800,
+  "vinehang": 600,
+  "vinestrand": 300,
+  "fern": 450
+ },
+ "items": [
+  {
+   "name": "ledge_moss",
+   "cat": "ledge",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "platform_rootlog",
+   "cat": "platform",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "stairs_stone",
+   "cat": "stairs",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "ledge_overhang",
+   "cat": "ledge",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "cliff_block",
+   "cat": "ledge",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "stairs_wide",
+   "cat": "stairs",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "cut": {
+    "axis": "y",
+    "at": 0.025,
+    "names": [
+     "vine_loop_a",
+     "rock_arch"
+    ],
+    "sizes": [
+     [
+      "x",
+      2.2
+     ],
+     [
+      "x",
+      2.6
+     ]
+    ]
+   },
+   "cat": "arch"
+  },
+  {
+   "name": "platform_dirt",
+   "cat": "platform",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "rock_wall",
+   "cat": "ledge",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "rock_ivy",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "rock_moss_curtain",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "rock_flower_vine",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "rock_roots",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.6
+   ]
+  },
+  {
+   "name": "root_mossy",
+   "cat": "vinehang",
+   "size": [
+    "x",
+    2.0
+   ]
+  },
+  {
+   "name": "vine_loop_b",
+   "cat": "vinehang",
+   "size": [
+    "x",
+    1.8
+   ]
+  },
+  {
+   "name": "vine_loop_c",
+   "cat": "vinehang",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "roots_bare",
+   "cat": "vinehang",
+   "size": [
+    "x",
+    2.4
+   ]
+  },
+  {
+   "name": "vine_strand_a",
+   "cat": "vinestrand",
+   "size": [
+    "y",
+    1.7
+   ]
+  },
+  {
+   "name": "vine_strand_b",
+   "cat": "vinestrand",
+   "size": [
+    "y",
+    2.1
+   ]
+  },
+  {
+   "name": "vine_strand_c",
+   "cat": "vinestrand",
+   "size": [
+    "y",
+    2.6
+   ]
+  },
+  {
+   "name": "platform_moss",
+   "cat": "platform",
+   "size": [
+    "x",
+    1.8
+   ]
+  },
+  {
+   "name": "boulder_ivy",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.0
+   ]
+  },
+  {
+   "cut": {
+    "axis": "x",
+    "at": -0.097,
+    "names": [
+     "fern_cliff",
+     "sprout_cliff"
+    ],
+    "sizes": [
+     [
+      "x",
+      1.0
+     ],
+     [
+      "x",
+      0.5
+     ]
+    ]
+   },
+   "cat": "fern"
+  },
+  {
+   "name": "stump_roots",
+   "cat": "platform",
+   "size": [
+    "x",
+    1.8
+   ]
+  },
+  {
+   "name": "ledge_vine",
+   "cat": "vinerock",
+   "size": [
+    "x",
+    2.4
+   ]
+  }
+ ]
+}

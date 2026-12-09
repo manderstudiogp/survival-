@@ -1517,6 +1517,8 @@ const G={cone6:new THREE.ConeGeometry(1,1,6),cone5:new THREE.ConeGeometry(1,1,5)
 
 /* Merges many shapes into one vertex-coloured mesh (one draw call) */
 class Merger{constructor(){this.p=[];this.c=[];}
+  addC(geo,m,j=0.07){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);const a=g.attributes.position.array,c=g.attributes.color.array,o=new Float32Array(a.length);   /* a piece with its own colours (imported packs) */
+    for(let i=0;i<a.length;i+=9){const k=1-j+rng()*j;for(let q=0;q<9;q++)o[i+q]=c[i+q]*k;}this.p.push(a);this.c.push(o);}
   add(geo,color,m){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);const a=g.attributes.position.array;const col=new THREE.Color(color);const o=new Float32Array(a.length);
     if(CLIMBOVER&&(SOLIDS.rec||this.solid)&&(geo===G.dod||geo===G.cyl6||geo===G.cyl5)&&!(color===P.fern||color===P.pine||color===P.white||color===P.sage))solidTris(a);
     for(let i=0;i<a.length;i+=9){const k=0.9+rng()*0.1;for(let j=0;j<9;j+=3){o[i+j]=col.r*k;o[i+j+1]=col.g*k;o[i+j+2]=col.b*k;}}this.p.push(a);this.c.push(o);}
@@ -1693,18 +1695,14 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const sd of[-1,1]){for(let v=-g.bh;v<=g.bh+0.01;v+=g.bh/4){const[x,z]=P_(sd*2.05,v);B.add(G.box,P.earth,M(x,g.deck+0.4,z,ry,0.14,0.8,0.14));}
       const[x,z]=P_(sd*2.05,0);B.add(G.box,P.earth,M(x,g.deck+0.78,z,ry,0.12,0.1,g.bh*2));const[x2,z2]=P_(sd*1.6,0);B.add(G.box,P.earth,M(x2,g.deck-0.3,z2,ry,0.3,0.3,g.bh*2));
       for(const v of[-g.Wt/4,g.Wt/4]){const[x3,z3]=P_(sd*1.6,v),lo=W_.gridH(x3,z3);if(lo<g.deck-0.6)B.add(G.box,P.earth,M(x3,(g.deck-0.3+lo)/2,z3,ry,0.32,g.deck-0.3-lo,0.32));}}}
-  /* ALP: a boat dock on the big lake (ponds have none), on the shore facing camp: plank deck on posts, a mooring post and a red rowboat tied alongside */
+  /* ALP: a boat dock on the big lake (ponds have none), on the shore facing camp: plank deck on posts, and a mooring post; a canoe is tied alongside (CANOES) */
   for(const Lk of W_.LAKES){if(Lk.R<8)continue;let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=hyp(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,ry=Math.atan2(-uz,ux),dk=Lk.wl+0.5;
     const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],u0=Lk.R+1.6,u1=Lk.R-6.5,mid=(u0+u1)/2,len=u0-u1;
     for(let u=u1;u<=u0;u+=0.42){const[x,z]=P_(u,0);B.add(G.box,wr()<0.5?P.tent:P.shale,M(x,dk,z,ry,0.36,0.08,1.7));}   /* planks */
     for(const sd of[-0.72,0.72]){const[x,z]=P_(mid,sd);B.add(G.box,P.earth,M(x,dk-0.12,z,ry,len,0.14,0.16));   /* stringers */
       for(let u=u1;u<=u0+0.01;u+=len/4){const[px,pz]=P_(u,sd),lo=Math.min(W_.gridH(px,pz),Lk.wl)-0.3;B.add(G.cyl6,P.earth,M(px,(dk+lo)/2,pz,0,0.11,dk-lo+0.2,0.11));}}   /* posts */
     {const[x,z]=P_(u1+0.3,0.9);B.add(G.cyl6,P.earth,M(x,dk+0.25,z,0,0.09,0.8,0.09));}   /* mooring post */
-    {const[bx,bz]=P_(u1+1.6,1.75),y=Lk.wl+0.08;   /* rowboat */
-      B.add(G.box,P.rust,M(bx,y,bz,ry,2.5,0.1,0.85));for(const sd of[-0.42,0.42])B.add(G.box,P.rust,M(bx+vx*sd,y+0.17,bz+vz*sd,ry,2.5,0.32,0.07));
-      for(const e_ of[-1.25,1.25])B.add(G.box,P.rust,M(bx+ux*e_,y+0.17,bz+uz*e_,ry,0.07,0.32,0.85));
-      for(const e_ of[-0.5,0.45])B.add(G.box,P.tent,M(bx+ux*e_,y+0.24,bz+uz*e_,ry,0.32,0.05,0.8));
-      B.add(G.box,P.birch,M(bx+ux*0.1+vx*0.1,y+0.33,bz+uz*0.1+vz*0.1,ry+0.15,1.9,0.04,0.07));}}
+  }   /* the canoe tied here is its own object (CANOES) */
   /* boulders: scattered, more on gorge rims; solid for the van and the hiker */
   const wcol=[];
   for(let i=0,n=0;i<4000&&n<(isTouch?160:260)*(ALP?0.5:1);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
@@ -2712,6 +2710,9 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
   const rod=new THREE.Group();rod.rotation.x=-0.49;R.bones.handR.add(rod);
   rod.add(merged(m=>{m.add(new THREE.CylinderGeometry(0.008,0.02,1,5),E,Pm(0,-0.95,0,1,1.9,1));m.add(G.cyl6,T,Pm(0,-0.04,0,0.026,0.26,0.026));m.add(G.cyl6,S,Pm(0.035,-0.14,0,0.04,0.03,0.04,0,0,PI/2));},matC));
   const tip=new THREE.Object3D();tip.position.y=-1.9;rod.add(tip);R.props.rod=rod;R.rodTip=tip;
+  /* canoe paddle: rides on the chest (the torso twist carries it); paddleProp() sets its angle from the stroke each frame */
+  const pdl=new THREE.Group();R.bones.chest.add(pdl);R.props.paddle=pdl;(window.PADDLE_PROPS=window.PADDLE_PROPS||[]).push(pdl);
+  if(window.PADDLE_HQ)pdl.add(window.PADDLE_HQ());else pdl.add(merged(m=>{m.add(G.cyl6,E,Pm(0,-0.6,0,0.022,1.2,0.022));m.add(G.box,E,Pm(0,-1.25,0,0.16,0.4,0.02));},matC));
   /* clips */
   const Lg=hipY,Aw=amp(1.3*k,Lg),Ar=amp(2.3*k,Lg);
   const legsLevel=o=>{for(const n of['L','R'])A_(o,'foot'+n+'.x',-0.85*((o['thigh'+n+'.x']||0)+(o['shin'+n+'.x']||0)));};
@@ -2768,6 +2769,15 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
     sitlog:{label:'Sit on a log',fade:0.8,stage:'log',fn(o,t){ad(o,{'pelvis.py':-0.17,'thighL.x':-1.0,'thighR.x':-0.95,'shinL.x':0.95,'shinR.x':0.88,'thighL.z':0.07,'thighR.z':-0.07,
       'spine.x':0.16,'chest.x':0.06,'neck.x':0.06,'armL.x':-0.7,'armR.x':-0.7,'foreL.x':-0.95,'foreR.x':-0.95,'armL.z':-0.1,'armR.z':0.1});legsLevel(o);
       A_(o,'neck.y',0.35*sin(t*0.23));const b=sin(t*TAU/4);A_(o,'chest.sx',0.025*b);A_(o,'chest.sy',0.02*b);A_(o,'foreR.x',0.05*sin(t*0.7));}},
+    paddle:{label:'Paddle a canoe',fade:0.4,stage:'log',props:['paddle'],fn(o,t){const Q=window.PADL||{u:0,side:1,k:0},u=Q.u,sd=Q.side,k=Q.k;
+      ad(o,{'pelvis.py':-0.17,'thighL.x':-1.25,'thighR.x':-1.2,'shinL.x':1.0,'shinR.x':0.95,'thighL.z':0.12,'thighR.z':-0.12,'spine.x':0.1,'chest.x':0.04,'neck.x':0.04});legsLevel(o);
+      const reach=kf(u,[0,1,0.15,1,0.6,-0.55,0.78,-0.45,1,1]),tw=sd*k*(0.3+0.22*reach);   /* catch: reach forward; pull: the torso turns back; recover */
+      A_(o,'spine.y',tw*0.55);A_(o,'chest.y',tw*0.45);A_(o,'neck.y',-tw*0.7);A_(o,'spine.z',-sd*0.06*k);
+      const lo=sd>0?'L':'R',hi=sd>0?'R':'L';   /* the lower hand is on the paddling side, the top hand across the chest */
+      A_(o,'arm'+lo+'.x',(-0.75-0.75*reach)*k-0.7*(1-k));A_(o,'fore'+lo+'.x',(-0.35-0.25*Math.max(0,reach))*k-0.95*(1-k));
+      A_(o,'arm'+hi+'.x',(-1.35-0.35*reach)*k-0.7*(1-k));A_(o,'fore'+hi+'.x',-1.35*k-0.95*(1-k));
+      A_(o,'arm'+hi+'.z',(sd>0?-1:1)*0.5*k);A_(o,'arm'+lo+'.z',(sd>0?1:-1)*0.15*k);A_(o,'chest.sx',0.02*sin(t*TAU/4));}},
+    canoecast:{label:'Fish from a canoe',fade:0.4,stage:'log',props:['rod'],fn(o,t){C.cast.fn(o,t);ad(o,{'pelvis.py':-0.17,'thighL.x':-1.1,'thighR.x':-1.25,'shinL.x':1.0,'shinR.x':1.05});legsLevel(o);}},
     lie:{label:'Lie back, arms behind head',fade:0.9,dur:5,fn(o,t){const b=Math.sin(t/5*6.2832);
       ad(o,{'armL.x':-2.75,'armR.x':-2.75,'armL.z':-0.4,'armR.z':0.4,'foreL.x':-2.05,'foreR.x':-2.05,'thighR.x':-0.75,'shinR.x':1.45,'thighL.x':-0.05,'shinL.x':0.08,
         'chest.x':0.03*b,'spine.x':0.02*b,'neck.x':-0.28});}},
@@ -5296,7 +5306,7 @@ function setOwlCam(on){if(on===owlCam.on)return;owlCam.on=on;if(on){owl.R.root.g
 function upd3D(dt){
   for(const e of CH3D){const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
     if(e.kind==='hiker'){x=player.x;z=player.z;
-      if(player.pose==='lie')want='lie';else if(player.pose)want=player.sitOnLog&&has('sitlog')?'sitlog':'sit';else if(player.climb&&(player.climb.oc||player.climb.mv2))want=player.climb.want||'idle';else if(player.climb&&player.climb.rapids)want=player.climb.climbing?'scramble':'walk';else if(player.climb)want='climb';else if(player.chopTree)want='chop';else if(fish.state!=='idle')want='cast';
+      if(player.canoe)want=fish.state!=='idle'&&has('canoecast')?'canoecast':has('paddle')?'paddle':'sitlog';else if(player.pose==='lie')want='lie';else if(player.pose)want=player.sitOnLog&&has('sitlog')?'sitlog':'sit';else if(player.climb&&(player.climb.oc||player.climb.mv2))want=player.climb.want||'idle';else if(player.climb&&player.climb.rapids)want=player.climb.climbing?'scramble':'walk';else if(player.climb)want='climb';else if(player.chopTree)want='chop';else if(fish.state!=='idle')want='cast';
       else if(CLIMBOVER&&(player.scr||0)>0.35&&has('scramble'))want='scramble';
       else if(player.moving>0)want=player.moving>1.2?'run':'walk';}
     else{const a=e.a;x=a.x;z=a.z;
@@ -5699,7 +5709,7 @@ const foam=OC?moteCloud(140,()=>{const S_=OC.STACKS[(rng()*OC.STACKS.length)|0],
 const foamBase=foam?foam.a.slice():null;if(foam&&!foam.u)foam.m.opacity=0.85;
 
 /* ---------- game state ---------- */
-const st={visitT:rr(40,70),tool:'hands',fish:0,catches:[0,0,0],speed:1,frozen:false,playing:false,busy:false,t:0.12,day:1,hunger:85,warmth:80,energy:90,sticks:0,berries:0,fuel:0.5,truckOn:true,warned:{},shake:0,logs:0};
+const st={visitT:rr(40,70),tool:'hands',fish:0,bigfish:0,catches:[0,0,0,0,0,0],speed:1,frozen:false,playing:false,busy:false,t:0.12,day:1,hunger:85,warmth:80,energy:90,sticks:0,berries:0,fuel:0.5,truckOn:true,warned:{},shake:0,logs:0};
 const keys={};let joy={x:0,y:0},runHeld=false,cur=null;
 let T=0;
 
@@ -5823,9 +5833,10 @@ bushes.forEach(b=>inter.push({x:b.x,z:b.z,lv:'rim',r:1.6,on:()=>true,label:()=>b
   act(){b.has=false;b.berries.visible=false;b.timer=60;st.hunger=Math.min(100,st.hunger+30);st.berries=Math.min(CAP.berries,st.berries+1);st.fiber=Math.min(CAP.fiber||60,(st.fiber||0)+1);
     toast(st.berries>=CAP.berries?'Delicious huckleberries! Your pouch is full.':'Sweet huckleberries! You save a handful for later.');}}));
 inter.push({get x(){return FIRE.x},get z(){return FIRE.z},lv:'rim',r:2.3,on:()=>CAMP.state==='set',
-  label:()=>st.sticks>0&&fireRoom()>0?`Add ${Math.min(st.sticks,fireRoom())} stick${Math.min(st.sticks,fireRoom())>1?'s':''} to the fire`:st.sticks>0&&!(st.fish>0)?'The fire is full (holds 10 sticks)':st.fish>0&&st.fuel>0?'Cook & eat a fish':st.fuel<=0?'The fire is out. Find sticks.':'Campfire. Bring sticks to keep it going.',
+  label:()=>st.sticks>0&&fireRoom()>0?`Add ${Math.min(st.sticks,fireRoom())} stick${Math.min(st.sticks,fireRoom())>1?'s':''} to the fire`:st.sticks>0&&!(st.fish>0)?'The fire is full (holds 10 sticks)':st.fish>0&&st.fuel>0?(st.bigfish>0?'Cook & eat a lake fish (fills you up)':'Cook & eat a fish'):st.fuel<=0?'The fire is out. Find sticks.':'Campfire. Bring sticks to keep it going.',
   can:()=>(st.sticks>0&&fireRoom()>0)||(st.fish>0&&st.fuel>0),act(){
     if(st.sticks>0&&fireRoom()>0){const was=st.fuel<=0,n=Math.min(st.sticks,fireRoom());st.fuel=Math.min(1,st.fuel+n/FIRE_CAP);st.sticks-=n;toast((was?'The fire catches and crackles back to life. ':'The fire crackles happily. ')+`(${n} added, 5 last a full day)`,3);}
+    else if(st.bigfish>0){st.bigfish--;st.fish--;st.hunger=100;st.warmth=Math.min(100,st.warmth+5);toast('Lake fish grilled over the fire. You are completely full!');}
     else{st.fish--;st.hunger=Math.min(100,st.hunger+45);st.warmth=Math.min(100,st.warmth+5);toast('Fish grilled over the fire. Smoky and delicious!');}}});
 inter.push({get x(){return TENT.x},get z(){return TENT.z},lv:'rim',r:2.5,on:()=>CAMP.state==='set',label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
 if(WTREES){let wt=null,wtT=0;inter.push({get x(){return wt?wt[0]:1e9},get z(){return wt?wt[1]:1e9},lv:'rim',r:1.45,
@@ -6182,7 +6193,12 @@ const OCL=CLS?(()=>{const O=CLS,hA=O.hAt;
 /* ---------- fishing ---------- */
 const FISH=[{name:'Cutthroat Trout',col:P.sage,acc:P.rust,w:[0.4,1.6],str:0.35,need:2.2,chance:0.55},
   {name:'Steelhead',col:P.truck,acc:P.river,w:[2,5],str:0.55,need:3.0,chance:0.3},
-  {name:'Chinook Salmon',col:P.rust,acc:P.shale,w:[5,12],str:0.8,need:3.8,chance:0.15}];
+  {name:'Chinook Salmon',col:P.rust,acc:P.shale,w:[5,12],str:0.8,need:3.8,chance:0.15},
+  /* lake fish: bite only out in the middle of a big lake (reach it by canoe); one cooked fills hunger to 100% */
+  {name:'Largemouth Bass',col:P.sage,acc:P.shale,w:[1,4.5],str:0.6,need:3.2,lake:1,full:1},
+  {name:'Smallmouth Bass',col:P.rust,acc:P.earth,w:[0.8,3],str:0.5,need:2.8,lake:1,full:1},
+  {name:'Lake Trout',col:P.truck,acc:P.white,w:[2,8],str:0.7,need:3.5,lake:1,full:1}];
+const lakeMid=(x,z)=>WORLD&&WORLD_&&WORLD_.LAKES?WORLD_.LAKES.find(L=>L.R>=8&&hyp(x-L.x,z-L.z)<L.R*0.6):null;
 const fish={state:'idle',t:0,tx:0,ty:0,tz:0,sx:0,sy:0,sz:0,m:0.45,p:0,red:0,slack:0,type:0,show:0,shown:0,cand:null,timer:0,seed:0};
 const rod=new THREE.Group();{const r=mesh(G.cyl5,P.earth);r.scale.set(0.025,1.8,0.025);r.position.y=0.9;rod.add(r);
   const reel=mesh(G.cyl6,P.shale);reel.scale.set(0.06,0.05,0.06);reel.rotation.z=Math.PI/2;reel.position.set(0.05,0.25,0);rod.add(reel);}
@@ -6211,14 +6227,132 @@ function updLine(){if(fish.state==='idle')return;player.g.updateMatrixWorld(true
   lineGeo.attributes.position.needsUpdate=true;}
 let popT=0;function pop(t){if(T-popT<0.25)return;popT=T;const el=$('popTxt');if(!el)return;el.textContent=t;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');}
 function cancelFish(msg){if(fish.state==='idle')return;fish.state='idle';bobber.visible=false;fline.visible=false;$('fishUI').hidden=true;if(msg)toast(msg);}
-function catchFish(){const f=FISH[fish.type],w=rr(f.w[0],f.w[1]);st.fish=Math.min(CAP.fish,st.fish+1);st.catches[fish.type]++;fish.show=2.4;fish.shown=fish.type;cancelFish();
-  toast(`You caught a ${f.name}! ${w.toFixed(1)} kg. Cook it at the campfire.`,3.2);}
+function catchFish(){const f=FISH[fish.type],w=rr(f.w[0],f.w[1]);st.fish=Math.min(CAP.fish,st.fish+1);if(f.full)st.bigfish=Math.min(st.fish,(st.bigfish||0)+1);st.catches[fish.type]=(st.catches[fish.type]||0)+1;fish.show=2.4;fish.shown=fish.type;cancelFish();
+  toast(f.full?`You caught a ${f.name}! ${w.toFixed(1)} kg. A real meal: cooked at the campfire it fills you right up.`:`You caught a ${f.name}! ${w.toFixed(1)} kg. Cook it at the campfire.`,3.2);}
+/* ---------- canoes (models/canoe.json; paddle models/paddle.json) ----------
+   One at each big lake's dock. Tied to the mooring post it bobs and sways in place; "Get in the canoe" unties it and seats the
+   hiker, who paddles with alternating strokes (catch, pull, recover; see the paddle clip). Push the way you want to go: the canoe
+   turns toward it and moves ahead; pull back to back-paddle. Get out at the dock (ties it up again) or onto any shore. */
+const CANOES=[];window.PADL={u:0,side:1,k:0};
+const SEATY=0.2;   /* hiker's feet above the canoe's bottom (the seat sits under the sitting pose) */
+(function(){if(!(WORLD&&WORLD_&&WORLD_.LAKES))return;
+  const fb=new Merger();   /* stand-in hull until the model loads */
+  fb.add(G.box,P.rust,M(0,0.08,0,0,0.8,0.12,4.0));for(const sd of[-0.42,0.42])fb.add(G.box,P.rust,M(sd,0.3,0,0,0.06,0.4,4.0));for(const e of[-2,2])fb.add(G.box,P.rust,M(0,0.3,e,0,0.84,0.4,0.06));
+  const fbG=fb.build();
+  for(const Lk of WORLD_.LAKES){if(Lk.R<8)continue;let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,u1=Lk.R-6.5;
+    const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],[tx,tz]=P_(u1+1.7,1.9),[px,pz]=P_(u1+0.3,0.9),[sx,sz]=P_(Lk.R+2.6,0),rot=Math.atan2(-ux,-uz);   /* tied bow-out, toward the lake */
+    const g=new THREE.Group();scene.add(g);const stand=new THREE.Mesh(fbG,matV);stand.castShadow=true;g.add(stand);
+    const rp=new Float32Array(30),rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.BufferAttribute(rp,3));
+    const rope=new THREE.Line(rg,new THREE.LineBasicMaterial({color:0xC9B48A}));rope.frustumCulled=false;scene.add(rope);
+    CANOES.push({Lk,g,stand,rope,rp,x:tx,z:tz,rot,v:0,w:0,tied:true,tie:{x:tx,z:tz,rot},post:{x:px,z:pz,y:Lk.wl+1.1},shore:{x:sx,z:sz},t:Math.random()*9,y:Lk.wl});}
+  if(!CANOES.length)return;
+  hqLoad('canoe',r=>{const geo=r.geo;geo.computeVertexNormals();const mat=new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0});
+    for(const C of CANOES){C.g.remove(C.stand);const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;C.g.add(m);}});
+  hqLoad('paddle',r=>{const geo=r.geo;geo.computeVertexNormals();const mat=new THREE.MeshPhongMaterial({map:r.map,shininess:0,specular:0});
+    window.PADDLE_HQ=()=>{const m=new THREE.Mesh(geo,mat);m.position.y=-1.45;m.castShadow=true;return m;};   /* grip at the pivot, blade down */
+    for(const p of window.PADDLE_PROPS||[]){p.clear();p.add(window.PADDLE_HQ());}});
+  for(const C of CANOES)inter.push({get x(){return C.x},get z(){return C.z},lv:'rim',r:2.7,on:()=>!player.canoe&&!(car&&car.occupied),
+    label:()=>C.tied?'Get in the canoe':'Get back in the canoe',can:()=>true,act(){boardCanoe(C);}});
+  inter.push({get x(){return player.x},get z(){return player.z},lv:'rim',r:3,on:()=>!!player.canoe&&!!canoeExit(player.canoe),
+    label:()=>{const o=canoeExit(player.canoe);return o?o.label:'';},can:()=>true,act(){const o=canoeExit(player.canoe);if(o)leaveCanoe(o);}});
+})();
+function canoeOK(x,z,rot){const fx=Math.sin(rot),fz=Math.cos(rot);   /* centre, bow and stern all over water at least 0.15 m deep */
+  for(const k of[0,1.8,-1.8]){const px=x+fx*k,pz=z+fz*k,w=waterAt(px,pz);if(w===null||w-WORLD_.gridH(px,pz)<0.15)return false;}return true;}
+function boardCanoe(C){cancelFish();player.chopTree=null;player.climb=null;player.hop=null;player.seat=null;C.tied=false;player.canoe=C;player.pose='sit';player.sitOnLog=true;
+  toast('In the canoe. Push the way you want to go to paddle; out in the middle the lake fish bite. Get out at the dock or a shore.',4);}
+function canoeExit(C){if(hyp(C.x-C.tie.x,C.z-C.tie.z)<4.5)return {label:'Tie up at the dock and get out',x:C.shore.x,z:C.shore.z,tie:true};
+  const fx=Math.sin(C.rot),fz=Math.cos(C.rot);
+  for(const r of[1.3,2.1,2.9])for(let k=0;k<16;k++){const a=k/16*6.283,x=C.x+Math.cos(a)*r,z=C.z+Math.sin(a)*r;
+    if(waterAt(x,z)===null&&WORLD_.walkW(x,z,'rim')&&Math.abs(heightAt(x,z,'rim')-C.y)<1.3)return {label:'Get out onto the shore',x,z};}
+  return null;}
+function leaveCanoe(o){const C=player.canoe;player.canoe=null;player.pose=null;player.sitOnLog=false;player.x=o.x;player.z=o.z;player.y=heightAt(o.x,o.z,'rim');player.level='rim';
+  if(o.tie){C.tied=true;C.v=0;C.w=0;toast('Canoe tied up at the dock.',2.2);}PADL.k=0;}
+function canoeDrive(C,dt,ix,iz,len){let thrust=0,wt=0;
+  if(len>0.15){const want=Math.atan2(ix,iz);let d=want-C.rot;d=Math.atan2(Math.sin(d),Math.cos(d));
+    if(Math.abs(d)>2.4)thrust=-0.55*len;else{wt=clamp(d*1.6,-1.1,1.1);thrust=len*Math.max(0.15,Math.cos(d));}}
+  C.w+=(wt-C.w)*Math.min(1,dt*2.2);C.rot+=C.w*dt;C.v+=thrust*1.8*dt;C.v*=Math.exp(-0.5*dt);C.v=clamp(C.v,-1,2.2);
+  const fx=Math.sin(C.rot),fz=Math.cos(C.rot),nx=C.x+fx*C.v*dt,nz=C.z+fz*C.v*dt;if(canoeOK(nx,nz,C.rot)){C.x=nx;C.z=nz;}else C.v*=-0.25;
+  const on=Math.abs(thrust)>0.05||Math.abs(wt)>0.15;PADL.k+=((on?1:0)-PADL.k)*Math.min(1,dt*4);
+  if(on){PADL.u+=dt/1.1;if(PADL.u>=1){PADL.u-=1;PADL.side=Math.abs(wt)>0.4?(wt>0?-1:1):-PADL.side;}}   /* strokes alternate; turning hard, paddle on the outside of the turn */
+  else PADL.u=Math.min(1,PADL.u+dt*0.6);}
+/* the paddle prop, in chest space: at rest across the lap; paddling, out on the stroke side, blade forward at the catch, back at the exit, lifted on recovery */
+function paddleProp(){const R=HIKER3D&&HIKER3D.rig;if(!R||!R.props.paddle)return;const p=R.props.paddle,k=PADL.k,sd=PADL.side,u=PADL.u;
+  const seg=(u,a)=>{for(let i=0;i<a.length-2;i+=2)if(u<=a[i+2]){const t=(u-a[i])/(a[i+2]-a[i]);return a[i+1]+(a[i+3]-a[i+1])*t;}return a[a.length-1];};
+  const reach=seg(u,[0,1,0.15,1,0.6,-0.55,0.78,-0.45,1,1]),lift=seg(u,[0,0,0.6,0,0.72,0.28,0.92,0.28,1,0]);
+  const A=[sd*0.34,0.05+lift,0.26+0.22*reach],B=[-0.72,-0.32,0.3],ra=[-0.5*reach,0,sd*(0.42+0.2*lift)],rb=[0,0,Math.PI/2];
+  p.position.set(B[0]+(A[0]-B[0])*k,B[1]+(A[1]-B[1])*k,B[2]+(A[2]-B[2])*k);p.rotation.set(rb[0]+(ra[0]-rb[0])*k,0,rb[2]+(ra[2]-rb[2])*k);}
+function canoeTick(dt){for(const C of CANOES){C.t+=dt;const occ=player.canoe===C;
+    if(C.tied){const s=Math.sin(C.t*0.45),s2=Math.sin(C.t*0.31+1),fx=Math.sin(C.tie.rot),fz=Math.cos(C.tie.rot);   /* tied: drifts a little on its rope */
+      C.x=C.tie.x+fz*0.12*s+fx*0.15*s2;C.z=C.tie.z-fx*0.12*s+fz*0.15*s2;C.rot=C.tie.rot+0.06*Math.sin(C.t*0.37);C.v=0;C.w=0;}
+    else if(!occ){C.v*=Math.exp(-0.8*dt);C.w*=Math.exp(-1.5*dt);C.rot+=C.w*dt;const fx=Math.sin(C.rot),fz=Math.cos(C.rot),nx=C.x+fx*C.v*dt,nz=C.z+fz*C.v*dt;if(canoeOK(nx,nz,C.rot)){C.x=nx;C.z=nz;}else C.v=0;}
+    C.y=C.Lk.wl-0.16+0.025*Math.sin(C.t*1.3);
+    const roll=0.035*Math.sin(C.t*0.9)+(occ?-0.06*C.w+0.025*PADL.k*PADL.side*Math.sin(PADL.u*6.283):0),pitch=0.02*Math.sin(C.t*0.7)-(occ?0.015*C.v:0);
+    C.g.position.set(C.x,C.y,C.z);C.g.rotation.set(pitch,C.rot,roll,'YXZ');
+    C.rope.visible=C.tied;if(C.tied){const sx=C.x+Math.sin(C.rot)*1.85,sz=C.z+Math.cos(C.rot)*1.85,sy=C.y+0.55;
+      for(let i=0;i<10;i++){const u=i/9;C.rp[i*3]=C.post.x+(sx-C.post.x)*u;C.rp[i*3+1]=C.post.y+(sy-C.post.y)*u-Math.sin(Math.PI*u)*0.25;C.rp[i*3+2]=C.post.z+(sz-C.post.z)*u;}
+      C.rope.geometry.attributes.position.needsUpdate=true;}
+    if(occ){const fx=Math.sin(C.rot),fz=Math.cos(C.rot);player.x=C.x-fx*0.75;player.z=C.z-fz*0.75;player.y=C.y+SEATY;player.rot=C.rot;player.level='rim';player.spd=0;}}
+  if(player.canoe)paddleProp();}
+
+/* ---------- Hi3D kits on the mountain map: plants (models/plantkit.json) and cliff pieces (models/cliffkit.json) ----------
+   Flat-coloured low-poly props, placed by area and height once their file arrives:
+   shores (reeds, cattails; agaves and succulents a little back), meadows (flowers, lupines, flowering bushes), forest (ferns, dense
+   bushes, mossy logs), mixed ground (bushes, shrubs), cliff edges (windswept trees, ivy- and moss-draped rocks hanging over the drop),
+   cliff faces (hanging vines and roots, rock ledges), risers between benches (stone stairs), high benches (root and moss platforms).
+   Rocks, ledges, stairs and platforms can be climbed (makeClimbable). */
+function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'+name+'.json',g=>{const A={};g.scene.traverse(o=>{if(o.isMesh)A[o.name]=o.geometry;});
+  console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
+if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
+  let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
+  const H=(x,z)=>W.gridH(x,z),grad=(x,z)=>{const e=0.8,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e);return [Math.hypot(gx,gz),gx,gz];};
+  const clear=(x,z,r)=>hyp(x-FIRE.x,z-FIRE.z)>r+3&&hyp(x-TENT.x,z-TENT.z)>r+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>r+3&&W.roadD(x,z)>r+1.5&&!W.wBridge(x,z)&&W.ew(x,z)<92&&(!TRAILS.length||trailDist(x,z)>r+0.6);
+  const dry=(x,z)=>waterAt(x,z)===null,NB=isTouch?0.6:1,rnd=()=>[krr(-88,88),krr(-88,88)];
+  const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),e3=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
+  const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo)return;e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));mg.addC(geo,mtx);};
+  const build=(mg,shadow,climb)=>{const grp=new THREE.Group();for(const g of mg.buildChunks(24)){const me=new THREE.Mesh(g,matVD);me.castShadow=shadow;me.receiveShadow=true;grp.add(me);}scene.add(grp);
+    if(climb&&CLIMBOVER)grp.children.forEach(me=>makeClimbable(me));return grp;};
+  const edge=(x,z,drop)=>{for(let k=0;k<8;k++){const a=k*0.785,dx=Math.sin(a),dz=Math.cos(a);if(H(x+dx*2.4,z+dz*2.4)<H(x,z)-drop)return a;}return null;};   /* direction of a drop next to (x,z) */
+  packLoad('plantkit',A=>{const mg=new Merger();let n=0;
+    const SHORE_IN=['reeds','cattails'],SHORE=['reeds','cattails','agave_a','agave_b','agave_c','agave_striped','succulent_mat'];
+    for(const L of W.LAKES)for(let k=0;k<(L.R>=8?26:7)*NB;k++){const a=kr()*6.283,r=L.R+krr(-0.5,3),x=L.x+Math.cos(a)*r,z=L.z+Math.sin(a)*r;if(!clear(x,z,0.4))continue;
+      put(mg,A[pick(r<L.R+0.8?SHORE_IN:SHORE)],x,Math.max(H(x,z),L.wl-0.25),z,kr()*6.283,krr(0.8,1.2));n++;}
+    for(const R of W.RIVS){if(R.pts.length<=2)continue;const Ln=R.S[R.S.length-1];for(let s_=2;s_<Ln;s_+=6){if(kr()>0.55)continue;const[x0,z0]=W.rAt(R,s_),[x1,z1]=W.rAt(R,Math.min(Ln,s_+0.6)),tl=hyp(x1-x0,z1-z0)||1,sd=kr()<0.5?-1:1,o=R.hw+krr(0.5,2.2);
+      const x=x0-(z1-z0)/tl*o*sd,z=z0+(x1-x0)/tl*o*sd;if(!clear(x,z,0.4)||!dry(x,z))continue;put(mg,A[pick(SHORE)],x,H(x,z),z,kr()*6.283,krr(0.8,1.15));n++;}}
+    const FOREST=['fern_a','fern_b','fern_on_rock','fern_on_boulder','bush_green','bush_dense','bush_leafy','bush_bigleaf','shrub_dark','log_mossy','log_short_a','log_short_b'],
+      MEADOW=['flowers_yellow','flowers_pink','lupines','rock_flowers','bush_rose','bush_pink','shrub_flowering','lupines','flowers_yellow'],
+      MIXED=['bush_purple','shrub_green','shrub_yellow','bush_rose','fern_a','bush_green','shrub_flowering'];
+    for(let i=0,m=0;i<9000&&m<460*NB;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-7||grad(x,z)[0]>0.55||!dry(x,z)||!clear(x,z,0.8))continue;
+      const bm=W.vn(x/70+17,z/70-29),nm=pick(bm>0.25?FOREST:bm<-0.3?MEADOW:MIXED);put(mg,A[nm],x,y-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.8,1.25));m++;n++;}
+    for(let i=0,m=0;i<6000&&m<24*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-14||y>sy+2||grad(x,z)[0]>0.5||!dry(x,z)||!clear(x,z,1.5))continue;
+      const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
+    KITS.plants=build(mg,true,false);console.log('Plant kit placed: '+n);});
+  packLoad('cliffkit',A=>{const mS=new Merger(),mV=new Merger();let n=0;
+    const VINES=['vine_strand_a','vine_strand_b','vine_strand_c','vine_loop_b','vine_loop_c','vine_loop_a','root_mossy','roots_bare'],
+      LEDGE=['ledge_moss','ledge_overhang','cliff_block','rock_wall'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],
+      PLAT=['platform_rootlog','platform_dirt','platform_moss','stump_roots'],STAIRS=['stairs_stone','stairs_wide'];
+    const hgt=nm=>{const b=A[nm];b.computeBoundingBox();return b.boundingBox.max.y;};
+    /* which way each stair climbs: the half with the higher vertices is the back */
+    const up={};for(const nm of STAIRS){const a=A[nm].attributes.position.array;let f=0,fb=0,bk=0,bb=0;for(let i=0;i<a.length;i+=3){if(a[i+2]>0){f+=a[i+1];fb++;}else{bk+=a[i+1];bb++;}}up[nm]=f/Math.max(fb,1)>bk/Math.max(bb,1)?1:-1;}
+    for(let i=0,m=0,l=0;i<14000&&(m<110*NB||l<55*NB);i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z),y=H(x,z);if(g<1.25||y>W.snowY(x,z)+1||!dry(x,z)||!clear(x,z,1))continue;
+      const nx=-gx/g,nz=-gz/g,ry=Math.atan2(nx,nz);   /* outward, down the face: the props' front (+z) faces away from the wall */
+      if(m<110*NB&&(l>=55*NB||kr()<0.66)){const nm=pick(VINES),s=krr(0.85,1.2);put(mV,A[nm],x+nx*0.12,y-hgt(nm)*s*0.6,z+nz*0.12,ry,s);m++;}
+      else if(g<2.4){put(mS,A[pick(LEDGE)],x+nx*0.3,y-0.55,z+nz*0.3,ry,krr(0.8,1.25));l++;}n++;}
+    for(let i=0,m=0;i<9000&&m<46*NB;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)+1||grad(x,z)[0]>0.6||!dry(x,z)||!clear(x,z,1.5))continue;
+      const a=edge(x,z,2);if(a===null)continue;put(mS,A[pick(VROCK)],x+Math.sin(a)*0.9,y-0.45,z+Math.cos(a)*0.9,a,krr(0.8,1.15));m++;n++;}   /* draped rocks at the lip, vines over the drop */
+    for(let i=0,m=0;i<9000&&m<14*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.9||g>1.9||!dry(x,z)||!clear(x,z,1.5))continue;const nx=-gx/g,nz=-gz/g,dh=H(x-nx*2.2,z-nz*2.2)-H(x+nx*2.2,z+nz*2.2);
+      if(dh<1.4||dh>3.6||H(x,z)>W.snowY(x,z))continue;const nm=pick(STAIRS),ry=Math.atan2(nx,nz)+(up[nm]>0?Math.PI:0);put(mS,A[nm],x+nx*0.6,H(x+nx*1.3,z+nz*1.3)-0.1,z+nz*0.6,ry,1);m++;n++;}   /* stairs up the risers between benches */
+    for(let i=0,m=0;i<9000&&m<30*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-15||y>sy||grad(x,z)[0]>0.35||!dry(x,z)||!clear(x,z,1.6))continue;put(mS,A[pick(PLAT)],x,y-0.35,z,kr()*6.283,krr(0.85,1.15));m++;n++;}
+    for(let i=0,m=0;i<9000&&m<2;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-5||grad(x,z)[0]>0.3||!dry(x,z)||!clear(x,z,2.5)||hyp(x,z)<22)continue;put(mS,A.rock_arch,x,y-0.25,z,kr()*6.283,1.1);m++;n++;}
+    for(let i=0,m=0;i<9000&&m<70*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.6||g>1.15||!dry(x,z)||!clear(x,z,0.8)||H(x,z)>W.snowY(x,z)-2)continue;put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],x,H(x,z)-0.05,z,kr()*6.283,krr(0.8,1.2));m++;n++;}
+    KITS.cliff=[build(mS,true,true),build(mV,true,false)];console.log('Cliff kit placed: '+n);});
+})();}
+const KITS={plants:null,cliff:null};   /* the placed kit meshes (for tests and the Lab) */
 function updFish(dt,moving){if(fish.show>0)fish.show-=dt;if(fish.state==='idle')return;
   if(moving||player.climb||st.tool!=='pole'){cancelFish(fish.state==='reel'?'The fish got away.':'You reel in your line.');return;}
   fish.t+=dt;
   if(fish.state==='cast'){if(fish.t>=0.9){fish.state='wait';fish.t=0;fish.timer=rr(5,10);}}
   else if(fish.state==='wait'){if(fish.t>=fish.timer){fish.state='reel';fish.t=0;fish.m=0.45;fish.p=0;fish.red=0;fish.slack=0;
-      let r=rng(),k=0;for(;k<2;k++){if(r<FISH[k].chance)break;r-=FISH[k].chance;}fish.type=k;fish.seed=rng()*10;$('fishUI').hidden=false;}}
+      let r=rng(),k=0;for(;k<2;k++){if(r<FISH[k].chance)break;r-=FISH[k].chance;}fish.type=lakeMid(fish.tx,fish.tz)?3+((rng()*3)|0):k;fish.seed=rng()*10;$('fishUI').hidden=false;}}
   else if(fish.state==='reel'){const f=FISH[fish.type],held=keys.reel;
     const tug=f.str*(Math.sin(fish.t*2.3+fish.seed)*0.7+Math.sin(fish.t*5.1+fish.seed*2)*0.5);
     fish.m=clamp(fish.m+((held?0.6:-0.5)+tug)*dt,0,1);
@@ -6732,6 +6866,7 @@ function sim(dt,night){
   let ix=(keys.right?1:0)-(keys.left?1:0)+joy.x,iz=(keys.down?1:0)-(keys.up?1:0)+joy.y;let len=hyp(ix,iz);if(len>1){ix/=len;iz/=len;len=1;}
   {const yw=camCur.y*Math.PI/180,c=Math.cos(yw),sn=Math.sin(yw),wx=ix*c+iz*sn,wz=-ix*sn+iz*c;ix=wx;iz=wz;}
   if(car&&car.occupied){driveTick(dt);ix=0;iz=0;len=0;}
+  if(player.canoe){canoeDrive(player.canoe,dt,ix,iz,len);ix=0;iz=0;len=0;}
   if(player.pose){if(len>0.3){player.pose=null;player.seat=null;}else{len=0;ix=0;iz=0;st.energy=Math.min(100,st.energy+dt*(player.pose==='lie'?0.9:0.45));
     if(player.seat){player.x+=(player.seat.sx-player.x)*Math.min(1,dt*6);player.z+=(player.seat.sz-player.z)*Math.min(1,dt*6);player.rot=lerpAng(player.rot,player.seat.face,1-Math.exp(-6*dt));}}}
   const moving=len>0.12&&!player.climb,running=moving&&(keys.run||runHeld)&&st.energy>3;keys.runActive=running;
@@ -6844,8 +6979,9 @@ function visuals(dt){
     if(!foam.u)for(let i=0;i<foam.a.length;i+=3){foam.a[i+1]=foamBase[i+1]+Math.abs(Math.sin(T*3+i))*0.35;foam.a[i]=foamBase[i]+Math.sin(T*1.3+i)*0.15;}if(!foam.u)foam.g.attributes.position.needsUpdate=true;}
   if(BRG){const onB=GZ.onSwing(player.x,player.z)&&player.level==='rim'&&!player.climb;
     BRG.amp+=((onB?(player.moving?0.075:0.045):0.025)-BRG.amp)*Math.min(1,dt*1.5);BRG.ang=BRG.amp*Math.sin(T*1.6);BRG.mesh.rotation.x=BRG.ang;}
+  if(CANOES.length)canoeTick(dt);
   // player pose
-  if(!player.climb&&!(car&&car.occupied)){const ty=Math.max(heightAt(player.x,player.z,player.level),CABINKIT.standY(player.x,player.z,player.y)),up=ty-player.y;
+  if(!player.climb&&!(car&&car.occupied)&&!player.canoe){const ty=Math.max(heightAt(player.x,player.z,player.level),CABINKIT.standY(player.x,player.z,player.y)),up=ty-player.y;
     if(CLIMBOVER){player.scr=clamp((player.scr||0)+(up>0.18&&up<=MOVES.SCRAMBLE+0.05?dt*4:-dt*3),0,1);player.scrU=((player.scrU||0)+dt*1.4)%1;}   /* climbing over a rock or log */
     if(CLIMBOVER&&player.hop){const H=player.hop;H.t+=dt/H.T;const k=Math.min(1,H.t);H.y1=Math.min(H.y1,ty);   /* hopping down: a short arc, then the legs take the landing */
       player.y=H.y0+(ty-H.y0)*k*k+H.arc*Math.sin(Math.PI*k)*(1-k*0.6);if(k>=1){player.y=ty;player.land=Math.min(1,0.35+H.drop*0.45);player.hop=null;}}

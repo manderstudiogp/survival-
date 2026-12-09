@@ -1,0 +1,266 @@
+{
+ "src": "source/plantkit_hi3d.glb",
+ "name": "plantkit",
+ "palette": 0.3,
+ "tris": {
+  "coastal": 450,
+  "fern": 450,
+  "bush": 800,
+  "flower": 450,
+  "shore": 450,
+  "cliffedge": 800,
+  "log": 450
+ },
+ "items": [
+  {
+   "name": "agave_a",
+   "cat": "coastal",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "cut": {
+    "axis": "x",
+    "at": -0.2,
+    "names": [
+     "fern_a",
+     "fern_b"
+    ],
+    "sizes": [
+     [
+      "x",
+      0.9
+     ],
+     [
+      "x",
+      0.9
+     ]
+    ]
+   },
+   "cat": "fern"
+  },
+  {
+   "name": "agave_striped",
+   "cat": "coastal",
+   "size": [
+    "x",
+    1.1
+   ]
+  },
+  {
+   "name": "agave_b",
+   "cat": "coastal",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "name": "agave_c",
+   "cat": "coastal",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "name": "fern_on_rock",
+   "cat": "fern",
+   "size": [
+    "x",
+    0.9
+   ]
+  },
+  {
+   "name": "fern_on_boulder",
+   "cat": "fern",
+   "size": [
+    "x",
+    1.0
+   ]
+  },
+  {
+   "name": "bush_purple",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.4
+   ]
+  },
+  {
+   "name": "bush_green",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.5
+   ]
+  },
+  {
+   "name": "bush_rose",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.3
+   ]
+  },
+  {
+   "name": "bush_bigleaf",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.3
+   ]
+  },
+  {
+   "name": "bush_leafy",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.4
+   ]
+  },
+  {
+   "name": "bush_dense",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.4
+   ]
+  },
+  {
+   "name": "bush_pink",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.4
+   ]
+  },
+  {
+   "name": "lupines",
+   "cat": "flower",
+   "size": [
+    "y",
+    0.9
+   ]
+  },
+  {
+   "name": "reeds",
+   "cat": "shore",
+   "size": [
+    "y",
+    1.3
+   ]
+  },
+  {
+   "name": "flowers_yellow",
+   "cat": "flower",
+   "size": [
+    "x",
+    0.7
+   ]
+  },
+  {
+   "name": "flowers_pink",
+   "cat": "flower",
+   "size": [
+    "x",
+    0.7
+   ]
+  },
+  {
+   "name": "succulent_mat",
+   "cat": "shore",
+   "size": [
+    "x",
+    1.0
+   ]
+  },
+  {
+   "name": "cattails",
+   "cat": "shore",
+   "size": [
+    "y",
+    1.2
+   ]
+  },
+  {
+   "name": "shrub_flowering",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.3
+   ]
+  },
+  {
+   "name": "rock_flowers",
+   "cat": "flower",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "name": "tree_windswept",
+   "cat": "cliffedge",
+   "size": [
+    "y",
+    2.6
+   ]
+  },
+  {
+   "name": "shrub_green",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "name": "shrub_yellow",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.2
+   ]
+  },
+  {
+   "name": "log_mossy",
+   "cat": "log",
+   "size": [
+    "x",
+    2.2
+   ]
+  },
+  {
+   "cut": {
+    "axis": "x",
+    "at": 0.19,
+    "names": [
+     "log_short_a",
+     "log_short_b"
+    ],
+    "sizes": [
+     [
+      "x",
+      1.6
+     ],
+     [
+      "x",
+      1.6
+     ]
+    ]
+   },
+   "cat": "log"
+  },
+  {
+   "name": "shrub_dark",
+   "cat": "bush",
+   "size": [
+    "x",
+    1.2
+   ]
+  }
+ ]
+}
