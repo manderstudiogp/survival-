@@ -657,8 +657,8 @@ const STYLE_PRESETS={
     tint:0xF3D2BC,posterize:7}
 };
 const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
-let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}
-const STYLE=STYLE_PRESETS[LAB?STYLE_KEY:STYLE_DEFAULT];
+let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}else if(DEV){try{const k=localStorage.getItem('plw-dev-style');if(k&&STYLE_PRESETS[k])STYLE_KEY=k;}catch(e){}}   /* DEV: the Visual Lab's preset */
+const STYLE=STYLE_PRESETS[STYLE_KEY];
 const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep using it */
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
@@ -2334,7 +2334,7 @@ function makeBear(x0,z0){const q=quad({W:1.0,H:0.95,L:1.7,leg:0.5,lt:0.27,body:P
   for(const s of[-1,1]){const e=mesh(G.cone4,P.earth);e.scale.set(0.09,0.12,0.07);e.position.set(s*0.2,0.27,0.1);q.head.add(e);}
   return addAnimal('bear',q,x0,z0,{rad:0.8});}
 const BEARSP=!BEAR?[]:WORLD?[[-58,-42],[54,46]]:[[BEAR.x,BEAR.z],[13,13]];
-if(LAB&&!BEARSP.length){LABBEAR=makeBear(0,-60);LABBEAR.g.visible=false;}
+if((LAB||DEV)&&!BEARSP.length){LABBEAR=makeBear(0,-60);LABBEAR.g.visible=false;}
 const bears=BEARSP.map(([x,z])=>{for(let k=0;k<80;k++){const a=k*2.4,r=k*0.6,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(walkable(X,Z,LIM,'rim')&&!inWater(X,Z)&&!(WORLDM&&WORLDM.solidAt(X,Z,1,true))){x=X;z=Z;break;}}
   const b=makeBear(x,z);b.sx=x;b.sz=z;return b;}),bear=bears[0]||null;
 const ringMat=new THREE.MeshBasicMaterial({color:P.rust,transparent:true,opacity:0.3,depthWrite:false});
@@ -8052,18 +8052,20 @@ const GR=(()=>{
   return {tick,clear,cells,u,mat,setLife:v=>{life=v;}};})();
 function grassTick(dt){if(GR)GR.tick(dt);}
 
-/* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on. ---------- */
-if(LAB){(()=>{
+/* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on.
+   In the game with DEV on, the same panel runs as the "Visual Lab" (SHOW off): no showcase, nothing pinned, normal survival. ---------- */
+if(LAB||DEV){(()=>{const SHOW=LAB;
   const C0={x:-1,z:4};                                     /* the hiker stands here; every camera preset looks at this spot */
   const SPOT={wolf:[2,1.8,0.6],watcher:[-4.6,1.2,-0.5],ship:[-7.6,-3.2,0.9],cabin:[8.6,0.5]};
   const pinned=[];
+  const putPlayer=()=>{player.x=C0.x;player.z=C0.z;player.level='rim';player.climb=null;player.y=heightAt(C0.x,C0.z,'rim');player.rot=0.35;};
+  if(SHOW){
   /* 1. clear the trees round the showcase, then plant one of every tree type in two rows behind it */
   for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(hyp(t.x-C0.x,t.z-C0.z)<13){scene.remove(t.mesh);trees.splice(i,1);}}
   const TYPES=PINES.map((g,i)=>({geo:g,pine:true,i})).concat(DECID.map((g,i)=>({geo:g,pine:false,i})));
   TYPES.forEach((T_,i)=>{const row=i<8?0:1,k=row?i-8:i,x=C0.x-12+k*3.1+(row?1.5:0),z=C0.z-11-row*3.2;
     const t=T_.geo.geo?T_.geo:{geo:T_.geo,H:6,R:1.4,pine:T_.pine};addTree(x,z,0.8,t,false);});
   /* 2. the hiker in the middle, facing the camera */
-  const putPlayer=()=>{player.x=C0.x;player.z=C0.z;player.level='rim';player.climb=null;player.y=heightAt(C0.x,C0.z,'rim');player.rot=0.35;};
   putPlayer();
   /* 3. a finished log cabin (walls, roof, door, window) built with the normal kit */
   try{const sv=st.sticks;st.sticks=99999;player.rot=0;let ok=false;
@@ -8077,12 +8079,13 @@ if(LAB){(()=>{
     CABINKIT.labCut('window','x',z1,Math.round((x0+0.9)/0.3)*0.3,null);
     st.sticks=sv;}catch(e){console.warn('lab cabin',e);}
   putPlayer();
+  }
   if(STYLE.auroraHue!=null)NG.dev.hue=STYLE.auroraHue;if(STYLE.seaTint&&OCM&&OCM.mat)OCM.mat.color.set(STYLE.seaTint);
   if(STYLE.skyMix){const sm=SKY.mesh.material;SKY.U.uLabK={value:STYLE.skyMix};sm.uniforms=SKY.U;   /* pull the sky toward the haze colour (cream by day, plum at night) */
     sm.fragmentShader=sm.fragmentShader.replace('uniform vec3 uSun,','uniform float uLabK;uniform vec3 uSun,').replace('  if(uAur>.003){','  col=mix(col,uFog*.96,uLabK);\n  if(uAur>.003){');sm.needsUpdate=true;}
   /* 4. actors that normally roam: pinned in place each frame */
   const wolf=wolves[0];let labW=0;
-  const pin=()=>{
+  const pin=!SHOW?()=>{}:()=>{
     if(wolf&&wolf!==LABCTL){const[x,z,r]=SPOT.wolf;wolf.role='lab';wolf.x=x;wolf.z=z;wolf.rot=r;wolf.g.visible=true;if(!wolf.qr){wolf.g.position.set(x,heightAt(x,z,'rim'),z);wolf.g.rotation.y=r;}}
     /* the Watcher: placed once in an open spot away from camp, then left to its own AI (it used to be pinned every frame, so it never moved) */
     const Wt=WATCHERS[0];if(Wt&&Wt.R&&!labW){labW=1;let x=SPOT.watcher[0],z=SPOT.watcher[1];
@@ -8107,7 +8110,8 @@ if(LAB){(()=>{
   const setTime=v=>{st.t=v;setFreeze(true);};
   const setGlow=on=>{NG.dev.sky=on?1:0;NG.dev.aur=on?1:0;NG.dev.glow=on?1:0;};
   /* 7. presets: picking one reloads the page (palette colours are baked into the meshes when the map is built) */
-  const goStyle=k=>{try{localStorage.setItem('plw-lab-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}location.hash='lab-'+k;location.reload();};
+  const goStyle=k=>{try{localStorage.setItem(SHOW?'plw-lab-style':'plw-dev-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}
+    if(SHOW)location.hash='lab-'+k;else if(typeof MAPKEY!=='undefined'&&MAPKEY!=='meadow')location.hash=MAPKEY;location.reload();};   /* the game reloads on the same map */
   let shotReq=false;
   labPost=()=>{if(!shotReq)return;shotReq=false;try{const url=renderer.domElement.toDataURL('image/png'),nm='look-lab-'+STYLE_KEY+'-'+Date.now()+'.png';
     try{const a=document.createElement('a');a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();}catch(e){}
@@ -8116,7 +8120,7 @@ if(LAB){(()=>{
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired *//* only a safety net now: it used to send you back to the middle once you were 40 m out, which caught you exploring the lighthouse */
+  if(SHOW)labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired *//* only a safety net now: it used to send you back to the middle once you were 40 m out, which caught you exploring the lighthouse */
     if(!isFinite(player.x)||!isFinite(player.z)||hyp(player.x-C0.x,player.z-C0.z)>400||(player.y!==undefined&&player.y<-40))putPlayer();};
   /* the panel */
   const css=document.createElement('style');css.textContent=`#labP{position:fixed;left:8px;bottom:8px;z-index:60;width:236px;max-height:calc(100vh - 16px);overflow:auto;background:rgba(24,22,20,.86);color:#f3ede2;
@@ -8125,7 +8129,7 @@ if(LAB){(()=>{
     #labP button.on{background:#c96a3a;border-color:#e08a5a}#labP input[type=range]{width:100%}#labX{float:right;padding:0 7px!important}#labOpen{position:fixed;left:8px;bottom:8px;z-index:60}body.labClean>*:not(#game){visibility:hidden!important}`;
   document.head.appendChild(css);
   const keys_=Object.keys(STYLE_PRESETS);let bKey='';try{bKey=localStorage.getItem('plw-lab-b')||'';}catch(e){}if(!STYLE_PRESETS[bKey])bKey=keys_.find(k=>k!=='current')||'';
-  const box=document.createElement('div');box.id='labP';box.innerHTML=`<button id="labX" aria-label="Close lab panel">×</button><b>Look Lab</b> · <span id="labNow"></span>
+  const box=document.createElement('div');box.id='labP';box.innerHTML=`<button id="labX" aria-label="Close lab panel">×</button><b>${SHOW?'Look Lab':'Visual Lab'}</b> · <span id="labNow"></span>
     <h5>Time of day</h5><input id="labT" type="range" min="0" max="1000" step="1"><div class="r" id="labTB"></div>
     <h5>Weather</h5><div class="r" id="labW"></div>
     <h5>Night glow / aurora</h5><div class="r"><button id="labG">Off</button></div>
@@ -8140,8 +8144,9 @@ if(LAB){(()=>{
     <div id="labPerfNow" style="font-size:11px;opacity:.8;margin-top:3px"></div><div id="labPerfOut" style="font:10.5px/1.35 ui-monospace,monospace;white-space:pre;overflow-x:auto;margin-top:4px"></div>
     <h5></h5><div class="r"><button id="labShot">📷 Screenshot</button></div>`;
   document.body.appendChild(box);
-  const open=document.createElement('button');open.id='labOpen';open.textContent='Look Lab';open.className='mini';open.hidden=true;document.body.appendChild(open);
+  const open=document.createElement('button');open.id='labOpen';open.textContent=SHOW?'Look Lab':'Visual Lab';open.className='mini';open.hidden=true;document.body.appendChild(open);
   $('labX').onclick=()=>{box.hidden=true;open.hidden=false;};open.onclick=()=>{box.hidden=false;open.hidden=true;};
+  if(!SHOW){box.hidden=true;open.hidden=false;}   /* the game: starts folded to its button */
   $('labNow').textContent=STYLE.name||STYLE_KEY;
   const tS=$('labT');tS.value=Math.round(st.t*1000);tS.oninput=()=>setTime(tS.value/1000);
   $('labTB').innerHTML=[['Dawn',0.01],['Day',0.15],['Dusk',0.49],['Night',0.75]].map(([n,v])=>`<button data-v="${v}">${n}</button>`).join('');
@@ -8200,9 +8205,9 @@ if(LAB){(()=>{
     return {pick:n=>{const z=Z.find(z=>z[0]===n);if(z)pick(z[1]);},rig:on=>{QR.ST.on=!!on;rs();},list:Z.map(z=>z[0])};})();
   window.LAB_API={HR,profile:cb=>renderProfile(cb||(r=>{window.__labProfile=r;})),ZOO,LS,GS,GR,storm:on=>{LS.on=!!on;},clean:on=>document.body.classList.toggle('labClean',!!on),putPlayer,setCam,setWx,setTime,setGlow,goStyle,C0,CAMS};
   /* go straight in: no start screen */
-  let tries=0;const go=()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn'),intro=$('intro');
+  if(SHOW){let tries=0;const go=()=>{const i=$('rwIntro');if(i)i.remove();const b=$('startBtn'),intro=$('intro');
     if(b&&(!st.playing||(intro&&!intro.classList.contains('hide')))){b.click();if(intro)intro.classList.add('hide');}
-    if(tries===0){putPlayer();setTime(0.15);setCam('game');}if(++tries<40)setTimeout(go,500);};setTimeout(go,50);
+    if(tries===0){putPlayer();setTime(0.15);setCam('game');}if(++tries<40)setTimeout(go,500);};setTimeout(go,50);}
 })();}
 SOLIDS.live=CLIMBOVER;hud();requestAnimationFrame(frame);
 })();
