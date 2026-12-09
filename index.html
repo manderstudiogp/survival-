@@ -6377,7 +6377,8 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
     KITS.plants=build(mg,true,false);console.log('Plant kit placed: '+n);});
   packLoad('cliffkit',A=>{const mS=new Merger(),mV=new Merger();let n=0;
-    const VINES=['vine_strand_a','vine_strand_b','vine_strand_c','vine_loop_b','vine_loop_c','vine_loop_a','root_mossy','roots_bare'],
+    const VINES=[],   /* hanging vines and roots: removed (they didn't read well) */
+     
       LEDGE=['ledge_moss','ledge_overhang','cliff_block','rock_wall'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],
       PLAT=['platform_rootlog','platform_dirt','platform_moss','stump_roots'],STAIRS=['stairs_stone','stairs_wide'];
     const hgt=nm=>{const b=A[nm];b.computeBoundingBox();return b.boundingBox.max.y;};
