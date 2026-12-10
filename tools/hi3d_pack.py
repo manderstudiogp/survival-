@@ -57,21 +57,50 @@ def cluster(V,I,tris):
   n=cid.max()+1;P=np.zeros((n,3));cnt=np.bincount(cid,minlength=n);np.add.at(P,cid,Vw);P/=np.maximum(cnt,1)[:,None]
   return P,G
 
-def main(cfg):
-  name=cfg['name'];V,UV,I,img=load_glb(cfg['src']);flip,_=detect_flip(V,UV,I,img)
+def load_sheet(sh,cfg):
+  V,UV,I,img=load_glb(sh['src']);flip,_=detect_flip(V,UV,I,img)
   if flip:UV=UV.copy();UV[:,1]=1-UV[:,1]
-  groups=split(V,I);items=cfg['items'];assert len(groups)==len(items),f'{len(groups)} pieces in the sheet, {len(items)} items in the config'
+  groups=split(V,I)
+  for m in sh.get('merge',[]):   # pieces the splitter left apart (a branch just off its trunk's box): join them, kept at the first one's place
+    sel=np.logical_or.reduce([groups[k][0] for k in m]);q=V[I[sel]].reshape(-1,3);groups[m[0]]=(sel,q.min(0),q.max(0))
+    for k in sorted(m[1:],reverse=True):groups.pop(k)
+  items=sh['items'];assert len(groups)==len(items),f'{len(groups)} pieces in the sheet, {len(items)} items in the config'
+  TS=1024;tex=np.asarray(palette_grade(img.resize((TS,TS),Image.LANCZOS),cfg.get('palette',0.3))).astype(np.float32)/255
   assets=[]
   for (sel,mn,mx),it in zip(groups,items):
+    if it.get('skip'):continue
     if 'cut' in it:
       c=it['cut'];ax='xyz'.index(c['axis']);cen=V[I[sel]].mean(1)[:,ax];idx=np.where(sel)[0]
       for half,nm,sz in ((cen<c['at'],c['names'][0],c['sizes'][0]),(cen>=c['at'],c['names'][1],c['sizes'][1])):
-        s2=np.zeros(len(I),bool);s2[idx[half]]=True;assets.append((nm,it['cat'],sz,s2))
-    else:assets.append((it['name'],it['cat'],it['size'],sel))
-  TS=1024;tex=np.asarray(palette_grade(img.resize((TS,TS),Image.LANCZOS),cfg.get('palette',0.3))).astype(np.float32)/255
+        s2=np.zeros(len(I),bool);s2[idx[half]]=True;assets.append((nm,it['cat'],sz,s2,V,UV,I,tex))
+    else:assets.append((it['name'],it['cat'],it['size'],sel,V,UV,I,tex))
+  return assets
+
+def quadric(V,I,tris):
+  """weld, then quadric edge collapse (tools/simplify_uv); keeps thin trunks and branch tips that clustering melts away.
+  Falls back to clustering on what is left if loose bits keep it over budget."""
+  uu,inv=np.unique(I,return_inverse=True);V=V[uu];I=inv.reshape(-1,3)
+  k=np.round(V*2e4).astype(np.int64);_,u,wid=np.unique(k,axis=0,return_index=True,return_inverse=True);Vw=V[u];F=wid.ravel()[I]
+  ok=(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2]);F=F[ok]
+  exe=os.path.join(HERE,'simplify_uv');src=os.path.join(HERE,'simplify_uv.cpp')
+  if not os.path.exists(exe):subprocess.check_call(['g++','-O2','-o',exe,src])
+  import tempfile
+  with tempfile.TemporaryDirectory() as td:
+    tin,tout=os.path.join(td,'in.bin'),os.path.join(td,'out.bin')
+    with open(tin,'wb') as f:f.write(struct.pack('<II',len(Vw),len(F)));f.write(np.c_[Vw,np.zeros((len(Vw),2))].astype('<f8').tobytes());f.write(F.astype('<u4').tobytes())
+    subprocess.check_call([exe,tin,tout,str(tris)],stderr=subprocess.DEVNULL)
+    b=open(tout,'rb').read();n,m=struct.unpack('<II',b[:8]);P=np.frombuffer(b,'<f8',n*5,8).reshape(-1,5)[:,:3].copy();G=np.frombuffer(b,'<u4',m*3,8+n*40).reshape(-1,3).astype(np.int64)
+  if len(G)>tris*1.25:return cluster(P,G,tris)
+  return P,G
+
+def main(cfg):
+  """one sheet ({"src","items"}) or several ({"sheets":[{"src","merge","items"},...]}) into one pack"""
+  name=cfg['name'];assets=[]
+  for sh in cfg.get('sheets',[cfg]):assets+=load_sheet(sh,cfg)
+  TS=1024
   meshes=[];geo=b'';acc=[];bvs=[];nodes=[]
-  for nm,cat,sz,sel in assets:
-    Is=I[sel];P,F=cluster(V,Is,cfg['tris'].get(cat,800))
+  for nm,cat,sz,sel,V,UV,I,tex in assets:
+    Is=I[sel];P,F=(quadric if cfg.get('simplify')=='quadric' else cluster)(V,Is,cfg['tris'].get(cat,800))
     fc=V[Is].mean(1);uv=UV[Is].mean(1);fcol=tex[np.clip((uv[:,1]%1*TS).astype(int),0,TS-1),np.clip((uv[:,0]%1*TS).astype(int),0,TS-1)]
     _,nn=cKDTree(fc).query(P[F].mean(1),k=6);C=fcol[nn].mean(1)
     ax='xyz'.index(sz[0]);s=sz[1]/max(P[:,ax].max()-P[:,ax].min(),1e-6)

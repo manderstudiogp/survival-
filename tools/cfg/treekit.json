@@ -1,0 +1,189 @@
+{
+ "name": "treekit",
+ "palette": 0.3,
+ "tris": {
+  "conifer": 700,
+  "autumn": 650,
+  "snowy": 700,
+  "dead": 400
+ },
+ "sheets": [
+  {
+   "src": "source/trees_a_hi3d.glb",
+   "merge": [
+    [
+     3,
+     5
+    ]
+   ],
+   "items": [
+    {
+     "name": "spruce_droop",
+     "cat": "conifer",
+     "size": [
+      "y",
+      8.4
+     ]
+    },
+    {
+     "name": "redwood_olive",
+     "cat": "conifer",
+     "size": [
+      "y",
+      10.5
+     ]
+    },
+    {
+     "name": "aspen_gold",
+     "cat": "autumn",
+     "size": [
+      "y",
+      7.4
+     ]
+    },
+    {
+     "name": "snag_burnt",
+     "cat": "dead",
+     "size": [
+      "y",
+      7.5
+     ]
+    },
+    {
+     "name": "spruce_twist",
+     "cat": "conifer",
+     "size": [
+      "y",
+      7.6
+     ]
+    },
+    {
+     "name": "spruce_blue",
+     "cat": "conifer",
+     "size": [
+      "y",
+      8.4
+     ]
+    },
+    {
+     "name": "spruce_snow",
+     "cat": "snowy",
+     "size": [
+      "y",
+      8.0
+     ]
+    },
+    {
+     "name": "larch_tiers",
+     "cat": "autumn",
+     "size": [
+      "y",
+      7.8
+     ]
+    },
+    {
+     "name": "snag_grey",
+     "cat": "dead",
+     "size": [
+      "y",
+      7.0
+     ]
+    },
+    {
+     "name": "pine_bonsai",
+     "cat": "conifer",
+     "size": [
+      "y",
+      7.0
+     ]
+    }
+   ]
+  },
+  {
+   "src": "source/trees_b_hi3d.glb",
+   "items": [
+    {
+     "name": "fir_dark",
+     "cat": "conifer",
+     "size": [
+      "y",
+      8.0
+     ]
+    },
+    {
+     "name": "redwood_rust",
+     "cat": "autumn",
+     "size": [
+      "y",
+      10.0
+     ]
+    },
+    {
+     "name": "fir_frost",
+     "cat": "snowy",
+     "size": [
+      "y",
+      8.2
+     ]
+    },
+    {
+     "name": "larch_gold",
+     "cat": "autumn",
+     "size": [
+      "y",
+      8.4
+     ]
+    },
+    {
+     "name": "fir_slim",
+     "cat": "conifer",
+     "size": [
+      "y",
+      9.2
+     ]
+    },
+    {
+     "name": "pine_lodge",
+     "cat": "conifer",
+     "size": [
+      "y",
+      9.0
+     ]
+    },
+    {
+     "name": "pine_scots",
+     "cat": "conifer",
+     "size": [
+      "y",
+      7.8
+     ]
+    },
+    {
+     "name": "spruce_frost",
+     "cat": "snowy",
+     "size": [
+      "y",
+      8.6
+     ]
+    },
+    {
+     "name": "fir_rust",
+     "cat": "autumn",
+     "size": [
+      "y",
+      8.0
+     ]
+    },
+    {
+     "name": "pine_umbrella",
+     "cat": "autumn",
+     "size": [
+      "y",
+      8.2
+     ]
+    }
+   ]
+  }
+ ],
+ "simplify": "quadric"
+}
