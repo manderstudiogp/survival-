@@ -2042,7 +2042,7 @@ if(STYLE.trees==='mosaic'){const sv=seed,LV=STYLE.leaves;
   const SH=['round','wide','tall'];for(let i=0;i<DECID.length;i++)DECID[i]=mosaicGeo(i,SH[i%3]);seed=sv;}
 const stumpGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.18,0,0,0.22,0.36,0.22));m.add(G.cyl6,P.tent,M(0,0.365,0,0,0.19,0.02,0.19));return m.build();})();
 const trees=[],HITS=4;
-function addTree(x,z,s,t,choppable){const mt=matV.clone();const k=rr(0.86,1.06);mt.color.setRGB(k,k,k);
+function addTree(x,z,s,t,choppable){const mt=(t.mat||matV).clone();const k=rr(0.86,1.06);mt.color.setRGB(k,k,k);
   const m=new THREE.Mesh(t.geo,mt);m.castShadow=m.receiveShadow=true;const yaw=rng()*6.28;
   const base=gh(x,z);m.rotation.y=yaw;m.scale.setScalar(s);m.position.set(x,base,z);scene.add(m);
   trees.push({pine:!!t.pine,tH:t.H,tR:t.R,base,lv:base<-2?'floor':'rim',mesh:m,mat:mt,x,z,s,H:t.H*s,R:t.R*s,yaw,choppable,hp:HITS,state:'up',occ:1,life:1,lean:0,wt:9,axis:null,ft:0,ox:x,oz:z});}
@@ -2087,7 +2087,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     sh.fragmentShader='uniform vec2 uPS;\nuniform float uPZ;\nuniform float uPR;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+
       '  { float dd=length(gl_FragCoord.xy-uPS)/uPR; if(dd<1.0&&gl_FragCoord.z<uPZ){ vec2 q=mod(floor(gl_FragCoord.xy),4.0); float b=(q.x*4.0+q.y)/16.0; b=fract(b*7.0+q.y*0.37);'+
       ' float keep=mix(0.42,1.0,smoothstep(0.55,1.0,dd)); if(b>keep) discard; } }');};
-  tm.customProgramCacheKey=()=>'wtree-dither';
+  tm.customProgramCacheKey=()=>'wtree-dither';const dither=m=>{m.onBeforeCompile=tm.onBeforeCompile;m.customProgramCacheKey=()=>'wtree-dither-map';return m;};
   const VAR=PINES.map((t,i)=>({t,pine:true,i})).concat(DECID.map((t,i)=>({t,pine:false,i:PINES.length+i})));
   const items=[];
   for(let z=-WS+3;z<WS-3;z+=1.9)for(let x=-WS+3;x<WS-3;x+=1.9){const px=x+wrr(-0.85,0.85),pz=z+wrr(-0.85,0.85),e=W_.ew(px,pz);
@@ -2124,7 +2124,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const share=(src,cx,cz)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,4,0),CH*0.75+6);return g;};
   const buildIM=()=>{const chunks=new Map();for(const it of items){const ci=Math.floor((it.x+WS)/CH),cj=Math.floor((it.z+WS)/CH),k=ci*100+cj;if(!chunks.has(k))chunks.set(k,{ci,cj,list:[]});chunks.get(k).list.push(it);}
   for(const ch of chunks.values()){const cx=-WS+(ch.ci+0.5)*CH,cz=-WS+(ch.cj+0.5)*CH,byV=new Map();ch.list.forEach(it=>{if(!byV.has(it.v.i))byV.set(it.v.i,[]);byV.get(it.v.i).push(it);});
-    for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz),tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
+    for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz),v.t.mat?(v.t.imat||(v.t.imat=dither(v.t.mat.clone()))):tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
       im.userData={v,L,cx,cz};const place=(H0)=>{L.forEach((it,n)=>{const sc=H0?it.H/H0:it.s;_q.setFromAxisAngle(UPV,it.yaw);_m4.compose(_p.set(it.x-cx,it.y,it.z-cz),_q,_sc.set(sc,sc,sc));im.setMatrixAt(n,_m4);});im.instanceMatrix.needsUpdate=true;};
       place(0);L.forEach((it,n)=>{im.setColorAt(n,_c.setRGB(it.k,it.k,it.k));it.im=im;it.n=n;});im.userData.place=place;scene.add(im);meshes.push(im);}}};
   buildIM();
@@ -6348,8 +6348,8 @@ function canoeTick(dt){wakeDraw(dt);for(const C of CANOES){C.t+=dt;const occ=pla
    bushes, mossy logs), mixed ground (bushes, shrubs), cliff edges (windswept trees, ivy- and moss-draped rocks hanging over the drop),
    cliff faces (hanging vines and roots, rock ledges), risers between benches (stone stairs), high benches (root and moss platforms).
    Rocks, ledges, stairs and platforms can be climbed (makeClimbable). */
-function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'+name+'.json',g=>{const A={};g.scene.traverse(o=>{if(o.isMesh)A[o.name]=o.geometry;});
-  console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
+function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'+name+'.json',g=>{const A={},M={};g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;M[o.name]=o.material;}});
+  console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
 if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
   let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
   const H=(x,z)=>W.gridH(x,z),grad=(x,z)=>{const e=0.8,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e);return [Math.hypot(gx,gz),gx,gz];};
@@ -6363,11 +6363,15 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
   /* tree kit (models/treekit.json): replaces the procedural pines and autumn trees. Pines -> conifers, autumn trees -> autumn kit trees,
      frosted conifers under the snowline, the odd dead snag; each keeps its old height (it.H). Own random stream, so the layout of
      everything else stays as it was. */
-  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad('treekit',A=>{
+  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad('treekit',(A,M)=>{
     const KIT={conifer:['spruce_droop','redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_dark','fir_slim','pine_lodge','pine_scots'],
       autumn:['aspen_gold','larch_tiers','redwood_rust','larch_gold','fir_rust','pine_umbrella'],snowy:['spruce_snow','fir_frost','spruce_frost'],dead:['snag_burnt','snag_grey']};
-    const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;const m=new Merger();m.addC(g0,new THREE.Matrix4());const geo=m.build();geo.computeBoundingBox();
-      const bb=geo.boundingBox;vs.push({geo,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
+    /* textured kit (tools/hi3d_bake.py): the original albedo baked into one atlas, soft normals for a rounded, leafy shade */
+    const m0=Object.values(M||{})[0],map=m0&&m0.map;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true;}
+    const kmat=map?new THREE.MeshPhongMaterial({map,shininess:0,specular:0,side:THREE.DoubleSide}):null;
+    const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
+      if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
+      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if(r<0.035)return of(nv,'dead')[(r2*2)|0];

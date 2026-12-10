@@ -1,11 +1,11 @@
 {
  "name": "treekit",
- "palette": 0.3,
+ "palette": 0.12,
  "tris": {
-  "conifer": 700,
-  "autumn": 650,
-  "snowy": 700,
-  "dead": 400
+  "conifer": 1500,
+  "autumn": 1500,
+  "snowy": 1500,
+  "dead": 1500
  },
  "sheets": [
   {
@@ -185,5 +185,7 @@
    ]
   }
  ],
- "simplify": "quadric"
+ "atlas": 4096,
+ "soft": 0.55,
+ "jpg": 88
 }
