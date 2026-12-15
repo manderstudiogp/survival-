@@ -75,3 +75,12 @@ Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Pap
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
 
 - Trees: added `xfar` LOD (~60 tris, no shadow) beyond draw range so the whole forest stays visible to the map edge; `WTREES.vis()` sorts near/far/xfar right after build and after each kit swap (no full-detail flash on load).
+
+## Overnight batch (mountain map)
+- Sitting: sit on camp logs / any log or low rock with feet on the ground (SOLIDS.base lowers the pose).
+- Trees: sink by the drop under their roots (sinkOf, it.sk) and step back from cliff lips before colliders. ?nosink off.
+- Reflections: mirror plane = nearest lake's wl (was fixed y=-0.95); forest (far versions) + ground drawn in the mirror.
+- Water: smooth normals + models/water_n.png ripple map (two drifting layers, downstream on rivers), fresnel. ?oldwater.
+- Streams: spring pool + mossy boulders at each source; stream/pond vertices tucked 6 cm under lakes they overlap (flicker fix); waterfall mist sprites.
+- Cliffs: models/ground_rock.jpg (Blender faceted stones) triplanar on steep ground faces.
+- Look Lab: Snow on the ground Keep/Erase.
