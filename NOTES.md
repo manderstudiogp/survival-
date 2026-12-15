@@ -60,5 +60,10 @@ flat face colours; art_<i>_far = Decimate 0.3). Export needs export_vertex_color
 `tools/blender_art_pack.py artkit.glb artkit` -> models/artkit.json (linear->sRGB colours, flat). Game: packLoad('artkit') after the
 ALP block, on every map: camp `trees` swapped by DECID geometry identity, WTREES via swap (it.v.t === DECID[i] -> art_i); matV clone +
 TREESWAY; STYLE.P presets re-tint by nearest default palette colour. Order vs treekit doesn't matter. Seed 7: 307 art + 299 kit autumn.
+Zoned forest on All Mountain Terrain (Dec 14, ?oldforest = old scatter): grid 1.45 m (was 1.9), forest mass noise fm2 (scale 48 m):
+>-0.08 dense 93%, low-ground autumn groves 70%, edges 22%, meadow 3%. Treeline: dense to tl-2.5 then sparse to tl+1.5 (the old 6 m
+thinning band covered 28% of the map and was the main reason for the empty slopes). Type: conifers in the mass and mid slopes, autumn
+groves on low ground (dec 82% inside grove noise), autumn accents at edges. Kit pick: snags in small burnt patches, art vs kit autumn
+by grove noise, frosted only in sy-8.5..sy-4. Seed 7: 2248 -> 5049 trees (cap 6440 desktop, 3220 touch).
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.

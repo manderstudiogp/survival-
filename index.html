@@ -2099,17 +2099,24 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   tm.customProgramCacheKey=()=>'wtree-dither';const dither=m=>{m.onBeforeCompile=sh=>{tm.onBeforeCompile(sh);if(m.userData.sway)TREESWAY(sh);};m.customProgramCacheKey=()=>'wtree-dither-map'+(m.userData.sway?'-sway':'')+(m.alphaTest?'-cut':'');return m;};
   const VAR=PINES.map((t,i)=>({t,pine:true,i})).concat(DECID.map((t,i)=>({t,pine:false,i:PINES.length+i})));
   const items=[];
-  for(let z=-WS+3;z<WS-3;z+=1.9)for(let x=-WS+3;x<WS-3;x+=1.9){const px=x+wrr(-0.85,0.85),pz=z+wrr(-0.85,0.85),e=W_.ew(px,pz);
+  /* All Mountain Terrain forest zones (?oldforest = the old scatter): big connected forest masses packed tighter (mostly conifers),
+     open meadows, sparse edges with autumn accents; low ground (well under the snowline) holds dense autumn groves. */
+  const NEWF=ALP&&!/[?&]oldforest/.test(location.search),STEP=NEWF?1.45:1.9,JIT=NEWF?0.6:0.85;let fm2=0;
+  for(let z=-WS+3;z<WS-3;z+=STEP)for(let x=-WS+3;x<WS-3;x+=STEP){const px=x+wrr(-JIT,JIT),pz=z+wrr(-JIT,JIT),e=W_.ew(px,pz);
     if((ALP?hyp(px-FIRE.x,pz-FIRE.z)<7||hyp(px-TRUCK.x,pz-TRUCK.z)<5||(hyp(px,pz)<16&&wr()>0.12):e<33.5)||W_.cdAt(px,pz)<10||(W_.cdAt(px,pz)<26&&W_.C.slopeW(px,pz)>0.25))continue;const fm=0.8*W_.vn(px/26+3,pz/26+1)+0.3*W_.vn(px/9,pz/9);
     const nearG=W_.GG.some(g=>{const[u,v]=W_.gLoc(g,px,pz);return Math.abs(u)<g.L/2+4&&Math.abs(v)<g.Wt/2+9;});
-    if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
+    if(NEWF){fm2=0.8*W_.vn(px/48+3,pz/48+1)+0.3*W_.vn(px/13,pz/13);const low=W_.gridH(px,pz)<W_.snowY(px,pz)-11,gv=W_.vn(px/22+5,pz/22-7);
+      if(wr()>(fm2>-0.08?0.93:low&&gv>0.1?0.7:fm2>-0.38?0.22:0.03))continue;}   /* forest mass, valley groves, edges, meadow */
+    else if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
     else if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
     const rq_=W_.riverAt(px,pz);if(rq_&&rq_.dd<2.2)continue;
     if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;const gf_=f>=0.97;if(gf_&&(wr()<0.92||(rq_&&rq_.dd<3.5)))continue;   /* gorge floors: only the odd tree, on dry ground away from the stream */
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
-    if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(y>tl+1||wr()<smooth(tl-6,tl+1,y))continue;}   /* treeline: thinning out under the snow */
-    const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),dec=ALP?wr()<(W_.gridH(px,pz)<W_.snowY(px,pz)-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
-    const s=wrr(0.75,1.2)*(fm>0.4?1.15:1)*(gf_?0.6:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
+    if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(NEWF?(y>tl+1.5||wr()<smooth(tl-2.5,tl+1.5,y)):(y>tl+1||wr()<smooth(tl-6,tl+1,y)))continue;}   /* treeline: thinning out under the snow (zoned forest: dense almost up to it, then quickly sparse) */
+    const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),hy=W_.gridH(px,pz),sy_=W_.snowY(px,pz),
+      dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.08?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
+        :ALP?wr()<(hy<sy_-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
+    const s=wrr(0.75,1.2)*(NEWF?(fm2>0.45?1.15:fm2<0.05?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
   const cap=(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
@@ -6409,9 +6416,9 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
-    WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if(r<0.035)return of(nv,'dead')[(r2*2)|0];
-      if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-11,sy-5,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
-      if(tr()<0.5)return null;   /* half the autumn spots keep the game's own faceted autumn trees (the art-style look), half get kit trees */
+    WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
+      if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-8.5,sy-4,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
+      if(W.vn(it.x/30+11,it.z/30+4)>0)return null;   /* groves: in some the game's faceted autumn trees stay (art trees), in others kit autumn trees */
       const L=of(nv,'autumn');return L[(r2*L.length)|0];});
     /* the choppable trees around camp (older procedural pines and autumn trees, not part of WTREES) get kit trees too, same height */
     const byC=c=>vs.filter(v=>v.cat===c);let nc=0;   /* (also the cone pines an older prop pack put there; no wind-bent coast trees on this map) */
