@@ -1367,8 +1367,9 @@ const saveL=()=>{if(LAB)return;try{localStorage.setItem('plw-light-v3',JSON.stri
 /* render scale: desktops with a 1x screen draw at 1.5x for crisper edges; PERF (below) lowers it while frames run slow */
 const SS_MAX=isTouch?1:((window.devicePixelRatio||1)<1.5?1.5:1);let SS=SS_MAX;
 const PERF={auto:true,ema:16.7,acc:0,good:0,need:6,refl2:false,sh2:false,min:0,log:[]};
-/* desktop WebGL2: 4x multisampling on the main scene target, so tree and object edges are smooth instead of stair-stepped (FXAA alone left them jagged) */
-const rt=renderer.capabilities.isWebGL2&&!/[?&]nomsaa/.test(location.search)&&!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),{samples:4}):new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+/* 4x multisampling only with ?msaa: the fog and mist pass reads one depth sample per pixel, so on multisampled tree edges (half leaf, half sky)
+   the leaf half went unfogged and every distant canopy got a dark scratchy outline */
+const rt=renderer.capabilities.isWebGL2&&/[?&]msaa/.test(location.search)&&!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),{samples:4}):new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
 rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=renderer.capabilities.isWebGL2?THREE.FloatType:THREE.UnsignedIntType;
 const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value:rt.depthTexture},projInv:{value:camera.projectionMatrixInverse},camWorld:{value:camera.matrixWorld},
   res:{value:new THREE.Vector2(2,2)},time:{value:0},fogColor:{value:new THREE.Color(P.river)},fogDensity:{value:0},fogStart:{value:0},
@@ -1447,7 +1448,7 @@ uniform sampler2D tDepth,tBok;uniform float cN,cF,focusZ,lens,maxCoc,focusRange,
 varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
 /* circle of confusion in pixels: zero inside the focus depth around the hiker, growing in front of and behind it */
-float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */
+float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return max(t*t*(3.-2.*t),smoothstep(45.,150.,z)*0.4)*maxCoc;}   /* plus a gentle softening with distance, so far trees never keep hard edges */   /* eases in and out: no sudden onset at the edge of focus */
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=texture2D(tIn,uv+vec2(1.,-1.)*rp).rgb,sw=texture2D(tIn,uv+vec2(-1.,1.)*rp).rgb,se=texture2D(tIn,uv+vec2(1.,1.)*rp).rgb,m=texture2D(tIn,uv).rgb;
   vec3 lu=vec3(0.299,0.587,0.114);float a=dot(nw,lu),b=dot(ne,lu),c=dot(sw,lu),d=dot(se,lu),e=dot(m,lu);
@@ -1478,7 +1479,7 @@ const rtH1=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilt
 const BU={tIn:{value:rtP.texture},tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(2,2)},hres:{value:new THREE.Vector2(1,1)},cN:UT.cN,cF:UT.cF,focusZ:UT.focusZ,maxCoc:UT.maxCoc,focusRange:UT.focusRange,bokeh:UT.bokeh,catEye:UT.catEye};
 const BOKCOMMON=`uniform sampler2D tIn,tDepth;uniform vec2 res,hres;uniform float cN,cF,focusZ,maxCoc,focusRange,bokeh,catEye;varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
-float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */`;
+float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return max(t*t*(3.-2.*t),smoothstep(45.,150.,z)*0.4)*maxCoc;}   /* plus a gentle softening with distance, so far trees never keep hard edges */   /* eases in and out: no sudden onset at the edge of focus */`;
 const bokMat=new THREE.ShaderMaterial({uniforms:BU,depthTest:false,depthWrite:false,defines:{NS:isTouch?32:72},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:BOKCOMMON+`
