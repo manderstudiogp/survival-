@@ -6482,6 +6482,24 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     for(let i=0,m=0;i<9000&&m<70*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.6||g>1.15||!dry(x,z)||!clear(x,z,0.8)||H(x,z)>W.snowY(x,z)-2)continue;put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],x,H(x,z)-0.05,z,kr()*6.283,krr(0.8,1.2));m++;n++;}
     KITS.cliff=[build(mS,true,true),build(mV,true,false)];console.log('Cliff kit placed: '+n);});
 })();}
+/* art-style autumn trees rebuilt in Blender (models/artkit.json, artkit.blend on the Mac): art_<i> is DECID[i] with the same crown
+   layout and colours, but finer faceted crowns with extra clumps, and a grown trunk with branches into the crowns and a root flare;
+   art_<i>_far is a lighter copy for distance. Every tree that uses DECID[i] (camp trees on every map, the forest of the world maps)
+   gets art_<i>, same size, and sways in the wind like the kit trees. Colours follow a style preset's palette. ?oldtrees keeps the originals. */
+if(!/[?&]oldtrees/.test(location.search))packLoad('artkit',A=>{
+  const DEF={rust:0xAB451C,birch:0xDB9F44,pumpkin:0xD08118,pine:0x30543B,fern:0x668349,sage:0xA2A673,tent:0xBF9E70,earth:0x69452A};
+  const tint=STYLE.P?Object.keys(DEF).filter(k=>P[k]!==undefined).map(k=>{const d=new THREE.Color(DEF[k]),n=new THREE.Color(P[k]);return [d,[n.r/Math.max(d.r,1e-3),n.g/Math.max(d.g,1e-3),n.b/Math.max(d.b,1e-3)]];}):null;
+  const retint=g=>{if(!tint||!g||g.userData.tinted)return;g.userData.tinted=1;const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){const s=c[i]+c[i+1]+c[i+2]||1;let best=null,bd=1e9;
+      for(const t of tint){const d=t[0],ds=d.r+d.g+d.b||1,e=(c[i]/s-d.r/ds)**2+(c[i+1]/s-d.g/ds)**2+(c[i+2]/s-d.b/ds)**2;if(e<bd){bd=e;best=t[1];}}
+      c[i]=Math.min(1,c[i]*best[0]);c[i+1]=Math.min(1,c[i+1]*best[1]);c[i+2]=Math.min(1,c[i+2]*best[2]);}g.attributes.color.needsUpdate=true;};
+  const amat=matV.clone();amat.userData.sway=true;amat.onBeforeCompile=TREESWAY;amat.customProgramCacheKey=()=>'art-sway';
+  const vs=DECID.map((t,i)=>{const g=A['art_'+i];if(!g)return null;const f=A['art_'+i+'_far']||null;retint(g);retint(f);
+    return {geo:g,far:f,mat:amat,H:t.H,R:t.R,pine:false,name:'art_'+i,cat:'art',src:t};}).filter(Boolean);
+  if(!vs.length)return;const byGeo=new Map(vs.map(v=>[v.src.geo,v]));let nc=0;
+  for(const q of trees){const v=byGeo.get(q.mesh.geometry);if(!v)continue;const m=amat.clone();m.onBeforeCompile=TREESWAY;m.customProgramCacheKey=()=>'art-sway';
+    m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;nc++;}
+  let nw=0;if(typeof WTREES!=='undefined'&&WTREES&&WTREES.swap)WTREES.swap(vs,(it,nv)=>{if(it.v.kit)return null;const v=nv.find(x=>x.t.src===it.v.t);if(v)nw++;return v||null;});
+  console.log('Art trees: '+vs.length+' kinds, '+nc+' camp trees, '+nw+' forest trees');});
 const KITS={plants:null,cliff:null};const KITM=[];   /* kit chunks, hidden past the tree draw distance */   /* the placed kit meshes (for tests and the Lab) */
 function updFish(dt,moving){if(fish.show>0)fish.show-=dt;if(fish.state==='idle')return;
   if(moving||player.climb||st.tool!=='pole'){cancelFish(fish.state==='reel'?'The fish got away.':'You reel in your line.');return;}

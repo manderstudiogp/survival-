@@ -54,5 +54,11 @@ plants; COLS grows with the count). Game: texKit(M) gives a textured merger (mg.
 cells of it with the kit material (map + bump). Old flat packs still work. Kit tris went 1.2 M -> 2.2 M (seed 7), worth watching on phones.
 User missed the game's own faceted autumn trees (decidGeo): now half the autumn spots keep them (forest pick returns null -> old
 variant stays; camp: half the non-pine trees skipped). Seed 7: 307 old autumn + 299 kit autumn, conifers/snowy/dead all kit.
+Art trees (Dec 14): the game's faceted autumn trees rebuilt in Blender (artkit.blend on the Mac, built by script to DECID's recipe:
+same crowns/colours, icospheres subdiv 2 with jitter + small clumps, Skin-modifier trunk with branches into the crowns and a root flare,
+flat face colours; art_<i>_far = Decimate 0.3). Export needs export_vertex_color='NAME' (Col) + export_materials='EXPORT'.
+`tools/blender_art_pack.py artkit.glb artkit` -> models/artkit.json (linear->sRGB colours, flat). Game: packLoad('artkit') after the
+ALP block, on every map: camp `trees` swapped by DECID geometry identity, WTREES via swap (it.v.t === DECID[i] -> art_i); matV clone +
+TREESWAY; STYLE.P presets re-tint by nearest default palette colour. Order vs treekit doesn't matter. Seed 7: 307 art + 299 kit autumn.
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
