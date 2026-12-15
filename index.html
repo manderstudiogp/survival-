@@ -2143,6 +2143,13 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const share=(src,cx,cz,L)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);/* culling sphere from the chunk's own trees (on the mountain map they stand anywhere from the lake to 40 m up: a fixed sphere near y=4 let whole hillsides of trees drop out of view) */
     let y0=1e9,y1=-1e9;for(const it of L){y0=Math.min(y0,it.y);y1=Math.max(y1,it.y+(it.H||10)*1.15);}if(!(y1>y0)){y0=0;y1=12;}
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,(y0+y1)/2,0),Math.hypot(CH*0.75+4,(y1-y0)/2+2));return g;};
+  /* distant trees: a softer copy of the textured tree material (texture read from a blurrier mip level, no bump map), so far canopies read
+     as soft masses of colour instead of scratchy dark leaf outlines; same wind and fade as the near tree */
+  const FARM=new WeakMap(),farMat=m=>{if(!m.map)return m;if(FARM.has(m))return FARM.get(m);const f=m.clone(),pre=m.onBeforeCompile,key=m.customProgramCacheKey?m.customProgramCacheKey():'';
+    f.normalMap=null;
+    f.onBeforeCompile=function(sh,r){if(pre)pre.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',
+      '#ifdef USE_MAP\n  vec4 texelColor = mapTexelToLinear( texture2D( map, vUv, 2.5 ) );\n  diffuseColor *= texelColor;\n#endif');};
+    f.customProgramCacheKey=()=>key+'-farsoft';FARM.set(m,f);return f;};
   const buildIM=()=>{const chunks=new Map();for(const it of items){const ci=Math.floor((it.x+WS)/CH),cj=Math.floor((it.z+WS)/CH),k=ci*100+cj;if(!chunks.has(k))chunks.set(k,{ci,cj,list:[]});chunks.get(k).list.push(it);}
   for(const ch of chunks.values()){const cx=-WS+(ch.ci+0.5)*CH,cz=-WS+(ch.cj+0.5)*CH,byV=new Map();ch.list.forEach(it=>{if(!byV.has(it.v.i))byV.set(it.v.i,[]);byV.get(it.v.i).push(it);});
     for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz,L),v.t.mat?(v.t.imat||(v.t.imat=dither(v.t.mat.clone()))):tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
@@ -2150,11 +2157,11 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       place(0);L.forEach((it,n)=>{im.setColorAt(n,_c.setRGB(it.k,it.k,it.k));it.im=im;it.n=n;});im.userData.place=place;scene.add(im);meshes.push(im);
       /* distant version (kit trees with a _far mesh): same instances, shown instead of the full tree past WTREES.nearR; the near mesh stays
          the one all code edits (felling, clearing, rescaling), the cull loop copies its matrices over when they change */
-      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz,L),im.material,L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
+      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz,L),farMat(im.material),L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.visible=false;f.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.far=f;scene.add(f);far.push(f);}
       /* very distant version (~60-70 tris): beyond the old draw distance, out to the map edge, so far forest never vanishes; no shadows */
-      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz,L),im.material,L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
+      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz,L),farMat(im.material),L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
         x.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>x.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));x.visible=false;x.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.xfar=x;scene.add(x);xfar.push(x);}
       if(v.t.far)im.visible=false;   /* shown by vis() at once (no full-detail flash of the whole forest) */
