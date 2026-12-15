@@ -1367,7 +1367,8 @@ const saveL=()=>{if(LAB)return;try{localStorage.setItem('plw-light-v3',JSON.stri
 /* render scale: desktops with a 1x screen draw at 1.5x for crisper edges; PERF (below) lowers it while frames run slow */
 const SS_MAX=isTouch?1:((window.devicePixelRatio||1)<1.5?1.5:1);let SS=SS_MAX;
 const PERF={auto:true,ema:16.7,acc:0,good:0,need:6,refl2:false,sh2:false,min:0,log:[]};
-const rt=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
+/* desktop WebGL2: 4x multisampling on the main scene target, so tree and object edges are smooth instead of stair-stepped (FXAA alone left them jagged) */
+const rt=renderer.capabilities.isWebGL2&&!/[?&]nomsaa/.test(location.search)&&!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),{samples:4}):new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
 rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=renderer.capabilities.isWebGL2?THREE.FloatType:THREE.UnsignedIntType;
 const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value:rt.depthTexture},projInv:{value:camera.projectionMatrixInverse},camWorld:{value:camera.matrixWorld},
   res:{value:new THREE.Vector2(2,2)},time:{value:0},fogColor:{value:new THREE.Color(P.river)},fogDensity:{value:0},fogStart:{value:0},
@@ -6418,7 +6419,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
      frosted conifers under the snowline, the odd dead snag; each keeps its old height (it.H). Own random stream, so the layout of
      everything else stays as it was. */
   if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad('treekit',(A,M)=>{
-    const KIT={conifer:['spruce_droop','redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_dark','fir_slim','pine_lodge','pine_scots'],
+    const KIT={conifer:['redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_slim','pine_lodge','pine_scots'],   /* spruce_droop and fir_dark left out: their packed mesh is only a crown, 4 m off to the side (they floated) */
       autumn:['aspen_gold','larch_tiers','redwood_rust','larch_gold','fir_rust','pine_umbrella'],snowy:['spruce_snow','fir_frost','spruce_frost'],dead:['snag_burnt','snag_grey']};
     /* textured kit (tools/hi3d_bake.py): the original albedo baked into one atlas, soft normals for a rounded, leafy shade */
     const m0=Object.values(M||{}).find(x=>x&&!(x.alphaTest>0))||Object.values(M||{})[0],map=m0&&m0.map;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true;}
@@ -6431,7 +6432,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       fmat.userData.sway=true;fmat.onBeforeCompile=TREESWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut';}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
-      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,xfar:geo===g0&&A[nm+'_xfar']||null,fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
+      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,xfar:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
