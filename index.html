@@ -1753,14 +1753,14 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
       if(bm_<-0.3&&r_<0.35){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A,0xE07A3C][(wr()*5)|0];for(let k=0;k<4;k++){const ox=wrr(-.4,.4),oz=wrr(-.4,.4);m_.add(G.cyl5,P.fern,M(x+ox,y_+0.12,z+oz,0,0.012,0.24,0.012));m_.add(G.ico,c,M(x+ox,y_+0.26,z+oz,0,0.06));}n++;continue;}   /* meadow flowers */
       if(bm_>0.25&&r_<0.4){const c=wr()<0.6?P.fern:P.pine;for(let k=0;k<5;k++){const a=k*1.26+wr();m_.add(G.cone4,c,M(x+Math.sin(a)*0.18,y_+0.25,z+Math.cos(a)*0.18,a,0.2,0.6,0.05,Math.cos(a)*0.7,-Math.sin(a)*0.7));}n++;continue;}   /* big ferns under the forest */
       if(y_>sy_-3){if(r_<0.45){const s_=wrr(0.15,0.42);m_.add(G.dod,wr()<0.6?P.truck:0x8A8F94,M(x,y_+s_*0.25,z,wr()*6,s_,s_*0.6,s_));}n++;continue;}
-      if(y_>sy_-9&&r_<0.5){if(wr()<0.55){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A][(wr()*4)|0];m_.add(G.dod,P.fern,M(x,y_+0.05,z,0,0.42,0.13,0.42));for(let k=0;k<5;k++)m_.add(G.ico,c,M(x+wrr(-.32,.32),y_+0.13,z+wrr(-.32,.32),0,0.07));}
-        else{const s_=wrr(0.35,0.6);m_.add(G.ico,wr()<0.5?P.sage:P.fern,M(x,y_+s_*0.3,z,wr()*6,s_,s_*0.5,s_));}n++;continue;}
+      if(y_>sy_-9&&r_<0.5){if(wr()<0.55){const c=[0x9B7BC8,0xE8E2F0,0xE9C24A,0xD86A8A][(wr()*4)|0];(/[?&]oldtrees/.test(location.search)?m_:{add(){}}).add(G.dod,P.fern,M(x,y_+0.05,z,0,0.42,0.13,0.42));for(let k=0;k<5;k++)m_.add(G.ico,c,M(x+wrr(-.32,.32),y_+0.13,z+wrr(-.32,.32),0,0.07));}
+        else{const s_=wrr(0.35,0.6);(/[?&]oldtrees/.test(location.search)?m_:{add(){}}).add(G.ico,wr()<0.5?P.sage:P.fern,M(x,y_+s_*0.3,z,wr()*6,s_,s_*0.5,s_));}n++;continue;}   /* round shrub blobs: replaced by the plant kit's forest floor (same random draws, so the world is unchanged) */
       if(r_<0.1){const c=wr()<0.6?0x7E6BC4:0xE8E2F0;for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3),hh=wrr(0.35,0.6);m_.add(G.cyl5,P.fern,M(x+ox,y_+hh/2,z+oz,0,0.02,hh,0.02));m_.add(G.cone6,c,M(x+ox,y_+hh+0.12,z+oz,0,0.07,0.3,0.07));}n++;continue;}   /* lupine spikes */
       if(r_<0.18){const c=wr()<0.5?P.fern:0x4E7A6A;for(let k=0;k<7;k++){const t=(k-3)*0.32;m_.add(G.box,c,M(x,y_+0.22,z,wr()*0.3,0.11,0.48,0.012,0,t));}n++;continue;}   /* fan ferns */
       if(r_<0.27){for(let k=0;k<6;k++){const a=k*1.05+wr();m_.add(G.cone4,wr()<0.5?P.sage:P.birch,M(x+Math.sin(a)*0.1,y_+0.18,z+Math.cos(a)*0.1,a,0.05,0.42,0.03,Math.cos(a)*0.35,-Math.sin(a)*0.35));}n++;continue;}}   /* grass tufts */
     const fm=0.8*W_.vn(x/26+3,z/26+1)+0.3*W_.vn(x/9,z/9),y=W_.gridH(x,z),r=wr(),m=ugM(x,z);n++;
     if(fm>0.05&&r<0.55){const c=wr()<0.75?P.fern:P.pine;for(let k=0;k<4;k++){const a=k*1.57+wr();m.add(G.cone4,c,M(x+Math.sin(a)*0.16,y+0.2,z+Math.cos(a)*0.16,a,0.17,0.48,0.05,Math.cos(a)*0.6,-Math.sin(a)*0.6));}}
-    else if(r<0.72){const s_=wrr(0.3,0.7);m.add(G.dod,wr()<0.6?P.fern:P.pine,M(x,y+s_*0.5,z,wr()*6,s_,s_*0.8,s_));if(wr()<0.3)m.add(G.ico,wr()<0.5?P.rust:P.pumpkin,M(x+s_*0.4,y+s_*0.9,z,0,0.08));}
+    else if(r<0.72){const s_=wrr(0.3,0.7),m2=(ALP&&!/[?&]oldtrees/.test(location.search))?{add(){}}:m;m2.add(G.dod,wr()<0.6?P.fern:P.pine,M(x,y+s_*0.5,z,wr()*6,s_,s_*0.8,s_));if(wr()<0.3)m2.add(G.ico,wr()<0.5?P.rust:P.pumpkin,M(x+s_*0.4,y+s_*0.9,z,0,0.08));}   /* round shrub blobs: on the mountain map the plant kit's bushes and ferns take their place (same random draws) */
     else if(r<0.9){for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3);m.add(G.cyl5,P.fern,M(x+ox,y+0.15,z+oz,0,0.015,0.3,0.015));m.add(G.ico,[P.birch,P.rust,P.pumpkin,P.white][(wr()*4)|0],M(x+ox,y+0.32,z+oz,0,0.06));}}
     else if(r<0.96&&fm>-0.1){const L=wrr(1.4,3),a=wr()*6.28;m.add(G.cyl6,P.earth,M(x,y+0.16,z,a,0.17,L,0.17,0,Math.PI/2));if(L>2.2)addC(x,z,0.4,'rock');}
     else{m.add(G.cyl6,P.earth,M(x,y+0.18,z,wr()*6,0.24,0.36,0.24));m.add(G.cyl6,P.tent,M(x,y+0.37,z,0,0.22,0.02,0.22));}}
@@ -2270,7 +2270,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   for(const[x,y,z]of O.stackTrees){const b=pick(BENT),me=new THREE.Mesh(b.geo,matV);me.position.set(x,y,z);me.rotation.y=wy+rr(-.2,.2);me.scale.setScalar(rr(0.6,0.8));me.castShadow=me.receiveShadow=true;scene.add(me);}
   }
   // campfire ring, logs and seats
-  firePit(S,FIRE.x,0,FIRE.z);
+  /* the pit sits on the ground: on the mountain map the camp is ~0.5 m up, so at y=0 the logs and stones were buried */
+  firePit(S,FIRE.x,(typeof ALP!=='undefined'&&ALP&&typeof heightAt==='function')?(()=>{try{return heightAt(FIRE.x,FIRE.z,'rim')-0.03;}catch(e){return 0;}})():0,FIRE.z);
   {const tc=g=>(g.index?g.index.count:g.attributes.position.count)/3,n=9*tc(G.dod)+3*tc(G.cyl6);for(let i=0;i<n;i++)rng();}   /* the old 9-stone ring's random draws, so the world after it is unchanged */
 
   // tent facing the fire
@@ -5657,7 +5658,7 @@ const bushes=BUSH_POS.map(([x,z])=>{const ry=rng()*6;
   const bm=new THREE.Mesh(b.build(),matV);bm.castShadow=bm.receiveShadow=true;bm.position.set(x,gh(x,z),z);scene.add(bm);
   const be=new Merger();for(let k=0;k<8;k++){const a=rng()*6.28,h=rr(0.2,0.6);be.add(G.ico,P.rust,M(Math.cos(a)*0.5,h,Math.sin(a)*0.46,0,0.075));}
   const berries=new THREE.Mesh(be.build(),matV);berries.position.set(x,gh(x,z),z);scene.add(berries);
-  colliders.push({x,z,r:0.5});return {x,z,berries,has:true,timer:0};});
+  colliders.push({x,z,r:0.5});return {x,z,berries,bm,has:true,timer:0};});
 const stickGeo=(()=>{const m=new Merger();m.add(G.cyl5,P.earth,M(0,0.05,0,0,0.045,0.8,0.045,0,Math.PI/2));m.add(G.cyl5,P.earth,M(0.15,0.07,0.1,0.8,0.03,0.3,0.03,0,Math.PI/2));return m.build();})();
 const bundleGeo=(()=>{const m=new Merger();for(let k=0;k<6;k++){const a=(k/6)*6.28;m.add(G.cyl5,P.earth,M(Math.cos(a)*0.07,0.08+Math.sin(a)*0.06,0,rr(-.15,.15),0.04,0.95,0.04,0,Math.PI/2));}
   for(const o of[-0.22,0.22])m.add(G.cyl6,P.tent,M(o,0.08,0,0,0.13,0.035,0.13,0,Math.PI/2));return m.build();})();
@@ -6521,6 +6522,15 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       put(mg,A[nm],x,H(x,z)-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.7,1.05));m++;n++;}
     for(let i=0,m=0;i<6000&&m<24*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-14||y>sy+2||grad(x,z)[0]>0.5||!dry(x,z)||!clear(x,z,1.5))continue;
       const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
+    /* forest floor (own random stream, so nothing after it moves): ferns, leafy bushes and mossy logs among the trunks of the forest */
+    {let fs=(ALPSEED*7919+13)>>>0;const fr=()=>{fs=(Math.imul(fs,1664525)+1013904223)>>>0;return fs/4294967296;};
+     const FL=['fern_a','fern_b','fern_a','fern_b','fern_on_rock','fern_on_boulder','bush_green','bush_dense','bush_leafy','bush_bigleaf','shrub_dark','log_mossy','log_short_a','log_short_b'];
+     const its=(typeof WTREES!=='undefined'&&WTREES&&WTREES.items)||[],MAX=isTouch?900:2600;let m=0;
+     for(let i=0;i<its.length&&m<MAX;i++){if(fr()>0.42)continue;const it=its[i],a=fr()*6.283,d=1.1+fr()*2.2,x=it.x+Math.cos(a)*d,z=it.z+Math.sin(a)*d,y=H(x,z);
+       if(y>W.snowY(x,z)-6||grad(x,z)[0]>0.6||!dry(x,z)||!clear(x,z,0.5))continue;const nm=FL[(fr()*FL.length)|0];
+       put(mg,A[nm],x,y-(nm.startsWith('log')?0.15:0.03),z,fr()*6.283,0.75+fr()*0.45);m++;n++;}}
+    /* berry bushes: the plant kit's leafy bushes in place of the two round blobs (the berries stay as they are) */
+    if(typeof bushes!=='undefined')for(const b of bushes){if(!b.bm)continue;b.bm.visible=false;put(mg,A[pick(['bush_leafy','bush_dense','bush_green','bush_bigleaf'])],b.x,H(b.x,b.z)-0.03,b.z,kr()*6.283,1.0);n++;}
     KITS.plants=build(mg,true,false);console.log('Plant kit placed: '+n);});
   packLoad('cliffkit',(A,M)=>{const mS=new Merger(),mV=new Merger();mS.T=texKit(M);mV.T=mS.T&&Object.assign(Object.create(Object.getPrototypeOf(mS.T)),mS.T,{p:[],n:[],u:[]});let n=0;
     const VINES=[],   /* hanging vines and roots: removed (they didn't read well) */
