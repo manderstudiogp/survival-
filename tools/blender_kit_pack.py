@@ -9,7 +9,7 @@ bakes, tangent space, OpenGL style). An optional <asset>_far mesh (distant versi
 Colour = albedo darkened by the baked crown shadow (AO, strength 0.6), 4096 px. Bump (normal map) at half that size.
 The material carries both textures, so GLTFLoader sets up the normal map the way three.js expects it.
 """
-import sys,os,json,struct,base64,numpy as np
+import sys,os,re,json,struct,base64,numpy as np
 from PIL import Image
 AO=0.6;COLS=5;CSIZE=int(os.environ.get('KIT_SIZE',4096));NSIZE=CSIZE//2
 from PIL import ImageDraw,ImageFilter
@@ -75,7 +75,7 @@ def read_glb(p):
   out={}
   for m in j['meshes']:
     p=m['primitives'][0];A=p['attributes']
-    out[m['name'].removesuffix('_lo')]=(acc(A['POSITION']).copy(),acc(A['NORMAL']).copy(),acc(A['TEXCOORD_0']).copy(),acc(p['indices']).astype(np.uint32))
+    out[re.sub(r'\.\d+$','',m['name']).removesuffix('_lo')]=(acc(A['POSITION']).copy(),acc(A['NORMAL']).copy(),acc(A['TEXCOORD_0']).copy(),acc(p['indices']).astype(np.uint32))
   return out
 
 def main(glb,bakes,name,order):
@@ -104,14 +104,15 @@ def main(glb,bakes,name,order):
           {'bufferView':idx,'componentType':5125,'count':len(I),'type':'SCALAR'}]
     a0=len(acc)-4;meshes.append({'name':nm,'primitives':[{'attributes':{'POSITION':a0,'NORMAL':a0+1,'TEXCOORD_0':a0+2},'indices':a0+3,'material':0}]})
     nodes.append({'name':nm,'mesh':len(meshes)-1});print(f'  {nm:16s} {len(I)//3:5d} tris  h {p[:,1].max():.2f} m  tile {c},{r}')
-    if nm+'_far' in M:   # distant version (Blender: a decimated copy of the light mesh, same UVs), same tile
-      P2,N2,UV2,I2=M[nm+'_far'];uv2=np.c_[(c+np.clip(UV2[:,0],0,1))*tile,(r+np.clip(UV2[:,1],0,1))*tile].astype('<f4');p2=P2.astype('<f4')
+    for suf in ('_far','_xfar'):   # distant (and very distant) versions (Blender: decimated copies of the light mesh, same UVs), same tile
+     if nm+suf in M:
+      P2,N2,UV2,I2=M[nm+suf];uv2=np.c_[(c+np.clip(UV2[:,0],0,1))*tile,(r+np.clip(UV2[:,1],0,1))*tile].astype('<f4');p2=P2.astype('<f4')
       ia=add(p2,34962);ib=add(N2.astype('<f4'),34962);ic=add(uv2,34962);idx=add(I2.astype('<u4'),34963)
       acc+=[{'bufferView':ia,'componentType':5126,'count':len(p2),'type':'VEC3','min':p2.min(0).tolist(),'max':p2.max(0).tolist()},
             {'bufferView':ib,'componentType':5126,'count':len(p2),'type':'VEC3'},{'bufferView':ic,'componentType':5126,'count':len(p2),'type':'VEC2'},
             {'bufferView':idx,'componentType':5125,'count':len(I2),'type':'SCALAR'}]
-      a0=len(acc)-4;meshes.append({'name':nm+'_far','primitives':[{'attributes':{'POSITION':a0,'NORMAL':a0+1,'TEXCOORD_0':a0+2},'indices':a0+3,'material':0}]})
-      nodes.append({'name':nm+'_far','mesh':len(meshes)-1});print(f'  {nm+"_far":16s} {len(I2)//3:5d} tris')
+      a0=len(acc)-4;meshes.append({'name':nm+suf,'primitives':[{'attributes':{'POSITION':a0,'NORMAL':a0+1,'TEXCOORD_0':a0+2},'indices':a0+3,'material':0}]})
+      nodes.append({'name':nm+suf,'mesh':len(meshes)-1});print(f'  {nm+suf:16s} {len(I2)//3:5d} tris')
   # leaf cards (crown edge fluff) for every tree that has leaves; own material: sprite texture with alpha, vertex colours
   fl=0
   if CATS:

@@ -73,3 +73,5 @@ desktop / 4500 touch; nearR 30 / 24. Seed 7: 11099 trees; tree tris per frame ~5
 for trees or far-tree shadows first.
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
+
+- Trees: added `xfar` LOD (~60 tris, no shadow) beyond draw range so the whole forest stays visible to the map edge; `WTREES.vis()` sorts near/far/xfar right after build and after each kit swap (no full-detail flash on load).

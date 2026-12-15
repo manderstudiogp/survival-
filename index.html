@@ -2138,7 +2138,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       items.push({x,z,y,yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});mark(x,z);n++;}
     for(const t of C.coastTrees){const v=vb[(wr()*3)|0],s=wrr(0.6,0.8);items.push({x:t.x,z:t.z,y:t.y,yaw:wy+wrr(-.2,.2),s,v,k:wrr(0.86,1.06),H:v.t.H*s,noC:true});}}
   for(const it of items)if(!it.noC)it.c=WORLDM.addC(it.x,it.z,0.16*it.s+0.12,'tree',it);
-  const meshes=[],far=[],fluff=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
+  const meshes=[],far=[],fluff=[],xfar=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
   const share=(src,cx,cz)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,4,0),CH*0.75+6);return g;};
   const buildIM=()=>{const chunks=new Map();for(const it of items){const ci=Math.floor((it.x+WS)/CH),cj=Math.floor((it.z+WS)/CH),k=ci*100+cj;if(!chunks.has(k))chunks.set(k,{ci,cj,list:[]});chunks.get(k).list.push(it);}
   for(const ch of chunks.values()){const cx=-WS+(ch.ci+0.5)*CH,cz=-WS+(ch.cj+0.5)*CH,byV=new Map();ch.list.forEach(it=>{if(!byV.has(it.v.i))byV.set(it.v.i,[]);byV.get(it.v.i).push(it);});
@@ -2150,6 +2150,11 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz),im.material,L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.visible=false;f.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.far=f;scene.add(f);far.push(f);}
+      /* very distant version (~60-70 tris): beyond the old draw distance, out to the map edge, so far forest never vanishes; no shadows */
+      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz),im.material,L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
+        x.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>x.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));x.visible=false;x.userData={near:im,ver:im.instanceMatrix.version};
+        im.userData.xfar=x;scene.add(x);xfar.push(x);}
+      if(v.t.far)im.visible=false;   /* shown by vis() at once (no full-detail flash of the whole forest) */
       /* leaf cards on the crown edge (near trees only, no shadow: square cards would cast square shadows) */
       if(v.t.fluff){const f=new THREE.InstancedMesh(share(v.t.fluff,cx,cz),v.t.fimat||(v.t.fimat=dither(v.t.fmat.clone())),L.length);f.position.set(cx,0,cz);f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.userData={near:im,ver:im.instanceMatrix.version};
@@ -2157,16 +2162,24 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   buildIM();
   /* felling one: the instanced tree is swapped for a normal tree on the spot, which then chops, falls and regrows like any other */
   const _z=new THREE.Matrix4().makeScale(0,0,0);
-  const convert=it=>{it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;for(const x of[it.im.userData.fluff,it.im.userData.far])if(x){x.setMatrixAt(it.n,_z);x.instanceMatrix.needsUpdate=true;}it.c[2]=0;it.gone=true;addTree(it.x,it.z,it.s,it.v.t,true);const tr=trees[trees.length-1];tr.yaw=it.yaw;tr.mesh.rotation.y=it.yaw;
+  const convert=it=>{it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;for(const x of[it.im.userData.fluff,it.im.userData.far,it.im.userData.xfar])if(x){x.setMatrixAt(it.n,_z);x.instanceMatrix.needsUpdate=true;}it.c[2]=0;it.gone=true;addTree(it.x,it.z,it.s,it.v.t,true);const tr=trees[trees.length-1];tr.yaw=it.yaw;tr.mesh.rotation.y=it.yaw;
     inter.push({get x(){return tr.x},get z(){return tr.z},lv:'rim',r:1.45,on:()=>tr.state==='up'&&!player.chopTree,label:()=>'Chop tree',can:()=>true,act(){startChop(tr);}});return tr;};
   /* swap in another tree set (the Hi3D tree kit, once its file arrives): every tree gets a new variant from pick(it), keeps its place,
      height and trunk collider; the instanced meshes are rebuilt (felled ones stay hidden) */
-  const swap=(vs,pick)=>{for(const im of meshes.concat(far,fluff)){scene.remove(im);im.dispose();}meshes.length=0;far.length=0;fluff.length=0;
+  const swap=(vs,pick)=>{for(const im of meshes.concat(far,fluff,xfar)){scene.remove(im);im.dispose();}meshes.length=0;far.length=0;fluff.length=0;xfar.length=0;
     for(const t of vs)VAR.push({t,pine:!!t.pine,i:VAR.length,kit:t.name});const nv=VAR.filter(v=>v.kit);
     for(const it of items){const v=pick(it,nv);if(!v)continue;it.s=it.H/v.t.H;it.v=v;}
     buildIM();for(const it of items)if(it.gone){it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;}
-    try{REFL_HIDE=null;}catch(e){}};
-  WTREES={meshes,far,fluff,nearR:NEWF?(isTouch?24:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
+    try{REFL_HIDE=null;}catch(e){}try{if(typeof camT!=='undefined')vis(camT.x,camT.z,WTREES.lastR2||11025);}catch(e){}};
+  /* which version each chunk shows: full trees near, light ones to the draw distance, very light ones beyond (to the map edge);
+     the near mesh is the one all code edits, the others copy its matrices when they change */
+  const vis=(cx_,cz_,R2)=>{const RN2=WTREES.nearR**2;
+    const sync=(m,x)=>{if(x.visible&&x.userData.ver!==m.instanceMatrix.version){x.instanceMatrix.array.set(m.instanceMatrix.array);x.instanceMatrix.needsUpdate=true;x.userData.ver=m.instanceMatrix.version;}};
+    for(const m of meshes){const d=(m.position.x-cx_)**2+(m.position.z-cz_)**2,f=m.userData.far,fl=m.userData.fluff,xf=m.userData.xfar;
+      if(fl){fl.visible=d<RN2*0.8;sync(m,fl);}
+      if(!f){m.visible=d<R2;continue;}m.visible=d<RN2;f.visible=d>=RN2&&d<R2;sync(m,f);
+      if(xf){xf.visible=d>=R2;sync(m,xf);}}};
+  WTREES={meshes,far,fluff,xfar,vis,nearR:NEWF?(isTouch?24:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
 {
   // rocks
   SOLIDS.rec=CLIMBOVER;for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
@@ -6415,7 +6428,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       fmat.userData.sway=true;fmat.onBeforeCompile=TREESWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut';}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
-      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
+      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,xfar:geo===g0&&A[nm+'_xfar']||null,fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
@@ -6503,7 +6516,7 @@ if(!/[?&]oldtrees/.test(location.search))packLoad('artkit',A=>{
       c[i]=Math.min(1,c[i]*best[0]);c[i+1]=Math.min(1,c[i+1]*best[1]);c[i+2]=Math.min(1,c[i+2]*best[2]);}g.attributes.color.needsUpdate=true;};
   const amat=matV.clone();amat.userData.sway=true;amat.onBeforeCompile=TREESWAY;amat.customProgramCacheKey=()=>'art-sway';
   const vs=DECID.map((t,i)=>{const g=A['art_'+i];if(!g)return null;const f=A['art_'+i+'_far']||null;retint(g);retint(f);
-    return {geo:g,far:f,mat:amat,H:t.H,R:t.R,pine:false,name:'art_'+i,cat:'art',src:t};}).filter(Boolean);
+    return {geo:g,far:f,xfar:A['art_'+i+'_xfar']||null,mat:amat,H:t.H,R:t.R,pine:false,name:'art_'+i,cat:'art',src:t};}).filter(Boolean);
   if(!vs.length)return;const byGeo=new Map(vs.map(v=>[v.src.geo,v]));let nc=0;
   for(const q of trees){const v=byGeo.get(q.mesh.geometry);if(!v)continue;const m=amat.clone();m.onBeforeCompile=TREESWAY;m.customProgramCacheKey=()=>'art-sway';
     m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;nc++;}
@@ -7195,10 +7208,7 @@ function visuals(dt){
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
   if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=camT.x,cz_=camT.z;
-    if(WTREES){const RN2=WTREES.nearR**2;for(const m of WTREES.meshes){const d=(m.position.x-cx_)**2+(m.position.z-cz_)**2,f=m.userData.far;
-      const fl=m.userData.fluff;if(fl){fl.visible=d<RN2*0.8;if(fl.visible&&fl.userData.ver!==m.instanceMatrix.version){fl.instanceMatrix.array.set(m.instanceMatrix.array);fl.instanceMatrix.needsUpdate=true;fl.userData.ver=m.instanceMatrix.version;}}
-      if(!f){m.visible=d<R2;continue;}m.visible=d<RN2;f.visible=d>=RN2&&d<R2;
-      if(f.visible&&f.userData.ver!==m.instanceMatrix.version){f.instanceMatrix.array.set(m.instanceMatrix.array);f.instanceMatrix.needsUpdate=true;f.userData.ver=m.instanceMatrix.version;}}}
+    if(WTREES&&WTREES.vis){WTREES.lastR2=R2;WTREES.vis(cx_,cz_,R2);}
     if(WORLDM){for(const m of WORLDM.ug){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*0.7;}
       for(const m of WORLDM.band){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.3;}}
     for(const m of KITM){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.2;}}
@@ -7237,7 +7247,7 @@ function renderReflection(){const h=WATER_Y,c=camera;
   _rf.set(0,0,-1).applyQuaternion(c.quaternion);reflCam.lookAt(c.position.x+_rf.x*10,2*h-(c.position.y+_rf.y*10),c.position.z+_rf.z*10);
   reflCam.updateMatrixWorld();reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert();
   WU.tMat.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
-  const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
+  const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WTREES&&WTREES.xfar?WTREES.xfar:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[clipPlane];
   renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
