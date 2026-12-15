@@ -2139,24 +2139,26 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     for(const t of C.coastTrees){const v=vb[(wr()*3)|0],s=wrr(0.6,0.8);items.push({x:t.x,z:t.z,y:t.y,yaw:wy+wrr(-.2,.2),s,v,k:wrr(0.86,1.06),H:v.t.H*s,noC:true});}}
   for(const it of items)if(!it.noC)it.c=WORLDM.addC(it.x,it.z,0.16*it.s+0.12,'tree',it);
   const meshes=[],far=[],fluff=[],xfar=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
-  const share=(src,cx,cz)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,4,0),CH*0.75+6);return g;};
+  const share=(src,cx,cz,L)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);/* culling sphere from the chunk's own trees (on the mountain map they stand anywhere from the lake to 40 m up: a fixed sphere near y=4 let whole hillsides of trees drop out of view) */
+    let y0=1e9,y1=-1e9;for(const it of L){y0=Math.min(y0,it.y);y1=Math.max(y1,it.y+(it.H||10)*1.15);}if(!(y1>y0)){y0=0;y1=12;}
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,(y0+y1)/2,0),Math.hypot(CH*0.75+4,(y1-y0)/2+2));return g;};
   const buildIM=()=>{const chunks=new Map();for(const it of items){const ci=Math.floor((it.x+WS)/CH),cj=Math.floor((it.z+WS)/CH),k=ci*100+cj;if(!chunks.has(k))chunks.set(k,{ci,cj,list:[]});chunks.get(k).list.push(it);}
   for(const ch of chunks.values()){const cx=-WS+(ch.ci+0.5)*CH,cz=-WS+(ch.cj+0.5)*CH,byV=new Map();ch.list.forEach(it=>{if(!byV.has(it.v.i))byV.set(it.v.i,[]);byV.get(it.v.i).push(it);});
-    for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz),v.t.mat?(v.t.imat||(v.t.imat=dither(v.t.mat.clone()))):tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
+    for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz,L),v.t.mat?(v.t.imat||(v.t.imat=dither(v.t.mat.clone()))):tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
       im.userData={v,L,cx,cz};const place=(H0)=>{L.forEach((it,n)=>{const sc=H0?it.H/H0:it.s;_q.setFromAxisAngle(UPV,it.yaw);_m4.compose(_p.set(it.x-cx,it.y,it.z-cz),_q,_sc.set(sc,sc,sc));im.setMatrixAt(n,_m4);});im.instanceMatrix.needsUpdate=true;};
       place(0);L.forEach((it,n)=>{im.setColorAt(n,_c.setRGB(it.k,it.k,it.k));it.im=im;it.n=n;});im.userData.place=place;scene.add(im);meshes.push(im);
       /* distant version (kit trees with a _far mesh): same instances, shown instead of the full tree past WTREES.nearR; the near mesh stays
          the one all code edits (felling, clearing, rescaling), the cull loop copies its matrices over when they change */
-      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz),im.material,L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
+      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz,L),im.material,L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.visible=false;f.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.far=f;scene.add(f);far.push(f);}
       /* very distant version (~60-70 tris): beyond the old draw distance, out to the map edge, so far forest never vanishes; no shadows */
-      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz),im.material,L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
+      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz,L),im.material,L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
         x.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>x.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));x.visible=false;x.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.xfar=x;scene.add(x);xfar.push(x);}
       if(v.t.far)im.visible=false;   /* shown by vis() at once (no full-detail flash of the whole forest) */
       /* leaf cards on the crown edge (near trees only, no shadow: square cards would cast square shadows) */
-      if(v.t.fluff){const f=new THREE.InstancedMesh(share(v.t.fluff,cx,cz),v.t.fimat||(v.t.fimat=dither(v.t.fmat.clone())),L.length);f.position.set(cx,0,cz);f.receiveShadow=true;
+      if(v.t.fluff){const f=new THREE.InstancedMesh(share(v.t.fluff,cx,cz,L),v.t.fimat||(v.t.fimat=dither(v.t.fmat.clone())),L.length);f.position.set(cx,0,cz);f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.fluff=f;scene.add(f);fluff.push(f);}}}};
   buildIM();
@@ -8590,6 +8592,13 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
     const as=()=>{au.textContent='Auto quality: '+(PERF.auto?'On':'Off');au.classList.toggle('on',PERF.auto);};as();
     au.onclick=()=>{PERF.auto=!PERF.auto;if(!PERF.auto){PERF.refl2=PERF.sh2=false;SS=SS_MAX;sizeRT();}as();};
     setInterval(()=>{now.textContent=Math.round(1000/Math.max(1,PERF.ema))+' fps · render scale '+SS.toFixed(2)+'× ('+rt.width+'×'+rt.height+')'+(PERF.refl2?' · mirror every 2nd frame':'')+(PERF.sh2?' · shadows every 2nd frame':'');},500);
+    /* tree check readout (temporary): how many forest trees exist and are drawn, plus any shader error, so a screenshot tells what the GPU is doing */
+    {const errs=[];const ce=console.error;console.error=(...a)=>{try{const t=a.map(String).join(' ');if(/shader|program|WebGL|THREE/i.test(t))errs.push(t.replace(/\s+/g,' ').slice(0,140));}catch(e){}ce.apply(console,a);};
+     addEventListener('error',e=>{errs.push(String(e.message||e).slice(0,140));});
+     const tc=document.createElement('div');tc.id='treeChk';tc.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99;font:11px/1.3 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;pointer-events:none;max-width:90vw;white-space:pre-wrap';document.body.appendChild(tc);
+     setInterval(()=>{try{const W=WTREES;if(!W){tc.textContent='trees: none';return;}const cnt=a=>(a||[]).reduce((n,m)=>n+(m.visible?m.count:0),0);
+       const kit=W.items.filter(i=>i.v.kit&&!/^art/.test(i.v.kit)).length,art=W.items.filter(i=>/^art/.test(i.v.kit||'')).length,gone=W.items.filter(i=>i.gone).length;
+       tc.textContent='trees '+W.items.length+' (kit '+kit+', art '+art+', cleared '+gone+') · drawn near '+cnt(W.meshes)+' far '+cnt(W.far)+' xfar '+cnt(W.xfar)+(errs.length?'\nERR: '+errs.slice(-2).join(' | '):'');}catch(e){tc.textContent='tree check: '+e.message;}},700);}
     $('labPerf').onclick=()=>{out.textContent='Profiling… (about 10 s)';$('labPerf').disabled=true;
       setTimeout(()=>renderProfile(rows=>{const base=rows[0].total,f=v=>v.toFixed(1).padStart(5);
         txt='ms per frame      total  saved  scene mirror post  blur  logic\n'+rows.map(r=>(r.name.padEnd(18)+f(r.total)+(r===rows[0]?'      ':f(base-r.total)+' ')+f(r.scene)+f(r.mirror)+f(r.post)+f(r.blur)+f(r.logic))).join('\n')+
