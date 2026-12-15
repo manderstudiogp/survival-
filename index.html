@@ -7340,7 +7340,11 @@ const moon=(()=>{const c=document.createElement('canvas');c.width=c.height=128;c
   x.globalCompositeOperation='destination-over';const g=x.createRadialGradient(64,64,18,64,64,64);g.addColorStop(0,'rgba(183,215,208,0.45)');g.addColorStop(1,'rgba(183,215,208,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,opacity:0}));sp.scale.set(11,11,1);sp.visible=false;scene.add(sp);return sp;})();
 let frameN=0;const _ru=new THREE.Vector3(),_rf=new THREE.Vector3();
-function renderReflection(){const h=WATER_Y,c=camera;
+function renderReflection(){let h=WATER_Y;const c=camera;
+  /* mountain map: every lake sits at its own height, so mirror about the nearest lake's surface (the mirror was fixed at y=-0.95: trees
+     came out as stretched columns or not at all) */
+  if(ALP&&WORLD_&&WORLD_.LAKES&&WORLD_.LAKES.length){let bd=1e9;for(const L_ of WORLD_.LAKES){if(!isFinite(L_.wl))continue;const d=Math.hypot(L_.x-camT.x,L_.z-camT.z)-L_.R;if(d<bd){bd=d;h=L_.wl;}}}
+  WU.waterY.value=h;clipPlane.constant=-h+0.02;
   reflCam.fov=c.fov;reflCam.aspect=c.aspect;reflCam.near=c.near;reflCam.far=c.far;reflCam.updateProjectionMatrix();
   reflCam.position.set(c.position.x,2*h-c.position.y,c.position.z);
   _ru.set(0,1,0).applyQuaternion(c.quaternion);reflCam.up.set(_ru.x,-_ru.y,_ru.z);
@@ -7348,9 +7352,12 @@ function renderReflection(){const h=WATER_Y,c=camera;
   reflCam.updateMatrixWorld();reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert();
   WU.tMat.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
   const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WTREES&&WTREES.xfar?WTREES.xfar:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
+  /* the forest in the mirror (mountain map): each tree in its light distant version (near ones too), and the ground, so lakes reflect the shore */
+  const rShow=[];if(ALP&&WTREES){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
+      if(WTREES.meshes.includes(o)&&nr){nr.visible=true;rShow.push(nr);}else if(WTREES.far.includes(o)||WTREES.xfar.includes(o)||o===(WORLDM&&WORLDM.ground)||(WORLDM&&WORLDM.band.includes(o))){o.visible=true;rShow.push(o);}}}
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[clipPlane];
   renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);
-  renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;hide.forEach((o,i)=>o.visible=vis_[i]);}
+  renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;rShow.forEach(o=>o.visible=false);hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
 /* adaptive quality: watches real frame times; when they run slow (under ~48 fps) it steps the render scale down, then
    draws the water mirror every other frame; when they stay fast it steps back up, waiting longer each time it had to back off */
