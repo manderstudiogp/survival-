@@ -6374,8 +6374,19 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
   const clear=(x,z,r)=>hyp(x-FIRE.x,z-FIRE.z)>r+3&&hyp(x-TENT.x,z-TENT.z)>r+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>r+3&&W.roadD(x,z)>r+1.5&&!W.wBridge(x,z)&&W.ew(x,z)<92&&(!TRAILS.length||trailDist(x,z)>r+0.6);
   const dry=(x,z)=>waterAt(x,z)===null,NB=isTouch?0.6:1,rnd=()=>[krr(-88,88),krr(-88,88)];
   const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),e3=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
-  const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo)return;e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));mg.addC(geo,mtx);};
-  const build=(mg,shadow,climb)=>{const grp=new THREE.Group();for(const g of mg.buildChunks(24)){const me=new THREE.Mesh(g,matVD);me.castShadow=shadow;me.receiveShadow=true;g.computeBoundingSphere();me.userData.cx=g.boundingSphere.center.x;me.userData.cz=g.boundingSphere.center.z;KITM.push(me);grp.add(me);}scene.add(grp);
+  const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo)return;e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));if(mg.T&&geo.attributes.uv){mg.T.add(geo,mtx);return;}mg.addC(geo,mtx);};
+  /* Blender-baked kits (tools/blender_kit_pack.py: UVs into one colour + bump atlas, no vertex colours): merged the same way, in
+     24 m cells, but with the kit's textured material. texKit(M) gives a textured merger for a pack, or null for an old flat pack. */
+  const texKit=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map&&!(x.alphaTest>0));if(!m0)return null;m0.map.encoding=THREE.LinearEncoding;
+    const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}
+    const T={mat,p:[],n:[],u:[],add(geo,m){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);this.p.push(g.attributes.position.array);this.n.push(g.attributes.normal.array);this.u.push(g.attributes.uv.array);},
+      chunks(cell){const bins=new Map();this.p.forEach((a,i)=>{let sx=0,sz=0;const n=a.length/3;for(let k=0;k<a.length;k+=3){sx+=a[k];sz+=a[k+2];}const key=Math.floor(sx/n/cell)+','+Math.floor(sz/n/cell);
+          let b=bins.get(key);if(!b)bins.set(key,b=[]);b.push(i);});
+        const out=[];for(const L of bins.values()){let n=0;for(const i of L)n+=this.p[i].length;const P=new Float32Array(n),N=new Float32Array(n),U=new Float32Array(n/3*2);let o=0,ou=0;
+          for(const i of L){P.set(this.p[i],o);N.set(this.n[i],o);U.set(this.u[i],ou);o+=this.p[i].length;ou+=this.u[i].length;}
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));out.push(g);}return out;}};
+    return T;};
+  const build=(mg,shadow,climb)=>{const grp=new THREE.Group();for(const[g,mt]of mg.buildChunks(24).map(g=>[g,matVD]).concat(mg.T?mg.T.chunks(24).map(g=>[g,mg.T.mat]):[])){const me=new THREE.Mesh(g,mt);me.castShadow=shadow;me.receiveShadow=true;g.computeBoundingSphere();me.userData.cx=g.boundingSphere.center.x;me.userData.cz=g.boundingSphere.center.z;KITM.push(me);grp.add(me);}scene.add(grp);
     if(climb&&CLIMBOVER)grp.children.forEach(me=>makeClimbable(me));return grp;};
   const edge=(x,z,drop)=>{for(let k=0;k<8;k++){const a=k*0.785,dx=Math.sin(a),dz=Math.cos(a);if(H(x+dx*2.4,z+dz*2.4)<H(x,z)-drop)return a;}return null;};   /* direction of a drop next to (x,z) */
   /* tree kit (models/treekit.json): replaces the procedural pines and autumn trees. Pines -> conifers, autumn trees -> autumn kit trees,
@@ -6409,7 +6420,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       if(v.fluff){const c=new THREE.Mesh(v.fluff,v.fmat);c.receiveShadow=true;q.mesh.add(c);}
       q.s=sc;q.tH=v.H;q.tR=v.R;q.R=v.R*sc;q.pine=v.pine;q.mesh.scale.setScalar(sc);nc++;}
     console.log('Tree kit: '+vs.length+' trees swapped into '+WTREES.items.length+' places, '+nc+' camp trees');});
-  packLoad('plantkit',A=>{const mg=new Merger();let n=0;
+  packLoad('plantkit',(A,M)=>{const mg=new Merger();mg.T=texKit(M);let n=0;
     const SHORE_IN=['reeds','cattails'],SHORE=['reeds','cattails','agave_a','agave_b','agave_c','agave_striped','succulent_mat'];
     for(const L of W.LAKES)for(let k=0;k<(L.R>=8?26:7)*NB;k++){const a=kr()*6.283,r=L.R+krr(-0.5,3),x=L.x+Math.cos(a)*r,z=L.z+Math.sin(a)*r;if(!clear(x,z,0.4))continue;
       put(mg,A[pick(r<L.R+0.8?SHORE_IN:SHORE)],x,Math.max(H(x,z),L.wl-0.25),z,kr()*6.283,krr(0.8,1.2));n++;}
@@ -6433,7 +6444,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     for(let i=0,m=0;i<6000&&m<24*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-14||y>sy+2||grad(x,z)[0]>0.5||!dry(x,z)||!clear(x,z,1.5))continue;
       const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
     KITS.plants=build(mg,true,false);console.log('Plant kit placed: '+n);});
-  packLoad('cliffkit',A=>{const mS=new Merger(),mV=new Merger();let n=0;
+  packLoad('cliffkit',(A,M)=>{const mS=new Merger(),mV=new Merger();mS.T=texKit(M);mV.T=mS.T&&Object.assign(Object.create(Object.getPrototypeOf(mS.T)),mS.T,{p:[],n:[],u:[]});let n=0;
     const VINES=[],   /* hanging vines and roots: removed (they didn't read well) */
      
       LEDGE=['ledge_moss','ledge_overhang','cliff_block','rock_wall'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],

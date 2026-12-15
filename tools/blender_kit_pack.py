@@ -11,7 +11,7 @@ The material carries both textures, so GLTFLoader sets up the normal map the way
 """
 import sys,os,json,struct,base64,numpy as np
 from PIL import Image
-AO=0.6;COLS=5;CSIZE=4096;NSIZE=2048
+AO=0.6;COLS=5;CSIZE=int(os.environ.get('KIT_SIZE',4096));NSIZE=CSIZE//2
 from PIL import ImageDraw,ImageFilter
 CATS={}   # name -> category (conifer/autumn/snowy/dead), from tools/cfg/<name>.json if it has items; drives brightness and leaf cards
 BRIGHT={'autumn':1.08}
@@ -83,7 +83,8 @@ def main(glb,bakes,name,order):
   if os.path.exists(cf):
     for sh in json.load(open(cf)).get('sheets',[]):
       for it in sh['items']:CATS[it['name']]=it['cat']
-  M=read_glb(glb);rows=(len(order)+COLS-1)//COLS;tile=1/COLS
+  global COLS
+  COLS=max(5,int(np.ceil(np.sqrt(len(order)))));M=read_glb(glb);rows=(len(order)+COLS-1)//COLS;tile=1/COLS
   col=Image.new('RGB',(CSIZE,CSIZE),(90,90,80));nor=Image.new('RGB',(NSIZE,NSIZE),(128,128,255))
   geo=b'';acc=[];bvs=[];meshes=[];nodes=[]
   def add(arr,target):

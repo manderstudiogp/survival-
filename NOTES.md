@@ -47,5 +47,10 @@ TREESWAY(sh) bends by local height in world wind direction; kit materials carry 
 models/treekit_leaf.png, material 1 alphaTest 0.5; game: WTREES.fluff InstancedMeshes shown near only (0.8*nearR), no shadows; camp trees and
 felled trees get a child mesh). Kit code must pick the solid material (no alphaTest) for the trees: picking the first one gave white crowns.
 Floating islands removed from tree lo/far in Blender (snag twigs); autumn tiles x1.08; distant trees cast no shadow on touch devices.
+Plants + cliffs via Blender (Dec 14): same sheets as plantkit/cliffkit (Hi3D 133225 plant pack, 133212 forest rock pack), cut in Blender
+by the hi3d_pack split boxes (+ the 4 cuts), sized like hi3d_pack (size axis, centred x/z, base y=0); vines skipped (not placed). kits.blend,
+bakes_plantkit (512) / bakes_cliffkit (1024), plantkit_lo.glb / cliffkit_lo.glb on the Mac. Packed with blender_kit_pack (KIT_SIZE=2048 for
+plants; COLS grows with the count). Game: texKit(M) gives a textured merger (mg.T) used by put() for pieces with UVs; build() makes 24 m
+cells of it with the kit material (map + bump). Old flat packs still work. Kit tris went 1.2 M -> 2.2 M (seed 7), worth watching on phones.
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
