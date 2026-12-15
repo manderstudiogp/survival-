@@ -65,5 +65,8 @@ Zoned forest on All Mountain Terrain (Dec 14, ?oldforest = old scatter): grid 1.
 thinning band covered 28% of the map and was the main reason for the empty slopes). Type: conifers in the mass and mid slopes, autumn
 groves on low ground (dec 82% inside grove noise), autumn accents at edges. Kit pick: snags in small burnt patches, art vs kit autumn
 by grove noise, frosted only in sy-8.5..sy-4. Seed 7: 2248 -> 5049 trees (cap 6440 desktop, 3220 touch).
+Denser still (Dec 14 late, user: "very dense, keep meadows/fields, small lakes hidden in forest"): grid 1.35, dense if fm2>-0.22 or
+within R+16 of a small lake (not the biggest), edges to -0.45, cap 9000 desktop / 3600 touch, nearR 38 / 28. Seed 7: 6832 trees;
+per-frame tree tris about the same as before thanks to the shorter near radius (camp 4.8 M incl. far + leaf cards).
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
