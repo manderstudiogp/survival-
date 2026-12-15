@@ -6425,24 +6425,27 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
   /* tree kit (models/treekit.json): replaces the procedural pines and autumn trees. Pines -> conifers, autumn trees -> autumn kit trees,
      frosted conifers under the snowline, the odd dead snag; each keeps its old height (it.H). Own random stream, so the layout of
      everything else stays as it was. */
-  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad('treekit',(A,M)=>{
+  /* FACETK: the kit trees rebuilt in the game's own faceted style (tools/facet_kit.py: solid flat-coloured clumps and cones, no leaf texture),
+     so they fog and blur as cleanly as everything else; ?kittex brings back the textured Blender trees */
+  const FACETK=!/[?&]kittex/.test(location.search);
+  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad(FACETK?'facetkit':'treekit',(A,M)=>{
     const KIT={conifer:['redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_slim','pine_lodge','pine_scots'],   /* spruce_droop and fir_dark left out: their packed mesh is only a crown, 4 m off to the side (they floated) */
       autumn:['aspen_gold','larch_tiers','redwood_rust','larch_gold','fir_rust','pine_umbrella'],snowy:['spruce_snow','fir_frost','spruce_frost'],dead:['snag_burnt','snag_grey']};
     /* textured kit (tools/hi3d_bake.py): the original albedo baked into one atlas, soft normals for a rounded, leafy shade */
     const m0=Object.values(M||{}).find(x=>x&&!(x.alphaTest>0))||Object.values(M||{})[0],map=m0&&m0.map;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true;}
-    const kmat=map?new THREE.MeshPhongMaterial({map,shininess:0,specular:0,side:THREE.DoubleSide}):null;
+    const kmat=FACETK?Object.assign(matV.clone(),{side:THREE.DoubleSide}):map?new THREE.MeshPhongMaterial({map,shininess:0,specular:0,side:THREE.DoubleSide}):null;
     /* Blender kit (tools/blender_kit_pack.py) also carries a baked bump map: the clay-like lumps of the full-detail trees on light meshes */
-    if(kmat&&m0.normalMap){kmat.normalMap=m0.normalMap;kmat.normalScale.copy(m0.normalScale).multiplyScalar(0.9);}
+    if(kmat&&m0&&m0.normalMap){kmat.normalMap=m0.normalMap;kmat.normalScale.copy(m0.normalScale).multiplyScalar(0.9);}
     if(kmat){kmat.userData.sway=true;kmat.onBeforeCompile=TREESWAY;kmat.customProgramCacheKey=()=>'kit-sway';}
     const lm=Object.keys(M||{}).map(k=>M[k]).find(x=>x&&x.alphaTest>0&&x.map);let fmat=null;
     if(kmat&&lm){lm.map.encoding=THREE.LinearEncoding;fmat=new THREE.MeshPhongMaterial({map:lm.map,vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,shininess:0,specular:0});
       fmat.userData.sway=true;fmat.onBeforeCompile=TREESWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut';}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
-      if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
-      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,xfar:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
+      if(!FACETK&&(!kmat||!g0.attributes.uv)){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
+      geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:FACETK?g0:geo===g0&&A[nm+'_far']||null,xfar:FACETK?g0:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     /* clean distance: past the near range each textured kit tree is drawn as one of the game's own faceted trees (pines for conifers,
        autumn trees for leafy ones) at the same height; the busy baked leaf texture read as scratchy noise at a distance. ?kitfar keeps the old way */
-    if(!/[?&]kitfar/.test(location.search)){const SI={pine:[],dec:[]};for(const it of WTREES.items){const v=it.v;if(v.kit&&!/^art/.test(v.kit))continue;const L=v.pine?SI.pine:SI.dec;if(!L.includes(v))L.push(v);}
+    if(!FACETK&&!/[?&]kitfar/.test(location.search)){const SI={pine:[],dec:[]};for(const it of WTREES.items){const v=it.v;if(v.kit&&!/^art/.test(v.kit))continue;const L=v.pine?SI.pine:SI.dec;if(!L.includes(v))L.push(v);}
       vs.forEach((e,i)=>{if(e.cat==='dead'||e.geo!==A[e.name])return;const L=e.pine?SI.pine:SI.dec;if(!L.length)return;const src=L[(i*7+3)%L.length],g=src.t.geo.clone();
         g.computeBoundingBox();const k=e.H/Math.max(0.5,g.boundingBox.max.y);g.scale(k,k,k);e.far=g;e.xfar=g;e.farStand=src;});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
