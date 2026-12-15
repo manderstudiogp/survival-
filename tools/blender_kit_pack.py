@@ -5,7 +5,7 @@
 
 Input is what the Blender step writes (see NOTES.md, "Trees via Blender"): one GLB of the light meshes (named <asset>_lo,
 metres, base at the origin, own 0..1 UVs; no materials) and per asset <asset>_albedo.png, _ao.png, _normal.png (Blender
-bakes, tangent space, OpenGL style). Every asset gets one tile of a 5-wide grid; its UVs are moved into that tile.
+bakes, tangent space, OpenGL style). An optional <asset>_far mesh (distant version, same UVs) shares its tile. Every asset gets one tile of a 5-wide grid; its UVs are moved into that tile.
 Colour = albedo darkened by the baked crown shadow (AO, strength 0.6), 4096 px. Bump (normal map) at half that size.
 The material carries both textures, so GLTFLoader sets up the normal map the way three.js expects it.
 """
@@ -46,6 +46,14 @@ def main(glb,bakes,name,order):
           {'bufferView':idx,'componentType':5125,'count':len(I),'type':'SCALAR'}]
     a0=len(acc)-4;meshes.append({'name':nm,'primitives':[{'attributes':{'POSITION':a0,'NORMAL':a0+1,'TEXCOORD_0':a0+2},'indices':a0+3,'material':0}]})
     nodes.append({'name':nm,'mesh':len(meshes)-1});print(f'  {nm:16s} {len(I)//3:5d} tris  h {p[:,1].max():.2f} m  tile {c},{r}')
+    if nm+'_far' in M:   # distant version (Blender: a decimated copy of the light mesh, same UVs), same tile
+      P2,N2,UV2,I2=M[nm+'_far'];uv2=np.c_[(c+np.clip(UV2[:,0],0,1))*tile,(r+np.clip(UV2[:,1],0,1))*tile].astype('<f4');p2=P2.astype('<f4')
+      ia=add(p2,34962);ib=add(N2.astype('<f4'),34962);ic=add(uv2,34962);idx=add(I2.astype('<u4'),34963)
+      acc+=[{'bufferView':ia,'componentType':5126,'count':len(p2),'type':'VEC3','min':p2.min(0).tolist(),'max':p2.max(0).tolist()},
+            {'bufferView':ib,'componentType':5126,'count':len(p2),'type':'VEC3'},{'bufferView':ic,'componentType':5126,'count':len(p2),'type':'VEC2'},
+            {'bufferView':idx,'componentType':5125,'count':len(I2),'type':'SCALAR'}]
+      a0=len(acc)-4;meshes.append({'name':nm+'_far','primitives':[{'attributes':{'POSITION':a0,'NORMAL':a0+1,'TEXCOORD_0':a0+2},'indices':a0+3,'material':0}]})
+      nodes.append({'name':nm+'_far','mesh':len(meshes)-1});print(f'  {nm+"_far":16s} {len(I2)//3:5d} tris')
   col.save(f'models/{name}_color.jpg',quality=88);nor.save(f'models/{name}_normal.jpg',quality=92)
   J={'asset':{'version':'2.0','generator':'Paperland blender_kit_pack'},'scene':0,'scenes':[{'nodes':list(range(len(nodes)))}],'nodes':nodes,'meshes':meshes,
      'accessors':acc,'bufferViews':bvs,'buffers':[{'byteLength':len(geo),'uri':'data:application/octet-stream;base64,'+base64.b64encode(geo).decode()}],

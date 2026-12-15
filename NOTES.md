@@ -36,5 +36,9 @@ drop loose islands < 80 faces, Decimate collapse to 3000 tris (dead 2000), smoot
 Then in the repo: `python3 tools/blender_kit_pack.py treekit_lo.glb bakes treekit <names>` -> models/treekit.json + treekit_color.jpg
 (4096, albedo x AO 0.6, 5x4 tiles) + treekit_normal.jpg (2048). Game: kit material gets the normal map (normalScale from GLTFLoader x0.9);
 WTREES share() now copies the index (Blender meshes are indexed; without it they drew as streaks).
-Not yet swapped: the choppable camp trees near the fire (procedural cones / orange blobs, separate from WTREES).
+Camp trees (the 70 choppable ones around the fire, incl. the cone pines an older prop pack put there) now get kit trees too, same height.
+Distant versions: Blender `<tree>_far` = Decimate of the _lo to 450 tris (dead 350), same UVs, exported in treekit_lo.glb; the pack puts
+`<tree>_far` meshes in models/treekit.json. Game: per chunk/variant a second InstancedMesh (WTREES.far), shown instead of the near one
+past WTREES.nearR (44 m, touch 34); near stays the one code edits, the cull loop copies matrices when instanceMatrix.version changes.
+Seed 7 camp view: 2.5 M tree tris with far versions vs 6.0 M all full.
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
