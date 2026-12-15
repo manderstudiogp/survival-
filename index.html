@@ -2121,7 +2121,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     for(const t of C.coastTrees){const v=vb[(wr()*3)|0],s=wrr(0.6,0.8);items.push({x:t.x,z:t.z,y:t.y,yaw:wy+wrr(-.2,.2),s,v,k:wrr(0.86,1.06),H:v.t.H*s,noC:true});}}
   for(const it of items)if(!it.noC)it.c=WORLDM.addC(it.x,it.z,0.16*it.s+0.12,'tree',it);
   const meshes=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
-  const share=(src,cx,cz)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,4,0),CH*0.75+6);return g;};
+  const share=(src,cx,cz)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,4,0),CH*0.75+6);return g;};
   const buildIM=()=>{const chunks=new Map();for(const it of items){const ci=Math.floor((it.x+WS)/CH),cj=Math.floor((it.z+WS)/CH),k=ci*100+cj;if(!chunks.has(k))chunks.set(k,{ci,cj,list:[]});chunks.get(k).list.push(it);}
   for(const ch of chunks.values()){const cx=-WS+(ch.ci+0.5)*CH,cz=-WS+(ch.cj+0.5)*CH,byV=new Map();ch.list.forEach(it=>{if(!byV.has(it.v.i))byV.set(it.v.i,[]);byV.get(it.v.i).push(it);});
     for(const[vi,L]of byV){const v=VAR.find(q=>q.i===vi),im=new THREE.InstancedMesh(share(v.t.geo,cx,cz),v.t.mat?(v.t.imat||(v.t.imat=dither(v.t.mat.clone()))):tm,L.length);im.position.set(cx,0,cz);im.castShadow=im.receiveShadow=true;
@@ -6369,6 +6369,8 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     /* textured kit (tools/hi3d_bake.py): the original albedo baked into one atlas, soft normals for a rounded, leafy shade */
     const m0=Object.values(M||{})[0],map=m0&&m0.map;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true;}
     const kmat=map?new THREE.MeshPhongMaterial({map,shininess:0,specular:0,side:THREE.DoubleSide}):null;
+    /* Blender kit (tools/blender_kit_pack.py) also carries a baked bump map: the clay-like lumps of the full-detail trees on light meshes */
+    if(kmat&&m0.normalMap){kmat.normalMap=m0.normalMap;kmat.normalScale.copy(m0.normalScale).multiplyScalar(0.9);}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
