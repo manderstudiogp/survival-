@@ -1669,6 +1669,25 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     const f=a=>{const o=new Float32Array(keep.length*9);keep.forEach((i,n)=>o.set(a.subarray(i,i+9),n*9));return o;};
     for(const k of['position','color','normal'])gnd.setAttribute(k,new THREE.BufferAttribute(f(gnd.attributes[k].array),3));}
   const groundMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0});
+  /* ground detail (mountain map): four 2.5 m tiles baked in Blender (grass, moss, forest litter, dirt: thousands of blades, leaves, needles and
+     pebbles rendered from above, seamless) multiply the ground's own colours up close; which tile shows follows the colour already there
+     (green: grass, darker green: moss, brown: litter/dirt, grey rock: a little grit), fading out with distance and on steep faces. ?noground: off */
+  if(ALP&&!/[?&]noground/.test(location.search)){const TL=new THREE.TextureLoader(),gt=n=>{const t=TL.load('models/ground_'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.encoding=THREE.LinearEncoding;return t;};
+    const GU={tGr:{value:gt('grass')},tMo:{value:gt('moss')},tLi:{value:gt('litter')},tDi:{value:gt('dirt')},uGD:{value:0.8}};window.GROUND_GU=GU;
+    groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
+      sh.vertexShader='varying vec3 vGW;varying float vGN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n  vGW=(modelMatrix*vec4(transformed,1.)).xyz;vGN=normalize(mat3(modelMatrix)*objectNormal).y;');
+      sh.fragmentShader='uniform sampler2D tGr,tMo,tLi,tDi;uniform float uGD;varying vec3 vGW;varying float vGN;\n'+
+        'vec3 gDet(sampler2D t,vec2 uv,vec3 av){vec3 c=texture2D(t,uv).rgb;float l=dot(c,vec3(.3,.59,.11))/dot(av,vec3(.3,.59,.11));return mix(vec3(l),clamp(c/av,0.25,2.4),0.35);}\n'+
+        sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+
+        '  { vec3 c=vColor.rgb;float lum=dot(c,vec3(.3,.59,.11)),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));\n'+
+        '    float gr=clamp((c.g-max(c.r,c.b))*9.,0.,1.),br=clamp((c.r-c.b)*4.,0.,1.)*(1.-gr),rk=1.-clamp(sat*7.,0.,1.);\n'+
+        '    vec2 uv=vGW.xz/2.5;float n=fract(sin(dot(floor(vGW.xz/9.),vec2(12.9898,78.233)))*43758.5453);\n'+
+        '    vec3 dG=mix(gDet(tGr,uv,vec3(.154,.177,.056)),gDet(tMo,uv*0.9,vec3(.107,.131,.040)),smoothstep(0.40,0.27,lum));\n'+
+        '    vec3 dB=mix(gDet(tDi,uv,vec3(.238,.168,.097)),gDet(tLi,uv,vec3(.203,.112,.040)),smoothstep(0.3,0.7,n)*0.8);\n'+
+        '    float wG=gr,wB=br*(1.-gr),wR=rk*0.3;vec3 d=(dG*wG+dB*wB+mix(vec3(1.),gDet(tDi,uv*1.7,vec3(.238,.168,.097)),0.5)*wR+vec3(1.)*max(0.,1.-wG-wB-wR))/max(1.,wG+wB+wR);\n'+
+        '    float fd=uGD*(1.-smoothstep(28.,85.,length(vGW-cameraPosition)))*smoothstep(0.55,0.85,vGN);\n'+
+        '    diffuseColor.rgb*=mix(vec3(1.),d,fd); }');};
+    groundMat.customProgramCacheKey=()=>'ground-detail';}
   const gm=new THREE.Mesh(gnd,groundMat);gm.receiveShadow=true;gm.castShadow=true;scene.add(gm);
   /* the coast band: a fine polar strip from a few metres inland of the shore out past the shelf and beach, so the stepped cliffs
      keep their shape; cut into sectors that are culled like the undergrowth chunks */
