@@ -1920,6 +1920,14 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
   ge.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(aS),1));ge.setAttribute('aFoam',new THREE.BufferAttribute(new Float32Array(aF),1));
   ge.setAttribute('aNear',new THREE.BufferAttribute(new Float32Array(aF.map(f=>f*0.8)),1));ge.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(aCx),1));
+  /* waterfall mist: soft drifting clouds of spray rising from every plunge pool (mountain map) */
+  if(ALP&&!/[?&]oldwater/.test(location.search)&&W_.GG&&W_.GG.length){const cv=document.createElement('canvas');cv.width=cv.height=128;const cx=cv.getContext('2d'),gr=cx.createRadialGradient(64,64,4,64,64,62);
+    gr.addColorStop(0,'rgba(255,255,255,0.9)');gr.addColorStop(0.45,'rgba(255,255,255,0.35)');gr.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=gr;cx.fillRect(0,0,128,128);
+    const mt=new THREE.CanvasTexture(cv);
+    for(const g of W_.GG){const bx=g.cx+g.ax*(g.L/2-1.2),bz=g.cz+g.az*(g.L/2-1.2);
+      for(let k=0;k<6;k++){const sm=new THREE.SpriteMaterial({map:mt,color:0xeef4f2,transparent:true,opacity:0.09,depthWrite:false,fog:true});sm.userData.noSnow=true;
+        const sp=new THREE.Sprite(sm),ph=k*1.7,sz=3+k*0.6;sp.scale.set(sz,sz*0.8,1);sp.position.set(bx+(k%3-1)*0.9,g.wl+0.8+k*0.45,bz+((k>>1)%2-0.5)*0.9);const y0=sp.position.y;
+        sp.onBeforeRender=()=>{const t=performance.now()/1000;sp.position.y=y0+((t*0.35+ph)%3)*0.6;sm.opacity=0.09*(1-((t*0.35+ph)%3)/3.2);};scene.add(sp);}}}
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
     WU.tWN.value=t;WU.uWN.value=1;ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
   const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
