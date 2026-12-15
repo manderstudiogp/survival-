@@ -89,3 +89,16 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - `#alpine` now has the Oregon Wilds coast all the way round (sea, cliffs, beach, stacks, arches, Hecteta lighthouse + beam) instead of the ring of peaks. `?nocoast` = old ring of peaks.
 - Coast wind-bent cypress are swapped for kit conifers on this map; sea material never takes snow.
 - Glowing plants (glow-caps and bulb flowers) along the cliff tops, beaches and lake shores: pale by day, blue/green at night with soft halos. `?noglowplants` = none.
+
+## Western buildings + cars (Dec 15, style-lab, mountain map)
+- Owner's Hi3D sheets: vehicles (10 cars/SUVs) and western props (radio tower, cabin, water tower, windmill, lookout, shack, woodshed).
+  On the Mac: ~/surival-/blender_trees/props (vehicles_hi3d.glb, western_hi3d.glb, props_bl.py, props.blend). Blender: cut by hi3d split
+  boxes, scale (cars 17.5x, buildings 25x), weld, drop islands <40 faces, Decimate (cars 3200 / buildings 1500-9000), Smart UV, bake
+  albedo/normal/AO 1024; _far = Decimate. Packed with `KIT_AO=0.4 tools/blender_kit_pack.py` -> models/vehkit.*, models/westkit.*.
+- Game (`PROPS` block after the cliff kit; spots in WORLD_.BLD chosen right after WORLD_, ground levelled under each; trees/plants/grass
+  keep out via WORLD_.inBld): cabin by a lake (+ woodshed), homestead by the ring road (shack, water tower, windmill), fire lookout on the
+  highest ridge, radio tower on another summit. Walls/legs collide (model vertices at knee-head height, door gaps). Cabin, shack and radio
+  hut: walk in (floor, steps, roof clipped while inside). Climb: lookout stairs, water tower ladder, radio hut roof (inter + startClimb;
+  top areas are PROPH only while the player is up there).
+- Cars: 6 parked on the ring road shoulder (touch 4), drivable: taking one parks the current ride (van too) in its place. 4 rusty wrecks
+  in the forest (touch 3). `?noprops` = none of this.

@@ -978,6 +978,38 @@ if(MAP==='meadow'){
         if(L_.length>5)TRAILS.push(L_);}
       sampleWater=()=>{const R=RIVS[(Math.random()*RIVS.length)|0],s_=Math.random()*R.S[R.S.length-1],[x,z]=rAt(R,s_);return [x,rWL(R,s_)+0.03,z];};}
     WORLD_={LAKES,snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
+    /* PROPS (mountain map): where the owner's Hi3D western buildings stand (models/westkit.json, placed later): a cabin by a lake with its
+       woodshed, a homestead by the ring road (shack, water tower, windmill), a fire lookout on the highest ridge and a radio tower on
+       another summit. Chosen here, before the forest and plants, so those keep clear. Own random stream. ?noprops: none */
+    if(ALP&&!/[?&]noprops/.test(location.search)){let bs=(ALPSEED*69069+12345)>>>0;const br=()=>{bs=(Math.imul(bs,1664525)+1013904223)>>>0;return bs/4294967296;};
+      const HS={radio_tower:[2.2,2.7],cabin:[3.4,3.8],water_tower:[2.0,2.8],windmill:[1.0,1.5],lookout:[2.8,2.3],shack:[3.5,3.5],outhouse:[0.7,1.1]},BLD=[];
+      const fit=(k,x,z,rot,tol)=>{const[hw,hd]=HS[k],c=Math.cos(rot),sn=Math.sin(rot);let lo=1e9,hi=-1e9;
+        for(const u of[-1,-0.5,0,0.5,1])for(const v of[-1,-0.5,0,0.5,1]){const px=x+(u*hw)*c+(v*hd)*sn,pz=z-(u*hw)*sn+(v*hd)*c;
+          if(ew(px,pz)>84||cdAt(px,pz)<14||roadD(px,pz)<2.8||wBridge(px,pz)||(r_=>r_&&r_.dd<2.5)(riverAt(px,pz))||LAKES.some(L=>hyp(px-L.x,pz-L.z)<L.R+1.5)||hyp(px-FIRE.x,pz-FIRE.z)<14||hyp(px-TRUCK.x,pz-TRUCK.z)<8)return null;
+          const h=gridH(px,pz);if(h<lo)lo=h;if(h>hi)hi=h;}
+        if(hi-lo>tol)return null;for(const b of BLD)if(hyp(x-b.x,z-b.z)<Math.hypot(...HS[b.k])+Math.hypot(hw,hd)+1)return null;return {lo,hi};};
+      /* each spot is levelled: the ground under the footprint is set to one height, blending back to the land over 3 m */
+      const put=(k,x,z,rot,f)=>{const y=(f.lo+f.hi)/2,b={k,x,z,rot,y:y-0.04,hw:HS[k][0],hd:HS[k][1]};BLD.push(b);const c=Math.cos(rot),sn=Math.sin(rot),R_=Math.hypot(b.hw,b.hd)+4;
+        for(let j=Math.max(0,Math.floor((z-R_+GE)/GRES));j<=Math.min(GN-1,Math.ceil((z+R_+GE)/GRES));j++)for(let i=Math.max(0,Math.floor((x-R_+GE)/GRES));i<=Math.min(GN-1,Math.ceil((x+R_+GE)/GRES));i++){
+          const px=-GE+i*GRES,pz=-GE+j*GRES,dx=px-x,dz=pz-z,u=Math.abs(dx*c-dz*sn)-b.hw-0.6,v=Math.abs(dx*sn+dz*c)-b.hd-0.6,d=Math.max(u,v,0),w=1-smooth(0,3,d);
+          if(w<=0)continue;const q=j*GN+i;GH[q]+=(y-GH[q])*w;GT[q]+=(y-GT[q])*w;}
+        return b;};
+      const face=(x,z,tx,tz)=>Math.atan2(tx-x,tz-z);   /* model front is +z */
+      /* cabin facing a lake */
+      {let best=null;for(const L of LAKES)for(let i=0;i<60;i++){const a=br()*6.283,r=L.R+6+br()*8,x=L.x+Math.cos(a)*r,z=L.z+Math.sin(a)*r,rot=face(x,z,L.x,L.z),f=fit('cabin',x,z,rot,2.6);
+        if(f&&(!best||f.hi-f.lo<best[4]))best=[x,z,rot,f,f.hi-f.lo];}
+        if(best){const c=put('cabin',best[0],best[1],best[2],best[3]);for(let i=0;i<60;i++){const a=c.rot+Math.PI+(br()-0.5)*3,d=6+br()*5,x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,f=fit('outhouse',x,z,c.rot,1.6);if(f){put('outhouse',x,z,c.rot+(br()-0.5)*0.4,f);break;}}}}
+      /* homestead by the ring road */
+      {let best=null;for(let i=0;i<200;i++){const a=br()*6.283,r=62+(br()<0.5?-1:1)*(10+br()*4),x=Math.cos(a)*r,z=Math.sin(a)*r,rot=face(x,z,Math.cos(a)*62,Math.sin(a)*62),f=fit('shack',x,z,rot,2.4);
+        if(f&&(!best||f.hi-f.lo<best[4]))best=[x,z,rot,f,f.hi-f.lo];}
+        if(best){const sh=put('shack',best[0],best[1],best[2],best[3]),c=Math.cos(sh.rot),sn=Math.sin(sh.rot);
+          for(const[k,side]of[['water_tower',1],['windmill',-1]])for(let i=0;i<24;i++){const d=7+br()*5,b=(br()-0.5)*6,x=sh.x+c*side*d+sn*b,z=sh.z-sn*side*d+Math.cos(sh.rot)*b,f=fit(k,x,z,sh.rot,2.4);if(f){put(k,x,z,sh.rot+(br()-0.5)*0.5,f);break;}}}}
+      /* lookout on the highest ridge, radio tower on another summit (legs stand on uneven ground) */
+      {const C_=[];for(let x=-80;x<=80;x+=4)for(let z=-80;z<=80;z+=4){const jx=x+(br()-0.5)*3,jz=z+(br()-0.5)*3;C_.push([gridH(jx,jz),jx,jz]);}C_.sort((a,b)=>b[0]-a[0]);
+        for(const k of['lookout','radio_tower']){for(const[h,x,z]of C_){if(k==='radio_tower'&&BLD.some(b=>b.k==='lookout'&&hyp(x-b.x,z-b.z)<45))continue;const rot=br()*6.283,f=fit(k,x,z,rot,3.2);if(f){put(k,x,z,rot,f);break;}}}}
+      WORLD_.BLD=BLD;
+      /* inside a building's footprint (plus margin m): the forest, plants and grass keep out */
+      WORLD_.inBld=(x,z,m=1)=>{for(const b of BLD){const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),sn=Math.sin(b.rot),u=dx*c-dz*sn,v=dx*sn+dz*c;if(Math.abs(u)<b.hw+m&&Math.abs(v)<b.hd+m)return b;}return null;};}
   }
 }else if(MAP==='gorge'){
   /* Canyon Gorge: rim is y=0, the canyon floor sits FD metres below */
@@ -2206,7 +2238,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),hy=W_.gridH(px,pz),sy_=W_.snowY(px,pz),
       dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.4?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
         :ALP?wr()<(hy<sy_-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
-    const s=wrr(0.75,1.2)*(NEWF?(fm2>0.35?1.15:fm2<-0.1?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
+    const s=wrr(0.75,1.2)*(NEWF?(fm2>0.35?1.15:fm2<-0.1?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);const yw_=wr()*6.28,k_=wrr(0.86,1.06);if(!(W_.inBld&&W_.inBld(px,pz,4)))items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:yw_,s,v,k:k_,H:v.t.H*s});}
   const cap=NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
@@ -6102,7 +6134,7 @@ body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMo
  p.addEventListener('click',e=>{const k=e.target.closest('button');if(!k||!p._L)return;const a=p._L[+k.dataset.i];if(a&&a[2]){a[1]();p.hidden=true;}});
  ['pointerdown','touchstart'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
  addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(e.code==='KeyN'&&st.playing&&!PH.on&&!document.body.classList.contains('menuOpen'))napHere();});}
-if(car)inter.push({get x(){return car.x},get z(){return car.z},r:3.1,on:()=>!car.occupied,label:()=>'Get in the van (I: van storage)',can:()=>true,act(){enterCar();}});
+if(car)inter.push({get x(){return car.x},get z(){return car.z},r:3.1,on:()=>!car.occupied,label:()=>car.model&&car.model!=='van'?'Get in the '+(PROPS.nice[car.model]||'car'):'Get in the van (I: van storage)',can:()=>true,act(){enterCar();}});
 const exitIt={label:()=>'Get out of the van (W/S drive, A/D steer)',can:()=>true,act(){exitCar();}};
 function enterCar(){player.pose=null;player.seat=null;car.occupied=true;player.chopTree=null;cancelFish();player.spd=0;player.g.visible=false;carSync();
   if(!st.drove){st.drove=1;toast('In the van. W/S to drive and reverse, A/D to steer, Shift for more speed, E to get out.',5);}}
@@ -6183,7 +6215,7 @@ function climbTick(dt){const c=player.climb;c.d+=dt*(c.seg===1?c.speed:1.5);let 
   const k=Math.min(1,d/c.segs[i]),A=c.path[i],B=c.path[i+1];c.seg=i;
   player.x=A[0]+(B[0]-A[0])*k;player.y=A[1]+(B[1]-A[1])*k;player.z=A[2]+(B[2]-A[2])*k;
   player.rot=lerpAng(player.rot,i===1?c.face:Math.atan2(B[0]-A[0],B[2]-A[2]),1-Math.exp(-10*dt));player.phase+=dt*6;
-  if(c.d>=c.tot){player.level=c.to;player.climb=null;toast(c.to==='floor'?'You reach the canyon floor. Listen to that waterfall!':'Back up on the rim.',2);}}
+  if(c.d>=c.tot){player.level=c.to;player.climb=null;toast(c.msg?c.msg:c.to==='floor'?'You reach the canyon floor. Listen to that waterfall!':'Back up on the rim.',2);}}
 
 /* climbing the rapids: wade the flats, scramble up (or carefully down) each rocky step */
 function startRapids(up){const R_=RIVER.RAP;player.chopTree=null;cancelFish();
@@ -6510,7 +6542,7 @@ function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models
 if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
   let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
   const H=(x,z)=>W.gridH(x,z),grad=(x,z)=>{const e=0.8,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e);return [Math.hypot(gx,gz),gx,gz];};
-  const clear=(x,z,r)=>hyp(x-FIRE.x,z-FIRE.z)>r+3&&hyp(x-TENT.x,z-TENT.z)>r+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>r+3&&W.roadD(x,z)>r+1.5&&!W.wBridge(x,z)&&W.ew(x,z)<92&&(!TRAILS.length||trailDist(x,z)>r+0.6);
+  const clear=(x,z,r)=>hyp(x-FIRE.x,z-FIRE.z)>r+3&&hyp(x-TENT.x,z-TENT.z)>r+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>r+3&&W.roadD(x,z)>r+1.5&&!W.wBridge(x,z)&&W.ew(x,z)<92&&(!TRAILS.length||trailDist(x,z)>r+0.6)&&!(W.inBld&&W.inBld(x,z,r+0.4));
   const dry=(x,z)=>waterAt(x,z)===null,NB=isTouch?0.6:1,rnd=()=>[krr(-88,88),krr(-88,88)];
   const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),e3=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
   const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo)return;e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));if(mg.T&&geo.attributes.uv){mg.T.add(geo,mtx);return;}mg.addC(geo,mtx);};
@@ -6678,6 +6710,82 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     for(let i=0,m=0;i<9000&&m<2;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-5||grad(x,z)[0]>0.3||!dry(x,z)||!clear(x,z,2.5)||hyp(x,z)<22)continue;put(mS,A.rock_arch,x,y-0.25,z,kr()*6.283,1.1);m++;n++;}
     for(let i=0,m=0;i<9000&&m<70*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.6||g>1.15||!dry(x,z)||!clear(x,z,0.8)||H(x,z)>W.snowY(x,z)-2)continue;put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],x,H(x,z)-0.05,z,kr()*6.283,krr(0.8,1.2));m++;n++;}
     KITS.cliff=[build(mS,true,true),build(mV,true,false)];console.log('Cliff kit placed: '+n);});
+})();}
+/* ---------- PROPS (mountain map): the owner's Hi3D western buildings and cars, cleaned up and baked in Blender ----------
+   models/westkit.json (+ _color/_normal.jpg): radio_tower, cabin, water_tower, windmill, lookout, shack, outhouse (woodshed), each with
+   a light _far copy for distance. Spots come from WORLD_.BLD (chosen before the forest). Walls and legs collide (read from the model's
+   own vertices between knee and head height); the cabin, the shack and the radio hut can be walked into (floor, a step at the door,
+   and the roof cut away while you are inside); the lookout's stairs, the water tower's ladder and the radio hut's roof can be climbed.
+   models/vehkit.json: ten cars and SUVs. Some stand parked on the ring road's shoulder: walk up to one and drive it (the car you
+   were driving stays parked where you left it, the van too); the rest lie rusting in the woods as wrecks to find. ?noprops: none */
+const PROPS={nice:{suv_cargo:'yellow SUV',hatch_red:'red hatchback',jeep_orange:'orange jeep',wagon_yellow:'station wagon',truck_lights:'pickup',van_blue:'blue minivan',
+  jeep_safari:'safari jeep',suv_rack:'grey SUV',truck_old:'old truck',suv_offroad:'off-roader'},bld:[],park:[],wrecks:[]};
+if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
+  const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
+    const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}return mat;};
+  const lod=(A,nm,mat,far)=>{const L=new THREE.LOD(),a=new THREE.Mesh(A[nm+'_lo']||A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
+    const f=A[nm+'_far'];if(f){const b=new THREE.Mesh(f,mat);b.receiveShadow=true;b.castShadow=!isTouch;L.addLevel(b,far||60);}return L;};
+  const loc=(b,u,v)=>{const c=Math.cos(b.rot),sn=Math.sin(b.rot);return [b.x+u*c+v*sn,b.z-u*sn+v*c];};
+  const toL=(b,x,z)=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),sn=Math.sin(b.rot);return [dx*c-dz*sn,dx*sn+dz*c];};
+  /* colliders from the model: occupied 45 cm cells between y0 and y1, minus the door gap */
+  const wallCols=(geo,b,y0,y1,gap)=>{const P=geo.attributes.position,cell=0.45,S=new Set();
+    for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<y0||y>y1)continue;const u=P.getX(i),v=P.getZ(i);if(gap&&u>gap[0]&&u<gap[1]&&v>gap[2])continue;S.add(Math.round(u/cell)+','+Math.round(v/cell));}
+    const out=[];for(const k of S){const[i,j]=k.split(',').map(Number);const[x,z]=loc(b,i*cell,j*cell);const c={x,z,r:0.3};colliders.push(c);out.push(c);}return out;};
+  /* walk-in buildings: floor (local rects, height above the base), entry steps, roof cut at clip */
+  const INSIDE={cabin:{body:[-3.1,2.9,-3.2,1.6],floor:0.72,extra:[[-1.3,3.0,1.6,3.4,0.72],[-0.7,0.6,3.4,3.95,0.36]],gap:[-0.7,0.7,1.0],clip:2.75},
+    shack:{body:[-2.55,3.0,-3.35,1.35],floor:0.64,extra:[[0.2,1.4,1.35,1.95,0.32]],gap:[0.3,1.25,0.9],clip:2.7},
+    radio_tower:{body:[-1.8,1.7,-2.5,1.3],floor:1.0,extra:[[-0.55,0.55,1.3,1.95,0.66],[-0.55,0.55,1.95,2.7,0.33]],gap:[-0.55,0.55,0.8],clip:3.55}};
+  /* climbs: local path [x,y,z] from the ground to the top (segment 1 is the ladder or stairs), the top area, its height */
+  const CLIMB={lookout:{path:[[3.1,0,-1.9],[2.5,0.1,-1.9],[0.9,7.9,-1.55],[0.5,7.9,-0.95]],top:{rect:[-2.45,0.85,-1.3,2.05]},y:7.9,label:'Climb the fire lookout',msg:'Up in the fire lookout. What a view!'},
+    water_tower:{path:[[1.45,0,1.45],[0.05,0.3,1.15],[0.05,6.44,1.0],[0.05,6.44,0.6]],top:{ring:[0,-0.8,1.15,1.85]},y:6.44,label:'Climb the water tower ladder',msg:'On the water tower walkway.'},
+    radio_tower:{path:[[-2.6,0,-0.4],[-2.05,0.1,-0.4],[-1.75,3.94,-0.4],[-0.8,3.94,-0.4]],top:{rect:[-1.75,1.6,-2.4,1.25]},y:3.94,label:'Climb onto the hut roof',msg:'On the radio hut roof.',inside:true}};
+  W.BLD.forEach(b=>{const yb=b.y,I=INSIDE[b.k],Cl=CLIMB[b.k];b.inside=false;
+    if(I){const inBody=(u,v)=>u>I.body[0]&&u<I.body[1]&&v>I.body[2]&&v<I.body[3];
+      PROPH.push({noCam:true,fn:(x,z)=>{const[u,v]=toL(b,x,z);if(inBody(u,v))return yb+I.floor;for(const e of I.extra)if(u>e[0]&&u<e[1]&&v>e[2]&&v<e[3])return yb+e[4];return -1e9;}});
+      b.isIn=()=>{const[u,v]=toL(b,player.x,player.z);return inBody(u,v)&&player.y<yb+I.floor+1.2;};}
+    if(Cl){const top=Cl.top,ty=yb+Cl.y,onTop=(x,z)=>{const[u,v]=toL(b,x,z);if(top.rect)return u>top.rect[0]&&u<top.rect[1]&&v>top.rect[2]&&v<top.rect[3];const r=Math.hypot(u-top.ring[0],v-top.ring[1]);return r>top.ring[2]&&r<top.ring[3];};
+      PROPH.push({noCam:true,fn:(x,z)=>player.y>ty-1.6&&onTop(x,z)?ty:-1e9});
+      const W_=Cl.path.map(([u,y,v])=>{const[x,z]=loc(b,u,v);return [x,yb+y,z];});W_[0][1]=Math.max(W_[0][1],heightAt(W_[0][0],W_[0][2],'rim'));
+      const face=Math.atan2(W_[2][0]-W_[1][0],W_[2][2]-W_[1][2]);
+      inter.push({x:W_[0][0],z:W_[0][2],r:1.6,on:()=>!player.climb&&!(car&&car.occupied)&&player.y<ty-2,label:()=>st.energy<5?'Too tired to climb':Cl.label,can:()=>st.energy>=5,act(){startClimb(W_,'rim',face,1.3);player.climb.msg=Cl.msg;}});
+      const D=W_.slice().reverse();D[D.length-1]=W_[0].slice();
+      inter.push({x:W_[3][0],z:W_[3][2],r:1.4,on:()=>!player.climb&&player.y>ty-1,label:()=>'Climb down',can:()=>true,act(){startClimb(D,'rim',face+Math.PI,1.3);player.climb.msg='Back on the ground.';}});}});
+  packLoad('westkit',(A,M)=>{const mat=kitMat(M);
+    for(const b of W.BLD){const I=INSIDE[b.k],m=I?mat.clone():mat;if(I){b.clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e5);m.clippingPlanes=[b.clip];m.clipShadows=true;}
+      const L=lod(A,b.k,m,b.k==='radio_tower'||b.k==='lookout'?90:65);L.position.set(b.x,b.y,b.z);L.rotation.y=b.rot;scene.add(L);b.obj=L;
+      const g=A[b.k+'_lo']||A[b.k];if(g)b.cols=wallCols(g,b,b.k==='outhouse'?0.2:(I?I.floor+0.45:0.15),I?I.floor+1.6:1.7,I?I.gap:null);PROPS.bld.push(b);}
+    console.log('Props: '+W.BLD.map(b=>b.k).join(', '));});
+  /* the roof comes off while you are inside */
+  PROPS.tick=()=>{for(const b of PROPS.bld)if(b.clip){const inn=b.isIn&&b.isIn();if(inn!==b.inside){b.inside=inn;b.clip.constant=inn?b.y+INSIDE[b.k].clip:1e5;}}};
+  /* cars */
+  packLoad('vehkit',(A,M)=>{const mat=kitMat(M);const wm=mat.clone();
+    wm.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n {float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l)*vec3(1.05,.72,.48)*.85,diffuseColor.rgb*vec3(.8,.62,.48),.3);}');};
+    wm.customProgramCacheKey=()=>'wreck';
+    const names=Object.keys(PROPS.nice).filter(n=>A[n+'_lo']||A[n]),G_=n=>A[n+'_lo']||A[n];let rs=(ALPSEED*40503+99)>>>0;const rr_=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296;};
+    for(let i=names.length-1;i>0;i--){const j=(rr_()*(i+1))|0;[names[i],names[j]]=[names[j],names[i]];}
+    const NP=isTouch?4:6,NW=isTouch?3:4,treeNear=(x,z,r)=>WTREES&&WTREES.items.some(it=>!it.gone&&hyp(it.x-x,it.z-z)<r);
+    const okAt=(x,z,rot,len)=>{const sx=Math.sin(rot),cz=Math.cos(rot);for(const o of[-len/2,0,len/2]){const px=x+sx*o,pz=z+cz*o;if(W.wBridge(px,pz)||waterAt(px,pz)!==null||W.inBld(px,pz,2)||W.cdAt(px,pz)<10)return false;}
+      return Math.abs(W.gridH(x+sx*len/2,z+cz*len/2)-W.gridH(x-sx*len/2,z-cz*len/2))<1.1&&hyp(x-TRUCK.x,z-TRUCK.z)>8&&hyp(x-FIRE.x,z-FIRE.z)>12&&PROPS.park.concat(PROPS.wrecks).every(p=>hyp(p.x-x,p.z-z)>9);};
+    const cols3=(p)=>{p.cols=p.cols||[0,1,2].map(()=>{const c={x:0,z:0,r:0.95};colliders.push(c);return c;});const sx=Math.sin(p.rot),cz=Math.cos(p.rot);[-1.35,0,1.35].forEach((o,i)=>{p.cols[i].x=p.x+sx*o;p.cols[i].z=p.z+cz*o;});};
+    const place=(p)=>{p.y=heightAt(p.x,p.z,'rim');p.obj.position.set(p.x,p.y-(p.sink||0),p.z);p.obj.rotation.set(p.tilt||0,p.rot,p.roll||0,'YXZ');cols3(p);};
+    let k=0;for(let i=0;i<400&&PROPS.park.length<NP&&k<names.length;i++){const a=rr_()*6.283,R=W.RING?62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2):62,side=rr_()<0.5?-1:1;
+      const a2=a+0.01,tx=Math.cos(a2)-Math.cos(a),tz=Math.sin(a2)-Math.sin(a),tl=Math.hypot(tx,tz),off=R+side*3.7,x=Math.cos(a)*off,z=Math.sin(a)*off,rot=Math.atan2(tx/tl,tz/tl)+(rr_()<0.5?0:Math.PI);
+      if(!okAt(x,z,rot,4.6)||W.roadD(x,z)<3.1)continue;const nm=names[k++];const p={name:nm,x,z,rot,obj:lod(A,nm,mat,55)};scene.add(p.obj);place(p);PROPS.park.push(p);}
+    for(let i=0;i<3000&&PROPS.wrecks.length<NW&&k<names.length;i++){const x=(rr_()-0.5)*160,z=(rr_()-0.5)*160,rot=rr_()*6.283;
+      if(W.roadD(x,z)<12||(TRAILS.length&&trailDist(x,z)<4)||!okAt(x,z,rot,4.6)||treeNear(x,z,2.6)||W.gridH(x,z)>W.snowY(x,z)-3)continue;
+      const nm=names[k++];const p={name:nm,x,z,rot,tilt:(rr_()-0.5)*0.12,roll:(rr_()-0.5)*0.3,sink:0.18+rr_()*0.2,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);}
+    /* drive a parked car: it becomes the car you drive, and the one you were driving parks where it stood */
+    if(car){car.model='van';const kit=new THREE.Mesh(G_(names[0]),mat);kit.castShadow=kit.receiveShadow=true;kit.visible=false;car.g.add(kit);car.kitMe=kit;
+      const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;}
+        else{if(!car.vanVis)car.vanVis=car.g.children.filter(o=>o!==kit).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;}car.model=nm;};
+      const vanObj=()=>{if(typeof VAN!=='undefined'&&VAN.me){const m=new THREE.Mesh(VAN.me.geometry,VAN.me.material);m.castShadow=m.receiveShadow=true;return m;}const m=car.paper.clone();return m;};
+      const take=p=>{const old={name:car.model,x:car.x,z:car.z,rot:car.rot};
+        car.x=p.x;car.z=p.z;car.rot=p.rot;car.v=0;car.y=heightAt(p.x,p.z,'rim');setModel(p.name);
+        scene.remove(p.obj);p.name=old.name;p.x=old.x;p.z=old.z;p.rot=old.rot;
+        if(p.name==='van'){const g=new THREE.Group(),m=vanObj();if(m===car.paper||m.geometry===car.paper.geometry)m.rotation.y=-Math.PI/2;g.add(m);p.obj=g;}else p.obj=lod(A,p.name,mat,55);
+        scene.add(p.obj);place(p);carSync();enterCar();toast('You take the '+(PROPS.nice[car.model]||'van')+'. Your old ride is parked where you left it.',3);};
+      for(const p of PROPS.park)inter.push({get x(){return p.x},get z(){return p.z},r:3.1,on:()=>!car.occupied,label:()=>'Drive the '+(p.name==='van'?'van':PROPS.nice[p.name]||'car'),can:()=>true,act(){take(p);}});}
+    console.log('Cars: '+PROPS.park.length+' parked, '+PROPS.wrecks.length+' wrecks');});
 })();}
 /* art-style autumn trees rebuilt in Blender (models/artkit.json, artkit.blend on the Mac): art_<i> is DECID[i] with the same crown
    layout and colours, but finer faceted crowns with extra clumps, and a grown trunk with branches into the crowns and a root flare;
@@ -7223,6 +7331,7 @@ function sim(dt,night){
   const moving=len>0.12&&!player.climb,running=moving&&(keys.run||runHeld)&&st.energy>3;keys.runActive=running;
   if(!GZ&&!player.climb){const w_=waterAt(player.x,player.z);player.level=w_!==null&&player.y<w_-0.02?'low':'rim';
     if(WORLD_){const g=WORLD_.wBridge(player.x,player.z)||WORLD_.GG.find(g=>{const[u,v]=WORLD_.gLoc(g,player.x,player.z);return Math.abs(u)<3&&Math.abs(v)<g.bh+0.6;});if(g&&player.y<g.deck-1.2)player.level='low';}}
+  if(PROPS.tick)PROPS.tick();
   if(player.climb)(player.climb.mv2?mantleTick:player.climb.oc?OCL.tick:player.climb.rapids?rapidsTick:climbTick)(dt);
   /* never stuck on foot either: if you're pushing a direction and haven't moved for a moment, step to the nearest open ground */
   if(!(car&&car.occupied)&&!player.climb&&!st.busy){const pushing=len>0.3,mv_=hyp(player.x-(player.lx||0),player.z-(player.lz||0));player.lx=player.x;player.lz=player.z;
@@ -8603,7 +8712,7 @@ const GR=(()=>{
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
-      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;if(waterAt(x,z)!==null)continue;
+      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;if(waterAt(x,z)!==null)continue;if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;
       let e=Math.min(trailD(x,z)-(GMORE?0.4:0.8),WORLD_?WORLD_.roadD(x,z)-(GMORE?1.7:2.3):99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
       for(const c of cols){const d=hyp(x-c.x,z-c.z)-c.r*(GMORE?0.75:1);if(d<e)e=d;if(e<0)break;}if(e<0)continue;
       const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8;if(sl>0.8)continue;
