@@ -5367,6 +5367,7 @@ function updWeather(dt,night){
   if(!W.scrub){if(I>0.03&&W.kind==='snow')st.snow=Math.min(1,(st.snow||0)+dt*(0.25+I)*I/38);
     else{const dF=yearDay(),hold=dF>=7&&dF<13.5,thaw=dF>=13.5;if(!hold)st.snow=Math.max(0,(st.snow||0)-dt/(thaw?CYCLE*0.45:W.kind==='rain'&&I>0.03?70:260));}}
     {const dF=yearDay();if(!W.manual&&dF>=7.15&&dF<13.5)st.snow=Math.max(st.snow||0,smooth(7.15,8,dF));}  /* winter: everything buried white from the 2nd winter day to the last day */
+  if(window.LAB_NOSNOW)st.snow=0;
   SNOWU.uSnow.value=st.snow||0;
   const lit=st.fuel>0,mt=lit?1.9+2.6*Math.min(1,st.fuel*1.4):0;meltR+=(mt-meltR)*Math.min(1,dt*(mt>meltR?0.5:0.05));SNOWU.uFire.value.set(FIRE.x,FIRE.z,meltR);
   if((snowScanT-=dt)<=0){snowScanT=st.snow>0.001?1.5:4;snowScan();}
@@ -8519,7 +8520,7 @@ const GR=(()=>{
   let acc=0,life=(st.snow||0)>0.3?0:1;const _sd=new THREE.Vector3();
   const tick=dt=>{u.uT.value+=dt;
     /* life: once snow has settled the grass dies back (about a minute); after the thaw it greens up again over about half a day */
-    {const sn=st.snow||0;if(sn>0.3)life=Math.max(0,life-dt/60);else if(sn<0.25)life=Math.min(1,life+dt/(CYCLE*0.5));u.uLife.value=life;}
+    {const sn=st.snow||0;if(sn>0.3)life=Math.max(0,life-dt/60);else if(sn<0.25)life=Math.min(1,life+dt/(CYCLE*0.5));if(window.LAB_NOSNOW)life=1;u.uLife.value=life;}
     if(!GS.on){if(cells.size)clear();return;}if(!geo)geo=mkGeo();
     const Rr=(low?(isTouch&&LITE?15:18):30);u.uR.value=Rr;u.uCam.value.set(player.x,player.y,player.z);
     /* cells: build the nearest missing ones (a few per frame), thin the far ones, drop the ones out of reach */
@@ -8625,6 +8626,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   const box=document.createElement('div');box.id='labP';box.innerHTML=`<button id="labX" aria-label="Close lab panel">×</button><b>${SHOW?'Look Lab':'Visual Lab'}</b> · <span id="labNow"></span>
     <h5>Time of day</h5><input id="labT" type="range" min="0" max="1000" step="1"><div class="r" id="labTB"></div>
     <h5>Weather</h5><div class="r" id="labW"></div>
+    <h5>Snow on the ground</h5><div class="r" id="labSn"></div>
     <h5>Night glow / aurora</h5><div class="r"><button id="labG">Off</button></div>
     <h5>Leaf storm</h5><div class="r"><button id="lsOn">Off</button><span id="lsPal"></span></div>
     <div id="lsSl"></div>
@@ -8648,6 +8650,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   const mk=(id,list,fn)=>{const el=$(id);el.innerHTML=list.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
     el.onclick=e=>{const k=e.target.dataset.k;if(!k)return;el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===e.target));fn(k);};};
   mk('labW',[['clear','Clear'],['fog','Fog'],['rain','Rain'],['snow','Snow']],setWx);
+  mk('labSn',[['keep','Keep'],['erase','Erase']],k=>{window.LAB_NOSNOW=k==='erase';if(window.LAB_NOSNOW)st.snow=0;});   /* Erase: no settled snow (even in winter), so grass and ground can be judged; the white peaks above the snow line stay */
   mk('labC',[['game','Game'],['top','Top-down'],['horizon','Horizon'],['close','Close-up']],setCam);
   let glow=false;$('labG').onclick=()=>{glow=!glow;setGlow(glow);$('labG').textContent=glow?'On':'Off';$('labG').classList.toggle('on',glow);};
   {const SL=[['amount','Amount'],['speed','Speed',0.1,3],['grav','Gravity (fall speed)'],['wind','Wind'],['dir','Wind direction'],['size','Leaf size',0.4,2.5],['near','Leaves at the camera'],['blur','Motion blur'],['glint','Catch the light']];
