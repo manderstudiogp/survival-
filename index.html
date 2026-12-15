@@ -8575,6 +8575,8 @@ const GR=(()=>{
      models/grass_cards.png; each clump here is then two crossed cards showing one of them, keeping all the wind, push, snow and colour
      logic above (the picture adds the blade shapes and their shading). ?oldgrass: the plain blades */
   const GCARD=ALP&&!/[?&]oldgrass/.test(location.search);
+  /* GMORE (mountain map): grass right up to the trail and road edges and in among the trees, with fewer bare patches. ?lessgrass: as before */
+  const GMORE=ALP&&!/[?&]lessgrass/.test(location.search);
   if(GCARD)new THREE.TextureLoader().load('models/grass_cards.png',t=>{t.encoding=THREE.LinearEncoding;t.anisotropy=4;mat.map=t;
     const ms=!!rt.isWebGLMultisampleRenderTarget;mat.alphaTest=ms?0.2:0.45;if(ms)mat.alphaToCoverage=true;mat.needsUpdate=true;clear();});
   const cardGeo=()=>{const pos=[],nor=[],hh=[],uv=[],idx=[],Wc=0.42;
@@ -8597,17 +8599,17 @@ const GR=(()=>{
   const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.55):1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
+  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.55):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
       const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;if(waterAt(x,z)!==null)continue;
-      let e=Math.min(trailD(x,z)-0.8,WORLD_?WORLD_.roadD(x,z)-2.3:99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
-      for(const c of cols){const d=hyp(x-c.x,z-c.z)-c.r;if(d<e)e=d;if(e<0)break;}if(e<0)continue;
+      let e=Math.min(trailD(x,z)-(GMORE?0.4:0.8),WORLD_?WORLD_.roadD(x,z)-(GMORE?1.7:2.3):99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
+      for(const c of cols){const d=hyp(x-c.x,z-c.z)-c.r*(GMORE?0.75:1);if(d<e)e=d;if(e<0)break;}if(e<0)continue;
       const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8;if(sl>0.8)continue;
       e=Math.min(e,(0.8-sl)*5);if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])if(waterAt(x+dx*1.2,z+dz*1.2)!==null){e=Math.min(e,0.6);break;}
       const n1=noise(x*0.55+3,z*0.55-7)*0.67,n2=noise(z*0.9-11,x*0.9+5)*0.67;
-      const keep=smooth(0,eW,e)*(1-GS.rnd*0.85*smooth(0.05,0.6,-n1));if(r1>keep)continue;
+      const keep=smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
       const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e));
       const dry=clamp(GS.dry+(n2*0.55+(r3-0.5)*0.5)*(0.35+GS.rnd),0,1);
       ps.set(x,h-0.02,z);q.setFromAxisAngle(ax,r4*6.283);const ws=0.8+0.5*R();sc.set(ws,hs,ws);m4.compose(ps,q,sc);M.push(m4.clone());A.push(dry,R(),R(),0);
