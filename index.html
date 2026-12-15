@@ -1922,6 +1922,10 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
     for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],-10,-10,-10,0,0,0,0,1,1,[0,1,0]);   /* ponds and lakes are still water (aS<-5): no current bands drifting over them */SR+=200;}
   /* where a stream or its end pool runs into a lake, the two surfaces lay a hair apart and flickered through each other: tuck the stream
      just under the lake there */
+  /* the same at each stream's own end pool: the last metres of the stream (a flat strip) sat on top of the round pool like a block; tuck
+     everything of a stream inside its pool just under the pool's surface, so the stream simply runs into it */
+  if(ALP)for(const R of W_.RIVS){const e=R.pts[R.pts.length-1],py=R.wl[R.wl.length-1],pr=(R.pondR||0)+0.4;if(!(pr>0.5))continue;
+    for(let i=0;i<pos.length;i+=3){if(pos[i+1]<=py)continue;const d=Math.hypot(pos[i]-e[0],pos[i+2]-e[1]);if(d<pr&&pos[i+1]-py<0.6&&pos[i+1]-py>0.001)pos[i+1]=py-0.05;}}
   if(ALP&&W_.LAKES)for(let i=0;i<pos.length;i+=3){const x=pos[i],y=pos[i+1],z=pos[i+2];for(const L_ of W_.LAKES){if(!isFinite(L_.wl))continue;const d=Math.hypot(x-L_.x,z-L_.z);
       if(d<L_.R+0.6&&Math.abs(y-L_.wl)>0.003&&Math.abs(y-L_.wl)<0.3){pos[i+1]=Math.min(y,L_.wl-0.06);break;}}}
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
