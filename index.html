@@ -6439,7 +6439,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     if(kmat&&m0&&m0.normalMap){kmat.normalMap=m0.normalMap;kmat.normalScale.copy(m0.normalScale).multiplyScalar(0.9);}
     if(kmat){kmat.userData.sway=true;kmat.onBeforeCompile=TREESWAY;kmat.customProgramCacheKey=()=>'kit-sway';}
     const lm=Object.keys(M||{}).map(k=>M[k]).find(x=>x&&x.alphaTest>0&&x.map);let fmat=null;
-    if(kmat&&lm){lm.map.encoding=THREE.LinearEncoding;fmat=new THREE.MeshPhongMaterial({map:lm.map,vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,shininess:0,specular:0});
+    if(kmat&&lm){lm.map.encoding=THREE.LinearEncoding;fmat=new THREE.MeshPhongMaterial({map:lm.map,vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,shininess:0,specular:0});if(rt.isWebGLMultisampleRenderTarget){fmat.alphaTest=0.15;fmat.alphaToCoverage=true;}   /* with multisampling: leaf cards fade out at their edges instead of a hard cut */
       fmat.userData.sway=true;fmat.onBeforeCompile=TREESWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut';}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!FACETK&&(!kmat||!g0.attributes.uv)){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */

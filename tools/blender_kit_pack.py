@@ -11,10 +11,20 @@ The material carries both textures, so GLTFLoader sets up the normal map the way
 """
 import sys,os,re,json,struct,base64,numpy as np
 from PIL import Image
-AO=0.6;COLS=5;CSIZE=int(os.environ.get('KIT_SIZE',4096));NSIZE=CSIZE//2
+AO=float(os.environ.get("KIT_AO",0.6));COLS=5;CSIZE=int(os.environ.get('KIT_SIZE',4096));NSIZE=CSIZE//2
 from PIL import ImageDraw,ImageFilter
 CATS={}   # name -> category (conifer/autumn/snowy/dead), from tools/cfg/<name>.json if it has items; drives brightness and leaf cards
 BRIGHT={'autumn':1.08}
+
+def dilate(a,m,n=24):
+  """fill the unbaked black gaps between UV islands with the nearest island colour, so mip-mapped (distant) trees never
+  pick up black around every leaf (that read as scratchy dark outlines)"""
+  c=a*m[...,None];w=m.astype(np.float32)[...,None]
+  for _ in range(n):
+    pc=np.pad(c,((1,1),(1,1),(0,0)),'edge');pw=np.pad(w,((1,1),(1,1),(0,0)),'edge')
+    sc=pc[:-2,1:-1]+pc[2:,1:-1]+pc[1:-1,:-2]+pc[1:-1,2:];sw=pw[:-2,1:-1]+pw[2:,1:-1]+pw[1:-1,:-2]+pw[1:-1,2:]
+    e=w[...,0]<0.5;c[e]=sc[e];w[e]=sw[e]
+  return np.where(w>0.5,c/np.maximum(w,1e-6),a.mean((0,1))).astype(np.float32)
 
 def leaf_sprites(path):
   """leaf-clump sprites for the fluffy crown edge, white (tinted per card by vertex colour), alpha = leaf shapes.
@@ -94,7 +104,7 @@ def main(glb,bakes,name,order):
     P,N,UV,I=M[nm];c,r=k%COLS,k//COLS
     a=np.asarray(Image.open(f'{bakes}/{nm}_albedo.png').convert('RGB')).astype(np.float32)
     o=np.asarray(Image.open(f'{bakes}/{nm}_ao.png').convert('L')).astype(np.float32)[...,None]/255
-    a=np.clip(a*(1-AO*(1-o))*BRIGHT.get(CATS.get(nm),1.0),0,255).astype(np.uint8)
+    m_=a.sum(-1)>3;o=np.where(m_[...,None],o,1.0);a=dilate(a,m_);a=np.clip(a*(1-AO*(1-o))*BRIGHT.get(CATS.get(nm),1.0),0,255).astype(np.uint8)
     ts=int(CSIZE*tile);col.paste(Image.fromarray(a).resize((ts,ts),Image.LANCZOS),(c*ts,r*ts))
     tn=int(NSIZE*tile);nor.paste(Image.open(f'{bakes}/{nm}_normal.png').convert('RGB').resize((tn,tn),Image.LANCZOS),(c*tn,r*tn))
     uv=np.c_[(c+np.clip(UV[:,0],0,1))*tile,(r+np.clip(UV[:,1],0,1))*tile].astype('<f4')
