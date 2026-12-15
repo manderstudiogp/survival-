@@ -1907,8 +1907,16 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   let SR=3000;for(const R of W_.RIVS){const rows=[],L=R.S[R.S.length-1];
     for(let s_=0;s_<=L;s_+=0.4){const[x,z]=W_.rAt(R,s_),[x2,z2]=W_.rAt(R,Math.min(L,s_+0.4)),[x1,z1]=W_.rAt(R,Math.max(0,s_-0.4)),tx=x2-x1,tz=z2-z1,tl=hyp(tx,tz)||1,nx=-tz/tl,nz=tx/tl,y=W_.rWL(R,s_),w=R.hw+0.35;
       const drop=W_.rWL(R,Math.max(0,s_-0.6))-W_.rWL(R,Math.min(L,s_+0.6));rows.push({p:[[x-nx*w,y,z-nz*w],[x,y,z],[x+nx*w,y,z+nz*w]],s:SR+s_,f:clamp(drop*4.5,0,1)});}
-    strip(rows,[0,1,0]);const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=Math.max(20,Math.round(R.pondR*5)),ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
+    strip(rows,[0,1,0]);
+    /* a clear source: a small spring pool where the stream begins (mossy boulders are set around it by the plant kit) */
+    if(ALP){const b=R.pts[0],y0=W_.rWL(R,0)+0.01,m_=16,rg=[],rr_=R.hw+0.75;for(let k=0;k<m_;k++){const a=k/m_*6.283;rg.push([b[0]+Math.cos(a)*rr_,y0,b[1]+Math.sin(a)*rr_]);}
+      for(let k=0;k<m_;k++)tri([b[0],y0,b[1]],rg[(k+1)%m_],rg[k],-10,-10,-10,0.25,0.25,0.25,0,1,1,[0,1,0]);}
+    const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=Math.max(20,Math.round(R.pondR*5)),ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
     for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],-10,-10,-10,0,0,0,0,1,1,[0,1,0]);   /* ponds and lakes are still water (aS<-5): no current bands drifting over them */SR+=200;}
+  /* where a stream or its end pool runs into a lake, the two surfaces lay a hair apart and flickered through each other: tuck the stream
+     just under the lake there */
+  if(ALP&&W_.LAKES)for(let i=0;i<pos.length;i+=3){const x=pos[i],y=pos[i+1],z=pos[i+2];for(const L_ of W_.LAKES){if(!isFinite(L_.wl))continue;const d=Math.hypot(x-L_.x,z-L_.z);
+      if(d<L_.R+0.6&&Math.abs(y-L_.wl)>0.003&&Math.abs(y-L_.wl)<0.3){pos[i+1]=Math.min(y,L_.wl-0.06);break;}}}
   const n=pos.length/3,ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));ge.computeVertexNormals();
   ge.setAttribute('aS',new THREE.BufferAttribute(new Float32Array(aS),1));ge.setAttribute('aFoam',new THREE.BufferAttribute(new Float32Array(aF),1));
   ge.setAttribute('aNear',new THREE.BufferAttribute(new Float32Array(aF.map(f=>f*0.8)),1));ge.setAttribute('aC',new THREE.BufferAttribute(new Float32Array(aCx),1));
@@ -6564,6 +6572,11 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       put(mg,A[nm],x,H(x,z)-(nm.startsWith('log')?0.15:0.03),z,kr()*6.283,krr(0.7,1.05));m++;n++;}
     for(let i=0,m=0;i<6000&&m<24*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-14||y>sy+2||grad(x,z)[0]>0.5||!dry(x,z)||!clear(x,z,1.5))continue;
       const a=edge(x,z,2.5);if(a===null)continue;put(mg,A.tree_windswept,x,y-0.1,z,a+Math.PI/2,krr(0.85,1.2));m++;n++;}   /* windswept trees lean out over a drop */
+    /* stream sources: mossy boulders and ferns around each spring pool, so every stream visibly starts somewhere */
+    {let ss=(ALPSEED*4243+5)>>>0;const sr=()=>{ss=(Math.imul(ss,1664525)+1013904223)>>>0;return ss/4294967296;};
+     for(const R_ of W.RIVS){const b=R_.pts[0],b2=R_.pts[1]||b,dx=b[0]-b2[0],dz=b[1]-b2[1],dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,rr_=R_.hw+0.9;
+       for(const[off,nm,sc]of[[0,'fern_on_boulder',1.25],[1.1,'fern_on_rock',0.9],[-1.1,'fern_on_rock',0.85],[2.2,'fern_a',0.9],[-2.2,'fern_b',0.9]]){
+         const a=Math.atan2(uz,ux)+off*0.55,x=b[0]+Math.cos(a)*rr_,z=b[1]+Math.sin(a)*rr_;if(!dry(x,z))continue;put(mg,A[nm],x,H(x,z)-0.05,z,sr()*6.283,sc);n++;}}}
     /* forest floor (own random stream, so nothing after it moves): ferns, leafy bushes and mossy logs among the trunks of the forest */
     {let fs=(ALPSEED*7919+13)>>>0;const fr=()=>{fs=(Math.imul(fs,1664525)+1013904223)>>>0;return fs/4294967296;};
      const FL=['fern_a','fern_b','fern_a','fern_b','fern_on_rock','fern_on_boulder','bush_green','bush_dense','bush_leafy','bush_bigleaf','shrub_dark','log_mossy','log_short_a','log_short_b'];
