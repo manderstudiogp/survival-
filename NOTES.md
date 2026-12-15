@@ -52,5 +52,7 @@ by the hi3d_pack split boxes (+ the 4 cuts), sized like hi3d_pack (size axis, ce
 bakes_plantkit (512) / bakes_cliffkit (1024), plantkit_lo.glb / cliffkit_lo.glb on the Mac. Packed with blender_kit_pack (KIT_SIZE=2048 for
 plants; COLS grows with the count). Game: texKit(M) gives a textured merger (mg.T) used by put() for pieces with UVs; build() makes 24 m
 cells of it with the kit material (map + bump). Old flat packs still work. Kit tris went 1.2 M -> 2.2 M (seed 7), worth watching on phones.
+User missed the game's own faceted autumn trees (decidGeo): now half the autumn spots keep them (forest pick returns null -> old
+variant stays; camp: half the non-pine trees skipped). Seed 7: 307 old autumn + 299 kit autumn, conifers/snowy/dead all kit.
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.

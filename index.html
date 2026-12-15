@@ -6411,10 +6411,11 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if(r<0.035)return of(nv,'dead')[(r2*2)|0];
       if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-11,sy-5,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
+      if(tr()<0.5)return null;   /* half the autumn spots keep the game's own faceted autumn trees (the art-style look), half get kit trees */
       const L=of(nv,'autumn');return L[(r2*L.length)|0];});
     /* the choppable trees around camp (older procedural pines and autumn trees, not part of WTREES) get kit trees too, same height */
     const byC=c=>vs.filter(v=>v.cat===c);let nc=0;   /* (also the cone pines an older prop pack put there; no wind-bent coast trees on this map) */
-    if(kmat)for(const q of trees){if(q.state!=='up'||q.mesh.material.map)continue;const r=tr(),r2=tr();
+    if(kmat)for(const q of trees){if(q.state!=='up'||q.mesh.material.map)continue;const r=tr(),r2=tr();if(!q.pine&&tr()<0.5)continue;   /* keep half the faceted autumn trees */
       const L=r<0.03?byC('dead'):q.pine?byC(q.base>W.snowY(q.x,q.z)-5?'snowy':'conifer'):byC('autumn'),v=L[(r2*L.length)|0];if(!v||!v.mat)continue;
       const sc=q.H/v.H,m=v.mat.clone();m.userData.sway=true;m.onBeforeCompile=TREESWAY;m.customProgramCacheKey=()=>'kit-sway';m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;
       if(v.fluff){const c=new THREE.Mesh(v.fluff,v.fmat);c.receiveShadow=true;q.mesh.add(c);}
