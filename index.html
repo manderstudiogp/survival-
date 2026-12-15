@@ -1673,10 +1673,10 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
      pebbles rendered from above, seamless) multiply the ground's own colours up close; which tile shows follows the colour already there
      (green: grass, darker green: moss, brown: litter/dirt, grey rock: a little grit), fading out with distance and on steep faces. ?noground: off */
   if(ALP&&!/[?&]noground/.test(location.search)){const TL=new THREE.TextureLoader(),gt=n=>{const t=TL.load('models/ground_'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.encoding=THREE.LinearEncoding;return t;};
-    const GU={tGr:{value:gt('grass')},tMo:{value:gt('moss')},tLi:{value:gt('litter')},tDi:{value:gt('dirt')},uGD:{value:0.8}};window.GROUND_GU=GU;
+    const GU={tGr:{value:gt('grass')},tMo:{value:gt('moss')},tLi:{value:gt('litter')},tDi:{value:gt('dirt')},tRk:{value:gt('rock')},uGD:{value:0.8}};window.GROUND_GU=GU;
     groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);
-      sh.vertexShader='varying vec3 vGW;varying float vGN;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n  vGW=(modelMatrix*vec4(transformed,1.)).xyz;vGN=normalize(mat3(modelMatrix)*objectNormal).y;');
-      sh.fragmentShader='uniform sampler2D tGr,tMo,tLi,tDi;uniform float uGD;varying vec3 vGW;varying float vGN;\n'+
+      sh.vertexShader='varying vec3 vGW;varying float vGN;varying vec3 vGNw;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n  vGW=(modelMatrix*vec4(transformed,1.)).xyz;vGNw=normalize(mat3(modelMatrix)*objectNormal);vGN=vGNw.y;');
+      sh.fragmentShader='uniform sampler2D tGr,tMo,tLi,tDi,tRk;uniform float uGD;varying vec3 vGW;varying float vGN;varying vec3 vGNw;\n'+
         'vec3 gDet(sampler2D t,vec2 uv,vec3 av){vec3 c=texture2D(t,uv).rgb;float l=dot(c,vec3(.3,.59,.11))/dot(av,vec3(.3,.59,.11));return mix(vec3(l),clamp(c/av,0.25,2.4),0.35);}\n'+
         sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+
         '  { vec3 c=vColor.rgb;float lum=dot(c,vec3(.3,.59,.11)),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));\n'+
@@ -1686,7 +1686,12 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
         '    vec3 dB=mix(gDet(tDi,uv,vec3(.238,.168,.097)),gDet(tLi,uv,vec3(.203,.112,.040)),smoothstep(0.3,0.7,n)*0.8);\n'+
         '    float wG=gr,wB=br*(1.-gr),wR=rk*0.3;vec3 d=(dG*wG+dB*wB+mix(vec3(1.),gDet(tDi,uv*1.7,vec3(.238,.168,.097)),0.5)*wR+vec3(1.)*max(0.,1.-wG-wB-wR))/max(1.,wG+wB+wR);\n'+
         '    float fd=uGD*(1.-smoothstep(28.,85.,length(vGW-cameraPosition)))*smoothstep(0.55,0.85,vGN);\n'+
-        '    diffuseColor.rgb*=mix(vec3(1.),d,fd); }');};
+        '    diffuseColor.rgb*=mix(vec3(1.),d,fd);\n'+
+        /* cliffs: a faceted rock surface baked in Blender (hundreds of flat stones, rendered from above, seamless) wrapped onto steep faces
+           from the side, a little taller than wide like strata, so big flat cliff planes read as broken rock */
+        '    float st=(1.-smoothstep(0.5,0.85,vGN))*uGD;if(st>0.01){vec3 an=abs(vGNw);float wx=an.x/(an.x+an.z+1e-4);\n'+
+        '      float r1=dot(texture2D(tRk,vGW.zy/vec2(4.,6.)).rgb,vec3(.3,.59,.11)),r2=dot(texture2D(tRk,vGW.xy/vec2(4.,6.)).rgb,vec3(.3,.59,.11));\n'+
+        '      diffuseColor.rgb*=mix(1.,clamp(mix(r2,r1,wx)/0.25,0.45,1.7),st*0.8*(1.-smoothstep(45.,120.,length(vGW-cameraPosition))));} }');};
     groundMat.customProgramCacheKey=()=>'ground-detail';}
   const gm=new THREE.Mesh(gnd,groundMat);gm.receiveShadow=true;gm.castShadow=true;scene.add(gm);
   /* the coast band: a fine polar strip from a few metres inland of the shore out past the shelf and beach, so the stepped cliffs
