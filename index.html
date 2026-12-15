@@ -2157,11 +2157,11 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       place(0);L.forEach((it,n)=>{im.setColorAt(n,_c.setRGB(it.k,it.k,it.k));it.im=im;it.n=n;});im.userData.place=place;scene.add(im);meshes.push(im);
       /* distant version (kit trees with a _far mesh): same instances, shown instead of the full tree past WTREES.nearR; the near mesh stays
          the one all code edits (felling, clearing, rescaling), the cull loop copies its matrices over when they change */
-      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz,L),farMat(im.material),L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
+      if(v.t.far){const f=new THREE.InstancedMesh(share(v.t.far,cx,cz,L),v.t.farStand?(v.t.farStand.t.mat?(v.t.farStand.t.imat||(v.t.farStand.t.imat=dither(v.t.farStand.t.mat.clone()))):tm):farMat(im.material),L.length);f.position.set(cx,0,cz);f.castShadow=!isTouch;f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.visible=false;f.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.far=f;scene.add(f);far.push(f);}
       /* very distant version (~60-70 tris): beyond the old draw distance, out to the map edge, so far forest never vanishes; no shadows */
-      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz,L),farMat(im.material),L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
+      if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.xfar,cx,cz,L),v.t.farStand?(v.t.farStand.t.mat?(v.t.farStand.t.imat||(v.t.farStand.t.imat=dither(v.t.farStand.t.mat.clone()))):tm):farMat(im.material),L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
         x.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>x.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));x.visible=false;x.userData={near:im,ver:im.instanceMatrix.version};
         im.userData.xfar=x;scene.add(x);xfar.push(x);}
       if(v.t.far)im.visible=false;   /* shown by vis() at once (no full-detail flash of the whole forest) */
@@ -6440,6 +6440,11 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!kmat||!g0.attributes.uv){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:geo===g0&&A[nm+'_far']||null,xfar:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
+    /* clean distance: past the near range each textured kit tree is drawn as one of the game's own faceted trees (pines for conifers,
+       autumn trees for leafy ones) at the same height; the busy baked leaf texture read as scratchy noise at a distance. ?kitfar keeps the old way */
+    if(!/[?&]kitfar/.test(location.search)){const SI={pine:[],dec:[]};for(const it of WTREES.items){const v=it.v;if(v.kit&&!/^art/.test(v.kit))continue;const L=v.pine?SI.pine:SI.dec;if(!L.includes(v))L.push(v);}
+      vs.forEach((e,i)=>{if(e.cat==='dead'||e.geo!==A[e.name])return;const L=e.pine?SI.pine:SI.dec;if(!L.length)return;const src=L[(i*7+3)%L.length],g=src.t.geo.clone();
+        g.computeBoundingBox();const k=e.H/Math.max(0.5,g.boundingBox.max.y);g.scale(k,k,k);e.far=g;e.xfar=g;e.farStand=src;});}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
