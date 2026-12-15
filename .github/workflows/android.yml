@@ -1,7 +1,7 @@
 name: Build Android APK
 on:
   push:
-    branches: [main, online-test]
+    branches: [main, online-test, style-lab]
   workflow_dispatch: {}
 permissions:
   contents: write
