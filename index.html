@@ -6444,7 +6444,20 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       const sc=q.H/v.H,m=v.mat.clone();m.userData.sway=true;m.onBeforeCompile=TREESWAY;m.customProgramCacheKey=()=>'kit-sway';m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;
       if(v.fluff){const c=new THREE.Mesh(v.fluff,v.fmat);c.receiveShadow=true;q.mesh.add(c);}
       q.s=sc;q.tH=v.H;q.tR=v.R;q.R=v.R*sc;q.pine=v.pine;q.mesh.scale.setScalar(sc);nc++;}
-    console.log('Tree kit: '+vs.length+' trees swapped into '+WTREES.items.length+' places, '+nc+' camp trees');});
+    console.log('Tree kit: '+vs.length+' trees swapped into '+WTREES.items.length+' places, '+nc+' camp trees');
+    /* some graphics drivers (seen on Windows) refuse the kit tree shader, so those trees draw nothing: watch for a failed compile and
+       fall back a step at a time (1: no bump map, 2: also no wind sway); TREE_SHADER_ERR keeps the driver's message for the lab readout */
+    {let lvl=0,quiet=0;const seen=new Set();const iv=setInterval(()=>{
+      const bad=renderer.info.programs.find(p=>p.diagnostics&&p.diagnostics.runnable===false&&!seen.has(p)&&/kit-sway|wtree-dither-map/.test(p.cacheKey));
+      if(!bad){if(++quiet>40)clearInterval(iv);return;}quiet=0;renderer.info.programs.forEach(p=>seen.add(p));
+      const d=bad.diagnostics,lg=(d.vertexShader&&d.vertexShader.log||'')+'\n'+(d.fragmentShader&&d.fragmentShader.log||'');
+      window.TREE_SHADER_ERR=(lg.match(/ERROR[^\n]*/g)||[String(d.programLog||'').slice(0,200)]).slice(0,3);window.TREE_FALLBACK=++lvl;
+      console.warn('Tree kit shader failed, fallback step '+lvl+': '+window.TREE_SHADER_ERR.join(' | '));
+      const mats=new Set();for(const m of WTREES.meshes.concat(WTREES.far,WTREES.xfar||[],WTREES.fluff))if(m.material)mats.add(m.material);
+      for(const q of trees)if(q.mat&&q.mat.map&&q.mat.userData&&q.mat.userData.sway)mats.add(q.mat);
+      for(const m of mats){if(!m.map)continue;if(m.normalMap)m.normalMap=null;
+        if(lvl>=2){m.userData.sway=false;if(m.onBeforeCompile===TREESWAY){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'kit-still';}}m.needsUpdate=true;}
+      if(lvl>=2)clearInterval(iv);},1000);}});
   packLoad('plantkit',(A,M)=>{const mg=new Merger();mg.T=texKit(M);let n=0;
     const SHORE_IN=['reeds','cattails'],SHORE=['reeds','cattails','agave_a','agave_b','agave_c','agave_striped','succulent_mat'];
     for(const L of W.LAKES)for(let k=0;k<(L.R>=8?26:7)*NB;k++){const a=kr()*6.283,r=L.R+krr(-0.5,3),x=L.x+Math.cos(a)*r,z=L.z+Math.sin(a)*r;if(!clear(x,z,0.4))continue;
@@ -8598,7 +8611,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
      const tc=document.createElement('div');tc.id='treeChk';tc.style.cssText='position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:99;font:11px/1.3 ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;pointer-events:none;max-width:90vw;white-space:pre-wrap';document.body.appendChild(tc);
      setInterval(()=>{try{const W=WTREES;if(!W){tc.textContent='trees: none';return;}const cnt=a=>(a||[]).reduce((n,m)=>n+(m.visible?m.count:0),0);
        const kit=W.items.filter(i=>i.v.kit&&!/^art/.test(i.v.kit)).length,art=W.items.filter(i=>/^art/.test(i.v.kit||'')).length,gone=W.items.filter(i=>i.gone).length;
-       tc.textContent='trees '+W.items.length+' (kit '+kit+', art '+art+', cleared '+gone+') · drawn near '+cnt(W.meshes)+' far '+cnt(W.far)+' xfar '+cnt(W.xfar)+(errs.length?'\nERR: '+errs.slice(-2).join(' | '):'');}catch(e){tc.textContent='tree check: '+e.message;}},700);}
+       tc.textContent='trees '+W.items.length+' (kit '+kit+', art '+art+', cleared '+gone+') · drawn near '+cnt(W.meshes)+' far '+cnt(W.far)+' xfar '+cnt(W.xfar)+(window.TREE_FALLBACK?'\nkit shader fallback '+TREE_FALLBACK+': '+(window.TREE_SHADER_ERR||[]).join(' | '):'')+(errs.length?'\nERR: '+errs.slice(-2).join(' | '):'');}catch(e){tc.textContent='tree check: '+e.message;}},700);}
     $('labPerf').onclick=()=>{out.textContent='Profiling… (about 10 s)';$('labPerf').disabled=true;
       setTimeout(()=>renderProfile(rows=>{const base=rows[0].total,f=v=>v.toFixed(1).padStart(5);
         txt='ms per frame      total  saved  scene mirror post  blur  logic\n'+rows.map(r=>(r.name.padEnd(18)+f(r.total)+(r===rows[0]?'      ':f(base-r.total)+' ')+f(r.scene)+f(r.mirror)+f(r.post)+f(r.blur)+f(r.logic))).join('\n')+
