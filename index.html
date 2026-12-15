@@ -2101,14 +2101,14 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const items=[];
   /* All Mountain Terrain forest zones (?oldforest = the old scatter): big connected forest masses packed tighter (mostly conifers),
      open meadows, sparse edges with autumn accents; low ground (well under the snowline) holds dense autumn groves. */
-  const NEWF=ALP&&!/[?&]oldforest/.test(location.search),STEP=NEWF?1.35:1.9,JIT=NEWF?0.55:0.85;let fm2=0;
+  const NEWF=ALP&&!/[?&]oldforest/.test(location.search),STEP=NEWF?1.12:1.9,JIT=NEWF?0.45:0.85;let fm2=0;
   /* small lakes sit hidden in thick forest (the biggest lake keeps its open shore) */
   const bigL=ALP?W_.LAKES.reduce((a,L)=>!a||L.R>a.R?L:a,null):null,inPond=(x,z)=>ALP&&W_.LAKES.some(L=>L!==bigL&&hyp(x-L.x,z-L.z)<L.R+16);
   for(let z=-WS+3;z<WS-3;z+=STEP)for(let x=-WS+3;x<WS-3;x+=STEP){const px=x+wrr(-JIT,JIT),pz=z+wrr(-JIT,JIT),e=W_.ew(px,pz);
     if((ALP?hyp(px-FIRE.x,pz-FIRE.z)<7||hyp(px-TRUCK.x,pz-TRUCK.z)<5||(hyp(px,pz)<16&&wr()>0.12):e<33.5)||W_.cdAt(px,pz)<10||(W_.cdAt(px,pz)<26&&W_.C.slopeW(px,pz)>0.25))continue;const fm=0.8*W_.vn(px/26+3,pz/26+1)+0.3*W_.vn(px/9,pz/9);
     const nearG=W_.GG.some(g=>{const[u,v]=W_.gLoc(g,px,pz);return Math.abs(u)<g.L/2+4&&Math.abs(v)<g.Wt/2+9;});
     if(NEWF){fm2=0.8*W_.vn(px/48+3,pz/48+1)+0.3*W_.vn(px/13,pz/13);const low=W_.gridH(px,pz)<W_.snowY(px,pz)-11,gv=W_.vn(px/22+5,pz/22-7);
-      if(wr()>(inPond(px,pz)||fm2>-0.22?0.94:low&&gv>0.1?0.75:fm2>-0.45?0.25:0.03))continue;}   /* forest mass (and around the ponds), valley groves, edges, meadows and fields */
+      if(wr()>(inPond(px,pz)||fm2>-0.5?0.96:fm2>-0.62?0.35:0.06))continue;}   /* near-total forest (and around the ponds); only small clearings stay open */
     else if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
     else if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
     const rq_=W_.riverAt(px,pz);if(rq_&&rq_.dd<2.2)continue;
@@ -2116,10 +2116,10 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(NEWF?(y>tl+1.5||wr()<smooth(tl-2.5,tl+1.5,y)):(y>tl+1||wr()<smooth(tl-6,tl+1,y)))continue;}   /* treeline: thinning out under the snow (zoned forest: dense almost up to it, then quickly sparse) */
     const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),hy=W_.gridH(px,pz),sy_=W_.snowY(px,pz),
-      dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.22?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
+      dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.4?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
         :ALP?wr()<(hy<sy_-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(NEWF?(fm2>0.35?1.15:fm2<-0.1?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:wr()*6.28,s,v,k:wrr(0.86,1.06),H:v.t.H*s});}
-  const cap=NEWF?(isTouch?3600:9000):(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
+  const cap=NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
   if(!ALP){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
@@ -2166,7 +2166,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     for(const it of items){const v=pick(it,nv);if(!v)continue;it.s=it.H/v.t.H;it.v=v;}
     buildIM();for(const it of items)if(it.gone){it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;}
     try{REFL_HIDE=null;}catch(e){}};
-  WTREES={meshes,far,fluff,nearR:NEWF?(isTouch?28:38):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
+  WTREES={meshes,far,fluff,nearR:NEWF?(isTouch?24:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
 {
   // rocks
   SOLIDS.rec=CLIMBOVER;for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
