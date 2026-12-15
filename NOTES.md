@@ -41,5 +41,11 @@ Distant versions: Blender `<tree>_far` = Decimate of the _lo to 450 tris (dead 3
 `<tree>_far` meshes in models/treekit.json. Game: per chunk/variant a second InstancedMesh (WTREES.far), shown instead of the near one
 past WTREES.nearR (44 m, touch 34); near stays the one code edits, the cull loop copies matrices when instanceMatrix.version changes.
 Seed 7 camp view: 2.5 M tree tris with far versions vs 6.0 M all full.
+Dec 14 late: wind sway (TREEW.uTW = dir x/z, strength y, time w; set each frame next to the grass wind from LS.wind/LS.dir/GS.sway;
+TREESWAY(sh) bends by local height in world wind direction; kit materials carry userData.sway, dither() and addTree keep it) and leaf cards
+(blender_kit_pack makes <tree>_fluff: ~120-150 alpha cards per crown, tinted from the colour atlas, lit with the crown normal; sprite
+models/treekit_leaf.png, material 1 alphaTest 0.5; game: WTREES.fluff InstancedMeshes shown near only (0.8*nearR), no shadows; camp trees and
+felled trees get a child mesh). Kit code must pick the solid material (no alphaTest) for the trees: picking the first one gave white crowns.
+Floating islands removed from tree lo/far in Blender (snag twigs); autumn tiles x1.08; distant trees cast no shadow on touch devices.
 Test copy for other monitors: artifact 4f935310-4e52-494d-bb9e-eda3332b9092 "Paperland Tree Test" (full copy of the 0b75452 build, published with publish_files from the repo; refresh it the same way).
 Open: user to judge look; kit forest reads darker/browner than the old bright autumn crowns (could brighten autumn colours); heights unchanged (asked before cutting); perf: ~5–7x tris per tree vs procedural (no LOD yet); trunk/crown not split, so no sway. Other uploads (vehicles 165451, plant/forest packs 133212/133225, single props 133133/133146) are on the back burner.
