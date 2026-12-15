@@ -7389,7 +7389,7 @@ function renderReflection(){let h=WATER_Y;const c=camera;
   WU.tMat.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
   const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WTREES&&WTREES.xfar?WTREES.xfar:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
   /* the forest in the mirror (mountain map): each tree in its light distant version (near ones too), and the ground, so lakes reflect the shore */
-  const rShow=[];if(ALP&&WTREES){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
+  const rShow=[];if(ALP&&WTREES&&!isTouch){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
       if(WTREES.meshes.includes(o)&&nr){nr.visible=true;rShow.push(nr);}else if(WTREES.far.includes(o)||WTREES.xfar.includes(o)||o===(WORLDM&&WORLDM.ground)||(WORLDM&&WORLDM.band.includes(o))){o.visible=true;rShow.push(o);}}}
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[clipPlane];
   renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);
@@ -8555,7 +8555,7 @@ const GR=(()=>{
   const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?0.55:1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
+  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.6:0.55):1),N=Math.round(CELL*CELL*dpm),eW=0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
