@@ -6426,8 +6426,8 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
      frosted conifers under the snowline, the odd dead snag; each keeps its old height (it.H). Own random stream, so the layout of
      everything else stays as it was. */
   /* FACETK: the kit trees rebuilt in the game's own faceted style (tools/facet_kit.py: solid flat-coloured clumps and cones, no leaf texture),
-     so they fog and blur as cleanly as everything else; ?kittex brings back the textured Blender trees */
-  const FACETK=!/[?&]kittex/.test(location.search);
+     so they fog and blur as cleanly as everything else; only with ?facet (the textured Blender trees are the default again) */
+  const FACETK=/[?&]facet\b/.test(location.search);
   if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad(FACETK?'facetkit':'treekit',(A,M)=>{
     const KIT={conifer:['redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_slim','pine_lodge','pine_scots'],   /* spruce_droop and fir_dark left out: their packed mesh is only a crown, 4 m off to the side (they floated) */
       autumn:['aspen_gold','larch_tiers','redwood_rust','larch_gold','fir_rust','pine_umbrella'],snowy:['spruce_snow','fir_frost','spruce_frost'],dead:['snag_burnt','snag_grey']};
