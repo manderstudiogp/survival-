@@ -677,6 +677,9 @@ const WORLD=MAP==='meadow'&&MAPH!=='hollow';let WORLD_=null;
 /* ALP: '#alpine', Visual Lab · All Mountain Terrain (DEV test map). Oregon Wilds' build with no coast or sea: a mountain range all round
    Ember Hollow, a wall of high peaks at the edge, snow, scree and a treeline. For trying the look and mood of big terrain. */
 const ALP=WORLD&&MAPH==='alpine';
+/* ALPC: the mountain map with the Oregon Wilds coast all round it (sea cliffs, beaches, sea stacks, shore plants, the sea, and Hecteta's
+   lighthouse with its light) in place of the wall of peaks at the edge. ?nocoast: the old ring of peaks */
+const ALPC=ALP&&!/[?&]nocoast/.test(location.search);
 /* its layout comes from a seed (the Visual Lab's "New map" button rolls a new one): every noise the world build reads is shifted by it */
 let ALPSEED=7;if(ALP){try{ALPSEED=+localStorage.getItem('plw-alp-seed')||7;}catch(e){}}const ALPO=[(ALPSEED*137.13)%911,(ALPSEED*71.37)%733];
 const LIM=MAP==='ocean'?29:18, RHW=2.1, CYCLE=240;
@@ -789,7 +792,7 @@ if(MAP==='meadow'){
     const mtn0=(x,z)=>{const e=ew(x,z),rg=smooth(-0.2,0.35,vn(x/50+31,z/50-17)),r1=rid(x/24+3,z/24+5),r2=rid(x/10-2,z/10+9);
       let h=(16*r1+3*r2*r1)*(0.25+0.75*rg)*smooth(14,40,hyp(x,z));   /* ranges anywhere past the spawn clearing (broad valleys where rg is low) */
       const tm=smooth(0.0,0.4,vn(x/36+13,z/36+71));if(tm>0&&h>2){const S=5.2,k=Math.floor(h/S),f=h/S-k;h+=(S*(k+smooth(0.5,0.92,f))-h)*tm;}   /* benches: flat shelves on the slopes, places to camp and build */
-      h+=30*smooth(84,98,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};
+      h+=(ALPC?0:30)*smooth(84,98,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};
     /* the range is built from big flat facets (about 3.8 m, four ground cells, split the same way as the ground mesh) so it reads like the mountain models */
     const FS=200/210*4,MC=new Map(),mC=(i,j)=>{const k=i*4096+j;let v=MC.get(k);if(v===undefined){v=mtn0(i*FS-100,j*FS-100);MC.set(k,v);}return v;};
     const mtn=(x,z)=>{const gx=(x+100)/FS,gz=(z+100)/FS,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j;
@@ -833,7 +836,7 @@ if(MAP==='meadow'){
     const slopeW=(x,z)=>{let m=0;for(const s of SLB){const dx=x-s.cx,dz=z-s.cz,u=(dx*s.ux+dz*s.uz)/s.ru,v=(-dx*s.uz+dz*s.ux)/s.rv;if(u*u+v*v<9)m=Math.max(m,Math.exp(-u*u-v*v));}return m;};
     const cliffK=(x,z)=>1-smooth(0.3,0.75,slopeW(x,z)+0.07*Math.sin(Math.atan2(z,x)*137));
     /* the slope correction only holds near the shore: behind a narrow headland it would shrink the distance far inland */
-    const coastD=(x,z)=>{if(ALP)return 999;const r=hyp(x,z),a=Math.atan2(z,x),RL=Rlow(a),R=RL+rag(a)*smooth(RL-4.5,RL-0.8,r),dR=(Rlow(a+0.002)-Rlow(a-0.002))/0.004,k=Math.sqrt(1+(dR/Math.max(r,9))**2);
+    const coastD=(x,z)=>{if(ALP&&!ALPC)return 999;const r=hyp(x,z),a=Math.atan2(z,x),RL=Rlow(a),R=RL+rag(a)*smooth(RL-4.5,RL-0.8,r),dR=(Rlow(a+0.002)-Rlow(a-0.002))/0.004,k=Math.sqrt(1+(dR/Math.max(r,9))**2);
       return (R-r)/(1+(k-1)*Math.exp(-Math.max(0,R-r)/12));};
     const footR=a=>Rb(a)+benchW(a)*(1-beachW(a))+12*beachW(a)+0.6;
     const strata=k=>{const s=clamp(k,0,1)*3,f=Math.floor(Math.min(s,2.999));return (f+smooth(0.45,1,s-f))/3;};
@@ -845,7 +848,7 @@ if(MAP==='meadow'){
       const e=-d,wb=benchW(a)*(1-b)+12*b,sl=0.05*(1-b)+0.11*b,yB=foot-sl*e+0.06*noise(x*2.1,z*2.1)*(1-b);
       const floor=SEA-1.4-1.8*smooth(0,8,e-wb)+0.25*noise(x*0.9,z*0.9);return Math.max(floor,yB-2.4*smooth(wb,wb+0.9,e));};
     /* sea stacks, skerries and arches round the whole coast (none off the long beach) */
-    const STACKS=[],ARCH=[];if(!ALP){let s_=4242;const h=()=>{s_=(Math.imul(s_,1664525)+1013904223)>>>0;return s_/4294967296;};
+    const STACKS=[],ARCH=[];if(!ALP||ALPC){let s_=4242;const h=()=>{s_=(Math.imul(s_,1664525)+1013904223)>>>0;return s_/4294967296;};
       for(let i=0;i<70;i++){const a=h()*6.283-Math.PI;if(beachW(a)>0.2)continue;const R_=footR(a)+3+h()*13;STACKS.push({x:Math.cos(a)*R_,z:Math.sin(a)*R_,r:1.1+h()*1.8,top:SEA+2.8+h()*(h()<0.3?12:8),k:'stack'});}
       for(let i=0;i<180;i++){const a=h()*6.283-Math.PI;if(beachW(a)>0.25)continue;const R_=footR(a)+0.3+h()*3.2;STACKS.push({x:Math.cos(a)*R_,z:Math.sin(a)*R_,r:0.5+h()*0.7,top:SEA+0.2+h()*1.3,k:'skerry'});}
       for(const[a]of HEADS.slice(0,3)){const R0=Rb(a)-CWc-0.3,R1=footR(a)+6.5,ax=Math.cos(a)*R0,az=Math.sin(a)*R0;ARCH.push({A:[ax,az],B:[Math.cos(a)*R1,Math.sin(a)*R1],yA:0,yB:0,rA:0,rB:1.9,land:true,a});}
@@ -923,7 +926,7 @@ if(MAP==='meadow'){
       if(u>=g.L/2-0.4&&u<g.L/2+16&&Math.abs(v)<0.9)return g.top-0.18;if(hyp(u-g.L/2-16.5,v)<1.9)return g.top-0.18;}return null;};
     const WK=new Uint8Array(GN*GN);
     for(let j=1;j<GN-1;j++)for(let i=1;i<GN-1;i++){const o=j*GN+i,sl=Math.max(Math.abs(GH[o+1]-GH[o-1]),Math.abs(GH[o+GN]-GH[o-GN]))/(2*GRES);
-      const x=-GE+i*GRES,z=-GE+j*GRES;WK[o]=(sl<1.05&&GH[o]>SEA-0.55&&!WMT.some(m=>hyp(x-m.x,z-m.z)<m.r*0.8)&&!(ALP&&ew(x,z)>93))?1:0;}
+      const x=-GE+i*GRES,z=-GE+j*GRES;WK[o]=(sl<1.05&&GH[o]>SEA-0.55&&!WMT.some(m=>hyp(x-m.x,z-m.z)<m.r*0.8)&&!(ALP&&!ALPC&&ew(x,z)>93))?1:0;}
     for(const S_ of STACKS){const r=S_.r*1.08+0.25;for(let j=Math.floor((S_.z-r+GE)/GRES);j<=Math.ceil((S_.z+r+GE)/GRES);j++)for(let i=Math.floor((S_.x-r+GE)/GRES);i<=Math.ceil((S_.x+r+GE)/GRES);i++)
       if(i>0&&j>0&&i<GN&&j<GN&&hyp(-GE+i*GRES-S_.x,-GE+j*GRES-S_.z)<r)WK[j*GN+i]=0;}
     const walkW=(x,z,lv)=>{if(lv!=='low'&&wBridge(x,z))return true;const i=Math.round((x+GE)/GRES),j=Math.round((z+GE)/GRES);if(i<1||j<1||i>=GN-1||j>=GN-1)return false;return WK[j*GN+i]===1;};
@@ -946,6 +949,7 @@ if(MAP==='meadow'){
       if(d>CWc&&d<CWc+0.9&&cliffK(x,z)>0.6)return n>0.1?P.birch:P.sage;
       return null;};
     const worldCol=(x,y,z,ny,n)=>{const rd=roadD(x,z),[f]=gorgeAt(x,z),m=vn(x/9,z/9),au=vn(x/40+9,z/40-4);
+      if(ALPC){const d=cdAt(x,z);if(d<CZ-6){const c=cCol(x,y,z,ny,n,d);if(c!==null)return c;}}   /* the coast keeps its own sand, wet rock and banded cliffs */
       if(ALP){const big=vn(x/28+3,z/28-7),sy=snowY(x,z)+2*vn(x/30+4,z/30+9);   /* colour in big regions, not per triangle */
         if(TRAILS.length&&trailDist(x,z)<0.85)return big>0.25?P.sage:P.earth;
         if(y>sy-2){if(ny>0.74-0.14*smooth(sy,sy+12,y))return big>0.45?0xE1E8EF:0xF4F6F6;return big>0?P.truck:0x4E6F82;}   /* snow on up-facing facets, slate faces */
@@ -1698,7 +1702,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   const gm=new THREE.Mesh(gnd,groundMat);gm.receiveShadow=true;gm.castShadow=true;scene.add(gm);
   /* the coast band: a fine polar strip from a few metres inland of the shore out past the shelf and beach, so the stepped cliffs
      keep their shape; cut into sectors that are culled like the undergrowth chunks */
-  const band=[];if(!ALP){const C=W_.C,SEA=C.SEA,STEP=isTouch?0.6:0.42,NA=Math.round(2*Math.PI*104/STEP),SEC=isTouch?40:56;
+  const band=[];if(!ALP||ALPC){const C=W_.C,SEA=C.SEA,STEP=isTouch?0.6:0.42,NA=Math.round(2*Math.PI*104/STEP),SEC=isTouch?40:56;
     const kAt=(a,r)=>{const dR=(C.Rlow(a+0.002)-C.Rlow(a-0.002))/0.004;return Math.sqrt(1+(dR/Math.max(r,9))**2);};
     /* rows: inland part in metres of shore distance (fine where the cliff is), seaward part as a fraction of the shelf/beach width */
     const DIN=[];for(let d=C.BAND+2.5;d>4.2;d-=0.6)DIN.push(d);for(let d=4.2;d>-1.2;d-=isTouch?0.36:0.27)DIN.push(d);
@@ -1803,7 +1807,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
       else if(r<0.9){for(let k=0;k<6;k++){const a_=k*1.05+wr();m.add(G.cone4,wr()<0.5?P.sage:P.birch,M(x+Math.sin(a_)*0.1,y+0.18,z+Math.cos(a_)*0.1,a_,0.05,0.45,0.03,Math.cos(a_)*0.35,-Math.sin(a_)*0.35));}}   /* reeds and grass */
       else{for(let k=0;k<3;k++){const ox=wrr(-.3,.3),oz=wrr(-.3,.3);m.add(G.cyl5,P.fern,M(x+ox,y+0.15,z+oz,0,0.015,0.3,0.015));m.add(G.ico,[P.birch,P.rust,P.pumpkin,P.white][(wr()*4)|0],M(x+ox,y+0.32,z+oz,0,0.06));}}}}
   /* the coast: cliff slabs, the rock shelf, the long beach, stacks and arches, and shore plants, each into the 25 m chunk it stands in */
-  W_.C.coastTrees=[];if(!ALP){const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
+  W_.C.coastTrees=[];if(!ALP||ALPC){const C=W_.C;C.coastTrees=[];const Sx={add:(g,c,m)=>ugM(m.elements[12],m.elements[14]).add(g,c,m)};
     /* trails to the shore: down the long beach and every gentle slope, from well inland to the water's edge */
     const T0=TRAILS.length;TRAILS.T0=T0;   /* keep Ember Hollow's camp trails; the shore trails are added after them */
     TRAILS.push(...[C.BEACH,...C.SLB.map(s_=>s_.a!==undefined?s_.a:s_[0])].map((a,ti)=>[30,24,18,13,9,5.5,2.5,-1,-3].map((d,i)=>{const aa=a+0.035*Math.sin(i*1.9+ti),r=C.Rb(aa)-d;return [Math.cos(aa)*r,Math.sin(aa)*r];})));
@@ -1814,7 +1818,34 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
       coll:(x,z,r)=>addC(x,z,r,'rock'),stackTree:(x,y,z)=>C.coastTrees.push({x,y,z,k:'stack'})});
     for(const L_ of TRAILS.slice(T0))for(let i=0;i<L_.length-1;i++){const[a,b]=[L_[i],L_[i+1]],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/0.7);
       for(let k=0;k<n;k++){const x=a[0]+(b[0]-a[0])*k/n+wrr(-.15,.15),z=a[1]+(b[1]-a[1])*k/n+wrr(-.15,.15);if(C.slopeAt(x,z)>0.9||C.hAt(x,z)<C.SEA+1.3)continue;Sx.add(G.cyl6,P.earth,M(x,C.hAt(x,z)+0.03,z,wr()*6,0.55,0.04,0.45));}}
-    heDress(C,Sx,wr);stackAprons(C,Sx,wr);}
+    heDress(C,Sx,wr);stackAprons(C,Sx,wr);
+    /* glowing plants (mountain map coast): little glow-caps and bulb flowers in clumps along the cliff tops, the backs of the beaches and
+       round the lakes. Pale by day; after dusk they light up sea-glow blue and green (and shine through the mist). ?noglowplants: none */
+    if(ALPC&&!/[?&]noglowplants/.test(location.search)){let gs=(ALPSEED*48271+7)>>>0;const gr=()=>{gs=(Math.imul(gs,1664525)+1013904223)>>>0;return gs/4294967296;},grr=(a,b)=>a+(b-a)*gr();
+      const spots=[];const NC=isTouch?110:240;
+      for(let i=0;i<NC*30&&spots.length<NC;i++){const a=grr(-Math.PI,Math.PI),R=C.Rb(a),d=grr(1.5,14),x=Math.cos(a)*(R-d),z=Math.sin(a)*(R-d),y=C.hAt(x,z);
+        if(y<C.SEA+1.2||C.slopeAt(x,z)>0.6||W_.roadD(x,z)<2.5||W_.wBridge(x,z))continue;spots.push([x,z]);}
+      for(const L of W_.LAKES)for(let k=0;k<(isTouch?4:8);k++){const a=gr()*6.283,r=L.R+grr(1.2,4);spots.push([L.x+Math.cos(a)*r,L.z+Math.sin(a)*r]);}
+      const st=[],cp=[],cc=[],PAL=[0x1a9cff,0x18d890,0x3f6bff,0x6fd23a,0x16c4e0];
+      for(const[x0,z0]of spots){const n=2+((gr()*6)|0),col=PAL[(gr()*PAL.length)|0];
+        for(let k=0;k<n;k++){const x=x0+grr(-0.7,0.7),z=z0+grr(-0.7,0.7);if(!W_.walkW(x,z,'rim'))continue;const y=W_.gridH(x,z),h=grr(0.14,0.45),bulb=gr()<0.35;
+          st.push(M(x,y+h*0.5,z,0,0.024,h,0.024,grr(-.15,.15),grr(-.15,.15)));cp.push(bulb?M(x,y+h+0.04,z,0,0.07,0.09,0.07):M(x,y+h,z,gr()*6,grr(0.09,0.17),grr(0.05,0.08),grr(0.09,0.17)));cc.push(col);}}
+      if(cp.length){const sg=new THREE.CylinderGeometry(1,1.3,1,5,1),cg=new THREE.SphereGeometry(1,7,4,0,Math.PI*2,0,Math.PI*0.62);
+        const sm=new THREE.MeshLambertMaterial({color:0xd8e6d2});
+        const U_={uG:{value:0}},cm=new THREE.MeshLambertMaterial({color:0xffffff,emissive:0xffffff});cm.userData.noSnow=true;
+        cm.onBeforeCompile=sh=>{sh.uniforms.uG=U_.uG;sh.fragmentShader='uniform float uG;\n'+sh.fragmentShader.replace('vec3 totalEmissiveRadiance = emissive;','vec3 totalEmissiveRadiance = emissive*vColor*uG*1.05;')
+          .replace('#include <color_fragment>','diffuseColor.rgb*=mix(vec3(0.86,0.9,0.84),vColor,0.25+0.75*uG);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=1.0-0.85*uG;');};   /* alpha marks it as a light, so the mist doesn't swallow it */
+        cm.customProgramCacheKey=()=>'glowcap';
+        const ist=new THREE.InstancedMesh(sg,sm,st.length),icp=new THREE.InstancedMesh(cg,cm,cp.length),_c=new THREE.Color();
+        st.forEach((m,i)=>ist.setMatrixAt(i,m));cp.forEach((m,i)=>{icp.setMatrixAt(i,m);icp.setColorAt(i,_c.set(cc[i]));});
+        /* a soft halo round each glowing clump at night (additive specks, one per clump) */
+        const hv=document.createElement('canvas');hv.width=hv.height=64;{const x_=hv.getContext('2d'),g_=x_.createRadialGradient(32,32,0,32,32,32);g_.addColorStop(0,'rgba(255,255,255,0.8)');g_.addColorStop(0.35,'rgba(255,255,255,0.25)');g_.addColorStop(1,'rgba(255,255,255,0)');x_.fillStyle=g_;x_.fillRect(0,0,64,64);}
+        const hp=[],hc=[],_m=new THREE.Matrix4(),_q2=new THREE.Color();for(let i=0;i<cp.length;i+=2){const e=cp[i].elements;hp.push(e[12],e[13]+0.05,e[14]);_q2.set(cc[i]);hc.push(_q2.r,_q2.g,_q2.b);}
+        const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(hp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(hc,3));
+        const hm=new THREE.PointsMaterial({size:0.9,map:new THREE.CanvasTexture(hv),vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});hm.userData.noSnow=true;
+        const halo=new THREE.Points(hg,hm);halo.frustumCulled=false;halo.renderOrder=3;scene.add(halo);
+        icp.onBeforeRender=()=>{const nt=typeof SKY!=='undefined'&&SKY.U&&SKY.U.uNight?SKY.U.uNight.value:0;U_.uG.value=nt*(0.85+0.15*Math.sin(performance.now()/900));hm.opacity=0.55*U_.uG.value;halo.visible=U_.uG.value>0.02;};
+        ist.receiveShadow=true;scene.add(ist,icp);W_.GLOWP={st:ist,cap:icp,n:cp.length,U:U_};}}}
   const ugMeshes=[];for(const c of UG.values()){const me=new THREE.Mesh(c.m.build(),matV);me.receiveShadow=true;me.userData={cx:c.cx,cz:c.cz};scene.add(me);ugMeshes.push(me);}
   WORLDM={wr,wrr,addC,solidAt,nearTree,clearC:(x,z,Rr)=>{const i0=Math.floor((x-Rr)/4),i1=Math.floor((x+Rr)/4),j0=Math.floor((z-Rr)/4),j1=Math.floor((z+Rr)/4);for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const L=CG.get(key(a,b));if(!L)continue;for(const c of L)if((x-c[0])**2+(z-c[1])**2<Rr*Rr)c[2]=0;}},mtnPaper:mp,ground:gm,ug:ugMeshes,band};
   seed=isTouch?62432638:-375219894;   /* the random stream as it stood here before the coast was added, so Ember Hollow's layout is unchanged */
@@ -1949,7 +1980,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
 let OCM=null;
 /* the sea: the Ocean Test bench's ring of water round the shore line. On the bench one mesh; in Oregon Wilds the same build cut into
    sectors along the coast (fine near the shore, coarse further out) so only what the camera sees is drawn. */
-const CST=OC||(WORLD&&WORLD_&&!ALP?WORLD_.C:null);
+const CST=OC||(WORLD&&WORLD_&&(!ALP||ALPC)?WORLD_.C:null);
 if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   const dk=(c,k)=>new THREE.Color(c).multiplyScalar(k);
   const DEEP=dk(P.truck,0.62).lerp(dk(P.pine,0.85),0.35),NEAR=dk(P.truck,0.86).lerp(dk(P.pine,0.95),0.3),KELP=dk(P.pine,0.72).lerp(dk(P.earth,0.8),0.3),
@@ -1977,7 +2008,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   const g=WLD?null:piece(0,NA,NA,RHO,SEA);if(g)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,SEA,0),200);
   const SU={uT:{value:0},uStorm:{value:0},uFogC:{value:new THREE.Color()},uFade:{value:new THREE.Vector2(72,116)},uNight:{value:0},
     uGlow:{value:0},uGlowB:{value:1},uGT:{value:0},uDst:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,9,0))}};
-  const seaMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0});
+  const seaMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0});seaMat.userData.noSnow=true;   /* the sea never takes snow (the mountain map snows) */
   seaMat.onBeforeCompile=shd=>{Object.assign(shd.uniforms,WU,SU);
     shd.vertexShader='uniform mat4 tMat;\nuniform float uT;\nuniform float uStorm;\nattribute float aSh;\nvarying float vSh;\nattribute float aSk;\nvarying float vSk;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
       shd.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -2179,8 +2210,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const cap=NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
-  if(!ALP){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
-    const vb=BW_.map(t=>{const v={t,pine:false,i:VAR.length};VAR.push(v);return v;}),wy=Math.atan2(-0.3,0.95);
+  if(!ALP||ALPC){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
+    const vb=BW_.map(t=>{const v={t,pine:false,bent:true,i:VAR.length};VAR.push(v);return v;}),wy=Math.atan2(-0.3,0.95);
     const occ=new Set(),cell=(x,z)=>Math.floor(x/2)*9973+Math.floor(z/2),mark=(x,z)=>occ.add(cell(x,z));
     const ok=(x,z)=>{const i=Math.floor(x/2),j=Math.floor(z/2);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)if(occ.has(a*9973+b))return false;return true;};
     items.forEach(it=>mark(it.x,it.z));
@@ -6546,6 +6577,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
+      if(it.v.bent){const L=of(nv,'conifer');return L[(r2*L.length)|0];}   /* coast (mountain map): the wind-bent cypress become kit conifers */
       if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-8.5,sy-4,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
       if(W.vn(it.x/30+11,it.z/30+4)>0)return null;   /* groves: in some the game's faceted autumn trees stay (art trees), in others kit autumn trees */
       const L=of(nv,'autumn');return L[(r2*L.length)|0];});

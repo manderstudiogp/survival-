@@ -84,3 +84,8 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Streams: spring pool + mossy boulders at each source; stream/pond vertices tucked 6 cm under lakes they overlap (flicker fix); waterfall mist sprites.
 - Cliffs: models/ground_rock.jpg (Blender faceted stones) triplanar on steep ground faces.
 - Look Lab: Snow on the ground Keep/Erase.
+
+## Mountain map coast (style-lab)
+- `#alpine` now has the Oregon Wilds coast all the way round (sea, cliffs, beach, stacks, arches, Hecteta lighthouse + beam) instead of the ring of peaks. `?nocoast` = old ring of peaks.
+- Coast wind-bent cypress are swapped for kit conifers on this map; sea material never takes snow.
+- Glowing plants (glow-caps and bulb flowers) along the cliff tops, beaches and lake shores: pale by day, blue/green at night with soft halos. `?noglowplants` = none.
