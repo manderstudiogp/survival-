@@ -163,6 +163,15 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - `LOOT` (global, after PROPS): names, what taking gives (st.cans/medkit/pills/canteen/ammo/fuelTin/binoculars/backpack, guns as
   st.g_<name> + st.guns), Inventory "Supplies" rows with Use buttons (eat a can +35 hunger, med kit +45 energy +10 warmth, pills +15
   energy, fuel tin +2 fire fuel at your campfire). Backpack: carry caps x1.5. Guns/ammo are only kept: there is no shooting yet.
+- Build parts (all maps): `kitGet(name,cb)` loads cabinkit/buildkit once (HKITS); `kitVC` turns a kit mesh into flat vertex colours
+  sampled from its baked texture. The cabin builder's slots take them through `CABINKIT.setGeo(slot,geo,box)`: logs (log_a/b/c),
+  ridge, floor planks (floor_tile, 0.12 thick), roof panels (box 1.2 x 0.14 x 1.5; 8 looks in the Build panel's "Roof look",
+  saved as plw-roof-look) and stairs as one whole flight (`stairFlight` slot, stairs_two_rail turned so it climbs +x; without a model
+  stairs stay 10 steps). `?oldparts` = old drawn pieces.
+- `PLACE` (Build panel "Fences & furniture"): fences (rail, split-rail, picket, board, wire), gate, post, and 13 furniture pieces put
+  down in front of you (on your cabin floor via CABINKIT.standY). Fences run across your view, snap end to end within 0.9 m and line
+  up if within 25 degrees; colliders every 0.4 m. Gate: walk up to open/close (hinged at its -x end). Bed: sleep/nap (also the
+  cabin's own bed). "Take down the nearest" refunds sticks. Saved as S_.pl. Costs in sticks (logs count 5).
 
 ## Uploaded asset sheets (Dec 15-16, not in git; on the Mac: ~/surival-/blender_trees/props/sheets_dec16/)
 - cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
