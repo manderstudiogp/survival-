@@ -501,7 +501,7 @@ go();})();
 <button id="dockBtn" aria-label="Field kit" aria-expanded="false" title="Field kit"></button>
 <nav id="dock" aria-label="Field kit"></nav>
 <section id="dockPane" hidden aria-live="polite"><div class="dkHead"><img id="dkIcon" alt=""><span id="dkTitle"></span><button id="dkX" aria-label="Close">×</button></div><div id="dkBody"></div></section>
-<div id="campBar" hidden><button id="campOk">Pitch camp here (E)</button><button id="campNo">Cancel</button></div>
+<div id="campBar" hidden><button id="campSize">Size: Cozy (R)</button><button id="campOk">Pitch camp here (E)</button><button id="campNo">Cancel</button></div>
 <div id="kitBar" hidden><div class="kbRow" id="kbCarry"><button data-k="turn">⟳ Turn</button><button data-k="place" class="on">✓ Place</button><button data-k="pile">Put in pile</button><button data-k="cancel">✕ Cancel</button></div><div class="kbRow" id="kbIdle"><button data-k="apart">Take apart</button><button data-k="tidy">Tidy piles</button><button data-k="down" id="kbDown">Tear down</button></div></div>
 <div id="craftBox" hidden></div><div id="btbInfo" hidden></div>
 <div id="popTxt" aria-hidden="true"></div>
@@ -921,6 +921,12 @@ if(MAP==='meadow'){
     const SLOPE_MAX=1.1;
     /* bridges where the ring road crosses each gorge */
     GG.forEach(g=>{g.bh=g.Wt/2+3;const a=gridH(g.cx-g.az*g.bh,g.cz+g.ax*g.bh),b=gridH(g.cx+g.az*g.bh,g.cz-g.ax*g.bh);g.deck=Math.max(a,b)+0.12;});
+    /* the deck is level at its higher end, so the lower end stood up in the air off the road: build the ground up into an earth ramp
+       there (and a little at the high end) so the road and path run onto the planks */
+    if(ALP&&!/[?&]oldbridge/.test(location.search))GG.forEach(g=>{const R_=g.bh+7;
+      for(let j=0;j<GN;j++){const pz=-GE+j*GRES;if(Math.abs(pz-g.cz)>R_+4)continue;for(let i=0;i<GN;i++){const px=-GE+i*GRES;if(Math.abs(px-g.cx)>R_+4)continue;
+        const[u,v]=gLoc(g,px,pz),av=Math.abs(v);if(av<g.bh-0.6||av>g.bh+6||Math.abs(u)>4.2)continue;const q=j*GN+i,t=clamp((av-g.bh+0.6)/6.6,0,1),wu=1-smooth(2.4,4.2,Math.abs(u)),tgt=g.deck-0.1-(1-wu)*0.6;
+        const y=tgt+(GH[q]-tgt)*smooth(0,1,t);if(y>GH[q]){GH[q]+=(y-GH[q])*wu;GT[q]=Math.max(GT[q],GH[q]);}}}});
     const wBridge=(x,z)=>{for(const g of GG){const[u,v]=gLoc(g,x,z);if(Math.abs(u)<2.1&&Math.abs(v)<g.bh)return g;}return null;};
     const wWater=(x,z)=>{if(cdAt(x,z)<1&&gridH(x,z)<SEA-0.05)return SEA;const r=riverAt(x,z);if(r&&r.dd<0)return r.pond?r.q.wlEnd:r.q.wl;for(const g of GG){const[u,v]=gLoc(g,x,z);if(u>-g.L/2+6&&u<g.L/2&&Math.abs(v)<g.Wb/2-0.25&&gridH(x,z)<g.wl)return g.wl;
       if(u>=g.L/2-0.4&&u<g.L/2+16&&Math.abs(v)<0.9)return g.top-0.18;if(hyp(u-g.L/2-16.5,v)<1.9)return g.top-0.18;}return null;};
@@ -1891,12 +1897,12 @@ const reflRT=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFi
 const reflCam=new THREE.PerspectiveCamera(38,1,1,120);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-WATER_Y);
 window.__sizeRefl=(w,h)=>{const rs=isTouch?0.33:0.5;reflRT.setSize(Math.max(2,Math.floor(w*rs)),Math.max(2,Math.floor(h*rs)));};window.__sizeRefl(rt.width,rt.height);
-const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0}};
+const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0},uNt:{value:0}};
 const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});
 waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
   sh.vertexShader='uniform mat4 tMat;\nattribute float aS;\nattribute float aFoam;\nattribute float aNear;\nattribute float aC;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+sh.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\n  vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vWY=wpR.y;vS=aS;vFoam=aFoam;vNear=aNear;vC=aC;vXZ=wpR.xz;');
-  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform sampler2D tFoam;\nuniform float uFM;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
+  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform sampler2D tFoam;\nuniform float uFM;\nuniform float uNt;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
     'float bub(vec2 p,float dens){vec2 c=floor(p),f=fract(p)-0.5;float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453),h2=fract(h*91.7+0.3);'+
     'vec2 o=(vec2(fract(h*13.1),h2)-0.5)*0.5;float r=0.1+0.14*h2;return step(h,dens)*smoothstep(r,r*0.5,length(f-o));}\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
     `#include <dithering_fragment>
@@ -1910,6 +1916,7 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
     vec4 ru=vRefl;ru.xy+=(uWN>0.5?wn.xy*0.035:nn.xy*0.05)*ru.w;
     vec3 rc=texture2DProj(reflMap,ru).rgb;
     float k=refl*(1.0-step(waterY+0.6,vWY))*(vS>500.0?0.0:1.0);
+    if(uWN>0.5){k*=1.0-smoothstep(0.06,0.22,abs(vWY-waterY));rc*=mix(0.82,0.5,uNt);}   /* (and the sky in it a little darker, much darker at night: lakes read as water, not as white sheets) */   /* mountain map: the mirror is a plane at the nearest lake; water above or below it (streams, cascades, other ponds) showed it in streaks */
     if(uWN>0.5){float fr=pow(1.0-max(0.0,dot(normalize(-vViewPosition),normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz))),3.0);k=min(1.0,k*mix(0.75,1.6,fr));
       gl_FragColor.rgb*=1.0+(wn.x+wn.y)*0.05;}
     gl_FragColor.rgb=mix(gl_FragColor.rgb,rc*vec3(0.86,0.95,1.0)+gl_FragColor.rgb*0.1,k);
@@ -1930,9 +1937,9 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
          the falls and cascades and where a stream pours into a pool, a thin lace along the stream edges, faint swirls on still water */
       if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.12+fo*0.55),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
         float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
-        float amt=vS>-5.0?clamp(fo*1.15+e*0.35+nr*0.25,0.0,1.0):0.05,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
+        float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
         b=max(b*0.55,fm);}
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.3*uFM));}}`);};
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.12*uFM*fo));}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
   const strip=(z0,z1,step,cfn,hw,y)=>{const rows=[];for(let z=z0;z<=z1;z+=step){const c=cfn(z);rows.push([[c-hw-0.4,z],[c+(rng()-0.5)*0.9*(hw/RHW),z+(rng()-0.5)*0.3],[c+hw+0.4,z]]);}
     for(let r=0;r<rows.length-1;r++){const A=rows[r],B=rows[r+1];for(let k=0;k<2;k++){pts.push(A[k],B[k],A[k+1],A[k+1],B[k],B[k+1]);for(let q=0;q<6;q++)base.push(y);}}};
@@ -1986,15 +1993,18 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
     /* mountain map: where the banks fall away below the stream's level (above a lake shore or its own pool) the strip hung in the air
        like a plank; now the water follows the banks down in a white cascade (never rising again) and churns where it enters the pool */
     if(ALP&&!/[?&]oldstream/.test(location.search)){const e=R.pts[R.pts.length-1],endY=R.wl[R.wl.length-1],pr=(R.pondR||0)+0.4;let prev=1e9,cas=0;
-      for(const r of rows){const L_=r.p[0],Rr=r.p[2],y0=r.p[1][1],bank=Math.min(W_.gridH(L_[0],L_[2]),W_.gridH(Rr[0],Rr[2]))+0.07;let y=Math.min(y0,bank,prev+0.01);
+      for(const r of rows){const L_=r.p[0],Rr=r.p[2],y0=r.p[1][1],bL=W_.gridH(L_[0],L_[2])+0.07,bR=W_.gridH(Rr[0],Rr[2])+0.07,bank=Math.min(bL,bR);let y=Math.min(y0,bank,prev+0.01);
         let floor_=endY-0.02;for(const Lk of W_.LAKES||[])if(isFinite(Lk.wl)&&hyp(r.p[1][0]-Lk.x,r.p[1][2]-Lk.z)<Lk.R+6)floor_=Math.max(floor_,Lk.wl-0.02);y=Math.max(y,Math.min(y0,floor_));
         const dd=y0-y;if(dd>0.05){r.f=Math.max(r.f,clamp(dd*2.2,0,0.95));cas=Math.max(cas,dd);}
         const de=hyp(r.p[1][0]-e[0],r.p[1][2]-e[1])-pr;if(R.pondR&&de<2.2&&de>-1.2)r.f=Math.max(r.f,0.55*(1-Math.abs(de-0.4)/2.2));
         if(cas>0.35&&dd<0.05){(W_.MISTX=W_.MISTX||[]).push([r.p[1][0],y+0.05,r.p[1][2],Math.min(0.85,0.3+cas*0.45)]);cas=0;}
-        for(const q of r.p)q[1]=y;prev=y;}}
+        for(const q of r.p)q[1]=y;prev=y;
+        /* and each edge drapes onto its own bank where that bank dips lower still (a cliff on one side), so no edge hangs in the air */
+        L_[1]=Math.max(Math.min(y,bL),y-0.6);Rr[1]=Math.max(Math.min(y,bR),y-0.6);}}
     strip(rows,[0,1,0]);
     /* a clear source: a small spring pool where the stream begins (mossy boulders are set around it by the plant kit) */
-    if(ALP){const b=R.pts[0],y0=W_.rWL(R,0)+0.01,m_=16,rg=[],rr_=R.hw+0.75;for(let k=0;k<m_;k++){const a=k/m_*6.283;rg.push([b[0]+Math.cos(a)*rr_,y0,b[1]+Math.sin(a)*rr_]);}
+    if(ALP){const b=R.pts[0],m_=16,rr_=R.hw+0.75;let lo=1e9;for(let k=0;k<m_;k++){const a=k/m_*6.283;lo=Math.min(lo,W_.gridH(b[0]+Math.cos(a)*rr_,b[1]+Math.sin(a)*rr_));}
+      const y0=Math.min(W_.rWL(R,0)+0.01,lo+0.05),rg=[];for(let k=0;k<m_;k++){const a=k/m_*6.283;rg.push([b[0]+Math.cos(a)*rr_,y0,b[1]+Math.sin(a)*rr_]);}   /* (it floated above a slope; now it sits at the lowest point of its rim) */
       for(let k=0;k<m_;k++)tri([b[0],y0,b[1]],rg[(k+1)%m_],rg[k],-10,-10,-10,0.25,0.25,0.25,0,1,1,[0,1,0]);}
     const e=R.pts[R.pts.length-1],y=R.wl[R.wl.length-1],n_=Math.max(20,Math.round(R.pondR*5)),ring=[];for(let k=0;k<n_;k++){const a=k/n_*6.283,r=R.pondR+0.4;ring.push([e[0]+Math.cos(a)*r,y,e[1]+Math.sin(a)*r]);}
     for(let k=0;k<n_;k++)tri([e[0],y,e[1]],ring[(k+1)%n_],ring[k],-10,-10,-10,0,0,0,0,1,1,[0,1,0]);   /* ponds and lakes are still water (aS<-5): no current bands drifting over them */SR+=200;}
@@ -6090,7 +6100,7 @@ const campRing=(()=>{const m=new Merger();firePit(m,0,0,0);
   const me=new THREE.Mesh(m.build(),matV);me.receiveShadow=true;me.visible=false;scene.add(me);return me;})();
 const campBox=(()=>{const m=new Merger();m.add(G.box,P.tent,M(0,0.25,0,0,0.9,0.5,0.6));m.add(G.box,P.rust,M(0,0.52,0,0,0.94,0.06,0.64));const me=new THREE.Mesh(m.build(),matV);me.castShadow=true;me.visible=false;scene.add(me);return me;})();
 const fireCol=colliders.find(c=>c.x===FIRE.x&&c.z===FIRE.z&&c.r===0.55),tentCol=TENT?colliders.find(c=>c.x===TENT.x&&c.z===TENT.z&&c.r===1.15):null;
-function moveCamp(fx,fz){const dx=FIRE.x-fx,dz=FIRE.z-fz;FIRE.x=fx;FIRE.z=fz;const off=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz];
+function moveCamp(fx,fz,offT){const dx=FIRE.x-fx,dz=FIRE.z-fz;FIRE.x=fx;FIRE.z=fz;const off=offT||[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz];
   if(TENT){TENT.x=fx+off[0];TENT.z=fz+off[1];}flame.position.set(fx,gh(fx,fz)+0.1,fz);fireLight.position.set(fx,gh(fx,fz)+1.1,fz);
   const home=hyp(fx-CAMP.home.fx,fz-CAMP.home.fz)<0.1;campRing.visible=!home;campRing.position.set(fx,gh(fx,fz),fz);
   if(fireCol){fireCol.x=fx;fireCol.z=fz;fireCol.r=0.55;}if(tentCol&&TENT){tentCol.x=TENT.x;tentCol.z=TENT.z;tentCol.r=1.15;}
@@ -6692,7 +6702,8 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
   packLoad('cliffkit',(A,M)=>{const mS=new Merger(),mV=new Merger();mS.T=texKit(M);mV.T=mS.T&&Object.assign(Object.create(Object.getPrototypeOf(mS.T)),mS.T,{p:[],n:[],u:[]});let n=0;
     const VINES=[],   /* hanging vines and roots: removed (they didn't read well) */
      
-      LEDGE=['ledge_moss','ledge_overhang','cliff_block','rock_wall'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],
+      /* (the square cliff_block and rock_wall slabs read as boxes stuck on the slopes: left out; the rest sit deeper in the wall. ?oldledges: as before) */
+      OLDL=/[?&]oldledges/.test(location.search),LEDGE=OLDL?['ledge_moss','ledge_overhang','cliff_block','rock_wall']:['ledge_moss','ledge_overhang','rock_moss_curtain','rock_ivy'],VROCK=['rock_ivy','rock_moss_curtain','rock_flower_vine','rock_roots','ledge_vine','boulder_ivy'],
       PLAT=['platform_rootlog','platform_dirt','platform_moss','stump_roots'],STAIRS=['stairs_stone','stairs_wide'];
     const hgt=nm=>{const b=A[nm];if(!b)return 0;b.computeBoundingBox();return b.boundingBox.max.y;};
     /* which way each stair climbs: the half with the higher vertices is the back */
@@ -6700,7 +6711,7 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
     /* cliff faces: most are dressed as a broken, stepped descent (rock ledges every couple of metres down the face, vines over the lip, a talus of boulders and ferns at the foot);
        some stretches stay sheer (only the odd vine), so in places you have to hunt for a way up or down */
     {const occ=new Set(),ok3=(x,y,z)=>{const k=Math.round(x/1.7)+','+Math.round(y/1.8)+','+Math.round(z/1.7);if(occ.has(k))return false;occ.add(k);return true;};
-     const LEDGE2=LEDGE.concat(LEDGE,VROCK),TAL=['boulder_ivy','rock_roots','cliff_block','rock_ivy','rock_moss_curtain'],FR=480*NB,FV=700*NB,FT=300*NB;let fr=0,fv=0,ft=0;
+     const LEDGE2=LEDGE.concat(LEDGE,VROCK),TAL=['boulder_ivy','rock_roots','cliff_block','rock_ivy','rock_moss_curtain'],FR=(OLDL?480:240)*NB,FV=700*NB,FT=300*NB;let fr=0,fv=0,ft=0;
      const P_=[];for(let z=-88;z<88;z+=2.2)for(let x=-88;x<88;x+=2.2)P_.push([x+krr(-0.8,0.8),z+krr(-0.8,0.8)]);for(let i=P_.length-1;i>0;i--){const j=(kr()*(i+1))|0;[P_[i],P_[j]]=[P_[j],P_[i]];}
      for(const[x0,z0]of P_){const[g,gx,gz]=grad(x0,z0),y0=H(x0,z0);if(g<1.6||y0>W.snowY(x0,z0)+1||!dry(x0,z0)||!clear(x0,z0,1))continue;
       const sheer=W.vn(x0/48+31,z0/48-17)<-0.3,nx=-gx/g,nz=-gz/g,ry=Math.atan2(nx,nz);
@@ -6711,14 +6722,14 @@ if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleS
       let px=x0,pz=z0,last=1e9;for(let k=0;k<18;k++){const py=H(px,pz),g2=grad(px,pz)[0];
         if(g2<0.9){if(ft<FT&&ok3(px,py,pz)){put(mS,A[pick(TAL)],px+nx*0.5,py-0.3,pz+nz*0.5,kr()*6.283,krr(0.55,1.05));ft++;   /* the foot: talus and ferns */
             for(let f=0;f<2;f++)if(kr()<0.6){const fx=px+nx*krr(1.2,2.6)+nz*krr(-1,1),fz=pz+nz*krr(1.2,2.6)-nx*krr(-1,1);if(dry(fx,fz))put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],fx,H(fx,fz)-0.05,fz,kr()*6.283,krr(0.8,1.25));}}break;}
-        if(ty-py>2.4&&last-py>=krr(1.8,3)&&fr<FR&&ok3(px,py,pz)){if(kr()<0.7){const sc=krr(0.9,1.35);put(mS,A[pick(LEDGE2)],px-nx*0.3,py-0.7,pz-nz*0.3,ry+krr(-0.3,0.3),sc);fr++;   /* set into the wall, never at the lip */
+        if(ty-py>2.4&&last-py>=krr(1.8,3)&&fr<FR&&ok3(px,py,pz)){if(kr()<0.7){const sc=krr(0.9,1.35);if(OLDL)put(mS,A[pick(LEDGE2)],px-nx*0.3,py-0.7,pz-nz*0.3,ry+krr(-0.3,0.3),sc);else put(mS,A[pick(LEDGE2)],px-nx*0.75,py-0.95,pz-nz*0.75,ry+krr(-0.5,0.5),sc*krr(0.7,1));fr++;   /* set into the wall, never at the lip */
             if(fv<FV&&kr()<0.45){const nm=pick(VINES);put(mV,A[nm],px+nx*0.5,py-0.4-hgt(nm)*0.9,pz+nz*0.5,ry,krr(0.8,1.1));fv++;}}last=py;}   /* a ledge every couple of metres down */
         px+=nx*0.6;pz+=nz*0.6;}}
      n+=fr+fv+ft;KITS.faces=[fr,fv,ft];console.log('Cliff faces: '+fr+' ledges, '+fv+' vines, '+ft+' talus');}
     for(let i=0,m=0,l=0;i<14000&&(m<110*NB||l<55*NB);i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z),y=H(x,z);if(g<1.25||y>W.snowY(x,z)+1||!dry(x,z)||!clear(x,z,1))continue;
       const nx=-gx/g,nz=-gz/g,ry=Math.atan2(nx,nz);   /* outward, down the face: the props' front (+z) faces away from the wall */
       if(m<110*NB&&(l>=55*NB||kr()<0.66)){const nm=pick(VINES),s=krr(0.85,1.2);put(mV,A[nm],x+nx*0.12,y-hgt(nm)*s*0.6,z+nz*0.12,ry,s);m++;}
-      else if(g<2.4){put(mS,A[pick(LEDGE)],x+nx*0.3,y-0.55,z+nz*0.3,ry,krr(0.8,1.25));l++;}n++;}
+      else if(g<2.4){if(OLDL)put(mS,A[pick(LEDGE)],x+nx*0.3,y-0.55,z+nz*0.3,ry,krr(0.8,1.25));else put(mS,A[pick(LEDGE)],x-nx*0.35,y-0.8,z-nz*0.35,ry+krr(-0.5,0.5),krr(0.65,1.05));l++;}n++;}
     for(let i=0,m=0;i<9000&&m<14*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.9||g>1.9||!dry(x,z)||!clear(x,z,1.5))continue;const nx=-gx/g,nz=-gz/g,dh=H(x-nx*2.2,z-nz*2.2)-H(x+nx*2.2,z+nz*2.2);
       if(dh<1.4||dh>3.6||H(x,z)>W.snowY(x,z))continue;const nm=pick(STAIRS),ry=Math.atan2(nx,nz)+(up[nm]>0?Math.PI:0);put(mS,A[nm],x+nx*0.6,H(x+nx*1.3,z+nz*1.3)-0.1,z+nz*0.6,ry,1);m++;n++;}   /* stairs up the risers between benches */
     for(let i=0,m=0;i<9000&&m<30*NB;i++){const[x,z]=rnd(),y=H(x,z),sy=W.snowY(x,z);if(y<sy-15||y>sy||grad(x,z)[0]>0.35||!dry(x,z)||!clear(x,z,1.6))continue;put(mS,A[pick(PLAT)],x,y-0.35,z,kr()*6.283,krr(0.85,1.15));m++;n++;}
@@ -6771,9 +6782,10 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
       /* the windmill's wheel turns with the wind: its blades are cut out of the model (faces up at the head, in the thin plane of the wheel)
          and spun about the hub on their own */
       if(b.k==='windmill'&&!/[?&]nospin/.test(location.search)){const me=L.levels[0].object,g0=me.geometry.index?me.geometry.toNonIndexed():me.geometry,P=g0.attributes.position,nT=P.count/3;
-        let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;const cen=t=>[(P.getX(t*3)+P.getX(t*3+1)+P.getX(t*3+2))/3,(P.getY(t*3)+P.getY(t*3+1)+P.getY(t*3+2))/3,(P.getZ(t*3)+P.getZ(t*3+1)+P.getZ(t*3+2))/3];
-        for(let t=0;t<nT;t++){const[x,y,z]=cen(t);if(y>4.4&&Math.abs(x)<0.25&&Math.abs(z)>0.35){y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z);}}
-        const hy=(y0+y1)/2,hz=(z0+z1)/2,isR=t=>{const[x,y,z]=cen(t);return y>4.2&&Math.abs(x)<0.25&&!(Math.abs(z-hz)<0.3&&y<hy-0.3);};
+        const cen=t=>[(P.getX(t*3)+P.getX(t*3+1)+P.getX(t*3+2))/3,(P.getY(t*3)+P.getY(t*3+1)+P.getY(t*3+2))/3,(P.getZ(t*3)+P.getZ(t*3+1)+P.getZ(t*3+2))/3];
+        /* the wheel's hub and radius, fitted once to the blade tips of this model (a circle through them): only faces in the wheel's thin
+           plane, inside its rim, and not the mast under the hub, turn; the hub, mast and tail vane stay put */
+        const hy=5.732,hz=-0.315,HR=1.125,isR=t=>{const[x,y,z]=cen(t);return Math.abs(x)<0.13&&Math.hypot(z-hz,y-hy)<HR+0.12&&!(Math.abs(z-hz)<0.15&&y<hy-0.12);};
         const split=(want)=>{const g=new THREE.BufferGeometry();for(const nm in g0.attributes){const a=g0.attributes[nm],sz=a.itemSize,out=[];for(let t=0;t<nT;t++)if(isR(t)===want)for(let k=0;k<3;k++)for(let c=0;c<sz;c++)out.push(a.array[(t*3+k)*sz+c]);
           g.setAttribute(nm,new THREE.BufferAttribute(new Float32Array(out),sz));}return g;};
         const gr=split(true);if(gr.attributes.position.count>30){gr.translate(0,-hy,-hz);me.geometry=split(false);const piv=new THREE.Object3D();piv.position.set(0,hy,hz);me.add(piv);
@@ -6809,20 +6821,28 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
     const names=Object.keys(PROPS.nice).filter(n=>A[n+'_lo']||A[n]),G_=n=>A[n+'_lo']||A[n];let rs=(ALPSEED*40503+99)>>>0;const rr_=()=>{rs=(Math.imul(rs,1664525)+1013904223)>>>0;return rs/4294967296;};
     for(let i=names.length-1;i>0;i--){const j=(rr_()*(i+1))|0;[names[i],names[j]]=[names[j],names[i]];}
     const NP=isTouch?4:6,NW=isTouch?3:4,treeNear=(x,z,r)=>WTREES&&WTREES.items.some(it=>!it.gone&&hyp(it.x-x,it.z-z)<r);
-    const okAt=(x,z,rot,len)=>{const sx=Math.sin(rot),cz=Math.cos(rot);for(const o of[-len/2,0,len/2]){const px=x+sx*o,pz=z+cz*o;if(W.wBridge(px,pz)||waterAt(px,pz)!==null||W.inBld(px,pz,2)||W.cdAt(px,pz)<10)return false;}
-      return Math.abs(W.gridH(x+sx*len/2,z+cz*len/2)-W.gridH(x-sx*len/2,z-cz*len/2))<1.1&&hyp(x-TRUCK.x,z-TRUCK.z)>8&&hyp(x-FIRE.x,z-FIRE.z)>12&&PROPS.park.concat(PROPS.wrecks).every(p=>hyp(p.x-x,p.z-z)>9);};
+    const okAt=(x,z,rot,len)=>{const sx=Math.sin(rot),cz=Math.cos(rot);let lo=1e9,hi=-1e9;for(const o of[-len/2,0,len/2])for(const w of[-1.3,0,1.3]){const px=x+sx*o+cz*w,pz=z+cz*o-sx*w;if(W.wBridge(px,pz)||waterAt(px,pz)!==null||W.inBld(px,pz,2)||W.cdAt(px,pz)<10)return false;const h=W.gridH(px,pz);lo=Math.min(lo,h);hi=Math.max(hi,h);}
+      /* and the ground round it level too, so nothing sits on a cliff lip or hangs off a ledge */
+      for(let k=0;k<8;k++){const a=k*0.785,h=W.gridH(x+Math.cos(a)*3.5,z+Math.sin(a)*3.5);lo=Math.min(lo,h);hi=Math.max(hi,h);}
+      return hi-lo<0.9&&hyp(x-TRUCK.x,z-TRUCK.z)>8&&hyp(x-FIRE.x,z-FIRE.z)>12&&PROPS.park.concat(PROPS.wrecks).every(p=>hyp(p.x-x,p.z-z)>9);};
     const cols3=(p)=>{p.cols=p.cols||[0,1,2].map(()=>{const c={x:0,z:0,r:0.95};colliders.push(c);return c;});const sx=Math.sin(p.rot),cz=Math.cos(p.rot);[-1.35,0,1.35].forEach((o,i)=>{p.cols[i].x=p.x+sx*o;p.cols[i].z=p.z+cz*o;});};
     const place=(p)=>{p.y=heightAt(p.x,p.z,'rim');p.obj.position.set(p.x,p.y-(p.sink||0),p.z);p.obj.rotation.set(p.tilt||0,p.rot,p.roll||0,'YXZ');cols3(p);};
     let k=0;for(let i=0;i<400&&PROPS.park.length<NP&&k<names.length;i++){const a=rr_()*6.283,R=W.RING?62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2):62,side=rr_()<0.5?-1:1;
       const a2=a+0.01,tx=Math.cos(a2)-Math.cos(a),tz=Math.sin(a2)-Math.sin(a),tl=Math.hypot(tx,tz),off=R+side*3.7,x=Math.cos(a)*off,z=Math.sin(a)*off,rot=Math.atan2(tx/tl,tz/tl)+(rr_()<0.5?0:Math.PI);
-      if(!okAt(x,z,rot,4.6)||W.roadD(x,z)<3.1)continue;const nm=names[k++];const p={name:nm,x,z,rot,obj:lod(A,nm,mat,55)};scene.add(p.obj);place(p);PROPS.park.push(p);}
+      if(!okAt(x,z,rot,4.6)||W.roadD(x,z)<3.1||Math.abs(W.gridH(x,z)-W.gridH(Math.cos(a)*R,Math.sin(a)*R))>0.45)continue;const nm=names[k++];const p={name:nm,x,z,rot,obj:lod(A,nm,mat,55)};scene.add(p.obj);place(p);PROPS.park.push(p);}
     for(let i=0;i<3000&&PROPS.wrecks.length<NW&&k<names.length;i++){const x=(rr_()-0.5)*160,z=(rr_()-0.5)*160,rot=rr_()*6.283;
-      if(W.roadD(x,z)<12||(TRAILS.length&&trailDist(x,z)<4)||!okAt(x,z,rot,4.6)||treeNear(x,z,2.6)||W.gridH(x,z)>W.snowY(x,z)-3)continue;
-      const nm=names[k++];const p={name:nm,x,z,rot,tilt:(rr_()-0.5)*0.12,roll:(rr_()-0.5)*0.3,sink:0.18+rr_()*0.2,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);}
+      /* broken down where a car could have got to: a few metres off a road or a trail, on level ground */
+      const rd=W.roadD(x,z),td=TRAILS.length?trailDist(x,z):99;if(!((rd>5&&rd<18)||(td>3&&td<10))||!okAt(x,z,rot,4.6)||treeNear(x,z,2.6)||W.gridH(x,z)>W.snowY(x,z)-3)continue;
+      const sx_=Math.sin(rot),cz_=Math.cos(rot),pit=Math.atan2(W.gridH(x+sx_*2,z+cz_*2)-W.gridH(x-sx_*2,z-cz_*2),4),rol=Math.atan2(W.gridH(x+cz_*0.9,z-sx_*0.9)-W.gridH(x-cz_*0.9,z+sx_*0.9),1.8);
+      const nm=names[k++];const p={name:nm,x,z,rot,tilt:-pit+(rr_()-0.5)*0.05,roll:rol+(rr_()-0.5)*0.12,sink:0.12+rr_()*0.12,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);}
     /* drive a parked car: it becomes the car you drive, and the one you were driving parks where it stood */
     if(car){car.model='van';const kit=new THREE.Mesh(G_(names[0]),mat);kit.castShadow=kit.receiveShadow=true;kit.visible=false;car.g.add(kit);car.kitMe=kit;
-      const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;}
-        else{if(!car.vanVis)car.vanVis=car.g.children.filter(o=>o!==kit).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;}car.model=nm;};
+      /* every car drives, sounds and lights the same as the van: its head and tail lights move to the new body's nose and tail */
+      const LP=[...car.lights,...car.tails].map(o=>[o,o.position.clone()]);
+      const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;LP.forEach(([o,p])=>o.position.copy(p));}
+        else{const keep=new Set([kit,...car.lights,...car.tails]);if(!car.vanVis)car.vanVis=car.g.children.filter(o=>!keep.has(o)).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;
+          const g=kit.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,hy=bb.min.y+(bb.max.y-bb.min.y)*0.32,hw=(bb.max.x-bb.min.x)*0.3;
+          car.lights.forEach((o,i)=>o.position.set((i?1:-1)*hw,hy,bb.max.z+0.01));car.tails.forEach((o,i)=>o.position.set((i?1:-1)*hw*1.05,hy+0.05,bb.min.z-0.01));}car.model=nm;};
       const vanObj=()=>{if(typeof VAN!=='undefined'&&VAN.me){const m=new THREE.Mesh(VAN.me.geometry,VAN.me.material);m.castShadow=m.receiveShadow=true;return m;}const m=car.paper.clone();return m;};
       const take=p=>{const old={name:car.model,x:car.x,z:car.z,rot:car.rot};
         car.x=p.x;car.z=p.z;car.rot=p.rot;car.v=0;car.y=heightAt(p.x,p.z,'rim');setModel(p.name);
@@ -7461,7 +7481,7 @@ function visuals(dt){
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
    const damp=1/Math.sqrt(expoCur);fireLight.intensity*=damp;truckLight.intensity*=damp;player.flash.intensity*=damp;}
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
-  U.exposure.value=L.exposure*wxExp*expoCur;U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;
+  U.exposure.value=L.exposure*wxExp*expoCur;U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
   UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k);UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
   UT.focusZ.value=owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
@@ -8109,10 +8129,16 @@ const ghost=new THREE.Group();ghost.visible=false;scene.add(ghost);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.09,6,14),ghostM);ring.rotation.x=Math.PI/2;ring.position.y=0.1;ring.name='fire';ghost.add(ring);
   for(let k=0;k<2;k++){const lg=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,1.5,8),ghostM);lg.rotation.z=Math.PI/2;const sg=new THREE.Group();sg.add(lg);lg.position.y=0.2;sg.name='seat'+k;ghost.add(sg);}
   const foot=new THREE.Mesh(new THREE.RingGeometry(0.96,1,48),new THREE.MeshBasicMaterial({color:0xB7D7D0,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}));foot.rotation.x=-Math.PI/2;foot.name='foot';ghost.add(foot);}
-function campLayout(fx,fz){const off=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol=hyp(off[0],off[1])||1,u=[-off[0]/ol,-off[1]/ol],S=[];
-  for(const a of[0.75,-0.75]){const c=Math.cos(a),sn=Math.sin(a),rx=u[0]*c-u[1]*sn,rz=u[0]*sn+u[1]*c;S.push([fx+rx*2.1,fz+rz*2.1,Math.atan2(rx,rz)]);}
-  return{F:[fx,fz],T:[fx+off[0],fz+off[1]],S,R:Math.max(ol+1.6,3.6)};}
-function campSpotOk(L){for(const[x,z]of[L.F,L.T,...L.S]){if(waterAt(x,z)!==null||inWater(x,z))return false;if(!walkable(x,z,LIM,'rim'))return false;if(WORLD_&&WORLD_.wBridge&&WORLD_.wBridge(x,z))return false;if(cabinHit(x,z,0.8,player.y))return false;}return true;}
+/* camp size: the player picks how much room the camp takes (R while placing, or the Size button). Cozy keeps the tent close to the
+   fire and the logs tight round it, so it fits between trees and clears few or none; Roomy spreads out. Remembered between camps. */
+const CAMPSIZES=[['Cozy',0.55],['Normal',0.8],['Roomy',1.05]];CAMP.size=(()=>{try{const v=+localStorage.getItem('plCampSize');return v>=0&&v<3?v:0;}catch(e){return 0;}})();
+function campSizeStep(){CAMP.size=(CAMP.size+1)%CAMPSIZES.length;try{localStorage.setItem('plCampSize',CAMP.size);}catch(e){}const b=$('campSize');if(b)b.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';toast('Camp size: '+CAMPSIZES[CAMP.size][0],1.4);}
+function campLayout(fx,fz){const k=CAMPSIZES[CAMP.size||0][1],off0=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol0=hyp(off0[0],off0[1])||1,tl=Math.max(2.1,Math.min(ol0,4.4)*k+0.6),
+    off=[off0[0]/ol0*tl,off0[1]/ol0*tl],ol=tl,u=[-off[0]/ol,-off[1]/ol],S=[],sr=1.45+0.6*k;
+  for(const a of[0.75,-0.75]){const c=Math.cos(a),sn=Math.sin(a),rx=u[0]*c-u[1]*sn,rz=u[0]*sn+u[1]*c;S.push([fx+rx*sr,fz+rz*sr,Math.atan2(rx,rz)]);}
+  return{F:[fx,fz],T:[fx+off[0],fz+off[1]],S,R:Math.max(ol*0.5+1.4,sr+0.9)};}
+function campSpotOk(L){for(const[x,z]of[L.F,L.T,...L.S]){const wa=waterAt(x,z),hi=wa!==null&&heightAt(x,z,'rim')>wa+0.6;   /* (high ground standing in water, like the lighthouse stack's top, is dry) */
+    if(!hi&&(wa!==null||inWater(x,z)))return false;if(!walkable(x,z,LIM,'rim'))return false;if(WORLD_&&WORLD_.wBridge&&WORLD_.wBridge(x,z))return false;if(cabinHit(x,z,0.8,player.y))return false;}return true;}
 function startCampPlace(){const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;if(!(CAMP.state==='carried'||(CAMP.state==='van'&&nv))){toast(CAMP.state==='set'?'Your camp is already set up.':'The camp box is in the van. Walk back to it first.',2.4);return;}
   if(car&&car.occupied){toast('Get out of the van first.',2);return;}
   setMenu(false);if(typeof dockClose==='function')dockClose();CP.on=true;ghost.visible=true;$('campBar').hidden=false;toast('Walk to move the camp. E to pitch it here, Esc to cancel.',3.5);}
@@ -8123,14 +8149,14 @@ function campPlaceTick(){if(!CP.on)return;const fx=player.x+Math.sin(player.rot)
   put('tent',L.T[0],L.T[1]);put('fire',L.F[0],L.F[1]);put('seat0',L.S[0][0],L.S[0][1],L.S[0][2]);put('seat1',L.S[1][0],L.S[1][1],L.S[1][2]);
   const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,f=ghost.getObjectByName('foot');f.position.set(cx,gh(cx,cz)+0.06,cz);const r=L.R+0.4;f.scale.set(r,r,1);f.material.color.setHex(CP.ok?0xB7D7D0:0xAB451C);
   $('campOk').disabled=!CP.ok;$('campOk').textContent=CP.ok?'Pitch camp here (E)':'Too wet or steep here';}
-function confirmCampPlace(){if(!CP.on||!CP.ok)return;const L=CP.L;cancelCampPlace();const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,n=clearArea(cx,cz,L.R+0.4);
-  CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(L.F[0],L.F[1]);st.fuel=Math.max(st.fuel,0.3);
+function confirmCampPlace(){if(!CP.on||!CP.ok)return;const L=CP.L;cancelCampPlace();const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,n=clearArea(cx,cz,L.R+(CAMP.size?0.4:0.1));
+  CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(L.F[0],L.F[1],[L.T[0]-L.F[0],L.T[1]-L.F[1]]);st.fuel=Math.max(st.fuel,0.3);
   CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));if(typeof setSpawn==='function')setSpawn(L.F[0],L.F[1]);toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
 {const _pk=packCamp;packCamp=function(){const was=CAMP.state==='set';_pk();if(was&&CAMP.seats)for(const s_ of CAMP.seats){if(s_.carried)continue;s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);const i=SEATS.indexOf(s_);if(i>=0)SEATS.splice(i,1);}CAMP.seats=[];};}
 setupCamp=startCampPlace;
-$('campOk').addEventListener('click',confirmCampPlace);$('campNo').addEventListener('click',cancelCampPlace);
+$('campOk').addEventListener('click',confirmCampPlace);{const sb=$('campSize');if(sb){sb.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';sb.addEventListener('click',campSizeStep);}}$('campNo').addEventListener('click',cancelCampPlace);
 addEventListener('keydown',e=>{if(!CP.on)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
-  if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();confirmCampPlace();}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelCampPlace();}},true);
+  if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();confirmCampPlace();}else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();campSizeStep();}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelCampPlace();}},true);
 {const ub=$('useBtn');if(ub)ub.addEventListener('pointerdown',e=>{if(CP.on){e.stopImmediatePropagation();e.preventDefault();confirmCampPlace();}},true);}
 {const _u=updMapCompass;updMapCompass=function(){_u();campPlaceTick();};}
 
@@ -8437,7 +8463,7 @@ function saveCollect(){
   sv.catches=Array.isArray(st.catches)?st.catches.slice():[0,0,0];S_.st=sv;
   if(car)S_.car=[+car.x.toFixed(2),+car.z.toFixed(2),+car.rot.toFixed(3),car.inv?Object.assign({},car.inv):null];
   S_.cr=CRATES.map(c=>Object.assign({},c.inv));
-  S_.camp=[CAMP.state,+FIRE.x.toFixed(2),+FIRE.z.toFixed(2)];
+  S_.camp=[CAMP.state,+FIRE.x.toFixed(2),+FIRE.z.toFixed(2),TENT?+(TENT.x-FIRE.x).toFixed(2):0,TENT?+(TENT.z-FIRE.z).toFixed(2):0];
   S_.seats=SEATS.filter(s_=>!s_.gone&&!s_.carried).map(s_=>[+s_.x.toFixed(2),+s_.z.toFixed(2),+s_.yaw.toFixed(3),CAMP.seats&&CAMP.seats.includes(s_)?1:0]);
   if(carriedSeat)S_.seats.push([+player.x.toFixed(2),+player.z.toFixed(2),0,0]);
   S_.fires=EXTRA.fires.map(f=>[+f.x.toFixed(2),+f.z.toFixed(2),+f.fuel.toFixed(3)]);
@@ -8453,7 +8479,7 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
   try{
     /* camp first (packing resets the fire), then everything else */
     const cs=j.camp||[];
-    if(cs[0]==='set'){if(hyp(cs[1]-FIRE.x,cs[2]-FIRE.z)>0.1){if(typeof clearArea==='function')clearArea(cs[1],cs[2],3.4);moveCamp(cs[1],cs[2]);}}
+    if(cs[0]==='set'){if(hyp(cs[1]-FIRE.x,cs[2]-FIRE.z)>0.1){const ot=typeof cs[3]==='number'?[cs[3],cs[4]]:null;if(typeof clearArea==='function')clearArea(cs[1],cs[2],ot?Math.max(2.6,hyp(ot[0],ot[1])*0.5+1.6):3.4);moveCamp(cs[1],cs[2],ot);}}
     else if(cs[0]==='carried'||cs[0]==='van'){packCamp();CAMP.state=cs[0];}
     if(Array.isArray(j.seats)){for(const s_ of SEATS.slice()){s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);}SEATS.length=0;CAMP.seats=[];
       for(const [x,z,yw,c] of j.seats){const s_=makeSeat(x,z,yw);if(c)CAMP.seats.push(s_);}}
@@ -8587,12 +8613,12 @@ const MIST=(()=>{const sites=[];const add=(x,y,z,s)=>{for(const q of sites)if(Ma
         vec3 p=position+vec3(cos(a)*r,up,sin(a)*r);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
         gl_PointSize=min(900.,uScale*s*(0.7+1.5*t)/max(0.5,-mv.z));vA=sin(3.1416*t)*(0.75-0.35*t);vR=-mv.z;}`,
     fragmentShader:`uniform vec3 uCol;uniform float uFogD,uI;varying float vA,vR;
-      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float a=(1.-d)*(1.-d)*vA*uI*0.46*exp(-vR*uFogD*0.6);
+      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float a=(1.-d)*(1.-d)*(1.-d)*vA*uI*0.2*exp(-vR*uFogD*0.6);
         gl_FragColor=vec4(uCol,a);}`});
   const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts);
   return {u,sites};})();
 function mistTick(dt){if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
-  const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.25*day).multiplyScalar(0.55+0.6*day).addScalar(0.08);}
+  const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
 /* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes
    ~3 game-hours to build, blows for most of a day and can carry on into the night; rain pushes it away */
 function fallStormK(){const dF=yearDay();if(dF>=7)return 0;const y=Math.floor((st.day-1)/14),H=(a,b)=>{const x=Math.sin(a*127.1+b*311.7+y*74.7)*43758.5453;return x-Math.floor(x);};
@@ -8758,11 +8784,14 @@ const GR=(()=>{
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
-      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;if(waterAt(x,z)!==null)continue;if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;
+      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;{const wa=waterAt(x,z);if(wa!==null&&!(GMORE&&h>wa+0.6))continue;}if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;   /* (on the mountain map, grass grows on high ground standing in the sea: the lighthouse stack's top) */
       let e=Math.min(trailD(x,z)-(GMORE?0.4:0.8),WORLD_?WORLD_.roadD(x,z)-(GMORE?1.7:2.3):99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
       for(const c of cols){const d=hyp(x-c.x,z-c.z)-c.r*(GMORE?0.75:1);if(d<e)e=d;if(e<0)break;}if(e<0)continue;
-      const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8;if(sl>0.8)continue;
-      e=Math.min(e,(0.8-sl)*5);if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])if(waterAt(x+dx*1.2,z+dz*1.2)!==null){e=Math.min(e,0.6);break;}
+      const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=GMORE?0.62:0.8;if(sl>slM)continue;
+      e=Math.min(e,(slM-sl)*5);
+      /* mountain map: thin out toward a cliff lip (the ground a step away falls a metre or more), so the grass stops before the edge
+         instead of tufting along it */
+      if(GMORE){const lip=h-Math.min(heightAt(x+1.4,z,'rim'),heightAt(x-1.4,z,'rim'),heightAt(x,z+1.4,'rim'),heightAt(x,z-1.4,'rim'));if(lip>1.1)continue;if(lip>0.4)e=Math.min(e,(1.1-lip)*2.2);}if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const wa=waterAt(x+dx*1.2,z+dz*1.2);if(wa!==null&&!(GMORE&&h>wa+0.6)){e=Math.min(e,0.6);break;}}
       const n1=noise(x*0.55+3,z*0.55-7)*0.67,n2=noise(z*0.9-11,x*0.9+5)*0.67;
       const keep=smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
       const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e));

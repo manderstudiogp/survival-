@@ -107,3 +107,11 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   (models/water_foam.png, 4D Voronoi/noise on a torus, water_fx.blend on the Mac) carried by the current (falls, cascades, edges,
   stream mouths); streams now follow their banks down into lakes/pools as white cascades with mist instead of hanging in the air
   (`?oldstream`); puddles in dips on trails and road shoulders (`?nopuddles`).
+- Dec 15 night batch (owner's screenshots + videos): mirror only on water at the mirror's height and darker sky in it (night much
+  darker); foam lace toned down; plunge mist 60% dimmer, cubic falloff, coloured like the air; spring pools sit on their rim's low
+  point; stream edges drape onto a lower bank; windmill wheel = faces in its plane inside a circle fitted to the blade tips
+  (hub y 5.732 z -0.315 r 1.125); kit cars carry the van's head/tail lights at their own nose/tail; parked cars level with the road,
+  wrecks only 5-18 m off a road or 3-10 m off a trail on level ground, tilted to it; cliff faces: no square cliff_block/rock_wall,
+  half as many ledges, set deeper (`?oldledges`); grass thins toward cliff lips and stops at slope 0.62; earth ramps up to the gorge
+  bridge decks (`?oldbridge`); grass and camping allowed on the lighthouse stack top; camp size Cozy/Normal/Roomy (R or button while
+  placing, saved; tent offset saved with the camp).
