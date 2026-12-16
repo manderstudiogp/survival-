@@ -179,6 +179,21 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - More (flint 30, fiber 36 on big maps), nearer (5-30 m), back in 15-30 s, and at least 2 flint + 2 fiber always within 16 m of you.
   Actions -> "Find flint & fiber" (`forageHint`): a light beam over the nearest of each for 10 s (white flint, green fiber) + distance.
 
+## Wildlife + vehicles (Dec 16, owner's play-test)
+- Big maps (WORLD) had no wolf pack (DEN is a small-map thing): only the begging visitor, every 90-150 s; and the one route herd
+  walked past the start camp. Now `WILD` + `wildWorld()` (called after updatePets): 5 herds + 4 lone deer living around home spots
+  25 m+ outside every camp's reach (camps()), grazing/wandering, moving home every 3-5 min, alert at 24 m, bolt at 13 (van 16, wolves
+  15, pet 9), hidden and paused past 120 m. Old route herd off on WORLD.
+- Wolf pack `PW` (4 wolves, role 'pack', in `wolves` so they get models): ~20 s rolls, 35% (60% night) 40 m+ from camp, 15% near,
+  5% at camp, x0.6 with your wolf. Spawn 28-36 m behind you on a clear walk (`wildPath`), circle: at camp outside its reach (never in),
+  alone at ~9.5 m; one darts every 7-12 s: steals berries > fish > a can, else nips 9-14 energy (0 = ko('wolf')). Charge one: it
+  bolts; 4 charges or 2 thefts or 35-85 s and they leave; vehicle ends it. Stuck wolves (4 s no progress) slip round out of view.
+- Visitor wolf on WORLD: only at camp with no pack about, every 4-6 min; takes a fish or a can. Pet: one feeding = full bond, lasts
+  a game day (CYCLE/st.speed); brings 2 berries or a fish every 80-140 s away from camp; your hunger drains x0.7 with it.
+- Vehicles: `WHEELS` cuts each model's 4 wheels out (triangles in a wheel circle at each lower corner, outer side; van r 0.5) on
+  first drive; each wheel follows the ground under it (+-0.26 m), spins with speed, fronts steer. carBlocked: a rise of 0.8 m+ above
+  where the wheels are now (was 0.55 above bare ground) stops you; wheel steps kick the body up and cost a little speed. ?nowheels.
+
 ## Uploaded asset sheets (Dec 15-16, not in git; on the Mac: ~/surival-/blender_trees/props/sheets_dec16/)
 - cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
   (backpack, med kit, binoculars, cans, canteen, ammo, tins); ~11 guns. docks_buildings_hi3d.glb: long dock, pavilion, boathouse,

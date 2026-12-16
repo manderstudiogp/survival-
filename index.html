@@ -2646,6 +2646,14 @@ function makeWolf(i,x0,z0){const q=quad({W:0.34,H:0.4,L:0.95,leg:0.42,lt:0.09,bo
   q.tail=tail;q.band=band;return addAnimal('wolf',q,x0,z0,{idx:i,rad:0.35,lv:'rim',sit:0});}
 const wolves=DEN?[0,1,2].map(i=>makeWolf(i,DEN.x+i*1.2-1,DEN.z+(i%2))):[makeWolf(0,0,-60)];
 if(!DEN){wolves[0].role='away';wolves[0].g.visible=false;}
+/* Dec 16 wildlife for the big maps (WORLD): 5 deer herds and 4 lone deer that roam the whole map, and a wolf pack (3-4) that hunts
+   you. Updated by wildWorld() (after updatePets). The old route herd and the den pack are small-map things. */
+const WILD={herds:[],deer:[],pack:[]};
+if(WORLD){
+  for(const comp of [['stag','doe','doe','fawn'],['doe','doe','fawn'],['stag','doe','fawn'],['doe','doe','doe'],['stag','doe','doe','fawn'],['stag'],['doe'],['stag'],['doe']]){
+    const m=comp.map((k,i)=>{const d=makeDeer(0,-300,k);d.g.visible=false;d.ox=i?((i%2)?-1.4:1.3)*(0.8+0.3*i):0;d.oz=i?-1.2-0.7*i:0;WILD.deer.push(d);return d;});
+    WILD.herds.push({m,lone:comp.length===1,mode:'new',t:0});}
+  for(let i=0;i<4;i++){const w=makeWolf(10+i,0,-300);w.role='pack';w.g.visible=false;w.state='gone';wolves.push(w);WILD.pack.push(w);}}
 // bear
 function makeBear(x0,z0){const q=quad({W:1.0,H:0.95,L:1.7,leg:0.5,lt:0.27,body:P.earth,legC:P.earth});
   const hump=mesh(G.dod,P.earth);hump.scale.set(0.4,0.32,0.4);hump.position.set(0,1.32,0.35);q.g.add(hump);
@@ -4472,7 +4480,7 @@ const CH3D=[];
         rod.children.forEach(c=>{if(c.isMesh)c.visible=false;});},{kind:'hiker'});HIKER3D=C;calibChop(C);});
     const animalHide=a=>()=>{for(const c of a.g.children)if(c!==a.band)c.visible=false;};
     if(J.Stag)tryOne('Deer herd',()=>{const dropY=J.Stag.fit&&J.Stag.fit.head?J.Stag.fit.head[1]+0.155:1.3;
-      for(const d of herd){const C=KIT.buildModelChar('deer',J.Stag,KIT.buildDeer,d.dk==='stag'?null:{dropY});attach(d.g,C,1,animalHide(d),{kind:'deer',a:d});}});
+      for(const d of herd.concat(WILD.deer)){const C=KIT.buildModelChar('deer',J.Stag,KIT.buildDeer,d.dk==='stag'?null:{dropY});attach(d.g,C,1,animalHide(d),{kind:'deer',a:d});}});
     if(J.props)tryOne('World props',()=>usePropModels(J.props));
     tryOne('Owl',()=>makeOwl(J.Owl?KIT.buildModelChar('owl',J.Owl,KIT.buildOwl):null));
     if(J.Wolf)tryOne('Wolf',()=>{for(const w of wolves){const C=KIT.buildModelChar('wolf',J.Wolf,KIT.buildWolf);attach(w.g,C,1.15,animalHide(w),{kind:'wolf',a:w});}});
@@ -4692,7 +4700,8 @@ function vanLoadHQ(old){VAN.old=old;if(!car)return;hqLoad('van',r=>{const geo=r.
   const d=r.anchors.door||[-0.91,1.82,0];const lamp=new THREE.Group();lamp.position.set(d[0],d[1]+0.08,d[2]);
   const hous=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.12,0.28),new THREE.MeshPhongMaterial({color:0x2a2622,flatShading:true}));hous.position.x=-0.03;
   const lens=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.08,0.22),new THREE.MeshBasicMaterial({color:0x3a3228}));lens.position.set(-0.095,-0.02,0);lamp.add(hous,lens);car.g.add(lamp);
-  Object.assign(VAN,{me:m,mat,win:w,lamp,lens,doorAt:new THREE.Vector3(d[0]-0.6,d[1]-0.6,d[2])});vanApply();});}
+  Object.assign(VAN,{me:m,mat,win:w,lamp,lens,doorAt:new THREE.Vector3(d[0]-0.6,d[1]-0.6,d[2]),full:geo});vanApply();
+  try{WHEELS.fit(m,'van',[w]);}catch(e){console.warn('wheels',e);}});}
 /* ---------- Lighthouse (#ocean only): the Hi3D model on its stack, and its working light ----------
    One big campfire-coloured beam sweeps round (12 s a turn) at every hour and in every weather. It is drawn after the fog/post pass,
    so fog, rain and snow can't swallow it; it reads the scene depth itself, so land and the tower in front still hide it. A flare at the
@@ -6190,7 +6199,7 @@ function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
     if(WORLD_?WORLD_.cdAt(px_,pz_)<1.2||WORLD_.WMT.some(m=>hyp(px_-m.x,pz_-m.z)<m.r*0.75):Math.abs(px_)>LIM||Math.abs(pz_)>LIM)return true;
     {const w=waterAt(px_,pz_);if(w!==null&&!onBridge(px_,pz_)&&!(WORLD_&&WORLD_.wBridge(px_,pz_))&&w-heightAt(px_,pz_,'low')>1.05)return true;}
     if(WORLDM&&WORLDM.solidAt(px_,pz_,0.05,true))return true;if(cabinHit(px_,pz_,0.1,car.y))return true;
-    if(CLIMBOVER&&SOLIDS.live){const s_=solidH(px_,pz_);if(s_>-1e8&&s_-SOLIDS.base(px_,pz_,'rim')>0.55)return true;}   /* only rocks taller than the wheels can climb stop the van */
+    if(CLIMBOVER&&SOLIDS.live){const s_=solidH(px_,pz_);if(s_>-1e8&&s_-Math.max(SOLIDS.base(px_,pz_,'rim'),(car.y||-1e9)-0.25)>0.8)return true;}   /* only a rise of 0.8 m+ above where the wheels are now stops a vehicle: it climbs rocks and logs, and piles of them step by step */
     for(const c of colliders){if(car.cols.includes(c))continue;const dx=px_-c.x,dz=pz_-c.z;if(dx*dx+dz*dz<c.r*c.r)return true;}
     for(const tr of trees){if(tr.state!=='up')continue;const dx=px_-tr.x,dz=pz_-tr.z;const tr_=0.2+tr.s*0.03;if(dx*dx+dz*dz<tr_*tr_)return true;}}
   return false;}
@@ -6199,13 +6208,41 @@ function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
 function vanSuspension(dt){const sx=Math.sin(car.rot),cz=Math.cos(car.rot),W=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]],g=W.map(([lx,lz])=>heightAt(car.x+cz*lx+sx*lz,car.z-sx*lx+cz*lz,'rim'));
   const yS=(g[0]+g[1]+g[2]+g[3])/4,pT=clamp(-Math.atan2((g[0]+g[1])-(g[2]+g[3]),2*2.6),-0.45,0.45),rT=clamp(Math.atan2((g[0]+g[2])-(g[1]+g[3]),2*1.64),-0.4,0.4);
   if(car.vy===undefined||Math.abs(car.y-yS)>3){car.vy=0;car.y=yS;car.vtp=0;car.vtr=0;}
+  /* a wheel meets a rock or log edge: the body is kicked up and loses a little speed (it climbs, it doesn't stop) */
+  if(car.pg){for(let i=0;i<4;i++){const up=g[i]-car.pg[i];if(up>0.06&&Math.abs(car.v)>0.3){car.vy+=up*5.5;car.v*=1-Math.min(0.1,up*0.25);if(up>0.2)st.shake=Math.max(st.shake,0.08+up*0.15);}}}car.pg=g;
   const n=Math.max(1,Math.ceil(dt/0.008)),h=dt/n;
   for(let i=0;i<n;i++){const comp=yS+0.12-car.y,contact=comp>0;
     car.vy+=(-9.8+(contact?82*comp-14*car.vy:0))*h;car.y+=car.vy*h;
-    if(car.y<yS-0.22){car.y=yS-0.22;if(car.vy<0)car.vy=0;}   /* springs bottom out */
+    if(car.y<yS-0.3){car.y=yS-0.3;if(car.vy<0)car.vy=0;}   /* springs bottom out */
     const kA=contact?70:4,cA=contact?13:1;car.vtp=(car.vtp||0)+(kA*(pT-(car.tp||0))-cA*car.vtp)*h;car.tp=(car.tp||0)+car.vtp*h;
     car.vtr=(car.vtr||0)+(kA*(rT-(car.tr||0))-cA*car.vtr)*h;car.tr=(car.tr||0)+car.vtr*h;}
   if(car.vy<-4&&car.y<=yS+0.02)st.shake=Math.max(st.shake,0.15);}
+/* WHEELS (Dec 16): every vehicle's four wheels are cut out of its model when it is first driven (triangles inside a wheel-sized circle
+   at each lower corner, on the outer side) and hung on their own: each one reads the ground under it, rides up over a rock or log and
+   drops into a dip on its own travel (+-0.26 m), spins with your speed and the front pair steers. The body keeps its springs
+   (vanSuspension). A model whose wheels can't be found keeps them in the body. ?nowheels: off. */
+const WHEELS={sets:{},cur:null,
+  cut(geo){const g=geo.index?geo.toNonIndexed():geo,P=g.attributes.position,n=P.count;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox;
+    const H=bb.max.y-bb.min.y,hw=(bb.max.x-bb.min.x)/2,mz=(bb.min.z+bb.max.z)/2,r=clamp(0.21*H,0.26,0.5);
+    const W=[];for(const sx of[-1,1])for(const sz of[-1,1]){let zs=0,c=0,xo=0;
+      for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(y<bb.min.y+0.06*H&&Math.sign(x)===sx&&Math.abs(x)>0.3*hw&&Math.sign(z-mz)===sz){zs+=z;c++;xo=Math.max(xo,Math.abs(x));}}
+      if(c<3)return null;W.push({sx,sz,c:[sx*Math.max(0.3*hw,xo-0.12),bb.min.y+r,zs/c],r,front:sz>0,ids:[]});}
+    const keep=[];for(let t=0;t<n;t+=3){let cx=0,cy=0,cz=0;for(let k=0;k<3;k++){cx+=P.getX(t+k)/3;cy+=P.getY(t+k)/3;cz+=P.getZ(t+k)/3;}
+      const w=W.find(w=>Math.sign(cx)===w.sx&&Math.abs(cx)>0.5*hw&&Math.abs(cx)>Math.abs(w.c[0])-0.45&&hyp(cy-w.c[1],cz-w.c[2])<w.r*1.02);if(w)w.ids.push(t);else keep.push(t);}
+    if(W.some(w=>w.ids.length<24))return null;
+    const take=(ids,off)=>{const out=new THREE.BufferGeometry();for(const nm in g.attributes){const A=g.attributes[nm],sz=A.itemSize,arr=new A.array.constructor(ids.length*3*sz);
+        ids.forEach((t,j)=>{for(let k=0;k<3;k++)for(let q=0;q<sz;q++)arr[(j*3+k)*sz+q]=A.array[(t+k)*sz+q];});
+        if(off&&nm==='position')for(let i=0;i<arr.length;i+=3){arr[i]-=off[0];arr[i+1]-=off[1];arr[i+2]-=off[2];}out.setAttribute(nm,new THREE.BufferAttribute(arr,sz,A.normalized));}
+      out.computeBoundingSphere();return out;};
+    return{body:take(keep),wheels:W.map(w=>({geo:take(w.ids,w.c),c:w.c,r:w.r,front:w.front}))};},
+  fit(mesh,key,extra){if(/[?&]nowheels/.test(location.search)||!car)return;let S=this.sets[key];
+    if(!S){const R=this.cut(mesh.geometry);if(!R){this.sets[key]={none:true};return;}
+      S=this.sets[key]={body:R.body,full:mesh.geometry,ws:R.wheels.map(w=>{const m=new THREE.Mesh(w.geo,mesh.material);m.castShadow=true;m.receiveShadow=true;m.rotation.order='YXZ';m.position.set(w.c[0],w.c[1],w.c[2]);m.visible=false;car.g.add(m);return{m,c:w.c,r:w.r,front:w.front,off:0};})};}
+    if(S.none)return;mesh.geometry=S.body;(extra||[]).forEach(e=>{e.geometry=S.body;});this.show(key);},
+  show(key){for(const k in this.sets){const S=this.sets[k];if(S.ws)S.ws.forEach(w=>{w.m.visible=k===key;});}this.cur=this.sets[key]&&this.sets[key].ws?this.sets[key]:null;},
+  tick(dt){const S=this.cur;if(!S||!car)return;car.g.updateMatrixWorld(true);const v=new THREE.Vector3();
+    for(const w of S.ws){v.set(w.c[0],w.c[1],w.c[2]).applyMatrix4(car.g.matrixWorld);const want=heightAt(v.x,v.z,'rim')+w.r,off=clamp(want-v.y,-0.26,0.26);
+      w.off+=(off-w.off)*Math.min(1,dt*18);w.m.position.y=w.c[1]+w.off;w.m.rotation.x+=car.v*dt/w.r;w.m.rotation.y=w.front?car.steer*0.9:0;}}};
 function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.right?1:0),thr=1;const boost=keys.run||runHeld;
   /* touch stick, the same whatever the camera does: up drives forward, down reverses, sideways steers; how far you push sets the throttle */
   if(hyp(joy.x,joy.y)>0.2){if(joy.y<-0.25){fwd=true;thr=Math.min(1,-joy.y*1.25);}else if(joy.y>0.25){back=true;thr=Math.min(1,joy.y*1.25);}
@@ -6235,13 +6272,13 @@ function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.
   {const sx=Math.sin(car.rot),cz=Math.cos(car.rot),hf=heightAt(car.x+sx*1.7,car.z+cz*1.7),hb=heightAt(car.x-sx*1.7,car.z-cz*1.7),hr=heightAt(car.x+cz*0.85,car.z-sx*0.85),hl=heightAt(car.x-cz*0.85,car.z+sx*0.85);
     car.tp=(car.tp||0)+((-Math.atan2(hf-hb,3.4))-(car.tp||0))*Math.min(1,dt*8);car.tr=(car.tr||0)+((Math.atan2(hr-hl,1.7))-(car.tr||0))*Math.min(1,dt*8);
     car.y=Math.max(car.y,(hf+hb)/2-0.05);}}
-  car.g.rotation.x=car.pitch+car.tp;car.g.rotation.z=car.roll+car.tr;
+  car.g.rotation.x=car.pitch+car.tp;car.g.rotation.z=car.roll+car.tr;try{WHEELS.tick(dt);}catch(e){}
   player.x=car.x;player.z=car.z;player.rot=car.rot;player.y=car.y;carSync();}
 const wolfIt={get x(){const w=visitor||pet;return w?w.x:999},get z(){const w=visitor||pet;return w?w.z:999},get lv(){const w=visitor||pet;return w?w.lv:'rim'},
   r:2.6,get bias(){return visitor?0:1.6},get low(){return !visitor},on:()=>!!(visitor||pet),
-  label:()=>visitor?(st.fish>0?'Feed the wolf a fish':'The wolf wants a fish. Catch one!'):(st.fish>0?`Feed your wolf a fish (${Math.round(pet.bond)}%)`:'Pet your wolf'),
-  can:()=>visitor?st.fish>0:true,
-  act(){if(visitor){tameWolf(visitor);}else if(st.fish>0){st.fish--;pet.bond=Math.min(100,pet.bond+50);pet.warned=false;pet.heartT=2;toast('Your wolf wolfs it down. Bond restored.',2.5);}
+  label:()=>visitor?(st.fish>0?'Feed the wolf a fish':(st.cans||0)>0?'Feed the wolf some canned food':'The wolf wants food. Catch a fish!'):(st.fish>0?`Feed your wolf a fish (${Math.round(pet.bond)}%)`:(st.cans||0)>0?`Feed your wolf a can (${Math.round(pet.bond)}%)`:'Pet your wolf'),
+  can:()=>visitor?(st.fish>0||(st.cans||0)>0):true,
+  act(){if(visitor){tameWolf(visitor);}else if(st.fish>0||(st.cans||0)>0){if(st.fish>0)st.fish--;else st.cans--;pet.bond=100;pet.warned=false;pet.heartT=2;toast('Your wolf wolfs it down. Bond restored.',2.5);}
     else{pet.heartT=1.5;pet.bond=Math.min(100,pet.bond+1);}}};
 inter.push(wolfIt);
 if(RIVER&&RIVER.RAP){const R_=RIVER.RAP;
@@ -6942,11 +6979,11 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
     if(car){car.model='van';const kit=new THREE.Mesh(G_(names[0]),mat);kit.castShadow=kit.receiveShadow=true;kit.visible=false;car.g.add(kit);car.kitMe=kit;
       /* every car drives, sounds and lights the same as the van: its head and tail lights move to the new body's nose and tail */
       const LP=[...car.lights,...car.tails].map(o=>[o,o.position.clone()]);
-      const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;LP.forEach(([o,p])=>o.position.copy(p));}
-        else{const keep=new Set([kit,...car.lights,...car.tails]);if(!car.vanVis)car.vanVis=car.g.children.filter(o=>!keep.has(o)).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;
+      const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;LP.forEach(([o,p])=>o.position.copy(p));WHEELS.show('van');}
+        else{const keep=new Set([kit,...car.lights,...car.tails]);if(!car.vanVis)car.vanVis=car.g.children.filter(o=>!keep.has(o)).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;try{WHEELS.fit(kit,nm);}catch(e){console.warn('wheels',e);WHEELS.show(nm);}
           const g=kit.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,hy=bb.min.y+(bb.max.y-bb.min.y)*0.32,hw=(bb.max.x-bb.min.x)*0.3;
           car.lights.forEach((o,i)=>o.position.set((i?1:-1)*hw,hy,bb.max.z+0.01));car.tails.forEach((o,i)=>o.position.set((i?1:-1)*hw*1.05,hy+0.05,bb.min.z-0.01));}car.model=nm;};
-      const vanObj=()=>{if(typeof VAN!=='undefined'&&VAN.me){const m=new THREE.Mesh(VAN.me.geometry,VAN.me.material);m.castShadow=m.receiveShadow=true;return m;}const m=car.paper.clone();return m;};
+      const vanObj=()=>{if(typeof VAN!=='undefined'&&VAN.me){const m=new THREE.Mesh(VAN.full||VAN.me.geometry,VAN.me.material);m.castShadow=m.receiveShadow=true;return m;}const m=car.paper.clone();return m;};
       const take=p=>{const old={name:car.model,x:car.x,z:car.z,rot:car.rot};
         car.x=p.x;car.z=p.z;car.rot=p.rot;car.v=0;car.y=heightAt(p.x,p.z,'rim');setModel(p.name);
         scene.remove(p.obj);p.name=old.name;p.x=old.x;p.z=old.z;p.rot=old.rot;
@@ -7077,18 +7114,21 @@ function startVisit(){let w=null;
 function wolfCmd(c){if(!pet){toast('You have no wolf companion yet. Win one over with a fish.',3);return;}if(c==='camp'&&CAMP.state!=='set'){toast('Pitch your camp first, then your wolf can guard it.',3);return;}pet.cmd=c;pet.guard=null;pet.cBest=1e9;pet.cStuck=0;toast(c==='camp'?'Your wolf trots back to watch over camp.':'You whistle. Your wolf comes running.',2.6);}
 function wolfLeave(w,msg){if(w===pet)pet=null;if(w===visitor)visitor=null;w.band.visible=false;w.sit=0;w.guard=null;
   if(DEN){w.role=undefined;w.state='retreat';w.timer=4;}
-  else{w.role='leaving';const a=Math.atan2(w.x-player.x,w.z-player.z);w.tx=clamp(w.x+Math.sin(a)*20,-17.5,17.5);w.tz=clamp(w.z+Math.cos(a)*20,-17.5,17.5);w.lt=8;}
+  else{w.role='leaving';const a=Math.atan2(w.x-player.x,w.z-player.z);const lm=WORLD?95:17.5;w.tx=clamp(w.x+Math.sin(a)*20,-lm,lm);w.tz=clamp(w.z+Math.cos(a)*20,-lm,lm);w.lt=8;}
   if(msg)toast(msg,3.5);}
-function tameWolf(w){st.fish--;w.role='pet';pet=w;visitor=null;w.bond=100;w.band.visible=true;w.heartT=2.5;w.warned=false;w.sit=0;
+function tameWolf(w){if(st.fish>0)st.fish--;else if((st.cans||0)>0)st.cans--;w.role='pet';pet=w;visitor=null;w.bond=100;w.band.visible=true;w.heartT=2.5;w.warned=false;w.sit=0;
   toast('The wolf gobbles the fish, then leans against your leg. You have a companion!',4);}
 function updatePets(dt,night){
-  if(!pet&&!visitor){st.visitT-=dt;if(st.visitT<=0){st.visitT=rr(90,150);visitor=startVisit();}}
+  /* the curious wolf: on the big maps only while you're at camp and no pack is about, every 4-6 minutes */
+  if(!pet&&!visitor){st.visitT-=dt;if(st.visitT<=0){if(WORLD&&(PW.mode!=='away'||!camps().some(c=>hyp(player.x-c[0],player.z-c[1])<c[2]+3)))st.visitT=15;else{st.visitT=WORLD?rr(240,360):rr(90,150);visitor=startVisit();}}}
   for(const w of wolves){if(!w.role)continue;const d=hyp(w.x-player.x,w.z-player.z);
     if(w.role==='visitor'){w.vt-=dt;
       if(w.vt<=0){wolfLeave(w,'The curious wolf loses interest and trots away.');continue;}
       if(d>2.8){amove(w,player.x-w.x,player.z-w.z,d>8?3.6:1.6,dt);w.sit=Math.max(0,w.sit-dt*4);}else{face(w,player.x,player.z,dt);w.sit=Math.min(1,w.sit+dt*2);}}
     else if(w.role==='pet'){
-      w.bond-=dt*100/300;
+      w.bond-=dt*100*(st.speed||1)/CYCLE;   /* one feeding (100) lasts a game day */
+      if(w.cmd!=='camp'&&!(car&&car.occupied)){w.giftT=(w.giftT===undefined?rr(70,120):w.giftT)-dt;const far=!camps().some(c=>hyp(player.x-c[0],player.z-c[1])<c[2]+10);
+        if(w.giftT<=0){w.giftT=rr(80,140);if(far&&d<10){if(rng()<0.6){const n=Math.min(2,(CAP.berries||MAXS)-st.berries);if(n>0){st.berries+=n;w.heartT=1.5;toast('Your wolf trots back and drops '+n+' berr'+(n===1?'y':'ies')+' at your feet.',3);}}else if(st.fish<(CAP.fish||MAXS)){st.fish++;w.heartT=1.5;toast('Your wolf comes back from the creek with a fish for you!',3);}}}}
       if(w.bond<30&&!w.warned){w.warned=true;toast('Your wolf is getting hungry. Feed it a fish.',3.5);}
       if(w.bond<=0){wolfLeave(w,DEN?'Your wolf got too hungry and went back to its pack.':'Your wolf got too hungry and wandered off.');continue;}
       if(w.cmd==='camp'&&CAMP.state==='set'){const cx=FIRE.x+1.4,cz=FIRE.z-1.1,dc=hyp(w.x-cx,w.z-cz);
@@ -7100,7 +7140,7 @@ function updatePets(dt,night){
       if(player.climb){w.spd=0;continue;}
       if(w.lv!==player.level||d>22){w.lagT=(w.lagT||0)+dt;if(w.lagT>1.2){const sp=wolfSpot(1.5,2.6);if(sp){w.x=sp[0];w.z=sp[1];w.lv=player.level;w.lagT=0;w.guard=null;}}continue;}
       w.lagT=0;
-      if(!w.guard){const thr=wolves.find(o=>!o.role&&hyp(o.x-player.x,o.z-player.z)<7);if(thr){w.guard=thr;if(T-(w.gt||-99)>8){w.gt=T;toast('Your wolf growls and chases the pack away.',3);}}}
+      if(!w.guard){const thr=wolves.find(o=>(!o.role||(o.role==='pack'&&o.g.visible&&o.state!=='leave'))&&hyp(o.x-player.x,o.z-player.z)<(o.role?10:7));if(thr){w.guard=thr;if(T-(w.gt||-99)>8){w.gt=T;toast('Your wolf growls and chases the pack away.',3);}}}
       if(w.guard){const g=w.guard,gd=hyp(g.x-w.x,g.z-w.z);amove(w,g.x-w.x,g.z-w.z,6.2,dt);w.sit=0;
         if(gd<1.8){if(g!==bear){g.state='retreat';g.timer=4;}w.guard=null;}else if(hyp(g.x-player.x,g.z-player.z)>14)w.guard=null;continue;}
       const bx=player.x-Math.sin(player.rot)*1.8,bz=player.z-Math.cos(player.rot)*1.8,bd=hyp(bx-w.x,bz-w.z);
@@ -7138,10 +7178,95 @@ function bearLife(b,dt,night,d,px,pz){
     case 'rest':b.spd=0;b.sit=Math.min(1,(b.sit||0)+dt*1.2);if(b.at<=0){b.sit=0;next();}break;
     default:next();}
 }
+/* ---------- Dec 16 wildlife on the big maps ----------
+   DEER: 5 herds (a stag or doe leads, the rest follow in a loose bunch) and 4 lone deer, each living around a home spot well away from
+   any camp (fire, tent, cabins: 25 m past their reach). They graze, wander 25 m about home, and every 3-5 minutes move home somewhere
+   else, so you meet them across the whole map but not in camp. They look up at you from 24 m and bolt at 13 m (a van 16 m, wolves 15,
+   your wolf 9). Further than 120 m from you they are hidden and paused.
+   WOLF PACK: every ~20 s a chance that 3-4 wolves come for you: high deep in the woods (35%, 60% at night, 40 m+ from camp), lower
+   near camp (15%) and low at camp (5%); your wolf makes it less likely. They come in from behind and circle. At camp they circle
+   outside it and never come in. Alone, they circle tight and one darts in every 7-12 s: it steals berries, then fish, then a can, or
+   nips you (energy 9-14, you collapse at 0). Run at one and it bolts; four charges and they give up; two thefts and they leave fed.
+   Your wolf keeps them back (no darts). Getting in a vehicle ends it. */
+const PW={mode:'away',cd:rr(70,110),t:0,next:0,steals:0,charges:0,ang:0};
+function wildSpot(cx,cz,r0,r1,campPad){for(let k=0;k<50;k++){const a=rng()*6.283,r=r0+rng()*(r1-r0),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;
+    if(Math.abs(x)>95||Math.abs(z)>95||inWater(x,z)||!walkable(x,z,999,'rim')||aBlocked(x,z,0.8,'rim'))continue;
+    if(campPad!==undefined&&(camps().some(c=>hyp(x-c[0],z-c[1])<c[2]+campPad)||hyp(x-FIRE.x,z-FIRE.z)<40))continue;return[x,z];}return null;}
+/* can a wolf walk straight in from (x,z) to (px,pz)? (no water, cliffs or steep ground every 1.5 m) */
+function wildPath(x,z,px,pz){const n=Math.ceil(hyp(px-x,pz-z)/1.5);for(let i=1;i<n;i++){const t=i/n,X=x+(px-x)*t,Z=z+(pz-z)*t;if(inWater(X,Z)||!walkable(X,Z,999,'rim'))return false;}return true;}
+function wildWorld(dt,night){if(!WORLD)return;const px=player.x,pz=player.z,inCar=!!(car&&car.occupied);
+  /* ---- deer ---- */
+  const threats=[[px,pz,inCar?16:13,inCar?16:24]];if(pet&&pet.g.visible)threats.push([pet.x,pet.z,9,12]);for(const w of WILD.pack)if(w.g.visible)threats.push([w.x,w.z,15,20]);
+  for(const H of WILD.herds){const L=H.m[0];
+    if(H.mode==='new'){const sp=wildSpot(0,0,20,92,25);if(!sp)continue;H.hx=sp[0];H.hz=sp[1];H.ht=rr(180,300);H.m.forEach(d=>{d.x=sp[0]+d.ox;d.z=sp[1]+d.oz;});H.mode='graze';H.t=rr(5,15);}
+    const far=hyp(L.x-px,L.z-pz)>120;H.m.forEach(d=>{d.g.visible=!far;});if(far){H.ht-=dt;if(H.ht<=0)H.mode='new';continue;}
+    H.m.forEach(d=>{d.headDown=false;d.state='idle';});H.t-=dt;H.ht-=dt;
+    /* the nearest threat to the leader */
+    let th=null,td=1e9;for(const q of threats){const d=hyp(L.x-q[0],L.z-q[1]);if(d<td){td=d;th=q;}}
+    if(th&&td<th[2]&&H.mode!=='flee'){H.mode='flee';H.t=rr(4.5,6.5);H.fx=th[0];H.fz=th[1];}
+    if(H.mode==='flee'){H.m.forEach(d=>{amove(d,d.x-H.fx+rr(-.4,.4),d.z-H.fz+rr(-.4,.4),d.dk==='fawn'?4.6:4.9,dt);d.state='flee';});
+      if(H.t<=0){H.mode='walk';const sp=wildSpot(L.x,L.z,15,30,25);if(sp){H.tx=sp[0];H.tz=sp[1];H.hx=sp[0];H.hz=sp[1];}H.t=25;}continue;}
+    if(th&&td<th[3]){H.m.forEach(d=>{face(d,th[0],th[1],dt);d.state='alert';d.spd=0;});continue;}
+    /* stay clear of camps: if inside one's reach + 20 m, walk out */
+    const cp=camps().find(c=>hyp(L.x-c[0],L.z-c[1])<c[2]+20);
+    if(cp&&H.mode!=='out'){const sp=wildSpot(L.x,L.z,20,40,25);if(sp){H.mode='out';H.tx=sp[0];H.tz=sp[1];H.t=30;H.hx=sp[0];H.hz=sp[1];}}
+    if(H.ht<=0&&H.mode==='graze'){const sp=wildSpot(H.hx,H.hz,25,60,25);if(sp){H.hx=sp[0];H.hz=sp[1];H.mode='walk';H.tx=sp[0];H.tz=sp[1];H.t=60;}H.ht=rr(180,300);}
+    if(H.mode==='graze'){H.m.forEach((d,i)=>{const t_=T*0.3+i*1.7;d.headDown=Math.sin(t_)>-0.55;if(!d.headDown)d.state='alert';if(i&&hyp(d.x-L.x,d.z-L.z)>3.4)amove(d,L.x+d.ox-d.x,L.z+d.oz-d.z,0.8,dt);});
+      if(H.t<=0){const sp=wildSpot(H.hx,H.hz,4,25,25);if(sp){H.mode='walk';H.tx=sp[0];H.tz=sp[1];H.t=40;}else H.t=5;}continue;}
+    /* walk / out: the leader heads for its target, the others keep their places around it */
+    const dx=H.tx-L.x,dz=H.tz-L.z;if(dx*dx+dz*dz<1||H.t<=0||!amove(L,dx,dz,H.mode==='out'?1.6:1.0,dt)){H.mode='graze';H.t=rr(8,18);continue;}
+    const s_=Math.sin(L.rot),c_=Math.cos(L.rot);
+    H.m.slice(1).forEach(d=>{const tx=L.x+c_*d.ox+s_*d.oz,tz=L.z-s_*d.ox+c_*d.oz,ddx=tx-d.x,ddz=tz-d.z,dd=hyp(ddx,ddz);
+      if(dd>12){d.x=L.x-s_*1.4;d.z=L.z-c_*1.4;}else if(dd>0.4)amove(d,ddx,ddz,clamp(dd*1.1,0.5,2.6),dt);else face(d,d.x+s_,d.z+c_,dt);});}
+  /* ---- wolf pack ---- */
+  const P=WILD.pack,C=camps(),atCamp=C.some(c=>hyp(px-c[0],pz-c[1])<c[2]+3),dCamp=C.length?Math.min(...C.map(c=>hyp(px-c[0],pz-c[1])-c[2])):999;
+  const petNear=!!(pet&&pet.role==='pet'&&pet.cmd!=='camp'&&hyp(pet.x-px,pet.z-pz)<14);
+  if(PW.mode==='away'){PW.cd-=dt;if(PW.cd<=0){PW.cd=rr(18,26);
+      if(!inCar&&!player.climb&&!visitor){let p=atCamp?0.05:dCamp>40?(night>0.5?0.6:0.35):0.15;if(pet&&pet.role==='pet')p*=0.6;
+        if(rng()<p){const n=rng()<0.5?3:4;let ok=0;
+          for(let i=0;i<P.length;i++){const w=P[i];if(i>=n){w.g.visible=false;w.state='gone';continue;}
+            let sp=null;for(let k=0;k<60&&!sp;k++){const a=player.rot+Math.PI+rr(-1,1)*(k<30?1:2.5),r=k<30?rr(28,36):rr(18,30),x=px+Math.sin(a)*r,z=pz+Math.cos(a)*r;if(!inWater(x,z)&&walkable(x,z,999,'rim')&&!aBlocked(x,z,0.5,'rim')&&(k>=45||wildPath(x,z,px,pz)))sp=[x,z];}
+            if(!sp){w.g.visible=false;w.state='gone';continue;}w.x=sp[0];w.z=sp[1];w.lv='rim';w.g.visible=true;w.state='circle';w.crouch=1;ok++;}
+          if(ok){PW.mode='hunt';PW.t=atCamp?rr(35,55):rr(55,85);PW.next=rr(10,16);PW.steals=0;PW.charges=0;PW.ang=Math.atan2(px-P[0].x,pz-P[0].z)+Math.PI;
+            toast(atCamp?'Wolves pad out of the trees and circle your camp, eyes shining.':'Twigs snap behind you. Wolves… they are circling.',3.2);}}}}
+    return;}
+  const live=P.filter(w=>w.state!=='gone');
+  if(PW.mode==='hunt'){PW.t-=dt;PW.ang+=dt*0.22;
+    if(inCar||PW.t<=0||!live.length||PW.steals>=2||PW.charges>=4){PW.mode='leave';PW.t=10;live.forEach(w=>{w.state='leave';});
+      toast(PW.steals>=2?'Snacks in their jaws, the wolves melt back into the trees.':PW.charges>=4?'The wolves decide you are not worth the trouble and slink off.':'The wolves lose interest and fade into the forest.',3.2);}}
+  if(PW.mode==='leave'){PW.t-=dt;live.forEach(w=>{const d=hyp(w.x-px,w.z-pz);amove(w,w.x-px,w.z-pz,3.2,dt);w.crouch=0.3;if(d>40){w.state='gone';w.g.visible=false;}});
+    if(PW.t<=0||!P.some(w=>w.state!=='gone')){P.forEach(w=>{w.state='gone';w.g.visible=false;});PW.mode='away';PW.cd=rr(120,200);}return;}
+  /* circle: around camp (outside its reach) when you are at camp, otherwise tight around you */
+  const cc=atCamp?C.slice().sort((a,b)=>hyp(px-a[0],pz-a[1])-hyp(px-b[0],pz-b[1]))[0]:null,cx=cc?cc[0]:px,cz=cc?cc[1]:pz;
+  const R0=cc?Math.max(13,cc[2]+3.5):petNear?13:9.5,harass=!cc&&!petNear&&!inCar;
+  const charging=w=>keys.runActive&&hyp(w.x-px,w.z-pz)<5.5&&Math.abs(angD(Math.atan2(w.x-px,w.z-pz),player.rot))<0.7;
+  PW.next-=dt;if(harass&&PW.next<=0&&!live.some(w=>w.state==='dart')){const w=live.slice().sort((a,b)=>hyp(a.x-px,a.z-pz)-hyp(b.x-px,b.z-pz))[0];if(w){w.state='dart';w.timer=6;}PW.next=rr(7,12);}
+  live.forEach((w,i)=>{const d=hyp(w.x-px,w.z-pz);w.watch=false;let cT=1;
+    if(w.state==='retreat'){w.state='flee';w.timer=Math.max(w.timer||0,2.5);}
+    if(w.state==='dart'){w.timer-=dt;cT=0.85;amove(w,px-w.x,pz-w.z,d>3?5.2:3.4,dt);
+      if(charging(w)){w.state='flee';w.timer=2.5;PW.charges++;toast('You charge at the wolf and it bolts!',1.8);}
+      else if(!harass||w.timer<=0){w.state='flee';w.timer=1.5;}
+      else if(d<1.2){let msg;
+        if(st.berries>0){const n=Math.ceil(st.berries/2);st.berries-=n;PW.steals++;msg='A wolf snaps up '+n+' berr'+(n===1?'y':'ies')+' and runs!';}
+        else if(st.fish>0){st.fish--;PW.steals++;msg='A wolf snatches a fish and runs!';}
+        else if((st.cans||0)>0){st.cans--;PW.steals++;msg='A wolf rips a can out of your pack and runs!';}
+        else{const hurt=rr(9,14);st.energy=Math.max(0,st.energy-hurt);msg='A wolf lunges and nips your leg! (-'+Math.round(hurt)+' energy)';if(st.energy<=0){toast(msg,2);ko('wolf');return;}}
+        st.shake=Math.max(st.shake,0.35);toast(msg,2.6);w.state='flee';w.timer=2.2;}}
+    else if(w.state==='flee'){w.timer-=dt;cT=0.4;amove(w,w.x-px,w.z-pz,5.2,dt);if(w.timer<=0)w.state='circle';}
+    else{/* circle */const n=live.length,ang=PW.ang+i*(6.283/n)+Math.sin(T*0.27+i)*0.3,r=R0+(i%2)*1.6+Math.sin(T*0.4+i*1.9)*1.8;
+      let tx=cx+Math.sin(ang)*r,tz=cz+Math.cos(ang)*r;const dx=tx-w.x,dz=tz-w.z,dd=hyp(dx,dz);
+      if(cc&&hyp(w.x-cx,w.z-cz)<cc[2]+1)amove(w,w.x-cx,w.z-cz,3,dt);   /* never into camp */
+      else if(dd>1.2){amove(w,dx,dz,dd>8?4.4:2.3,dt);
+        /* stuck behind something for 4 s: slip round to a spot by its place, out of your view */
+        if(dd<(w.best||1e9)-0.3){w.best=dd;w.stT=0;}else if((w.stT=(w.stT||0)+dt)>4){w.stT=0;w.best=1e9;const sp=wildSpot(tx,tz,0,4);
+          if(sp&&wildPath(sp[0],sp[1],px,pz)&&(Math.abs(angD(Math.atan2(sp[0]-px,sp[1]-pz),player.rot))>1.7||hyp(w.x-px,w.z-pz)>22)){w.x=sp[0];w.z=sp[1];}}}
+      else{face(w,px,pz,dt);w.watch=true;w.best=1e9;w.stT=0;}
+      if(charging(w)){w.state='flee';w.timer=2.2;PW.charges++;}}
+    w.crouch=(w.crouch||0)+(cT-(w.crouch||0))*Math.min(1,dt*4);});}
 function updateWild(dt,night){
   const ACT=NET.act=netActors(),px=player.x,pz=player.z,fireLit=st.fuel>0,nearFire=fireLit&&hyp(px-FIRE.x,pz-FIRE.z)<6.5,food=ACT.some(a=>a.ber>0);
-  // the deer herd
-  {const L=herd[0],dL=hyp(L.x-px,L.z-pz),scared=herd.some(d=>d.g.visible&&(ACT.some(a=>hyp(d.x-a.x,d.z-a.z)<(a.car?9:6))||(pet&&hyp(d.x-pet.x,d.z-pet.z)<6)));
+  // the deer herd (small maps; the big maps have wildWorld's herds)
+  if(!WORLD){const L=herd[0],dL=hyp(L.x-px,L.z-pz),scared=herd.some(d=>d.g.visible&&(ACT.some(a=>hyp(d.x-a.x,d.z-a.z)<(a.car?9:6))||(pet&&hyp(d.x-pet.x,d.z-pet.z)<6)));
     herd.forEach(d=>{d.headDown=false;d.state='idle';});HS.t-=dt;
     if(HS.mode==='away'){if(HS.t<=0){HS.mode='walk';HS.wi=1;HS.best=1e9;HS.st=0;{const r0=HERD_ROUTE[0];if(aBlocked(r0[0],r0[1],0.6,'rim'))for(let k=0;k<60;k++){const a_=k*2.4,rr_=0.4+k*0.08,x=r0[0]+Math.cos(a_)*rr_,z=r0[1]+Math.sin(a_)*rr_;if(!aBlocked(x,z,0.6,'rim')){r0[0]=x;r0[1]=z;break;}}}
       herd.forEach(d=>{d.x=HERD_ROUTE[0][0]+d.ox*0.4;d.z=HERD_ROUTE[0][1]+d.oz*0.4;if(Math.abs(d.x)>17.5)d.x=Math.sign(d.x)*17.5;if(Math.abs(d.z)>17.5)d.z=Math.sign(d.z)*17.5;d.g.visible=true;d.rot=Math.atan2(HERD_ROUTE[1][0]-HERD_ROUTE[0][0],HERD_ROUTE[1][1]-HERD_ROUTE[0][1]);});}}
@@ -7162,7 +7287,7 @@ function updateWild(dt,night){
   // wolves
   pack.cd-=dt;pack.ang+=dt*(food?0.35:0.22);
   const aware=13+5*night+(food?4:0),R=food?6:8.5;
-  updatePets(dt,night);
+  updatePets(dt,night);wildWorld(dt,night);
   const guarded0=!!pet&&pet.lv===player.level&&hyp(pet.x-px,pet.z-pz)<12;
   /* the pack's hunt: away in the forest → slips back to circle you from the tree line like sharks, crouched and prowling
      → creeps in low, one at a time, to steal food → melts away for a while → comes back. Stays outside the campfire light;
@@ -7604,7 +7729,7 @@ function sim(dt,night){
    player.moving=sp>0.1?(sp>2.2?1.4:1):0;}
   // stats
   const fd=hyp(player.x-FIRE.x,player.z-FIRE.z),lit=st.fuel>0,byFire=(lit&&fd<5)||netLitOther(player.x,player.z,5);
-  st.hunger-=dt*(running?0.6:moving?0.25:0.12);
+  st.hunger-=dt*(running?0.6:moving?0.25:0.12)*(pet&&pet.role==='pet'?0.7:1);   /* your wolf shares its finds */
   if(byFire)st.warmth+=dt*6;else if(night>0.5)st.warmth-=dt*1.1;else if(fd>22)st.warmth-=dt*0.15;else st.warmth+=dt*0.35;
   {const dF=yearDay(),winter=dF>=7.1&&dF<13.5,sheltered=byFire||(car&&car.occupied)||(TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z);
     if(winter&&!sheltered)st.warmth-=dt*(0.45+0.6*(night>0.5?1:0)+0.5*(st.snow||0));
