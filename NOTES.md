@@ -147,7 +147,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Headless: shot.py's page.screenshot times out here; /home/claude/scripts-style workaround = stop rAF, call frame() by hand,
   grab canvas.toDataURL; photo mode (PH.on, PH.yaw/pitch) to aim at the fall.
 
-## Uploaded asset sheets (Dec 15-16, not in git: source/props_in/, re-upload if lost)
+## Uploaded asset sheets (Dec 15-16, not in git; on the Mac: ~/surival-/blender_trees/props/sheets_dec16/)
 - cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
   (backpack, med kit, binoculars, cans, canteen, ammo, tins); ~11 guns. docks_buildings_hi3d.glb: long dock, pavilion, boathouse,
   lamp posts, rowboat, short dock. build_parts_hi3d.glb: log piles, logs, log wall, crates, floor pieces, 5 stairs, landing, 8 roof
