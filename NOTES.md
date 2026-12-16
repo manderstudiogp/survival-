@@ -102,3 +102,8 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   top areas are PROPH only while the player is up there).
 - Cars: 6 parked on the ring road shoulder (touch 4), drivable: taking one parks the current ride (van too) in its place. 4 rusty wrecks
   in the forest (touch 3). `?noprops` = none of this.
+- Dec 15 later: shack's real front (porch + door) is its -x side: turned to face the road, walk-in fixed (porch floor, step, door gap).
+  Windmill wheel cut out of the model at load and spun about the hub by the wind (`?nospin`). Water: Blender-baked seamless foam
+  (models/water_foam.png, 4D Voronoi/noise on a torus, water_fx.blend on the Mac) carried by the current (falls, cascades, edges,
+  stream mouths); streams now follow their banks down into lakes/pools as white cascades with mist instead of hanging in the air
+  (`?oldstream`); puddles in dips on trails and road shoulders (`?nopuddles`).

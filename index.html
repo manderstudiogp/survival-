@@ -1000,10 +1000,10 @@ if(MAP==='meadow'){
         if(f&&(!best||f.hi-f.lo<best[4]))best=[x,z,rot,f,f.hi-f.lo];}
         if(best){const c=put('cabin',best[0],best[1],best[2],best[3]);for(let i=0;i<60;i++){const a=c.rot+Math.PI+(br()-0.5)*3,d=6+br()*5,x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d,f=fit('outhouse',x,z,c.rot,1.6);if(f){put('outhouse',x,z,c.rot+(br()-0.5)*0.4,f);break;}}}}
       /* homestead by the ring road */
-      {let best=null;for(let i=0;i<200;i++){const a=br()*6.283,r=62+(br()<0.5?-1:1)*(10+br()*4),x=Math.cos(a)*r,z=Math.sin(a)*r,rot=face(x,z,Math.cos(a)*62,Math.sin(a)*62),f=fit('shack',x,z,rot,2.4);
+      {let best=null;for(let i=0;i<200;i++){const a=br()*6.283,r=62+(br()<0.5?-1:1)*(10+br()*4),x=Math.cos(a)*r,z=Math.sin(a)*r,rot=face(x,z,Math.cos(a)*62,Math.sin(a)*62)+Math.PI/2,f=fit('shack',x,z,rot,2.4);   /* its porch and door are on the model's -x side */
         if(f&&(!best||f.hi-f.lo<best[4]))best=[x,z,rot,f,f.hi-f.lo];}
         if(best){const sh=put('shack',best[0],best[1],best[2],best[3]),c=Math.cos(sh.rot),sn=Math.sin(sh.rot);
-          for(const[k,side]of[['water_tower',1],['windmill',-1]])for(let i=0;i<24;i++){const d=7+br()*5,b=(br()-0.5)*6,x=sh.x+c*side*d+sn*b,z=sh.z-sn*side*d+Math.cos(sh.rot)*b,f=fit(k,x,z,sh.rot,2.4);if(f){put(k,x,z,sh.rot+(br()-0.5)*0.5,f);break;}}}}
+          for(const[k,side]of[['water_tower',1],['windmill',-1]])for(let i=0;i<24;i++){const d=7+br()*5,b=(br()-0.5)*6,x=sh.x+c*(b+1.5)+sn*side*d,z=sh.z-sn*(b+1.5)+Math.cos(sh.rot)*side*d,f=fit(k,x,z,sh.rot,2.4);if(f){put(k,x,z,sh.rot+(br()-0.5)*0.5,f);break;}}}}
       /* lookout on the highest ridge, radio tower on another summit (legs stand on uneven ground) */
       {const C_=[];for(let x=-80;x<=80;x+=4)for(let z=-80;z<=80;z+=4){const jx=x+(br()-0.5)*3,jz=z+(br()-0.5)*3;C_.push([gridH(jx,jz),jx,jz]);}C_.sort((a,b)=>b[0]-a[0]);
         for(const k of['lookout','radio_tower']){for(const[h,x,z]of C_){if(k==='radio_tower'&&BLD.some(b=>b.k==='lookout'&&hyp(x-b.x,z-b.z)<45))continue;const rot=br()*6.283,f=fit(k,x,z,rot,3.2);if(f){put(k,x,z,rot,f);break;}}}}
@@ -1891,12 +1891,12 @@ const reflRT=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFi
 const reflCam=new THREE.PerspectiveCamera(38,1,1,120);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-WATER_Y);
 window.__sizeRefl=(w,h)=>{const rs=isTouch?0.33:0.5;reflRT.setSize(Math.max(2,Math.floor(w*rs)),Math.max(2,Math.floor(h*rs)));};window.__sizeRefl(rt.width,rt.height);
-const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0}};
+const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0}};
 const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});
 waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
   sh.vertexShader='uniform mat4 tMat;\nattribute float aS;\nattribute float aFoam;\nattribute float aNear;\nattribute float aC;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+sh.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\n  vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vWY=wpR.y;vS=aS;vFoam=aFoam;vNear=aNear;vC=aC;vXZ=wpR.xz;');
-  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
+  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform sampler2D tFoam;\nuniform float uFM;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
     'float bub(vec2 p,float dens){vec2 c=floor(p),f=fract(p)-0.5;float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453),h2=fract(h*91.7+0.3);'+
     'vec2 o=(vec2(fract(h*13.1),h2)-0.5)*0.5;float r=0.1+0.14*h2;return step(h,dens)*smoothstep(r,r*0.5,length(f-o));}\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
     `#include <dithering_fragment>
@@ -1926,7 +1926,13 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       float e=smoothstep(0.5,0.78,abs(vC))*(1.0-smoothstep(0.95,1.0,abs(vC)));
       vec2 bp=vS>-5.0?vec2(vS*6.0-uT*(0.35+fo*2.2),vC*9.0+wob*0.3):vXZ*5.0+vec2(uT*0.05,0.0);
       float dens=e*0.22+fo*0.75+nr*0.12,b=max(bub(bp,dens),bub(bp*1.7+vec2(3.1,7.7),dens*0.8)*0.8);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo));}}`);};
+      /* Blender foam (mountain map): a seamless lacy foam sheet baked in Blender (models/water_foam.png), carried with the current, thick on
+         the falls and cascades and where a stream pours into a pool, a thin lace along the stream edges, faint swirls on still water */
+      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.12+fo*0.55),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
+        float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
+        float amt=vS>-5.0?clamp(fo*1.15+e*0.35+nr*0.25,0.0,1.0):0.05,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
+        b=max(b*0.55,fm);}
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.3*uFM));}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
   const strip=(z0,z1,step,cfn,hw,y)=>{const rows=[];for(let z=z0;z<=z1;z+=step){const c=cfn(z);rows.push([[c-hw-0.4,z],[c+(rng()-0.5)*0.9*(hw/RHW),z+(rng()-0.5)*0.3],[c+hw+0.4,z]]);}
     for(let r=0;r<rows.length-1;r++){const A=rows[r],B=rows[r+1];for(let k=0;k<2;k++){pts.push(A[k],B[k],A[k+1],A[k+1],B[k],B[k+1]);for(let q=0;q<6;q++)base.push(y);}}};
@@ -1977,6 +1983,15 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   let SR=3000;for(const R of W_.RIVS){const rows=[],L=R.S[R.S.length-1];
     for(let s_=0;s_<=L;s_+=0.4){const[x,z]=W_.rAt(R,s_),[x2,z2]=W_.rAt(R,Math.min(L,s_+0.4)),[x1,z1]=W_.rAt(R,Math.max(0,s_-0.4)),tx=x2-x1,tz=z2-z1,tl=hyp(tx,tz)||1,nx=-tz/tl,nz=tx/tl,y=W_.rWL(R,s_),w=R.hw+0.35;
       const drop=W_.rWL(R,Math.max(0,s_-0.6))-W_.rWL(R,Math.min(L,s_+0.6));rows.push({p:[[x-nx*w,y,z-nz*w],[x,y,z],[x+nx*w,y,z+nz*w]],s:SR+s_,f:clamp(drop*4.5,0,1)});}
+    /* mountain map: where the banks fall away below the stream's level (above a lake shore or its own pool) the strip hung in the air
+       like a plank; now the water follows the banks down in a white cascade (never rising again) and churns where it enters the pool */
+    if(ALP&&!/[?&]oldstream/.test(location.search)){const e=R.pts[R.pts.length-1],endY=R.wl[R.wl.length-1],pr=(R.pondR||0)+0.4;let prev=1e9,cas=0;
+      for(const r of rows){const L_=r.p[0],Rr=r.p[2],y0=r.p[1][1],bank=Math.min(W_.gridH(L_[0],L_[2]),W_.gridH(Rr[0],Rr[2]))+0.07;let y=Math.min(y0,bank,prev+0.01);
+        let floor_=endY-0.02;for(const Lk of W_.LAKES||[])if(isFinite(Lk.wl)&&hyp(r.p[1][0]-Lk.x,r.p[1][2]-Lk.z)<Lk.R+6)floor_=Math.max(floor_,Lk.wl-0.02);y=Math.max(y,Math.min(y0,floor_));
+        const dd=y0-y;if(dd>0.05){r.f=Math.max(r.f,clamp(dd*2.2,0,0.95));cas=Math.max(cas,dd);}
+        const de=hyp(r.p[1][0]-e[0],r.p[1][2]-e[1])-pr;if(R.pondR&&de<2.2&&de>-1.2)r.f=Math.max(r.f,0.55*(1-Math.abs(de-0.4)/2.2));
+        if(cas>0.35&&dd<0.05){(W_.MISTX=W_.MISTX||[]).push([r.p[1][0],y+0.05,r.p[1][2],Math.min(0.85,0.3+cas*0.45)]);cas=0;}
+        for(const q of r.p)q[1]=y;prev=y;}}
     strip(rows,[0,1,0]);
     /* a clear source: a small spring pool where the stream begins (mossy boulders are set around it by the plant kit) */
     if(ALP){const b=R.pts[0],y0=W_.rWL(R,0)+0.01,m_=16,rg=[],rr_=R.hw+0.75;for(let k=0;k<m_;k++){const a=k/m_*6.283;rg.push([b[0]+Math.cos(a)*rr_,y0,b[1]+Math.sin(a)*rr_]);}
@@ -2003,7 +2018,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
         const sp=new THREE.Sprite(sm),ph=k*1.7,sz=3+k*0.6;sp.scale.set(sz,sz*0.8,1);sp.position.set(bx+(k%3-1)*0.9,g.wl+0.8+k*0.45,bz+((k>>1)%2-0.5)*0.9);const y0=sp.position.y;
         sp.onBeforeRender=()=>{const t=performance.now()/1000;sp.position.y=y0+((t*0.35+ph)%3)*0.6;sm.opacity=0.09*(1-((t*0.35+ph)%3)/3.2);};scene.add(sp);}}}
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
-    WU.tWN.value=t;WU.uWN.value=1;ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
+    WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;}ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
   const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
@@ -6729,12 +6744,12 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
   const toL=(b,x,z)=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),sn=Math.sin(b.rot);return [dx*c-dz*sn,dx*sn+dz*c];};
   /* colliders from the model: occupied 45 cm cells between y0 and y1, minus the door gap */
   const wallCols=(geo,b,y0,y1,gap)=>{const P=geo.attributes.position,cell=0.45,S=new Set();
-    for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<y0||y>y1)continue;const u=P.getX(i),v=P.getZ(i);if(gap&&u>gap[0]&&u<gap[1]&&v>gap[2])continue;S.add(Math.round(u/cell)+','+Math.round(v/cell));}
+    for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<y0||y>y1)continue;const u=P.getX(i),v=P.getZ(i);if(gap&&u>gap[0]&&u<gap[1]&&v>gap[2]&&v<gap[3])continue;S.add(Math.round(u/cell)+','+Math.round(v/cell));}
     const out=[];for(const k of S){const[i,j]=k.split(',').map(Number);const[x,z]=loc(b,i*cell,j*cell);const c={x,z,r:0.3};colliders.push(c);out.push(c);}return out;};
   /* walk-in buildings: floor (local rects, height above the base), entry steps, roof cut at clip */
-  const INSIDE={cabin:{body:[-3.1,2.9,-3.2,1.6],floor:0.72,extra:[[-1.3,3.0,1.6,3.4,0.72],[-0.7,0.6,3.4,3.95,0.36]],gap:[-0.7,0.7,1.0],clip:2.75},
-    shack:{body:[-2.55,3.0,-3.35,1.35],floor:0.64,extra:[[0.2,1.4,1.35,1.95,0.32]],gap:[0.3,1.25,0.9],clip:2.7},
-    radio_tower:{body:[-1.8,1.7,-2.5,1.3],floor:1.0,extra:[[-0.55,0.55,1.3,1.95,0.66],[-0.55,0.55,1.95,2.7,0.33]],gap:[-0.55,0.55,0.8],clip:3.55}};
+  const INSIDE={cabin:{body:[-3.1,2.9,-3.2,1.6],floor:0.72,extra:[[-1.3,3.0,1.6,3.4,0.72],[-0.7,0.6,3.4,3.95,0.36]],gap:[-0.7,0.7,1.0,9],clip:2.75},
+    shack:{body:[-2.55,3.0,-3.35,1.35],floor:0.64,extra:[[-3.5,-2.55,-3.3,3.3,0.64],[-4.0,-3.5,-1.6,-0.2,0.32]],gap:[-9,-0.6,-1.75,0.05],clip:2.7},
+    radio_tower:{body:[-1.8,1.7,-2.5,1.3],floor:1.0,extra:[[-0.55,0.55,1.3,1.95,0.66],[-0.55,0.55,1.95,2.7,0.33]],gap:[-0.55,0.55,0.8,9],clip:3.55}};
   /* climbs: local path [x,y,z] from the ground to the top (segment 1 is the ladder or stairs), the top area, its height */
   const CLIMB={lookout:{path:[[3.1,0,-1.9],[2.5,0.1,-1.9],[0.9,7.9,-1.55],[0.5,7.9,-0.95]],top:{rect:[-2.45,0.85,-1.3,2.05]},y:7.9,label:'Climb the fire lookout',msg:'Up in the fire lookout. What a view!'},
     water_tower:{path:[[1.45,0,1.45],[0.05,0.3,1.15],[0.05,6.44,1.0],[0.05,6.44,0.6]],top:{ring:[0,-0.8,1.15,1.85]},y:6.44,label:'Climb the water tower ladder',msg:'On the water tower walkway.'},
@@ -6753,8 +6768,38 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
   packLoad('westkit',(A,M)=>{const mat=kitMat(M);
     for(const b of W.BLD){const I=INSIDE[b.k],m=I?mat.clone():mat;if(I){b.clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e5);m.clippingPlanes=[b.clip];m.clipShadows=true;}
       const L=lod(A,b.k,m,b.k==='radio_tower'||b.k==='lookout'?90:65);L.position.set(b.x,b.y,b.z);L.rotation.y=b.rot;scene.add(L);b.obj=L;
+      /* the windmill's wheel turns with the wind: its blades are cut out of the model (faces up at the head, in the thin plane of the wheel)
+         and spun about the hub on their own */
+      if(b.k==='windmill'&&!/[?&]nospin/.test(location.search)){const me=L.levels[0].object,g0=me.geometry.index?me.geometry.toNonIndexed():me.geometry,P=g0.attributes.position,nT=P.count/3;
+        let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;const cen=t=>[(P.getX(t*3)+P.getX(t*3+1)+P.getX(t*3+2))/3,(P.getY(t*3)+P.getY(t*3+1)+P.getY(t*3+2))/3,(P.getZ(t*3)+P.getZ(t*3+1)+P.getZ(t*3+2))/3];
+        for(let t=0;t<nT;t++){const[x,y,z]=cen(t);if(y>4.4&&Math.abs(x)<0.25&&Math.abs(z)>0.35){y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z);}}
+        const hy=(y0+y1)/2,hz=(z0+z1)/2,isR=t=>{const[x,y,z]=cen(t);return y>4.2&&Math.abs(x)<0.25&&!(Math.abs(z-hz)<0.3&&y<hy-0.3);};
+        const split=(want)=>{const g=new THREE.BufferGeometry();for(const nm in g0.attributes){const a=g0.attributes[nm],sz=a.itemSize,out=[];for(let t=0;t<nT;t++)if(isR(t)===want)for(let k=0;k<3;k++)for(let c=0;c<sz;c++)out.push(a.array[(t*3+k)*sz+c]);
+          g.setAttribute(nm,new THREE.BufferAttribute(new Float32Array(out),sz));}return g;};
+        const gr=split(true);if(gr.attributes.position.count>30){gr.translate(0,-hy,-hz);me.geometry=split(false);const piv=new THREE.Object3D();piv.position.set(0,hy,hz);me.add(piv);
+          const rm=new THREE.Mesh(gr,m);rm.castShadow=true;piv.add(rm);let last=performance.now();
+          rm.onBeforeRender=()=>{const t=performance.now(),dt=Math.min(0.1,(t-last)/1000);last=t;const w=typeof TREEW!=='undefined'?TREEW.uTW.value.y:0.1;piv.rotation.x+=dt*(0.6+w*14);};b.rotor=piv;}}
       const g=A[b.k+'_lo']||A[b.k];if(g)b.cols=wallCols(g,b,b.k==='outhouse'?0.2:(I?I.floor+0.45:0.15),I?I.floor+1.6:1.7,I?I.gap:null);PROPS.bld.push(b);}
     console.log('Props: '+W.BLD.map(b=>b.k).join(', '));});
+  /* puddles on the trails and road shoulders (mountain map): little rain pools in the dips, dark and glossy with a slow ripple, a soft
+     lighter rim; none in the snow. ?nopuddles: none */
+  if(!/[?&]nopuddles/.test(location.search)){let ps=(ALPSEED*2654435+3)>>>0;const pr=()=>{ps=(Math.imul(ps,1664525)+1013904223)>>>0;return ps/4294967296;};
+    const H=W.gridH,cand=[];for(const T of TRAILS)for(let i=2;i<T.length-1;i+=1)cand.push([T[i][0]+(pr()-0.5)*0.8,T[i][1]+(pr()-0.5)*0.8,0.5]);
+    for(let i=0;i<220;i++){const a=pr()*6.283,R=62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2)+(pr()-0.5)*4.5;cand.push([Math.cos(a)*R,Math.sin(a)*R,0.8]);}
+    for(let i=cand.length-1;i>0;i--){const j=(pr()*(i+1))|0;[cand[i],cand[j]]=[cand[j],cand[i]];}
+    const pos=[],uv=[],rim=[],NPd=isTouch?18:40,made=[];
+    for(const[x,z,sc]of cand){if(made.length>=NPd)break;const h=H(x,z),e=1.3,ring=(H(x+e,z)+H(x-e,z)+H(x,z+e)+H(x,z-e))/4;
+      if(ring-h<0.015||Math.abs(H(x+e,z)-H(x-e,z))>0.5||Math.abs(H(x,z+e)-H(x,z-e))>0.5||h>W.snowY(x,z)-3||waterAt(x,z)!==null||W.inBld(x,z,1)||W.wBridge(x,z)||made.some(q=>hyp(q[0]-x,q[1]-z)<4))continue;
+      made.push([x,z]);const n=14,r0=(0.45+pr()*0.8)*sc*1.6,ph=pr()*6.283,el=0.6+pr()*0.5,rot=pr()*6.283,y=h+0.035;
+      const P_=k=>{const a=k/n*6.283,r=r0*(1+0.22*Math.sin(a*3+ph)+0.12*Math.sin(a*5+ph*2));const lx=Math.cos(a)*r,lz=Math.sin(a)*r*el;return [x+lx*Math.cos(rot)-lz*Math.sin(rot),z+lx*Math.sin(rot)+lz*Math.cos(rot)];};
+      for(let k=0;k<n;k++){const A_=P_(k),B_=P_(k+1);pos.push(x,y,z,B_[0],y,B_[1],A_[0],y,A_[1]);uv.push(x/3,z/3,B_[0]/3,B_[1]/3,A_[0]/3,A_[1]/3);rim.push(0,1,1);}}
+    if(pos.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aRim',new THREE.Float32BufferAttribute(rim,1));g.computeVertexNormals();
+      const pm=new THREE.MeshPhongMaterial({color:0x26302f,specular:0x8a9a98,shininess:70,transparent:true,opacity:0.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});pm.userData.noSnow=true;
+      const nt=new THREE.TextureLoader().load('models/water_n.png');nt.wrapS=nt.wrapT=THREE.RepeatWrapping;pm.normalMap=nt;pm.normalScale.set(0.35,0.35);
+      const pu={uT:{value:0}};pm.onBeforeCompile=sh=>{sh.uniforms.uT=pu.uT;sh.vertexShader='uniform float uT;attribute float aRim;varying float vRim;\n'+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vRim=aRim;\n#ifdef USE_UV\n vUv+=vec2(uT*0.01,uT*0.006);\n#endif');
+        sh.fragmentShader='varying float vRim;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n {float rr=smoothstep(0.6,1.0,vRim);gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*1.35+vec3(0.04),rr*0.6);gl_FragColor.a*=1.0-smoothstep(0.82,1.0,vRim)*0.75;}');};
+      pm.customProgramCacheKey=()=>'puddle';
+      const me=new THREE.Mesh(g,pm);me.renderOrder=1;me.receiveShadow=true;me.onBeforeRender=()=>{pu.uT.value=performance.now()/1000;};scene.add(me);PROPS.puddles=made.length;}}
   /* the roof comes off while you are inside */
   PROPS.tick=()=>{for(const b of PROPS.bld)if(b.clip){const inn=b.isIn&&b.isIn();if(inn!==b.inside){b.inside=inn;b.clip.constant=inn?b.y+INSIDE[b.k].clip:1e5;}}};
   /* cars */
@@ -8526,6 +8571,7 @@ if(STYLE.facets||STYLE.tint)styleTick(0);
 const MIST=(()=>{const sites=[];const add=(x,y,z,s)=>{for(const q of sites)if(Math.hypot(q[0]-x,q[2]-z)<3.5){q[3]=Math.max(q[3],s);return;}sites.push([x,y,z,s]);};
   if(WORLD&&typeof WORLD_!=='undefined'&&WORLD_){const W_=WORLD_;
     for(const g of W_.GG){const u=g.L/2-1.0;add(g.cx+g.ax*u,g.wl+0.1,g.cz+g.az*u,Math.min(3.2,0.9+(g.top-g.wl)*0.22));}   /* the four gorge falls */
+    for(const q of W_.MISTX||[])add(q[0],q[1],q[2],q[3]);   /* cascades where a stream runs down its banks into a lake or pool */
     for(const R of W_.RIVS||[]){const n=R.wl.length;for(let k=0;k+6<n;k++){const d=R.wl[k]-R.wl[k+6];if(d>0.32){const[x,z]=W_.rAt(R,(k+5)*0.5);add(x,R.wl[k+6]+0.05,z,Math.min(1.6,0.45+d*0.9));k+=6;}}}}
   if(typeof GZ!=='undefined'&&GZ&&GZ.gx){add(GZ.gx(-16.4),-GZ.FD+0.1,-15.3,2.4);}                                    /* Canyon Gorge's fall */
   if(!sites.length)return null;
