@@ -119,3 +119,8 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   models/spray_atlas.png (16 billowing spray puffs, 4D noise per frame), both baked in water_fx.blend on the Mac. Water shader: wherever
   the surface drops steeply (from screen derivatives of world height), streaks race down it. Mist points draw the spray puffs. Every
   mist site gets a churning foam disc (water_foam wrapped round the centre, drifting out). `?oldwater` = none of this.
+- Gorge waterfalls (Blender, waterfall.blend on the Mac -> models/fallkit.json): 7 ribbons on projectile arcs (launch 1.3-2.1 m/s,
+  H 7 m, drift/curl/widen with noise) + a clinging back sheet + 14 splash crown cards; vertex colour R aeration, G edge, B phase.
+  FALLS block before mistTick: sheet shader (glass at the lip -> white, Blender streaks scrolling at falling speed, tearing into
+  strands low down), splash cards cycle the spray atlas; scaled to each gorge (y by H/7, outward by sqrt). Old flat strip hidden;
+  gorge mist sites moved to the landing point. `?oldfall` = old strip.
