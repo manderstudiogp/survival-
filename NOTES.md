@@ -147,6 +147,23 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Headless: shot.py's page.screenshot times out here; /home/claude/scripts-style workaround = stop rAF, call frame() by hand,
   grab canvas.toDataURL; photo mode (PH.on, PH.yaw/pitch) to aim at the fall.
 
+## Cabin furniture + loot (Dec 16, style-lab, mountain map)
+- Owner's Dec 16 sheets cabin_props_hi3d.glb and build_parts_hi3d.glb (Mac: blender_trees/props/sheets_dec16/). Pipeline:
+  `tools/hi3d_split.py tools/cfg/sheets_dec16.json <sheet dir> <out>` splits each sheet (hi3d_pack groups; merged rows split again by
+  front-view blobs, `sub`), levels pieces (`level`: log / panel = lay flat / fence / box), turns every item but logs to its smallest
+  footprint (Hi3D draws props at a three-quarter angle; that also made them look too deep), scales to metres (`size`, one or two axes)
+  -> <kit>_split.glb + <kit>_items.json. Blender (props2.blend, `tools/blender_props2_bl.py`, same as props_bl: weld, drop islands
+  <40 faces, Decimate to `tris`, Smart UV, bake albedo/normal/AO 1024, `_far`), then `KIT_AO=0.4 tools/blender_kit_pack.py` ->
+  models/cabinkit.* (33: furniture, loot, 11 guns) and models/buildkit.* (32: logs, log wall, piles, floor pieces, 5 stairs, landing,
+  8 roof panels, 7 fences/gate + post). Blender 5.3's glTF export wants `export_texcoords` (not export_texcoord).
+- Game (FURNITURE + LOOT inside the PROPS block, after the westkit load): the walk-in cabin, shack, radio hut and the lookout platform
+  are furnished (`LAY`: model, u, v, facing, collider radius; u/v = the building's own frame, +v toward the door). Loot spots per
+  building, seeded (ALPSEED): 3-5 items (lookout 1-2), the first may be a gun (75%); each item lies on what's under it (ray down onto
+  the furniture). Take it with the usual interact; taken spots are saved (`S_.loot`, PROPS.taken). `?nofurn` = none.
+- `LOOT` (global, after PROPS): names, what taking gives (st.cans/medkit/pills/canteen/ammo/fuelTin/binoculars/backpack, guns as
+  st.g_<name> + st.guns), Inventory "Supplies" rows with Use buttons (eat a can +35 hunger, med kit +45 energy +10 warmth, pills +15
+  energy, fuel tin +2 fire fuel at your campfire). Backpack: carry caps x1.5. Guns/ammo are only kept: there is no shooting yet.
+
 ## Uploaded asset sheets (Dec 15-16, not in git; on the Mac: ~/surival-/blender_trees/props/sheets_dec16/)
 - cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
   (backpack, med kit, binoculars, cans, canteen, ammo, tins); ~11 guns. docks_buildings_hi3d.glb: long dock, pavilion, boathouse,
