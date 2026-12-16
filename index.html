@@ -1796,7 +1796,8 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(let k=0;k<12;k++){const a=k/12*6.28,[x,z]=P_(g.L/2-2.3+Math.cos(a)*2,Math.sin(a)*2.2),r=wrr(0.3,0.6);B.add(G.dod,P.shale,M(x,g.wl+0.05,z,wr()*6,r,r*0.5,r));}
     for(let k=0;k<10;k++){const a=k/10*6.28,[x,z]=P_(g.L/2+16.5+Math.cos(a)*2.4,Math.sin(a)*2.4),r=wrr(0.3,0.7);B.add(G.dod,wr()<0.7?P.shale:P.sage,M(x,g.top-0.1,z,wr()*6,r,r*0.6,r));}}
   /* river banks: stones and reeds */
-  for(const R of W_.RIVS){const L=R.S[R.S.length-1];for(let s_=5.2;s_<L-1;s_+=5.2){const[x,z]=W_.rAt(R,s_+0.15);for(let k=0;k<3;k++){const r=wrr(0.16,0.32);B.add(G.dod,P.shale,M(x+wrr(-R.hw,R.hw)*0.8,W_.rWL(R,s_)-0.05,z+wrr(-R.hw,R.hw)*0.8,wr()*6,r,r*0.6,r));}}
+  for(const R of W_.RIVS){const L=R.S[R.S.length-1];for(let s_=5.2;s_<L-1;s_+=5.2){const[x,z]=W_.rAt(R,s_+0.15);for(let k=0;k<3;k++){const r=wrr(0.16,0.32);const ox=wrr(-R.hw,R.hw)*0.8,oz=wrr(-R.hw,R.hw)*0.8;let y_=W_.rWL(R,s_)-0.05;if(ALP&&!/[?&]oldstream/.test(location.search)){const e_=R.hw+0.35;y_=Math.min(y_,Math.min(W_.gridH(x+e_,z),W_.gridH(x-e_,z),W_.gridH(x,z+e_),W_.gridH(x,z-e_))+0.02);}   /* (the water follows its banks down now: the stones follow it) */
+    B.add(G.dod,P.shale,M(x+ox,y_,z+oz,wr()*6,r,r*0.6,r));}}
     for(let s_=1;s_<L;s_+=wrr(1.5,3)){const[x,z]=W_.rAt(R,s_),sd=wr()<0.5?-1:1,[x2,z2]=W_.rAt(R,Math.min(L,s_+0.5)),tl=hyp(x2-x,z2-z)||1,nx=-(z2-z)/tl,nz=(x2-x)/tl,o=sd*(R.hw+wrr(0.1,0.8));
     const px=x+nx*o,pz=z+nz*o,y=W_.gridH(px,pz);if(wr()<0.55){const r=wrr(0.2,0.5);B.add(G.dod,P.shale,M(px,y+0.05,pz,wr()*6,r,r*0.55,r));}else for(let k=0;k<3;k++)B.add(G.cone4,k?P.sage:P.fern,M(px+wrr(-.2,.2),y+0.3,pz+wrr(-.2,.2),wr()*6,0.05,0.75,0.05));}}
   /* stand-in mountains (your mountain models replace these when they load) */
