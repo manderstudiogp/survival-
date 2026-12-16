@@ -1897,12 +1897,12 @@ const reflRT=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFi
 const reflCam=new THREE.PerspectiveCamera(38,1,1,120);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-WATER_Y);
 window.__sizeRefl=(w,h)=>{const rs=isTouch?0.33:0.5;reflRT.setSize(Math.max(2,Math.floor(w*rs)),Math.max(2,Math.floor(h*rs)));};window.__sizeRefl(rt.width,rt.height);
-const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0},uNt:{value:0}};
+const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0},uNt:{value:0},tFall:{value:null}};
 const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});
 waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
   sh.vertexShader='uniform mat4 tMat;\nattribute float aS;\nattribute float aFoam;\nattribute float aNear;\nattribute float aC;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+sh.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\n  vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vWY=wpR.y;vS=aS;vFoam=aFoam;vNear=aNear;vC=aC;vXZ=wpR.xz;');
-  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform sampler2D tFoam;\nuniform float uFM;\nuniform float uNt;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
+  sh.fragmentShader='uniform sampler2D reflMap;\nuniform sampler2D tWN;\nuniform float uWN;\nuniform sampler2D tFoam;\nuniform float uFM;\nuniform float uNt;\nuniform sampler2D tFall;\nuniform float refl;\nuniform float waterY;\nuniform float uT;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+
     'float bub(vec2 p,float dens){vec2 c=floor(p),f=fract(p)-0.5;float h=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453),h2=fract(h*91.7+0.3);'+
     'vec2 o=(vec2(fract(h*13.1),h2)-0.5)*0.5;float r=0.1+0.14*h2;return step(h,dens)*smoothstep(r,r*0.5,length(f-o));}\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
     `#include <dithering_fragment>
@@ -1939,7 +1939,13 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
         float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
         float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
         b=max(b*0.55,fm);}
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.12*uFM*fo));}}`);};
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.12*uFM*fo));
+      /* falling water (Blender streak sheet, models/fall_streaks.png): wherever the water surface drops steeply (a fall, a cascade, the
+         lip of a pool) it becomes long white-and-glass streaks racing down, thinning at the edges, instead of a flat pale band */
+      if(uFM>0.5&&vS>-5.0){float dy=length(vec2(dFdx(vWY),dFdy(vWY))),dh=length(vec2(length(dFdx(vXZ)),length(dFdy(vXZ))));float stp=smoothstep(0.7,2.2,dy/max(dh,1e-4));
+        if(stp>0.01){vec2 sp=vec2(vC*0.22+0.5,vS*0.09-uT*1.15);float st=texture2D(tFall,sp).r*0.7+texture2D(tFall,sp*vec2(1.7,0.6)+vec2(0.31,-uT*0.5)).r*0.45;
+          float edge=1.0-smoothstep(0.7,1.0,abs(vC));vec3 deep=gl_FragColor.rgb*0.72;
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
   const strip=(z0,z1,step,cfn,hw,y)=>{const rows=[];for(let z=z0;z<=z1;z+=step){const c=cfn(z);rows.push([[c-hw-0.4,z],[c+(rng()-0.5)*0.9*(hw/RHW),z+(rng()-0.5)*0.3],[c+hw+0.4,z]]);}
     for(let r=0;r<rows.length-1;r++){const A=rows[r],B=rows[r+1];for(let k=0;k<2;k++){pts.push(A[k],B[k],A[k+1],A[k+1],B[k],B[k+1]);for(let q=0;q<6;q++)base.push(y);}}};
@@ -2028,7 +2034,8 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
         const sp=new THREE.Sprite(sm),ph=k*1.7,sz=3+k*0.6;sp.scale.set(sz,sz*0.8,1);sp.position.set(bx+(k%3-1)*0.9,g.wl+0.8+k*0.45,bz+((k>>1)%2-0.5)*0.9);const y0=sp.position.y;
         sp.onBeforeRender=()=>{const t=performance.now()/1000;sp.position.y=y0+((t*0.35+ph)%3)*0.6;sm.opacity=0.09*(1-((t*0.35+ph)%3)/3.2);};scene.add(sp);}}}
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
-    WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;}ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
+    WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;
+      const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
   const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
@@ -8605,17 +8612,34 @@ const MIST=(()=>{const sites=[];const add=(x,y,z,s)=>{for(const q of sites)if(Ma
   for(const[x,y,z,s]of sites){const n=per(s);for(let i=0;i<n;i++){pos.push(x,y,z);aS.push(s,Math.random(),Math.random(),Math.random());}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
-  const u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uFogD:{value:0.04},uI:{value:1}};
+  const u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uFogD:{value:0.04},uI:{value:1},uSA:{value:0},tSpray:{value:null}};
+  if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/spray_atlas.png');t.encoding=THREE.LinearEncoding;u.tSpray.value=t;u.uSA.value=1;}
   const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
-    vertexShader:`uniform float uT,uScale;attribute vec4 aS;varying float vA,vR;
+    vertexShader:`uniform float uT,uScale;attribute vec4 aS;varying float vA,vR,vF;
       void main(){float s=aS.x,t=fract(uT*(0.05+0.05*aS.y)/max(0.6,s*0.5)+aS.z),a=aS.w*6.2832+uT*0.07;
         float r=s*(0.25+1.05*t)*(0.6+0.4*aS.y),up=s*(0.1+1.3*t*t)*(0.6+0.5*aS.z);
         vec3 p=position+vec3(cos(a)*r,up,sin(a)*r);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
-        gl_PointSize=min(900.,uScale*s*(0.7+1.5*t)/max(0.5,-mv.z));vA=sin(3.1416*t)*(0.75-0.35*t);vR=-mv.z;}`,
-    fragmentShader:`uniform vec3 uCol;uniform float uFogD,uI;varying float vA,vR;
-      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float a=(1.-d)*(1.-d)*(1.-d)*vA*uI*0.2*exp(-vR*uFogD*0.6);
-        gl_FragColor=vec4(uCol,a);}`});
+        gl_PointSize=min(900.,uScale*s*(0.7+1.5*t)/max(0.5,-mv.z));vA=sin(3.1416*t)*(0.75-0.35*t);vR=-mv.z;vF=fract(aS.y*7.3+t*0.6);}`,
+    fragmentShader:`uniform vec3 uCol;uniform float uFogD,uI,uSA;uniform sampler2D tSpray;varying float vA,vR,vF;
+      void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
+        if(uSA>0.5){float f=floor(vF*16.0);vec2 cell=vec2(mod(f,4.0),floor(f/4.0));sh=texture2D(tSpray,(cell+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/4.0).r*(1.-d);}   /* Blender spray puff */
+        else sh=(1.-d)*(1.-d)*(1.-d);
+        float a=sh*vA*uI*0.24*exp(-vR*uFogD*0.6);gl_FragColor=vec4(uCol,a);}`});
   const pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=3;scene.add(pts);
+  /* plunge pools (mountain map): where each fall lands, a flat disc of white water churns outward from the impact (the Blender foam,
+     wrapped round the centre and drifting out), thick in the middle, breaking into lace at the rim */
+  if(ALP&&!/[?&]oldwater/.test(location.search)){const pp=[],pr=[];for(const[x,y,z,s]of sites){const R=0.7+s*1.25,n=24;for(let k=0;k<n;k++){const a0=k/n*6.2832,a1=(k+1)/n*6.2832;
+      pp.push(x,y+0.04,z,x+Math.cos(a1)*R,y+0.04,z+Math.sin(a1)*R,x+Math.cos(a0)*R,y+0.04,z+Math.sin(a0)*R);pr.push(0,k/n,s, 1,(k+1)/n,s, 1,k/n,s);}}
+    const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));pg.setAttribute('aP',new THREE.Float32BufferAttribute(pr,3));
+    const ft=new THREE.TextureLoader().load('models/water_foam.png');ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.encoding=THREE.LinearEncoding;
+    const pu={uT:u.uT,uCol:u.uCol,tF:{value:ft},uFogD:u.uFogD};
+    const pm=new THREE.ShaderMaterial({uniforms:pu,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
+      vertexShader:`attribute vec3 aP;varying vec3 vP;varying float vR;void main(){vP=aP;vec4 mv=modelViewMatrix*vec4(position,1.);vR=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform float uT,uFogD;uniform vec3 uCol;uniform sampler2D tF;varying vec3 vP;varying float vR;
+        void main(){float r=vP.x,a=vP.y;vec2 uv=vec2(a*3.0,r*1.6-uT*0.35);float f=texture2D(tF,uv).r*0.7+texture2D(tF,uv*vec2(2.0,1.3)+vec2(0.4,-uT*0.2)).r*0.5;
+          float core=1.0-smoothstep(0.0,0.45,r),body=smoothstep(1.0-(0.95-r*0.75),1.12-(0.95-r*0.75)*0.5,f);float al=max(core*0.75,body)*(1.0-smoothstep(0.7,1.0,r))*exp(-vR*uFogD*0.5);
+          gl_FragColor=vec4(uCol*1.15+vec3(0.05),al*0.85);}`});
+    pm.userData.noSnow=true;const pme=new THREE.Mesh(pg,pm);pme.renderOrder=2;pme.frustumCulled=false;scene.add(pme);}
   return {u,sites};})();
 function mistTick(dt){if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */

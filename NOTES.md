@@ -115,3 +115,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   half as many ledges, set deeper (`?oldledges`); grass thins toward cliff lips and stops at slope 0.62; earth ramps up to the gorge
   bridge decks (`?oldbridge`); grass and camping allowed on the lighthouse stack top; camp size Cozy/Normal/Roomy (R or button while
   placing, saved; tent offset saved with the camp).
+- Falls and plunges (Blender): models/fall_streaks.png (seamless long streaks, 4D noise on a torus, stretched along the fall) and
+  models/spray_atlas.png (16 billowing spray puffs, 4D noise per frame), both baked in water_fx.blend on the Mac. Water shader: wherever
+  the surface drops steeply (from screen derivatives of world height), streaks race down it. Mist points draw the spray puffs. Every
+  mist site gets a churning foam disc (water_foam wrapped round the centre, drifting out). `?oldwater` = none of this.
