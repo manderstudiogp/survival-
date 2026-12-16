@@ -8682,7 +8682,7 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
      different strength pour over a lip with two rocks, break into strands and crash into a shallow pool; 48 baked frames (24 fps) of
      the liquid surface, cropped and decimated (~2600 triangles each), plus a sample of the simulation's own spray and foam particles.
      Played back as a seamless loop (the last 8 frames cross-fade into the first 8). Replaces the ribbons when it loads. ?nosim: ribbons */
-  if(!/[?&]nosim/.test(location.search))fetch('models/fallsim.bin').then(r=>r.ok?r.arrayBuffer():null).then(buf=>{if(!buf)return;
+  if(!/[?&]nosim/.test(location.search))fetch('models/fallsim.json').then(r=>r.ok?r.json():null).then(js=>{if(!js)return;const bs=atob(js.data),u8=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);const buf=u8.buffer;
     const h=new Uint32Array(buf,0,4),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,16,h[0]))),o0=16+h[0],V=new Int16Array(buf,o0,h[1]/2),I=new Uint16Array(buf,o0+h[1],h[2]/2),Pp=new Int16Array(buf,o0+h[1]+h[2],h[3]/2),q=hdr.q;
     const geos=[],sprays=[];
     for(const[vo,vc,io,ic,po,pc]of hdr.frames){const pos=new Float32Array(vc*3);for(let i=0;i<vc;i++){pos[i*3]=V[(vo+i)*3]*q;pos[i*3+1]=V[(vo+i)*3+2]*q;pos[i*3+2]=V[(vo+i)*3+1]*q;}
