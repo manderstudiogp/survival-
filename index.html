@@ -6166,7 +6166,7 @@ body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMo
  const A=()=>{const inCar=car&&car.occupied,seat=nearSeat(),nearTent=CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5;return [
    [player.pose==='sit'?'Stand up':seat?'Sit on the log':'Sit down',()=>poseKey('sit'),!inCar,player.pose==='sit'],
    [player.pose==='lie'?'Get up':'Lie down',()=>poseKey('lie'),!inCar,player.pose==='lie'],
-   ['Take a nap',napHere,!inCar],
+   ['Take a nap',napHere,!inCar],['Find flint & fiber',()=>{if(window.forageHint)forageHint();},!inCar],
    [nearTent?(st.t>0.42?'Sleep in tent':'Nap in tent'):'Sleep (at the tent)',()=>{if(nearTent)rest();},nearTent],
    [carriedSeat?'Put the log down':'Carry the log',seatKey,!inCar&&(!!carriedSeat||!!seat)],
    [st.tool==='pole'?'Put the rod away':'Fishing rod',()=>setTool(st.tool==='pole'?'hands':'pole'),!inCar,st.tool==='pole'],
@@ -8563,10 +8563,11 @@ const GPOOL=[];
 {const fg=(()=>{const m=new Merger();m.add(G.ico,P.shale,M(0,0.13,0,0,0.34,0.24,0.3));m.add(G.ico,P.truck,M(0.16,0.2,0.05,0.6,0.16,0.12,0.14));m.add(G.ico,P.white,M(-0.1,0.24,-0.08,1.2,0.1,0.07,0.09));m.add(G.ico,P.truck,M(-0.05,0.12,0.2,2,0.13,0.1,0.12));return m.build();})();
   const bg=(()=>{const m=new Merger();for(let k=0;k<9;k++){const a=k/9*6.283,t=0.18+0.12*Math.sin(k*2.3);m.add(G.cyl5,k%3?P.sage:P.fern,M(Math.cos(a)*0.08,0.28,Math.sin(a)*0.08,0,0.025,0.56,0.025,Math.sin(a)*t,-Math.cos(a)*t));}return m.build();})();
   const KINDS={twig:{n:WORLD?34:18,geo:stickGeo,label:'Pick up twigs',k:'sticks',min:1,max:2,msg:n=>'+'+n+' stick'+(n>1?'s':'')},
-    flint:{n:WORLD?16:8,geo:fg,label:'Mine flint',k:'flint',min:1,max:2,msg:n=>'+'+n+' flint'},
-    fiber:{n:WORLD?20:10,geo:bg,label:'Gather fiber',k:'fiber',min:1,max:3,msg:n=>'+'+n+' fiber'}};
-  const spot=(r0,r1)=>{for(let i=0;i<40;i++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=player.x+Math.cos(a)*r,z=player.z+Math.sin(a)*r;
-      if(Math.max(Math.abs(x),Math.abs(z))>LIM-1||inWater(x,z)||blocked(x,z,0.45,'rim'))continue;if(hyp(x-FIRE.x,z-FIRE.z)<3)continue;
+    flint:{n:WORLD?30:12,geo:fg,label:'Mine flint',k:'flint',min:1,max:2,msg:n=>'+'+n+' flint'},
+    fiber:{n:WORLD?36:14,geo:bg,label:'Gather fiber',k:'fiber',min:1,max:3,msg:n=>'+'+n+' fiber'}};
+  const spot=(r0,r1)=>{for(let i=0;i<60;i++){const a=Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=player.x+Math.cos(a)*r,z=player.z+Math.sin(a)*r;
+      /* the small maps' square limit (LIM) only applies there: on the big maps they used to appear only within 28 m of the map's middle */
+      if((!WORLD&&Math.max(Math.abs(x),Math.abs(z))>LIM-1)||inWater(x,z)||blocked(x,z,0.45,'rim'))continue;if(hyp(x-FIRE.x,z-FIRE.z)<3)continue;
       if(GPOOL.some(o=>o.active&&hyp(o.x-x,o.z-z)<2))continue;return[x,z];}return null;};
   const put=(o,r0,r1)=>{const sp=spot(r0,r1);if(!sp){o.active=false;o.timer=5;o.mesh.visible=false;return;}o.x=sp[0];o.z=sp[1];o.mesh.position.set(o.x,heightAt(o.x,o.z,'rim'),o.z);o.mesh.rotation.y=Math.random()*6;o.active=true;o.mesh.visible=true;};
   for(const [kind,K] of Object.entries(KINDS))for(let i=0;i<K.n;i++){const m=new THREE.Mesh(K.geo,matV);m.castShadow=true;m.visible=false;scene.add(m);const o={kind,K,mesh:m,x:1e9,z:1e9,active:false,timer:0.2+i*0.05};GPOOL.push(o);
@@ -8574,8 +8575,19 @@ const GPOOL=[];
       label:()=>((st[K.k]||0)>=(CAP[K.k]||MAXS)?'Your pack is full of '+K.k:K.label),can:()=>(st[K.k]||0)<(CAP[K.k]||MAXS),
       act(){const n=K.min+Math.floor(Math.random()*(K.max-K.min+1)),got=Math.min(n,(CAP[K.k]||MAXS)-(st[K.k]||0));st[K.k]=(st[K.k]||0)+got;pop(K.msg(got));
         if(kind==='flint'){st.shake=Math.max(st.shake,0.06);chips(o.x,heightAt(o.x,o.z,'rim')+0.2,o.z,4,heightAt(o.x,o.z,'rim'));}
-        o.active=false;o.mesh.visible=false;o.timer=40+Math.random()*40;}});}
-  let gT=0;GPOOL.tick=dt=>{if((gT-=dt)>0)return;gT=0.5;for(const o of GPOOL){if(o.active){if(hyp(o.x-player.x,o.z-player.z)>62)put(o,14,45);}else if((o.timer-=0.5)<=0)put(o,o.x>1e8?4:12,45);}};}
+        o.active=false;o.mesh.visible=false;o.timer=15+Math.random()*15;}});}
+  /* Dec 16: more of them, nearer (5-30 m), back in 15-30 s, and at least two flint and two fiber always within 16 m of you (the farthest
+     one is moved in), so a new camp always has some in reach. "Find flint & fiber" (Actions) lights a beam over the nearest of each. */
+  let gT=0;GPOOL.tick=dt=>{if((gT-=dt)>0)return;gT=0.5;for(const o of GPOOL){if(o.active){if(hyp(o.x-player.x,o.z-player.z)>50)put(o,6,30);}else if((o.timer-=0.5)<=0)put(o,o.x>1e8?4:6,30);}
+    if(car&&car.occupied)return;
+    for(const kind of['flint','fiber']){const L=GPOOL.filter(o=>o.kind===kind),near=L.filter(o=>o.active&&hyp(o.x-player.x,o.z-player.z)<16).length;
+      if(near<2){const far=L.filter(o=>!o.active||hyp(o.x-player.x,o.z-player.z)>=16).sort((a,b)=>(b.active?hyp(b.x-player.x,b.z-player.z):1e9)-(a.active?hyp(a.x-player.x,a.z-player.z):1e9))[0];if(far)put(far,4,14);}}
+    for(const b of GPOOL.beams||[]){b.t-=0.5;b.m.visible=b.t>0;}};
+  const beamG=new THREE.CylinderGeometry(0.06,0.18,9,8,1,true);beamG.translate(0,4.5,0);GPOOL.beams=[];
+  window.forageHint=()=>{const out=[];for(const kind of['flint','fiber']){const o=GPOOL.filter(q=>q.kind===kind&&q.active).sort((a,b)=>hyp(a.x-player.x,a.z-player.z)-hyp(b.x-player.x,b.z-player.z))[0];if(!o)continue;
+      let b=GPOOL.beams.find(q=>q.kind===kind);if(!b){const m=new THREE.Mesh(beamG,new THREE.MeshBasicMaterial({color:kind==='flint'?0xF4F6F6:0x9fe07a,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=3;scene.add(m);b={kind,m,t:0};GPOOL.beams.push(b);}
+      b.m.position.set(o.x,heightAt(o.x,o.z,'rim'),o.z);b.m.visible=true;b.t=10;out.push((kind==='flint'?'Flint':'Fiber')+' '+Math.round(hyp(o.x-player.x,o.z-player.z))+' m');}
+    toast(out.length?out.join(' · ')+' (look for the light beams: white = flint, green = fiber)':'Nothing nearby yet. Walk a little and try again.',4);};}
 /* extra campfires and tents you craft and place */
 const EXTRA={fires:[],tents:[]};
 let EXAT=null;function extraSpot(d,r=0.6){if(EXAT)return EXAT;for(const dd of[d,d+0.8,d+1.6,Math.max(1.2,d-0.6)])for(const da of[0,0.5,-0.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const a=player.rot+da,fx=player.x+Math.sin(a)*dd,fz=player.z+Math.cos(a)*dd;
@@ -8612,7 +8624,7 @@ function craftHTML(){const have='<div class="crHave">'+[['sticks','log'],['flint
     return '<div class="crRow'+(ok?' ok':'')+'"><img alt="" src="'+icon(r.icon)+'"><div><b>'+r.name+'</b><span>'+r.desc+'</span><em>Needs '+Object.entries(r.need).map(([k,v])=>v+' '+NM[k]).join(' + ')+(lk?' · '+lk:miss.length?' · '+miss.join(', '):' · ready')+'</em></div><button data-rc="'+r.id+'"'+(ok?'':' disabled')+'>Craft</button></div>';};
   const C_=CABINKIT.CFG.cost,PARTS=[['short','Short log 1.2 m','logShort'],['medium','Medium log 2.4 m','logMedium'],['long','Long log 3.6 m','logLong'],['door','Door','door'],['shutter','Shutter','shutter'],['roofPlank','Roof panel','roofPlank'],['floorPlank','Floor plank','floorPlank']],stk=st.sticks+st.logs*5;
   const parts=PARTS.map(c=>{const ok=stk>=C_[c[2]];return '<div class="crRow'+(ok?' ok':'')+'"><img alt="" src="'+icon('hammer')+'"><div><b>'+c[1]+'</b><span>Cabin part. Goes into your arms to place with the build bar.</span><em>Needs '+C_[c[2]]+' sticks'+(ok?' · ready':' · '+(C_[c[2]]-stk)+' more sticks')+'</em></div><button data-part="'+c[0]+'"'+(ok?'':' disabled')+'>Craft</button></div>';}).join('');
-  return have+'<div class="dkH">Survival</div>'+RECIPES.map(row).join('')+'<div class="dkH">Cabin parts</div>'+parts+'<p class="pnote">Twigs, flint rocks and fiber grass appear all around wherever you explore. Berry bushes give a little fiber too.</p>';}
+  return have+'<div class="dkH">Survival</div>'+RECIPES.map(row).join('')+'<div class="dkH">Cabin parts</div>'+parts+'<p class="pnote">Twigs, flint rocks and fiber grass appear all around wherever you explore, always a few close by. Berry bushes give a little fiber too. Can\'t spot them? Actions → Find flint & fiber.</p>';}
 function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.rc){const r=RECIPES.find(q=>q.id===b.dataset.rc);if(!r||!canMake(r))return;const res=r.make();if(res===false)return;for(const[k,v]of Object.entries(r.need))st[k]-=v;}
   else if(b.dataset.part){dockClose();CABINKIT.craft(b.dataset.part);}if(DKS.cur==='craft')DKC.craft();}
 DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');

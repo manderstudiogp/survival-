@@ -173,6 +173,12 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   up if within 25 degrees; colliders every 0.4 m. Gate: walk up to open/close (hinged at its -x end). Bed: sleep/nap (also the
   cabin's own bed). "Take down the nearest" refunds sticks. Saved as S_.pl. Costs in sticks (logs count 5).
 
+## Flint + fiber easier to find (Dec 16)
+- Bug: GPOOL's spot() kept the small maps' square limit (LIM, 29 m) on the big maps, so twigs/flint/fiber only ever appeared within
+  ~28 m of the map's middle: none on the coast or anywhere far from the start. Now only applies off WORLD.
+- More (flint 30, fiber 36 on big maps), nearer (5-30 m), back in 15-30 s, and at least 2 flint + 2 fiber always within 16 m of you.
+  Actions -> "Find flint & fiber" (`forageHint`): a light beam over the nearest of each for 10 s (white flint, green fiber) + distance.
+
 ## Uploaded asset sheets (Dec 15-16, not in git; on the Mac: ~/surival-/blender_trees/props/sheets_dec16/)
 - cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
   (backpack, med kit, binoculars, cans, canteen, ammo, tins); ~11 guns. docks_buildings_hi3d.glb: long dock, pavilion, boathouse,
