@@ -201,3 +201,23 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   panels, 8 fences/gates + post. characters_hi3d.glb: 10 hiker avatars (A-pose, unrigged). drones_hi3d.glb: filed for later.
 - Owner's plan: wood/log parts replace the cabin building, stairs to reach higher, fences as barriers; furniture in empty cabins and
   buildings with random loot (meds, med kits, backpacks, food, weapons, wood); furniture also placeable in the player's own cabin builds.
+
+## Guns in hand, aiming + shooting, weapons Inventory (Dec 16 b, style-lab, tested on the ocean Look Lab only)
+- `window.GUN` (after LOOT): the 11 cabinkit guns. SPEC per gun: calibre (rifle / pistol / shell), magazine, fire interval, reload time,
+  aim fov (scoped rifle 9, rifles 24-26, pistols ~30, shotgun 30 with 8 pellets). Saved in st: g_<gun> (owned), gm_<gun> (in the mag),
+  am_rifle / am_pistol / am_shell, gs1..gs3 (quick slots, auto-filled), gEq. Old st.ammo converts half rifle / half pistol.
+  Ammo loot: ammo_box = 10 rifle + 12 pistol, ammo_tins = 6 shells + 6 pistol. Found guns come loaded.
+- Hands: 1-3 draw the slot's gun (again = put away), 0 or H put away (H only while a gun is out; otherwise Help), R reloads while a gun
+  is out (otherwise camera turn). The selected gun rides on the back / right hip; draw and holster blend it between holster and hands
+  (0.5 s) with 2-bone arm IK on the Hi3D rig (GUN.post, after upd3D). Rifles two-handed (butt in the right shoulder, left hand on the
+  fore-end), pistols one-handed. The paper hiker is ~1.4 m (head bone 1.09 m), so guns scale by head height / 1.5 (~0.73).
+- Aim: hold right mouse (touch: Aim toggle): GUN.cam blends to an over-the-right-shoulder camera, fov zooms (GUN.fov, in the owl-cam fov
+  line), drag turns (camAdj -> GUN.look, slower when zoomed), the hiker faces the aim, walks at 45%, lens focus follows the aim and blur
+  drops. Crosshair #gunX; scoped rifle: #gunScope ring. Fire: left click while aiming (touch: Fire; hip fire on touch). Shot = ray march
+  from the camera (terrain, water, colliders, WORLDM solids), tracer from the muzzle, puffs (dust / wood / splash), flash sprite,
+  synthesized bang through SND (+reverb), recoil kick (gun back, camera pitch up + small yaw). Empty = click + hint.
+- Wildlife: GUN.shotT/sx/sz (3 s): small-map herd flees then leaves (HS.shot), small-map wolves flee; WORLD: a threat in wildWorld's list
+  (80 m) and the wolf pack leaves. No killing.
+- UI: quick-select bar #gunBar (bottom centre, thumbnails rendered once from the kit, mag/spare), Inventory "Weapons" section (Equip /
+  Put away, slot 1-3 buttons, ammo per calibre). Touch: #gFireBtn #gAimBtn #gRelBtn (body.gunOut).
+- Ocean Look Lab only: a table (table_lantern) near the start with the scoped rifle, hunting rifle, pistol and a box of ammo (GUN labTable).
