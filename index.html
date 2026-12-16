@@ -8638,7 +8638,7 @@ const MIST=(()=>{const sites=[];const add=(x,y,z,s)=>{for(const q of sites)if(Ma
       vertexShader:`attribute vec3 aP;varying vec3 vP;varying float vR;void main(){vP=aP;vec4 mv=modelViewMatrix*vec4(position,1.);vR=-mv.z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader:`uniform float uT,uFogD;uniform vec3 uCol;uniform sampler2D tF;varying vec3 vP;varying float vR;
         void main(){float r=vP.x,a=vP.y;vec2 uv=vec2(a*3.0,r*1.6-uT*0.35);float f=texture2D(tF,uv).r*0.7+texture2D(tF,uv*vec2(2.0,1.3)+vec2(0.4,-uT*0.2)).r*0.5;
-          float core=(1.0-smoothstep(0.0,0.45,r))*0.6,body=smoothstep(1.0-(0.95-r*0.75),1.12-(0.95-r*0.75)*0.5,f);float al=max(core*0.75,body)*(1.0-smoothstep(0.7,1.0,r))*exp(-vR*uFogD*0.5);
+          float core=(1.0-smoothstep(0.0,0.45,r))*0.6,body=smoothstep(1.0-(0.95-r*0.75),1.12-(0.95-r*0.75)*0.5,f);float rings=pow(max(0.0,sin(r*26.0-uT*2.6)),6.0)*(1.0-r)*0.35;float al=max(max(core*0.75,body),rings)*(1.0-smoothstep(0.7,1.0,r))*exp(-vR*uFogD*0.5);
           gl_FragColor=vec4(uCol*0.98+vec3(0.03),al*0.75);}`});
     pm.userData.noSnow=true;const pme=new THREE.Mesh(pg,pm);pme.renderOrder=2;pme.frustumCulled=false;scene.add(pme);}
   return {u,sites};})();
@@ -8658,20 +8658,23 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
   const fog=`vec3 fogit(vec3 c){float f=1.-exp(-vD*uFogD*0.9);return mix(c,uFog,clamp(f,0.,1.));}`;
   const sheet=new THREE.ShaderMaterial({uniforms:Object.assign({uSpl:{value:0}},fu),transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:vs,
     fragmentShader:`uniform float uT,uFogD;uniform sampler2D tS;uniform vec3 uCol,uFog,uDeep;varying vec2 vUv;varying vec4 vC;varying float vD;${fog}
-      void main(){float aer=vC.r,edge=vC.g,ph=vC.b;vec2 uv=vec2(vUv.x*0.45+ph,vUv.y*1.5-uT*0.75);
-        float st=texture2D(tS,uv).r*0.65+texture2D(tS,uv*vec2(2.1,0.7)+vec2(0.3,-uT*0.35)).r*0.5;
-        vec3 white=uCol*1.08+vec3(0.04),col=mix(uDeep*(0.8+0.5*st),white,clamp(aer*0.95+st*0.5-0.2,0.,1.));
-        float strands=smoothstep(0.22+aer*0.5,0.55+aer*0.45,st),a=mix(0.86,strands,aer*0.85)*(1.-smoothstep(0.5,1.,edge))*smoothstep(0.,0.03,vUv.y);
-        gl_FragColor=vec4(fogit(col),a*0.92);}`});
+      void main(){float aer=vC.r,edge=vC.g,ph=vC.b,arc=1.0-vUv.y;   /* (glTF flips V: arc runs 0 at the lip to 1 at the bottom) */
+        vec2 uv=vec2(vUv.x*0.45+ph,arc*1.5+uT*0.75);   /* texture moves DOWN the fall */
+        float st=texture2D(tS,uv).r*0.65+texture2D(tS,uv*vec2(2.1,0.7)+vec2(0.3,uT*0.35)).r*0.5;
+        /* ragged sides: each ribbon's edges are eaten away by slow-changing noise, so there are gaps and threads, not a solid wall */
+        float rag=texture2D(tS,vec2(vUv.x*0.25+ph*3.1,arc*0.35+uT*0.05)).r,side=1.-smoothstep(0.25+rag*0.45,0.95,edge);
+        vec3 white=uCol*1.05+vec3(0.03),col=mix(uDeep*(0.75+0.5*st),white,clamp(aer*0.9+st*0.5-0.25,0.,1.));
+        float strands=smoothstep(0.3+aer*0.45,0.62+aer*0.4,st),a=mix(0.62,strands*0.9,aer*0.85)*side*smoothstep(0.,0.03,arc);
+        gl_FragColor=vec4(fogit(col),a);}`});
   const splash=new THREE.ShaderMaterial({uniforms:Object.assign({uSpl:{value:1}},fu),transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:vs,
     fragmentShader:`uniform float uT,uFogD;uniform sampler2D tP;uniform vec3 uCol,uFog;varying vec2 vUv;varying vec4 vC;varying float vD;${fog}
       void main(){float f=floor(fract(uT*1.3+vC.b*3.7)*16.);vec2 cell=vec2(mod(f,4.),floor(f/4.));float d=texture2D(tP,(cell+vec2(vUv.x,vUv.y*0.9+0.05))/4.).r;
         float a=d*(1.-vUv.y*0.6)*0.55;gl_FragColor=vec4(fogit(uCol*1.05+vec3(0.03)),a);}`});
   sheet.userData.noSnow=splash.userData.noSnow=true;
   for(const g of WORLD_.GG){const H=g.top-0.18-g.wl,sy=H/7,sz=Math.sqrt(sy),u=g.L/2-0.2,grp=new THREE.Group();
-    grp.position.set(g.cx+g.ax*u,g.top-0.18,g.cz+g.az*u);grp.rotation.y=Math.atan2(-g.ax,-g.az);grp.scale.set(0.95,sy,sz);
+    grp.position.set(g.cx+g.ax*u,g.top-0.18,g.cz+g.az*u);grp.rotation.y=Math.atan2(-g.ax,-g.az);grp.scale.set(0.72,sy,sz);
     if(A.fall_sheet){const m=new THREE.Mesh(A.fall_sheet,sheet);m.renderOrder=4;m.frustumCulled=false;grp.add(m);}
-    if(A.fall_splash){const m=new THREE.Mesh(A.fall_splash,splash);m.renderOrder=5;m.frustumCulled=false;m.scale.set(1.2,1/sy*1.0,1.0);m.position.y=-7*(1-1)*0;grp.add(m);
+    if(A.fall_splash&&/[?&]splashcards/.test(location.search)){const m=new THREE.Mesh(A.fall_splash,splash);m.renderOrder=5;m.frustumCulled=false;m.scale.set(1.2,1/sy*1.0,1.0);m.position.y=-7*(1-1)*0;grp.add(m);
       /* keep the crown's size in metres whatever the fall's height: its bottom sits at the water */ m.scale.y=1;m.position.y=0;}
     scene.add(grp);FALLS.push(grp);}
   FALLS.u=fu;console.log('Waterfalls: '+FALLS.length);});
