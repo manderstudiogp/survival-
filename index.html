@@ -815,7 +815,9 @@ if(MAP==='meadow'){
     GG.forEach(g=>{WMT.push({m:g.i%2?'A':'B',x:g.cx+g.ax*(g.L/2+15),z:g.cz+g.az*(g.L/2+15),s:[2.6,2.6,2.6],rot:g.i*1.7});});
     WMT.forEach(m=>{m.r=3.4*(m.s[0]+m.s[2])/2;});
     const wmBump=(x,z)=>{let y=0;for(const m of WMT){const d=hyp(x-m.x,z-m.z)/(m.r*1.2);if(d<1)y=Math.max(y,(1-d)*(1-d)*3.2*m.s[1]/2.5);}return y;};
-    const rimCh=(x,z)=>{for(const g of GG){const[u,v]=gLoc(g,x,z);if(u>g.L/2-0.4&&u<g.L/2+16&&Math.abs(v)<1.3)return [g,u,v];if(hyp(u-g.L/2-16.5,v)<2.6)return [g,g.L/2+1,hyp(u-g.L/2-16.5,v)*0.5];}return null;};
+    /* the channel feeding each fall: 2.6 m wide, flaring to the sim's 4.9 m over the last few metres so the river spreads out to the lip */
+    const rimHW=(g,u)=>/[?&]nosim/.test(location.search)?1.3:1.3+1.15*(1-smooth(g.L/2+2.2,g.L/2+4.5,u));
+    const rimCh=(x,z)=>{for(const g of GG){const[u,v]=gLoc(g,x,z),hw=rimHW(g,u);if(u>g.L/2-0.4&&u<g.L/2+16&&Math.abs(v)<hw)return [g,u,v*1.3/hw];if(hyp(u-g.L/2-16.5,v)<2.6)return [g,g.L/2+1,hyp(u-g.L/2-16.5,v)*0.5];}return null;};
     /* ===== COAST: the world ends at the sea. Same build as the Ocean Test bench, scaled up: a ragged shore line Rb(θ) round a
        rounded square (about 94 m out on the axes, 118 m on the diagonals); inland of it a three-step cliff, or a long walkable
        slope in the gradual patches (one long-beach cove, three grassy slopes, three narrow gullies); seaward a rock shelf at every
@@ -8687,17 +8689,27 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
     const geos=[],sprays=[];
     for(const[vo,vc,io,ic,po,pc]of hdr.frames){const pos=new Float32Array(vc*3);for(let i=0;i<vc;i++){pos[i*3]=V[(vo+i)*3]*q;pos[i*3+1]=V[(vo+i)*3+2]*q;pos[i*3+2]=V[(vo+i)*3+1]*q;}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(I.slice(io,io+ic),1));g.computeVertexNormals();
-      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,-3.5,1.5),7);geos.push(g);
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,-3.7,1.4),7.5);geos.push(g);
       const sp=new Float32Array(pc*3);for(let i=0;i<pc;i++){sp[i*3]=Pp[(po+i)*3]*q;sp[i*3+1]=Pp[(po+i)*3+2]*q;sp[i*3+2]=Pp[(po+i)*3+1]*q;}sprays.push(sp);}
-    const su=Object.assign({uW:{value:1}},fu);
+    const tF=new THREE.TextureLoader().load('models/water_foam.png');tF.wrapS=tF.wrapT=THREE.RepeatWrapping;tF.encoding=THREE.LinearEncoding;
+    const su=Object.assign({uW:{value:1},tF:{value:tF},uSun:SKY.U.uSun,uDay:SKY.U.uDay},fu);
+    /* sim 2 look: glassy and see-through at the lip, whitening as it falls, a white churning boil where it lands (foam texture
+       drifting outward), the sun glinting off the glassy part and glowing through it when backlit; the boil fades out at its edges */
     const simMat=w=>new THREE.ShaderMaterial({uniforms:Object.assign({},su,{uW:{value:w}}),transparent:true,depthWrite:false,
-      vertexShader:`varying vec3 vP,vN;varying float vD;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
-      fragmentShader:`uniform float uT,uFogD,uW;uniform sampler2D tS;uniform vec3 uCol,uFog,uDeep;varying vec3 vP,vN;varying float vD;${fog}
-        void main(){float aer=clamp(0.3-vP.y/3.0,0.,1.);if(vP.y<-6.5)aer=0.9;
+      vertexShader:`varying vec3 vP,vW,vNW;varying float vD;void main(){vP=position;vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vNW=normalize(mat3(modelMatrix)*normal);vec4 mv=viewMatrix*wp;vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform float uT,uFogD,uW,uDay;uniform sampler2D tS,tF;uniform vec3 uCol,uFog,uDeep,uSun;varying vec3 vP,vW,vNW;varying float vD;${fog}
+        void main(){float aer=smoothstep(0.15,4.8,-vP.y);
           vec2 uv=vec2(vP.x*0.32+vP.z*0.2,vP.y*0.22+uT*0.55);float st=texture2D(tS,uv).r*0.6+texture2D(tS,uv*vec2(2.3,0.8)+vec2(0.4,uT*0.25)).r*0.45;
-          vec3 n=normalize(vN);float fr=pow(1.-abs(n.z),2.0),lit=0.5+0.45*clamp(dot(n,normalize(vec3(0.3,0.8,0.5))),0.,1.)+0.12*fr;
-          vec3 white=uCol*0.82,glass=mix(uDeep,uCol*0.6,0.35+0.3*st),col=mix(glass,white,clamp(aer*0.75+st*0.55-0.25,0.,1.))*lit;
-          float a=clamp(0.35+0.25*aer+0.2*fr+0.45*st,0.,0.95)*uW;gl_FragColor=vec4(fogit(col),a);}`});
+          vec3 n=normalize(vNW),V=normalize(cameraPosition-vW),L=normalize(uSun);float ndv=abs(dot(n,V)),fr=pow(1.-ndv,3.);
+          float foam=clamp(aer*0.9+st*0.55-0.3,0.,1.),edge=1.;
+          if(vP.y<-6.2){float r=length(vec2(vP.x*0.8,vP.z-2.6));vec2 fu_=vec2(vP.x,vP.z-2.6)*0.38;
+            float pf=texture2D(tF,fu_-normalize(fu_+1e-4)*uT*0.12).r*0.6+texture2D(tF,fu_*1.9+vec2(uT*0.05,-uT*0.09)).r*0.5;
+            foam=clamp(1.05-r*0.16+pf*0.5-0.25,0.,1.);edge=(1.-smoothstep(2.9,4.3,vP.z))*(1.-smoothstep(2.5,3.1,abs(vP.x)))*smoothstep(0.08,0.35,foam);}
+          float lit=0.55+0.4*max(dot(n,L),0.)*mix(0.4,1.,uDay)+0.1*fr;
+          vec3 glass=mix(uDeep*1.15,uCol*0.7,0.2+0.35*st+0.3*fr),white=uCol*1.18+vec3(0.1),col=mix(glass,white,foam)*lit;
+          float sp=pow(max(dot(reflect(-L,n),V),0.),48.)*uDay*(1.-foam*0.75),tr=pow(max(dot(-V,L),0.),5.)*uDay*(1.-foam)*0.5;
+          col+=vec3(1.,0.96,0.86)*(sp*1.3+tr*0.6);
+          float a=mix(0.2+0.45*fr+0.22*st,0.6+0.35*st,foam);a=clamp(max(a,sp*0.9),0.,0.96)*edge*uW;gl_FragColor=vec4(fogit(col),a);}`});
     const spMat=new THREE.ShaderMaterial({uniforms:Object.assign({uScale:{value:500}},fu),transparent:true,depthWrite:false,
       vertexShader:`uniform float uScale;varying float vD,vF;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;vF=fract(position.x*7.1+position.y*3.3);gl_PointSize=min(90.,uScale*0.2/max(0.5,vD));gl_Position=projectionMatrix*mv;}`,
       fragmentShader:`uniform float uFogD;uniform sampler2D tP;uniform vec3 uCol,uFog;varying float vD,vF;${fog}
@@ -8705,7 +8717,7 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
     for(const grp of FALLS){grp.children.forEach(c=>c.visible=false);const a=new THREE.Mesh(geos[8],simMat(1)),b=new THREE.Mesh(geos[0],simMat(0)),pg=new THREE.BufferGeometry();
       pg.setAttribute('position',new THREE.BufferAttribute(sprays[8],3));const pts=new THREE.Points(pg,spMat);pts.frustumCulled=false;
       a.renderOrder=4;b.renderOrder=4;pts.renderOrder=5;
-      /* the simulation is 6.9 m tall and about 3 m wide: fit it to this gorge's drop */grp.scale.set(0.9,(grp.scale.y*7)/6.9,1);
+      /* sim 2 is 6.4 m wide with its lip nose at the origin and the pool at -6.9: set the nose 0.27 m lower (down in the channel, so the river runs into it), squeeze it to the gorge floor's width and fit the rest of the drop */{const H=grp.scale.y*7-0.27;grp.position.y-=0.27;grp.scale.set(0.76,(H-0.05)/6.94,1);}/* its boil sits 5 cm over the river so the river doesn't hide it */
       grp.add(a,b,pts);grp.userData.sim={a,b,pts};window.__simRH=(window.__simRH||[]).concat([a,b,pts]);}
     REFL_HIDE=null;/* keep the tall fall out of the water mirror (it mirrors about the nearest lake, so the fall came out as a grey column in the river) */
     let lastJ=-1;FALLS.simTick=()=>{const t=fu.uT.value,j=Math.floor(t*24)%40;if(j===lastJ)return;lastJ=j;const ia=8+j,ib=j>=32?j-32:-1,w=ib>=0?(j-31)/8:0;

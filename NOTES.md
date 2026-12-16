@@ -130,3 +130,27 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Played in the FALLS group as a seamless 40-frame loop at 24 fps (last 8 frames cross-fade into the first 8); ribbon sheets hidden. `?nosim` = ribbon version.
 - Sim meshes are kept out of the water mirror (window.__simRH in the REFL_HIDE list).
 - No gorge-floor trees within 10 m of the fall head.
+
+## Sim 2 gorge waterfall (Dec 16, style-lab)
+- Owner's asks (Dec 15 night): wider sim (one sim, rebaked), river speeds up and curls over the lip, white churning plunge with real
+  water-on-water impact, clearer top / foamier bottom / sun glints; same sim later for stream cascades and spring pools (NOT done yet).
+- fallsim2.blend (Mac, blender_trees/props/fallsim/): domain 6.4 x 6.55 x 8.9 m, res 128; Cliff = extruded profile with a sloping bed
+  (0.3 m drop over 3 m) and rounded, undercut nose; 5 inflows across 5.3 m (1.15-1.75 m/s); 3 lip rocks; 1 m deep plunge pool, outflow
+  skims the far end at the surface. Bake script bake2.py runs Blender in the background (~4 s/frame). Spray/foam/bubble particles
+  grow without bound (life 25 s): the bake hit 15 GB and filled the Mac's disk at frame 118 and crashed. Only frames 68-115 kept;
+  lower sndparticle sampling / life before any rebake, and delete cache2 after exporting.
+- export2.py -> fallsim2.bin (frames 68-115, decimated to 4200 tris); cropped in the container (|x|<2.92, nothing under -7.2, out<3.5:
+  drops the domain-wall sheets and pool bottom) -> models/fallsim.json (same format, ~2900 tris/frame).
+- Game: nose 0.27 m lower than the old lip, x scale 0.76 (4.9 m wide), boil 5 cm over the river; new sim shader (see FALLS: glass at the
+  lip -> white by 4.8 m down, foam-textured boil fading at its edges, sun glint + backlit glow from SKY.U.uSun/uDay). Feeding channel
+  flares from 2.6 m to 4.9 m over the last ~4.5 m before each lip (rimHW; `?nosim` keeps the old channel).
+- Headless: shot.py's page.screenshot times out here; /home/claude/scripts-style workaround = stop rAF, call frame() by hand,
+  grab canvas.toDataURL; photo mode (PH.on, PH.yaw/pitch) to aim at the fall.
+
+## Uploaded asset sheets (Dec 15-16, not in git: source/props_in/, re-upload if lost)
+- cabin_props_hi3d.glb: bed, bear rug, workbench, hutch, wood stove, iron range, tables, shelf, wall rack, chest, chair, stool; loot
+  (backpack, med kit, binoculars, cans, canteen, ammo, tins); ~11 guns. docks_buildings_hi3d.glb: long dock, pavilion, boathouse,
+  lamp posts, rowboat, short dock. build_parts_hi3d.glb: log piles, logs, log wall, crates, floor pieces, 5 stairs, landing, 8 roof
+  panels, 8 fences/gates + post. characters_hi3d.glb: 10 hiker avatars (A-pose, unrigged). drones_hi3d.glb: filed for later.
+- Owner's plan: wood/log parts replace the cabin building, stairs to reach higher, fences as barriers; furniture in empty cabins and
+  buildings with random loot (meds, med kits, backpacks, food, weapons, wood); furniture also placeable in the player's own cabin builds.
