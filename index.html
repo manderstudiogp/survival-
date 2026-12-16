@@ -2265,7 +2265,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     else if(ALP){const bm=W_.vn(px/70+17,pz/70-29);if(wr()>(bm>0.25?0.9:bm<-0.3?0.03:fm>0.0?0.75:0.12))continue;}   /* ALP areas: deep forest, open meadow, mixed */
     else if(wr()>(fm>0.08?0.72+0.25*smooth(0.08,0.5,fm):nearG?0.35:0.04))continue;
     const rq_=W_.riverAt(px,pz);if(rq_&&rq_.dd<2.2)continue;
-    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;const gf_=f>=0.97;if(gf_&&(wr()<0.92||(rq_&&rq_.dd<3.5)))continue;   /* gorge floors: only the odd tree, on dry ground away from the stream */
+    if(W_.roadD(px,pz)<4.6||W_.wBridge(px,pz)||trailDist(px,pz)<2.4)continue;const[f,gg_]=W_.gorgeAt(px,pz);if(f>0.01&&f<0.97)continue;const gf_=f>=0.97;if(gf_&&(wr()<0.92||(rq_&&rq_.dd<3.5)||(gg_&&W_.gLoc(gg_,px,pz)[0]>gg_.L/2-10)))continue;   /* none in front of the waterfall */   /* gorge floors: only the odd tree, on dry ground away from the stream */
     if(W_.WMT.some(m=>hyp(px-m.x,pz-m.z)<m.r*0.95))continue;if(!W_.walkW(px,pz,'rim'))continue;
     if(ALP){const tl=W_.snowY(px,pz)-5,y=W_.gridH(px,pz);if(NEWF?(y>tl+1.5||wr()<smooth(tl-2.5,tl+1.5,y)):(y>tl+1||wr()<smooth(tl-6,tl+1,y)))continue;}   /* treeline: thinning out under the snow (zoned forest: dense almost up to it, then quickly sparse) */
     const au=W_.vn(px/40+9,pz/40-4)>(ALP?0.15:0.35),hy=W_.gridH(px,pz),sy_=W_.snowY(px,pz),
@@ -7611,7 +7611,7 @@ function renderReflection(){let h=WATER_Y;const c=camera;
   _rf.set(0,0,-1).applyQuaternion(c.quaternion);reflCam.lookAt(c.position.x+_rf.x*10,2*h-(c.position.y+_rf.y*10),c.position.z+_rf.z*10);
   reflCam.updateMatrixWorld();reflCam.matrixWorldInverse.copy(reflCam.matrixWorld).invert();
   WU.tMat.value.set(0.5,0,0,0.5,0,0.5,0,0.5,0,0,0.5,0.5,0,0,0,1).multiply(reflCam.projectionMatrix).multiply(reflCam.matrixWorldInverse);
-  const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WTREES&&WTREES.xfar?WTREES.xfar:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
+  const hide=REFL_HIDE||(REFL_HIDE=[water.mesh,OCM&&OCM.sea,ripG,glints.pts,flies.pts,foam&&foam.pts,WORLDM&&WORLDM.water,WORLDM&&WORLDM.ground,WORLDM&&WORLDM.mtnPaper,...(WTREES?WTREES.meshes:[]),...(WTREES&&WTREES.far?WTREES.far:[]),...(WTREES&&WTREES.fluff?WTREES.fluff:[]),...(WTREES&&WTREES.xfar?WTREES.xfar:[]),...(WORLDM?WORLDM.ug:[]),...(WORLDM?WORLDM.band:[]),...(window.__simRH||[])].filter(Boolean)),vis_=hide.map(o=>o.visible);hide.forEach(o=>o.visible=false);
   /* the forest in the mirror (mountain map): each tree in its light distant version (near ones too), and the ground, so lakes reflect the shore */
   const rShow=[];if(ALP&&WTREES&&!isTouch){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
       if(WTREES.meshes.includes(o)&&nr){nr.visible=true;rShow.push(nr);}else if(WTREES.far.includes(o)||WTREES.xfar.includes(o)||o===(WORLDM&&WORLDM.ground)||(WORLDM&&WORLDM.band.includes(o))){o.visible=true;rShow.push(o);}}}
@@ -8677,8 +8677,45 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
     if(A.fall_splash&&/[?&]splashcards/.test(location.search)){const m=new THREE.Mesh(A.fall_splash,splash);m.renderOrder=5;m.frustumCulled=false;m.scale.set(1.2,1/sy*1.0,1.0);m.position.y=-7*(1-1)*0;grp.add(m);
       /* keep the crown's size in metres whatever the fall's height: its bottom sits at the water */ m.scale.y=1;m.position.y=0;}
     scene.add(grp);FALLS.push(grp);}
-  FALLS.u=fu;console.log('Waterfalls: '+FALLS.length);});
-function mistTick(dt){if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
+  FALLS.u=fu;console.log('Waterfalls: '+FALLS.length);
+  /* the simulated fall (Blender Mantaflow liquid simulation, fallsim.blend on the Mac -> models/fallsim.bin): three streams of
+     different strength pour over a lip with two rocks, break into strands and crash into a shallow pool; 48 baked frames (24 fps) of
+     the liquid surface, cropped and decimated (~2600 triangles each), plus a sample of the simulation's own spray and foam particles.
+     Played back as a seamless loop (the last 8 frames cross-fade into the first 8). Replaces the ribbons when it loads. ?nosim: ribbons */
+  if(!/[?&]nosim/.test(location.search))fetch('models/fallsim.bin').then(r=>r.ok?r.arrayBuffer():null).then(buf=>{if(!buf)return;
+    const h=new Uint32Array(buf,0,4),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,16,h[0]))),o0=16+h[0],V=new Int16Array(buf,o0,h[1]/2),I=new Uint16Array(buf,o0+h[1],h[2]/2),Pp=new Int16Array(buf,o0+h[1]+h[2],h[3]/2),q=hdr.q;
+    const geos=[],sprays=[];
+    for(const[vo,vc,io,ic,po,pc]of hdr.frames){const pos=new Float32Array(vc*3);for(let i=0;i<vc;i++){pos[i*3]=V[(vo+i)*3]*q;pos[i*3+1]=V[(vo+i)*3+2]*q;pos[i*3+2]=V[(vo+i)*3+1]*q;}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setIndex(new THREE.BufferAttribute(I.slice(io,io+ic),1));g.computeVertexNormals();
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,-3.5,1.5),7);geos.push(g);
+      const sp=new Float32Array(pc*3);for(let i=0;i<pc;i++){sp[i*3]=Pp[(po+i)*3]*q;sp[i*3+1]=Pp[(po+i)*3+2]*q;sp[i*3+2]=Pp[(po+i)*3+1]*q;}sprays.push(sp);}
+    const su=Object.assign({uW:{value:1}},fu);
+    const simMat=w=>new THREE.ShaderMaterial({uniforms:Object.assign({},su,{uW:{value:w}}),transparent:true,depthWrite:false,
+      vertexShader:`varying vec3 vP,vN;varying float vD;void main(){vP=position;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform float uT,uFogD,uW;uniform sampler2D tS;uniform vec3 uCol,uFog,uDeep;varying vec3 vP,vN;varying float vD;${fog}
+        void main(){float aer=clamp(0.3-vP.y/3.0,0.,1.);if(vP.y<-6.5)aer=0.9;
+          vec2 uv=vec2(vP.x*0.32+vP.z*0.2,vP.y*0.22+uT*0.55);float st=texture2D(tS,uv).r*0.6+texture2D(tS,uv*vec2(2.3,0.8)+vec2(0.4,uT*0.25)).r*0.45;
+          vec3 n=normalize(vN);float fr=pow(1.-abs(n.z),2.0),lit=0.5+0.45*clamp(dot(n,normalize(vec3(0.3,0.8,0.5))),0.,1.)+0.12*fr;
+          vec3 white=uCol*0.82,glass=mix(uDeep,uCol*0.6,0.35+0.3*st),col=mix(glass,white,clamp(aer*0.75+st*0.55-0.25,0.,1.))*lit;
+          float a=clamp(0.35+0.25*aer+0.2*fr+0.45*st,0.,0.95)*uW;gl_FragColor=vec4(fogit(col),a);}`});
+    const spMat=new THREE.ShaderMaterial({uniforms:Object.assign({uScale:{value:500}},fu),transparent:true,depthWrite:false,
+      vertexShader:`uniform float uScale;varying float vD,vF;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vD=-mv.z;vF=fract(position.x*7.1+position.y*3.3);gl_PointSize=min(90.,uScale*0.2/max(0.5,vD));gl_Position=projectionMatrix*mv;}`,
+      fragmentShader:`uniform float uFogD;uniform sampler2D tP;uniform vec3 uCol,uFog;varying float vD,vF;${fog}
+        void main(){float f=floor(vF*16.);vec2 cell=vec2(mod(f,4.),floor(f/4.));float d=texture2D(tP,(cell+vec2(gl_PointCoord.x,1.-gl_PointCoord.y))/4.).r;gl_FragColor=vec4(fogit(uCol*0.85),d*0.3);}`});
+    for(const grp of FALLS){grp.children.forEach(c=>c.visible=false);const a=new THREE.Mesh(geos[8],simMat(1)),b=new THREE.Mesh(geos[0],simMat(0)),pg=new THREE.BufferGeometry();
+      pg.setAttribute('position',new THREE.BufferAttribute(sprays[8],3));const pts=new THREE.Points(pg,spMat);pts.frustumCulled=false;
+      a.renderOrder=4;b.renderOrder=4;pts.renderOrder=5;
+      /* the simulation is 6.9 m tall and about 3 m wide: fit it to this gorge's drop */grp.scale.set(0.9,(grp.scale.y*7)/6.9,1);
+      grp.add(a,b,pts);grp.userData.sim={a,b,pts};window.__simRH=(window.__simRH||[]).concat([a,b,pts]);}
+    REFL_HIDE=null;/* keep the tall fall out of the water mirror (it mirrors about the nearest lake, so the fall came out as a grey column in the river) */
+    let lastJ=-1;FALLS.simTick=()=>{const t=fu.uT.value,j=Math.floor(t*24)%40;if(j===lastJ)return;lastJ=j;const ia=8+j,ib=j>=32?j-32:-1,w=ib>=0?(j-31)/8:0;
+      spMat.uniforms.uScale.value=typeof rt!=='undefined'?rt.height*camera.projectionMatrix.elements[5]*0.5:500;
+      for(const grp of FALLS){const s_=grp.userData.sim;if(!s_)continue;s_.a.geometry=geos[ia];s_.a.material.uniforms.uW.value=1-w*0.85;
+        s_.b.visible=ib>=0;if(ib>=0){s_.b.geometry=geos[ib];s_.b.material.uniforms.uW.value=w;}
+        s_.pts.geometry.setAttribute('position',new THREE.BufferAttribute(sprays[ia],3));}};
+    console.log('Simulated waterfall: '+geos.length+' frames');}).catch(e=>console.warn('fallsim',e));
+});
+function mistTick(dt){if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
   if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
 /* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes

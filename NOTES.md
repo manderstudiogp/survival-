@@ -124,3 +124,9 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   FALLS block before mistTick: sheet shader (glass at the lip -> white, Blender streaks scrolling at falling speed, tearing into
   strands low down), splash cards cycle the spray atlas; scaled to each gorge (y by H/7, outward by sqrt). Old flat strip hidden;
   gorge mist sites moved to the landing point. `?oldfall` = old strip.
+
+## Simulated gorge waterfall (Blender fluid sim)
+- `models/fallsim.bin`: 48 frames of a Blender Mantaflow liquid sim (fallsim.blend on the Mac, blender_trees/props/fallsim/): 3 inflows over a lip with 2 rocks into a shallow pool; frames 90–137, cropped, ~2600 tris each, plus spray/foam particle samples. Format: 4×uint32 header [hdrLen,vbLen,ibLen,pbLen], JSON {q,frames:[[vOff,vCount,iOff,iCount,pOff,pCount]]}, int16 verts (x,out,up)·q, uint16 local indices, int16 particles.
+- Played in the FALLS group as a seamless 40-frame loop at 24 fps (last 8 frames cross-fade into the first 8); ribbon sheets hidden. `?nosim` = ribbon version.
+- Sim meshes are kept out of the water mirror (window.__simRH in the REFL_HIDE list).
+- No gorge-floor trees within 10 m of the fall head.
