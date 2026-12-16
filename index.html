@@ -1935,7 +1935,7 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       float dens=e*0.22+fo*0.75+nr*0.12,b=max(bub(bp,dens),bub(bp*1.7+vec2(3.1,7.7),dens*0.8)*0.8);
       /* Blender foam (mountain map): a seamless lacy foam sheet baked in Blender (models/water_foam.png), carried with the current, thick on
          the falls and cascades and where a stream pours into a pool, a thin lace along the stream edges, faint swirls on still water */
-      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.12+fo*0.55),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
+      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.05+fo*0.16),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
         float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
         float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
         b=max(b*0.55,fm);}
@@ -1943,7 +1943,7 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       /* falling water (Blender streak sheet, models/fall_streaks.png): wherever the water surface drops steeply (a fall, a cascade, the
          lip of a pool) it becomes long white-and-glass streaks racing down, thinning at the edges, instead of a flat pale band */
       if(uFM>0.5&&vS>-5.0){float dy=length(vec2(dFdx(vWY),dFdy(vWY))),dh=length(vec2(length(dFdx(vXZ)),length(dFdy(vXZ))));float stp=smoothstep(0.7,2.2,dy/max(dh,1e-4));
-        if(stp>0.01){vec2 sp=vec2(vC*0.22+0.5,vS*0.09-uT*1.15);float st=texture2D(tFall,sp).r*0.7+texture2D(tFall,sp*vec2(1.7,0.6)+vec2(0.31,-uT*0.5)).r*0.45;
+        if(stp>0.01){vec2 sp=vec2(vC*0.22+0.5,vS*0.09-uT*(0.1+0.26*stp));float st=texture2D(tFall,sp).r*0.7+texture2D(tFall,sp*vec2(1.7,0.6)+vec2(0.31,-uT*(0.05+0.12*stp))).r*0.45;
           float edge=1.0-smoothstep(0.7,1.0,abs(vC));vec3 deep=gl_FragColor.rgb*0.72;
           gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
@@ -2006,7 +2006,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
         if(cas>0.35&&dd<0.05){(W_.MISTX=W_.MISTX||[]).push([r.p[1][0],y+0.05,r.p[1][2],Math.min(0.85,0.3+cas*0.45)]);cas=0;}
         for(const q of r.p)q[1]=y;prev=y;
         /* and each edge drapes onto its own bank where that bank dips lower still (a cliff on one side), so no edge hangs in the air */
-        L_[1]=Math.max(Math.min(y,bL),y-0.6);Rr[1]=Math.max(Math.min(y,bR),y-0.6);}}
+        L_[1]=Math.max(Math.min(y,bL),y-0.2);Rr[1]=Math.max(Math.min(y,bR),y-0.2);}}   /* (a deeper sideways dip read as water that should run sideways) */
     strip(rows,[0,1,0]);
     /* a clear source: a small spring pool where the stream begins (mossy boulders are set around it by the plant kit) */
     if(ALP){const b=R.pts[0],m_=16,rr_=R.hw+0.75;let lo=1e9;for(let k=0;k<m_;k++){const a=k/m_*6.283;lo=Math.min(lo,W_.gridH(b[0]+Math.cos(a)*rr_,b[1]+Math.sin(a)*rr_));}
@@ -8657,8 +8657,8 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
   const fog=`vec3 fogit(vec3 c){float f=1.-exp(-vD*uFogD*0.9);return mix(c,uFog,clamp(f,0.,1.));}`;
   const sheet=new THREE.ShaderMaterial({uniforms:Object.assign({uSpl:{value:0}},fu),transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:vs,
     fragmentShader:`uniform float uT,uFogD;uniform sampler2D tS;uniform vec3 uCol,uFog,uDeep;varying vec2 vUv;varying vec4 vC;varying float vD;${fog}
-      void main(){float aer=vC.r,edge=vC.g,ph=vC.b;vec2 uv=vec2(vUv.x*0.45+ph,vUv.y*1.5-uT*1.7);
-        float st=texture2D(tS,uv).r*0.65+texture2D(tS,uv*vec2(2.1,0.7)+vec2(0.3,-uT*0.8)).r*0.5;
+      void main(){float aer=vC.r,edge=vC.g,ph=vC.b;vec2 uv=vec2(vUv.x*0.45+ph,vUv.y*1.5-uT*0.75);
+        float st=texture2D(tS,uv).r*0.65+texture2D(tS,uv*vec2(2.1,0.7)+vec2(0.3,-uT*0.35)).r*0.5;
         vec3 white=uCol*1.08+vec3(0.04),col=mix(uDeep*(0.8+0.5*st),white,clamp(aer*0.95+st*0.5-0.2,0.,1.));
         float strands=smoothstep(0.22+aer*0.5,0.55+aer*0.45,st),a=mix(0.86,strands,aer*0.85)*(1.-smoothstep(0.5,1.,edge))*smoothstep(0.,0.03,vUv.y);
         gl_FragColor=vec4(fogit(col),a*0.92);}`});
