@@ -5508,7 +5508,16 @@ function snowify(m){if(!m||snowDone.has(m)||m===waterMat||(m.userData&&m.userDat
   m.customProgramCacheKey=()=>'snow2|'+cap+pk+(m.userData&&m.userData.hikerSnow?'|hiker':'');m.needsUpdate=true;}
 /* Dec 17: the hiker frosts over slowly. uChill eases up only while he is away from warmth (fire within 3.5 m, indoors, in a car or tent),
    and how far it goes follows his warmth: none above 55, fully white by 12. Near a fire it clears in a couple of seconds. */
-let chillMarkT=0;function chillTick(dt){if((chillMarkT-=dt)<=0){chillMarkT=2;player.g.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.userData&&!m.userData.hikerSnow){m.userData.hikerSnow=1;m.needsUpdate=true;}});}
+let chillMarkT=0;/* Dec 17: Look Lab character picker. models/charN.json is one Hi3D character, T-posed in Blender to the hiker's rest pose;
+   KIT.reskin auto-weights it onto the hiker's rig, so every animation, gun hold and drone pose still works. */
+const CHAR={cur:-1,sm:null};
+function setChar(i){if(!HIKER3D)return;const C=HIKER3D,R=C.rig;if(CHAR.sm){R.root.remove(CHAR.sm);CHAR.sm=null;}
+  const orig=[];R.root.traverse(o=>{if(o.isMesh&&o!==CHAR.sm)orig.push(o);});
+  if(i<0){for(const o of orig)o.visible=o.userData.wasVis!==undefined?o.userData.wasVis:o.visible;CHAR.cur=-1;try{localStorage.setItem('plw-char','-1');}catch(e){}return;}
+  packLoad('char'+i,(A,M)=>{const g=A['c'+i],m=M['c'+i];if(!g)return;for(const o of orig){if(o.userData.wasVis===undefined)o.userData.wasVis=o.visible;o.visible=false;}
+    if(m.map)m.map.encoding=THREE.sRGBEncoding;CHAR.sm=KIT.reskin(C,g,m);CHAR.cur=i;try{localStorage.setItem('plw-char',String(i));}catch(e){}});}
+setTimeout(function rc(){if(!HIKER3D)return setTimeout(rc,1500);let v=-1;try{v=+(localStorage.getItem('plw-char')||-1);}catch(e){}if(v>=0)setChar(v);},3000);
+function chillTick(dt){if((chillMarkT-=dt)<=0){chillMarkT=2;player.g.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.userData&&!m.userData.hikerSnow){m.userData.hikerSnow=1;m.needsUpdate=true;}});}
   const AF=typeof activeFire==='function'?activeFire():null,warm=(AF&&AF.fuel>0&&hyp(player.x-AF.x,player.z-AF.z)<3.5)||(typeof IND!=='undefined'&&IND.in)||(car&&car.occupied);
   const cw=Math.min(1,Math.max(0,(55-st.warmth)/43)),tgt=warm?0:cw*cw*(3-2*cw),u=SNOWU.uChill;u.value+=(tgt-u.value)*Math.min(1,dt*(tgt>u.value?0.035:0.7));}
 let snowScanT=0;function snowScan(){if(SHIP.g)SHIP.g.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m&&!snowDone.has(m))m.userData.snowCap=1;});});scene.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(snowify);}});}
@@ -10017,7 +10026,9 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
     #labP button.on{background:#c96a3a;border-color:#e08a5a}#labP input[type=range]{width:100%}#labX{float:right;padding:0 7px!important}#labOpen{position:fixed;left:8px;bottom:8px;z-index:60}body.labClean>*:not(#game){visibility:hidden!important}`;
   document.head.appendChild(css);
   const keys_=Object.keys(STYLE_PRESETS);let bKey='';try{bKey=localStorage.getItem('plw-lab-b')||'';}catch(e){}if(!STYLE_PRESETS[bKey])bKey=keys_.find(k=>k!=='current')||'';
+  setTimeout(()=>{const el=document.getElementById('labCh');if(!el)return;const N=['Hiker','Blue beanie','Yellow poles','Ranger hat','Bearded','Map reader','Old ranger','Box carrier','Pink beanie','Rope hiker','Red jacket'];el.innerHTML=N.map((n,i)=>'<button data-ch="'+(i-1)+'">'+n+'</button>').join('');el.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(b&&typeof setChar==='function')setChar(+b.dataset.ch);});},500);
   const box=document.createElement('div');box.id='labP';box.innerHTML=`<button id="labX" aria-label="Close lab panel">×</button><b>${SHOW?'Look Lab':'Visual Lab'}</b> · <span id="labNow"></span>
+    <h5>Character</h5><div class="r" id="labCh"></div>
     <h5>Time of day</h5><input id="labT" type="range" min="0" max="1000" step="1"><div class="r" id="labTB"></div>
     <h5>Weather</h5><div class="r" id="labW"></div>
     <h5>Snow on the ground</h5><div class="r" id="labSn"></div>
