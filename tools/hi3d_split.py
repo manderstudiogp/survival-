@@ -112,6 +112,8 @@ def main(cfgp, sdir, odir):
             if 'sub' in it:
                 if it['g'] not in subs: subs[it['g']] = pieces(V, F)
                 F = F[subs[it['g']][it['sub']]]
+            if 'yr' in it:   # keep faces whose centroid y (sheet front view) lies in [yr0, yr1): splits pieces that touch
+                cy = V[F].mean(1)[:, 1]; F = F[(cy >= it['yr'][0]) & (cy < it['yr'][1])]
             u, inv = np.unique(F, return_inverse=True); P = V[u].copy(); Ix = inv.reshape(-1, 3); T = UV[u]
             if it.get('level'): P = level(P, it['level'])
             yaw = 0.

@@ -7479,12 +7479,17 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
      hold what is seeded by the map; what you take stays taken (saved with the game). Items lie on whatever is under them (a ray down
      onto the furniture). Furniture is laid out in each building's own frame (u right, v toward the door); FIT can rescale a piece.
      ?nofurn: none */
-  if(!/[?&]nofurn/.test(location.search))kitGet('cabinkit',(A,M)=>{const mat=kitMat(M);
+  const FK={A:null,mat:null};   /* Dec 17: better-quality furniture (models/furnkit.json, owner's indoor pack), same names as cabinkit's */
+  if(!/[?&]nofurn/.test(location.search))kitGet(/[?&]oldfurn/.test(location.search)?'cabinkit':'furnkit',(FA,FM)=>{if(FA&&FA.bed){FK.A=FA;FK.mat=kitMatOf('furnkit',FM);}kitGet('cabinkit',(A,M)=>{const mat=kitMat(M);
     const FIT={};
     /* [model, u, v, facing (0 = front toward the door side +v), collider radius (0 = none), y offset] */
-    const LAY={cabin:{floor:0.72,f:[['bed',-1.55,-1.95,0,1.0],['wood_stove',2.3,-2.55,0,0.5],['hutch',2.5,-1.0,-Math.PI/2,0.6],['table_lantern',0.5,-0.9,0,0.7],
-        ['chair',0.5,0.25,Math.PI,0.3],['stool',-0.35,-0.15,0,0.22],['bear_rug',-1.3,0.3,0,0],['side_table',-2.25,-0.55,Math.PI/2,0.3]],
-        spots:[[0.15,-0.75],[0.85,-1.1],[-1.55,-1.4],[-1.2,-2.3],[2.35,-1.25],[-2.25,-0.55],[1.6,0.7],[-1.0,0.7]]},
+    /* cabin (Dec 17, owner's floor plan): door wall = +v. Bed beside the door, wood stove, food hutch and the tool wall along the -u wall,
+       shelf + crate on the back wall, table with three chairs in the middle, bear rug in front of the door, small table in the back corner.
+       Spots carry a type: food (hutch, table), gear (tool wall, shelf, crate, small table), any (bed, stove). */
+    const LAY={cabin:{floor:0.72,f:[['bed',-1.55,0.12,Math.PI/2,1.0],['wood_stove',-2.3,-0.77,Math.PI/2,0.5],['hutch',-2.2,-1.6,Math.PI/2,0.6],['wall_rack',-2.5,-2.45,Math.PI/2,0,0.55],
+        ['shelf',-1.5,-2.65,0,0.5],['chest',-0.3,-2.65,0,0.45],['table_lantern',0.18,-1.42,0,0.7],['chair',-0.47,-0.85,Math.PI,0.28],['chair',0.82,-0.85,Math.PI,0.28],['chair',1.2,-1.42,-Math.PI/2,0.28],
+        ['bear_rug',1.0,-0.1,0,0],['side_table',2.0,-2.45,0,0.3]],
+        spots:[[-2.2,-1.6,'food'],[-2.2,-1.45,'food'],[0.18,-1.42,'food'],[-2.45,-2.45,'gear'],[-1.5,-2.65,'gear'],[-0.3,-2.65,'gear'],[2.0,-2.45,'gear'],[-1.55,0.12,'any'],[-2.3,-0.77,'any']]},
       shack:{floor:0.64,f:[['workbench',1.3,-2.6,0,0.75],['iron_range',2.7,-0.2,-Math.PI/2,0.6],['wall_rack',-0.4,-3.07,0,0,0.55],['chest',-1.0,0.6,Math.PI/2,0.45],
         ['shelf',2.78,-2.3,-Math.PI/2,0.5],['side_table',0.4,0.45,0,0.3],['stool',1.3,-1.6,0,0.22]],
         spots:[[0.9,-2.7],[1.7,-2.6],[-1.0,0.6],[0.4,0.45],[2.78,-2.3],[0.6,-1.2],[2.0,0.8]]},
@@ -7498,19 +7503,27 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
     const pickT=()=>{let s=0;for(const t of TABLE)s+=t[1];let r=lr()*s;for(const t of TABLE)if((r-=t[1])<0)return t[0];return TABLE[0][0];};
     const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);PROPS.loot=[];PROPS.furn=[];
     for(const b of W.BLD){const L_=LAY[b.k];if(!L_)continue;const g=new THREE.Group();g.position.set(b.x,b.y,b.z);g.rotation.y=b.rot;scene.add(g);const meshes=[];
-      for(const[nm,u,v,ph,cr,dy]of L_.f){if(!A[nm])continue;const o=lod(A,nm,mat,28);o.position.set(u,L_.floor+(dy||0),v);o.rotation.y=ph;const f=FIT[nm];if(f)o.scale.set(f[0],f[1],f[2]);g.add(o);meshes.push(o.levels[0].object);
+      for(const[nm,u,v,ph,cr,dy]of L_.f){if(!A[nm])continue;const o=FK.A&&FK.A[nm]?lod(FK.A,nm,FK.mat,28):lod(A,nm,mat,28);o.position.set(u,L_.floor+(dy||0),v);o.rotation.y=ph;const f=FIT[nm];if(f)o.scale.set(f[0],f[1],f[2]);g.add(o);meshes.push(o.levels[0].object);
         if(cr){const[x,z]=loc(b,u,v);colliders.push({x,z,r:cr});}PROPS.furn.push(nm);
         if(nm==='bed'){const[x,z]=loc(b,u,v),by=b.y+L_.floor;inter.push({x,z,r:1.7,on:()=>Math.abs(player.y-by)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){rest();}});}}
       g.updateMatrixWorld(true);
       /* loot: a few of the spots, seeded; the first spot of each building may hold a gun */
       const n=Math.min(L_.spots.length,L_.top?1+(lr()<0.5?1:0):3+Math.floor(lr()*2.99)),order=L_.spots.map((s,i)=>[lr(),i]).sort((a,c)=>a[0]-c[0]).map(q=>q[1]).slice(0,n);
-      order.forEach((si,j)=>{const[u,v]=L_.spots[si],[x,z]=loc(b,u,v);const nm=b.k==='lookout'&&j===0?'binoculars':(j===0&&!L_.top&&lr()<0.75?GUNS[Math.floor(lr()*GUNS.length)]:pickT());
+      order.forEach((si,j)=>{const[u,v,ty]=L_.spots[si],[x,z]=loc(b,u,v);const FOOD=['canned_food','canned_food','canteen','pills','med_kit'],GEAR=['ammo_box','ammo_tins','fuel_tins','binoculars','backpack','med_kit'];
+        const nm=b.k==='lookout'&&j===0?'binoculars':ty==='food'?FOOD[Math.floor(lr()*FOOD.length)]:ty==='gear'&&lr()<0.3?GUNS[Math.floor(lr()*GUNS.length)]:ty==='gear'?GEAR[Math.floor(lr()*GEAR.length)]:(j===0&&!L_.top&&lr()<0.75?GUNS[Math.floor(lr()*GUNS.length)]:pickT());
         if(!A[nm])return;ray.set(new THREE.Vector3(x,b.y+L_.floor+2.6,z),down);ray.far=3.2;const h=ray.intersectObjects(meshes,false)[0];const y=h?h.point.y+0.01:b.y+L_.floor;
         const o=lod(A,nm,mat,18);o.position.set(x,y,z);o.rotation.y=b.rot+lr()*6.283;scene.add(o);
         const sp={id:b.k+':'+si,nm,x,z,y,o,taken:false};PROPS.loot.push(sp);
         inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken&&Math.abs(player.y-sp.y)<2.3,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;PROPS.taken.add(sp.id);}}});});}
     PROPS.lootSync=()=>{for(const sp of PROPS.loot)if(PROPS.taken.has(sp.id)&&!sp.taken){sp.taken=true;sp.o.visible=false;}};PROPS.lootSync();
-    console.log('Furniture: '+PROPS.furn.length+' pieces; loot: '+PROPS.loot.map(s=>s.nm).join(', '));});
+    /* Dec 17: a paper trail of supplies along the ring road shoulders and the lake shores (seeded, saved when taken) */
+    {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_tins','canned_food'],cand=[];
+      for(let i=0;i<60;i++){const a=lr()*6.283,R=62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2)+(lr()<0.5?-1:1)*(3.2+lr()*1.5);cand.push([Math.cos(a)*R,Math.sin(a)*R]);}
+      for(const Lk of(W.LAKES||[]))for(let i=0;i<4;i++){const a=lr()*6.283,R=Lk.R+1.6+lr()*2.5;cand.push([Lk.x+Math.cos(a)*R,Lk.z+Math.sin(a)*R]);}
+      let made=0;const NT=isTouch?18:30;cand.forEach((c,i)=>{if(made>=NT)return;const[x,z]=c;if(waterAt(x,z)!==null||W.inBld(x,z,1)||W.roadD(x,z)<2)return;const nm=TRL[Math.floor(lr()*TRL.length)];if(!A[nm])return;
+        const id='trail:'+i;if(PROPS.taken.has(id))return;const y=W.gridH(x,z);const o=lod(A,nm,mat,18);o.position.set(x,y,z);o.rotation.y=lr()*6.283;scene.add(o);made++;
+        const sp={id,nm,x,z,y,o,taken:false};PROPS.loot.push(sp);inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;PROPS.taken.add(sp.id);}}});});}
+    console.log('Furniture: '+PROPS.furn.length+' pieces; loot: '+PROPS.loot.map(s=>s.nm).join(', '));});});
   /* puddles on the trails and road shoulders (mountain map): little rain pools in the dips, dark and glossy with a slow ripple, a soft
      lighter rim; none in the snow. ?nopuddles: none */
   if(!/[?&]nopuddles/.test(location.search)){let ps=(ALPSEED*2654435+3)>>>0;const pr=()=>{ps=(Math.imul(ps,1664525)+1013904223)>>>0;return ps/4294967296;};
@@ -7553,6 +7566,16 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
       const rd=W.roadD(x,z),td=TRAILS.length?trailDist(x,z):99;if(!((rd>5&&rd<18)||(td>3&&td<10))||!okAt(x,z,rot,4.6)||treeNear(x,z,2.6)||W.gridH(x,z)>W.snowY(x,z)-3)continue;
       const sx_=Math.sin(rot),cz_=Math.cos(rot),pit=Math.atan2(W.gridH(x+sx_*2,z+cz_*2)-W.gridH(x-sx_*2,z-cz_*2),4),rol=Math.atan2(W.gridH(x+cz_*0.9,z-sx_*0.9)-W.gridH(x-cz_*0.9,z+sx_*0.9),1.8);
       const nm=names[k++];const p={name:nm,x,z,rot,tilt:-pit+(rr_()-0.5)*0.05,roll:rol+(rr_()-0.5)*0.12,sink:0.12+rr_()*0.12,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);}
+    /* Dec 17: the outer land of the big map gets its own rusted wrecks (level ground, clear of trees, off the coast) */
+    if(WXK>1)for(let i=0,j=0;i<4000&&j<(isTouch?4:7);i++){const a=rr_()*6.283,r=100+rr_()*70,x=Math.cos(a)*r,z=Math.sin(a)*r,rot=rr_()*6.283;
+      if(!okAt(x,z,rot,4.6)||treeNear(x,z,2.6)||W.gridH(x,z)>W.snowY(x,z)-3||W.cdAt(x,z)<12)continue;
+      const sx_=Math.sin(rot),cz_=Math.cos(rot),pit=Math.atan2(W.gridH(x+sx_*2,z+cz_*2)-W.gridH(x-sx_*2,z-cz_*2),4),rol=Math.atan2(W.gridH(x+cz_*0.9,z-sx_*0.9)-W.gridH(x-cz_*0.9,z+sx_*0.9),1.8);
+      const nm=names[(k++)%names.length];const p={name:nm,x,z,rot,tilt:-pit+(rr_()-0.5)*0.05,roll:rol+(rr_()-0.5)*0.12,sink:0.12+rr_()*0.12,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);j++;}
+    /* Dec 17: search any car once (wrecks and the parked ones): 1-2 random finds; saved in PROPS.taken */
+    {const CL=[['canned_food',4],['fuel_tins',4],['med_kit',2],['canteen',2],['ammo_box',2],['ammo_tins',1],['pills',2],['binoculars',1]],pickC=()=>{let t=0;for(const c of CL)t+=c[1];let r=rr_()*t;for(const c of CL)if((r-=c[1])<0)return c[0];return CL[0][0];};
+      [...PROPS.wrecks.map((p,i)=>['wreck:'+i,p,'rusted ']),...PROPS.park.map((p,i)=>['car:'+i,p,''])].forEach(([id,p,adj])=>{const items=[pickC()];if(rr_()<0.5)items.push(pickC());
+        inter.push({get x(){return p.x;},get z(){return p.z;},r:2.7,bias:-0.15,on:()=>!PROPS.taken.has(id)&&!(car&&car.occupied),label:()=>'Search the '+adj+(PROPS.nice[p.name]||'car'),can:()=>true,
+          act(){PROPS.taken.add(id);let got=0;for(const n of items)if(typeof LOOT!=='undefined'&&LOOT.take(n))got++;if(!got)toast('Nothing useful left in it.',1.6);}});});}
     /* drive a parked car: it becomes the car you drive, and the one you were driving parks where it stood */
     if(car){car.model='van';const kit=new THREE.Mesh(G_(names[0]),mat);kit.castShadow=kit.receiveShadow=true;kit.visible=false;car.g.add(kit);car.kitMe=kit;
       /* every car drives, sounds and lights the same as the van: its head and tail lights move to the new body's nose and tail */

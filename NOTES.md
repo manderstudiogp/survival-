@@ -313,3 +313,11 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   x2.6. VLB: two additive back-face cones (13 m, alpha gradient bright at the lamp) at car.lights positions, opacity up to 0.14 with night
   + fog/snow. Tails: base colour -> red 0.45 with lights, full red braking (car.braking from the drive input), white reversing; HQ models
   hide the tail boxes, so they show only while lit. Follows whichever car you drive (kit cars reuse car.lights/tails).
+- Furniture (Dec 17): owner's better-quality indoor pack (indoor_hi3d.glb, 13 pieces = cabinkit's furniture names) -> tools/cfg/indoor_dec17.json
+  (group 2 = workbench + lantern table touching: new `yr` item option in hi3d_split.py cuts by sheet y at 0.05) -> furniture_dec17.blend
+  (sheets_dec16, 1024 bakes) -> models/furnkit.* (KIT_AO 0.4). Buildings use furnkit pieces when loaded (?oldfurn = cabinkit's).
+- Cabin layout = owner's floor plan (door wall +v): bed by the door, stove / food hutch / tool wall along -u, shelf + crate (chest) on the
+  back wall, lantern table with 3 chairs, bear rug, small table in the back corner. Loot spots typed: food (hutch, table) = canned food,
+  canteen, pills, med kit; gear (tool wall, shelf, crate, small table) = ammo, fuel, binoculars, backpack, med kit, 30% a gun; any = old mix.
+- Paper trail: up to 30 supplies (touch 18) on the ring road shoulders and lake shores (ids trail:i, saved). Cars: every wreck and parked car
+  can be searched once ("Search the [rusted] <car>", 1-2 finds, ids wreck:i / car:i). Outer land: up to 7 more wrecks (touch 4).
