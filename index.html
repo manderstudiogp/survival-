@@ -5595,7 +5595,8 @@ function setOwlCam(on){if(on===owlCam.on)return;owlCam.on=on;if(on){owl.R.root.g
   toast('Owl\'s-eye view. Drag to look around; click or press Esc to come back.',3.5);}}
 /* choose each character's bench clip from what it is doing, and advance its stride by distance covered */
 function upd3D(dt){
-  for(const e of CH3D){const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
+  for(const e of CH3D){if(e.a&&e.a.dead)continue;   /* a shot animal is a carcass: its pose is left to GUN.corpseTick */
+    const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
     if(e.kind==='hiker'){x=player.x;z=player.z;
       if(player.canoe)want=fish.state!=='idle'&&has('canoecast')?'canoecast':has('paddle')?'paddle':'sitlog';else if(player.pose==='lie')want='lie';else if(player.pose)want=player.sitOnLog&&has('sitlog')?'sitlog':'sit';else if(player.climb&&(player.climb.oc||player.climb.mv2))want=player.climb.want||'idle';else if(player.climb&&player.climb.rapids)want=player.climb.climbing?'scramble':'walk';else if(player.climb)want='climb';else if(player.chopTree)want='chop';else if(fish.state!=='idle')want='cast';
       else if(CLIMBOVER&&(player.scr||0)>0.35&&has('scramble'))want='scramble';
@@ -6108,7 +6109,7 @@ function hud(){setBar(bars.h,st.hunger);setBar(bars.w,st.warmth);setBar(bars.e,s
 
 /* ---------- interactions ---------- */
 trees.forEach(tr=>{if(!tr.choppable)return;inter.push({get x(){return tr.x},get z(){return tr.z},get lv(){return tr.lv},r:1.7,tree:true,on:()=>tr.state==='up',
-  label:()=>player.chopTree===tr?`Chopping… ${HITS-tr.hp}/${HITS}`:st.tool!=='hands'?'Switch to hands (1) to chop':st.energy<6?'Too tired to chop':'Chop tree'+(tr.hp<HITS?` (${HITS-tr.hp}/${HITS})`:''),
+  label:()=>{const M_=tr.mx||HITS;return player.chopTree===tr?`Chopping… ${M_-tr.hp}/${M_}`:st.tool!=='hands'?'Switch to hands (1) to chop':st.energy<6?'Too tired to chop':'Chop '+(tr.H>7.5?'big tree':tr.H<4.5?'small tree':'tree')+(tr.hp<M_?` (${M_-tr.hp}/${M_})`:'');},
   can:()=>st.tool==='hands'&&st.energy>=6&&player.chopTree!==tr,act(){startChop(tr);}});});
 const _qa=new THREE.Quaternion(),_qb=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
 const easeIO=k=>k<0.5?2*k*k:1-2*(1-k)*(1-k);
@@ -6137,7 +6138,7 @@ function chopTick(dt){const tr=player.chopTree;if(!tr)return;
   const prev=player.cp;player.cp+=dt;
   if(prev<0.93&&player.cp>=0.93&&tr.state==='up')hitTree(tr);
   if(player.cp>=1.6){player.cp=0;if(tr.state!=='up'){player.chopTree=null;}else if(st.energy<6){player.chopTree=null;toast('Too tired to keep chopping.');}}}
-function hitTree(tr){SND.chopN=((SND.chopN||0)+1+Math.floor(Math.random()*2))%3;sndOne('chop'+(1+SND.chopN),tr.x,player.y+1.1,tr.z,0.42);tr.hp--;tr.wt=0;st.energy=Math.max(0,st.energy-3);st.hunger=Math.max(0,st.hunger-1);st.shake=Math.max(st.shake,0.08);
+function hitTree(tr){SND.chopN=((SND.chopN||0)+1+Math.floor(Math.random()*2))%3;sndOne('chop'+(1+SND.chopN),tr.x,player.y+1.1,tr.z,0.42);if(!tr.mx){tr.mx=tr.H>7.5?7:tr.H<4.5?2:HITS;tr.hp=tr.mx;}tr.hp--;   /* Dec 16 i: big trees take 7 hits, small ones 2 */tr.wt=0;st.energy=Math.max(0,st.energy-3);st.hunger=Math.max(0,st.hunger-1);st.shake=Math.max(st.shake,0.08);
   tr.cutH=clamp(player.y+CHOP.h-tr.base,0.3,1.4);
   chips(tr.x-tr.dir[0]*0.16*tr.s,tr.base+tr.cutH,tr.z-tr.dir[1]*0.16*tr.s,6,tr.base);
   if(tr.hp>0)return;
@@ -6175,16 +6176,21 @@ function updTrees(dt,simOn){
       if(y<tr.base+tr.H+0.5&&d<tr.R+(car&&car.occupied?1.8:0.6))target=0.55;}}}
     if(tr===player.chopTree||tr.state==='falling')target=Math.max(target,0.85);
     tr.occ=occEase(tr,target,dt);
-    if(tr.state==='up'){if(tr.axis){tr.wt+=dt;const goal=(HITS-tr.hp)*0.03;tr.lean+=(goal-tr.lean)*Math.min(1,dt*6);
+    if(tr.state==='up'){if(tr.axis){tr.wt+=dt;const goal=((tr.mx||HITS)-tr.hp)*0.03;tr.lean+=(goal-tr.lean)*Math.min(1,dt*6);
         setTilt(tr,tr.lean+0.07*Math.exp(-3.5*tr.wt)*Math.sin(tr.wt*13));}}
     else if(tr.state==='falling'){tr.ft+=dt;const f=tr.ft;let ang;if(!tr.sndF&&f>=1.25){tr.sndF=1;sndOne('tree_fall',tr.x+tr.dir[0]*tr.H*0.3,tr.base+2,tr.z+tr.dir[1]*tr.H*0.3,0.45);}
       if(f<2.2){const k=f/2.2;ang=tr.ang0+(1.55-tr.ang0)*Math.pow(k,2.6);}
       else if(f<2.9){const k=(f-2.2)/0.7;ang=1.55-0.1*Math.sin(k*Math.PI)*(1-k*0.6);}else ang=1.55;
       setTilt(tr,ang);
       if(f>=2.2&&!tr.landed){tr.landed=true;st.shake=0.3;const[dx,dz]=tr.dir;
-        const n=st.axe?Math.round(10+40*clamp((tr.H-3.2)/(10-3.2),0,1)):2+Math.floor(Math.random()*3),x=tr.x+dx*tr.H*0.45,z=tr.z+dz*tr.H*0.45,gy=heightAt(x,z,tr.lv);chips(x,gy+0.3,z,8,gy);
-        const got=Math.min(n,MAXS-st.sticks);st.sticks+=got;pop('+'+got+' sticks');
-        toast(got<n?`The tree gives ${n} sticks, but your backpack is full (${MAXS}).`:`+${n} sticks into your backpack.`,2.4);}
+        const x=tr.x+dx*tr.H*0.45,z=tr.z+dz*tr.H*0.45,gy=heightAt(x,z,tr.lv);chips(x,gy+0.3,z,8,gy);
+        /* Dec 16 i: big trees (over 7.5 m) give 15-20 logs, small ones (under 4.5 m) 3-5 sticks, the rest sticks by size; every tree 1-2 fiber */
+        const fib=1+(Math.random()<0.5?1:0);st.fiber=Math.min(60,(st.fiber||0)+fib);tr.mx=0;
+        if(tr.H>7.5){const n=15+Math.floor(Math.random()*6),capL=(typeof CAP!=='undefined'&&CAP.logs)||100,got=Math.max(0,Math.min(n,capL-st.logs));st.logs+=got;pop('+'+got+' logs');
+          toast(got<n?`The big tree gives ${n} logs, but you can only carry ${got} more. +${fib} fiber.`:`+${n} logs and +${fib} fiber from the big tree.`,2.6);}
+        else{const n=tr.H<4.5?3+Math.floor(Math.random()*3):st.axe?Math.round(10+40*clamp((tr.H-3.2)/(10-3.2),0,1)):2+Math.floor(Math.random()*3);
+          const got=Math.min(n,MAXS-st.sticks);st.sticks+=got;pop('+'+got+' sticks');
+          toast(got<n?`The tree gives ${n} sticks, but your backpack is full (${MAXS}).`:`+${n} sticks and +${fib} fiber.`,2.4);}}
       if(f>4.2){tr.life=Math.max(0,1-(f-4.2)/1.3);if(tr.life<=0){tr.mesh.visible=false;tr.state='gone';tr.regrowAt=now+2;}}}
     else if(tr.state==='gone'){if(simOn&&now>=tr.regrowAt&&!CABINKIT.blocksRegrow(tr.x,tr.z)){let sp=regrowSpot(tr);if(sp&&CABINKIT.blocksRegrow(sp[0],sp[1]))sp=null;
         if(sp){tr.x=sp[0];tr.z=sp[1];tr.yaw=rng()*6.28;tr.base=gh(tr.x,tr.z);tr.mesh.position.set(tr.x,tr.base,tr.z);tr.s=treeScale(forestDepth(tr.x,tr.z));tr.H=tr.tH*tr.s;tr.R=tr.tR*tr.s;tr.mesh.quaternion.setFromAxisAngle(UP,tr.yaw);
@@ -7037,7 +7043,7 @@ window.GUN=(()=>{
   const CORPSES=[],_c=V(),_p=V();
   function hitWolf(o,r,maxT,pel){if(typeof wolves==='undefined')return null;let best=null;
     for(const w of wolves){if(!w.g.visible||w.dead||w.role==='pet')continue;const gy=w.g.position.y;_c.set(w.x,gy+0.42,w.z);const t=_p.subVectors(_c,o).dot(r);if(t<0.3||t>maxT)continue;
-      _p.copy(o).addScaledVector(r,t);if(_p.distanceTo(_c)>0.5)continue;if(!best||t<best.t)best={w,t,x:_p.x,y:_p.y,z:_p.z};}
+      _p.copy(o).addScaledVector(r,t);if(_p.distanceTo(_c)>0.85)continue;   /* coarse: head and legs reach past 0.5 m */if(!best||t<best.t)best={w,t,x:_p.x,y:_p.y,z:_p.z};}
     if(!best)return null;const w=best.w,ry=w.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),gy=w.g.position.y;let zone=null;
     /* walk the ray into the wolf: the first part it enters decides (head sphere, body capsule, legs) */
     for(let t=Math.max(0.3,best.t-1);t<best.t+1&&!zone;t+=0.03){const x=o.x+r.x*t,y=o.y+r.y*t,z=o.z+r.z*t,dx=x-w.x,dz=z-w.z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx,ht=y-gy;
@@ -7047,16 +7053,28 @@ window.GUN=(()=>{
     if(!zone)return null;best.zone=zone;
     if(zone==='head')w.hp=0;else if(zone==='body')w.hp=(w.hp===undefined?3:w.hp)-(pel?0.35:1);else{w.limp=true;if(w.hp===undefined)w.hp=3;}
     puff(best.x,best.y,best.z,'#7a1f18',pel?1:4,0.22,0.3);
-    if(w.hp<=0)killWolf(w);else{w.state='flee';w.timer=8;if(zone==='leg'&&!w.saidLimp){w.saidLimp=1;toast('The wolf is hit in the leg: it limps.',2);}}
+    if(w.hp<=0)killWolf(w,r);else{w.state='flee';w.timer=8;if(zone==='leg'&&!w.saidLimp){w.saidLimp=1;toast('The wolf is hit in the leg: it limps.',2);}}
     return best;}
-  function killWolf(w){w.dead=true;const c=w.g.clone(true);c.position.copy(w.g.position);c.rotation.copy(w.g.rotation);scene.add(c);
-    w.g.visible=false;w.state='gone';w.role='dead';if(typeof WILD!=='undefined'&&WILD.pack){const i=WILD.pack.indexOf(w);if(i>=0)WILD.pack.splice(i,1);}
-    const side=Math.random()<0.5?1:-1,co={g:c,t:0,side,y0:c.position.y,skinned:false};CORPSES.push(co);toast('The wolf drops.',1.6);
-    inter.push({x:w.x,z:w.z,r:1.4,bias:-0.1,on:()=>!co.skinned&&co.t>0.5,label:()=>'Skin the wolf',can:()=>true,act(){co.skinned=true;st.fur=(st.fur||0)+1;st.bone=(st.bone||0)+2;st.meat=(st.meat||0)+2;
-      toast('You skin the wolf: 1 fur, 2 bones, 2 raw meat.',2.6);co.fade=1;}});}
-  function corpseTick(dt){for(const co of CORPSES){if(co.t<1){co.t=Math.min(1,co.t+dt/0.55);const e=co.t*co.t;const k=e<1?e:1;
-      co.g.rotation.z=co.side*1.45*k;co.g.position.y=co.y0+0.1*k+Math.sin(Math.PI*co.t)*0.08;}
-    if(co.fade){co.fade-=dt/1.2;if(co.fade<=0){co.g.visible=false;co.fade=0;co.done=1;}}}}
+  function killWolf(w,dir){w.dead=true;
+    /* the wolf itself becomes the carcass (its model is skinned to its own bones, a copy would not follow): AI, posing and rig updates skip it */
+    let B={};try{for(const e of CH3D)if(e.a===w&&e.C&&e.C.rig)B=e.C.rig.bones;}catch(err){}
+    const c=w.g;c.visible=true;w.state='dead';w.wasRole=w.role;w.role='dead';w.spd=0;if(typeof WILD!=='undefined'&&WILD.pack){const i=WILD.pack.indexOf(w);if(i>=0){WILD.pack.splice(i,1);w.wasPack=true;}}
+    /* Dec 16 i: the shot knocks it back along the bullet's path, it rolls onto the side away from the shot, and the legs, neck and tail go limp */
+    const kx=dir?dir.x:0,kz=dir?dir.z:0,kl=Math.hypot(kx,kz)||1,ry=c.rotation.y,side=(Math.sin(ry)*kz-Math.cos(ry)*kx)>0?1:-1;
+    const limp=[];for(const n in B){const o=B[n];let t=null;
+      if(/^[fh]/.test(n))t=[(Math.random()-0.5)*1.3,0,(Math.random()-0.5)*0.5];else if(n==='neck')t=[0.5,0,side*0.3];else if(n==='head')t=[0.4,0,0];else if(n==='jaw')t=[0.35,0,0];else if(/^tail/.test(n))t=[-0.4,0,side*0.5];else if(/^ear/.test(n))t=[0.6,0,0];
+      if(t)limp.push({o,x0:o.rotation.x,z0:o.rotation.z,t});}
+    const co={w,g:c,t:0,side,y0:c.position.y,skinned:false,kx:kx/kl,kz:kz/kl,kv:dir?2.6:0,limp};CORPSES.push(co);toast('The wolf drops.',1.6);
+    inter.push({get x(){return c.position.x;},get z(){return c.position.z;},r:1.4,bias:-0.1,on:()=>!co.skinned&&co.t>0.5,label:()=>'Skin the wolf',can:()=>true,act(){co.skinned=true;st.fur=(st.fur||0)+1;st.bone=(st.bone||0)+2;st.meat=(st.meat||0)+2;
+      toast('You skin the wolf: 1 fur, 2 bones, 2 raw meat.',2.6);}});}
+  function corpseTick(dt){for(const co of CORPSES){if(co.done)continue;
+    if(co.kv>0.01){co.g.position.x+=co.kx*co.kv*dt;co.g.position.z+=co.kz*co.kv*dt;co.kv*=Math.exp(-6*dt);}   /* knock-back slide */
+    if(co.t<1){co.t=Math.min(1,co.t+dt/0.55);const e=co.t*co.t;const k=e<1?e:1;
+      co.g.rotation.z=co.side*1.45*k;co.g.position.y=heightAt(co.g.position.x,co.g.position.z,'rim')+0.1*k+Math.sin(Math.PI*co.t)*0.08;
+      const lk=smooth(0,1,co.t);for(const L of co.limp){L.o.rotation.x=L.x0+L.t[0]*lk;L.o.rotation.z=L.z0+L.t[2]*lk;}}
+    co.w.x=co.g.position.x;co.w.z=co.g.position.z;
+    if(co.skinned){co.age=(co.age||0)+dt;if(co.age>180){co.done=1;const w=co.w;co.g.visible=false;co.g.rotation.set(0,0,0);for(const L of co.limp){L.o.rotation.x=L.x0;L.o.rotation.z=L.z0;}
+      w.dead=false;w.hp=undefined;w.limp=false;w.role=w.wasRole;w.state='gone';if(w.wasPack&&WILD.pack.indexOf(w)<0)WILD.pack.push(w);}}}}   /* the carcass stays 3 min after skinning, then the wolf can come back as a new one */
   const _m=V(),_d=V(),_o=V(),_r=V();
   function fire(){if(!G.drawn||!G.cur||G.k<0.92||G.rel>0||G.cool>0)return;const s=SPEC[G.cur],o=G.objs[G.cur];if(!o)return;
     if(mag(G.cur)<=0){G.cool=0.3;tick2(2600,0.35);if(!G.emptyT||T-G.emptyT>3){G.emptyT=T;toast((st['am_'+s.cal]||0)>0?'Click. Empty: press R to reload.':'Click. Empty, and no '+CAL[s.cal].toLowerCase()+' left.',2);}return;}
@@ -7894,7 +7912,7 @@ function updateWild(dt,night){
     if(BEAR)ringMat.opacity=0.22+(near<BEAR.aware?0.25+0.15*Math.sin(T*6):0);}
 }
 function poseAnimals(dt){if(LABCTL)labCtlTick(dt);for(const a of animals)if(a.leap)leapTick(a,dt);
-  for(const a of animals){a.phase+=dt*(a.spd*3.2+0.0001);const sw=Math.min(1,a.spd/2)*0.6;
+  for(const a of animals){if(a.dead)continue;a.phase+=dt*(a.spd*3.2+0.0001);const sw=Math.min(1,a.spd/2)*0.6;
     a.legs.forEach((l,i)=>{l.rotation.x=Math.sin(a.phase+((i===0||i===3)?0:Math.PI))*sw;});
     a.g.position.set(a.x,heightAt(a.x,a.z,a.lv||'rim')+Math.abs(Math.sin(a.phase))*sw*0.06+(a.rear||0)*0.45,a.z);a.g.rotation.y=a.rot;
     a.g.rotation.x=-(a.rear||0)*0.75-(a.sit||0)*0.38;a.g.position.y-=(a.sit||0)*0.08+(a.crouch||0)*0.12;
@@ -9271,7 +9289,7 @@ let EXAT=null;function extraSpot(d,r=0.6){if(EXAT)return EXAT;for(const dd of[d,
   if(inWater(fx,fz)||blocked(fx,fz,r,'rim')||hyp(fx-FIRE.x,fz-FIRE.z)<2.2||(TENT&&hyp(fx-TENT.x,fz-TENT.z)<2.4)||(car&&hyp(fx-car.x,fz-car.z)<2.6))continue;return[fx,fz];}return null;}
 function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'?0.9:0.6);if(!sp){toast('No room in front of you. Face open, dry ground and try again.',3);return false;}
   const[x,z]=sp;if(typeof clearArea==='function')clearArea(x,z,kind==='tent'?1.6:1.1);
-  if(kind==='fire'){const g=new THREE.Group(),ring=campRing.clone(),fl=flame.clone();g.add(ring,fl);ring.position.set(0,0,0);fl.position.set(0,0.1,0);g.position.set(x,gh(x,z),z);scene.add(g);
+  if(kind==='fire'){const g=new THREE.Group(),ring=campRing.clone(),fl=flame.clone();ring.visible=true;g.add(ring,fl);ring.position.set(0,0,0);   /* campRing is a hidden template: show the copy */fl.position.set(0,0.1,0);g.position.set(x,gh(x,z),z);scene.add(g);
     const f={g,fl,x,z,fuel:0.6};EXTRA.fires.push(f);colliders.push({x,z,r:0.6});
     inter.push({get x(){return f.x},get z(){return f.z},lv:'rim',r:2.1,on:()=>true,
       label:()=>st.sticks>0&&f.fuel<1?`Add ${Math.min(st.sticks,Math.ceil((1-f.fuel)*FIRE_CAP))} sticks to this fire`:f.fuel<=0?'Cold campfire. Bring sticks.':'Your campfire',can:()=>st.sticks>0&&f.fuel<1,
@@ -9286,7 +9304,7 @@ function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'
   return true;}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
-function extraTick(dt){const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=f.fuel>0;if(f.fuel>0){const k=0.75+0.35*Math.min(1,f.fuel*2);f.fl.scale.set(k,k*(0.9+0.15*Math.sin(T*9+f.x)),k);}}}
+function extraTick(dt){const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=f.fuel>0;if(f.fuel>0){{const sT=flame.children[0],dT=f.fl.children[0];if(sT&&dT&&sT.children.length===dT.children.length)for(let i=0;i<sT.children.length;i++){const a=sT.children[i],b=dT.children[i];b.position.copy(a.position);b.rotation.copy(a.rotation);b.scale.copy(a.scale);}}   /* the spawn fire's tongues are animated: mirror them */const k=0.75+0.35*Math.min(1,f.fuel*2);f.fl.scale.set(k,k*(0.9+0.15*Math.sin(T*9+f.x)),k);}}}
 /* recipes */
 const RECIPES=[
   {id:'axe',name:'Stone axe',icon:'axe',need:{sticks:10},desc:'Flint head on a stout stick. Trees give 10–50 sticks instead of the few you can snap off by hand.',lock:()=>st.axe?'You have one':'',make(){st.axe=true;toast('Stone axe ready! Trees will give you far more sticks now.',3);}},

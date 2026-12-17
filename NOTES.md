@@ -299,3 +299,13 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   ?nolakes2 skips them). Drone view load: culling radius 190 m (touch 130), undergrowth 70 m, props 150 m, sea parts <= 520 m.
 - Headless (SwiftShader) loses the WebGL context in the drone view of the x2 map (not on the old size, not on foot); real GPUs untested.
   Safety net: webglcontextlost -> leave the drone, saveNow(), reload once (sessionStorage guard).
+
+## Fixes + feel (Dec 17)
+- Built campfires (placeExtra): campRing is a hidden template, the copy now shows; the copy's flame tongues mirror the spawn fire's
+  animated tongues each frame (extraTick), so it is a real campfire, not just coals.
+- Chopping by size: hitTree sets tr.mx on the first hit: H > 7.5 m = 7 hits, < 4.5 m = 2 hits, else HITS (4). Yield: big = 15-20 logs (to
+  CAP.logs), small = 3-5 sticks, else sticks by size as before; every tree +1-2 fiber (cap 60).
+- Wolf death: the wolf itself is the carcass (skinned model: a clone would not follow its bones). w.dead -> poseAnimals and upd3D skip
+  it; knock-back slide along the bullet (2.6 m/s, eased, ~0.5 m), roll onto the side away from the shot, limp legs/neck/head/jaw/tail
+  (rig bones). Skinning no longer hides it; the carcass lasts 3 min, then a pack wolf is recycled. Coarse hit radius 0.5 -> 0.85 m
+  (side head shots were missed).
