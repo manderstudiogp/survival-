@@ -293,3 +293,9 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   windmill) one per sector of a ring 100-170 m out (flattest of 160 tries); fit() edge limit 84 -> 84*WXK. The props code furnishes and
   loots every building (23 buildings, 48 loot pickups at seed 7). Deer: 6 more herds/lone deer, first spawn anywhere out to 184 m.
   Wolf pack still finds you wherever you are.
+- Ocean on the x2 map (Dec 16 h): sea columns x1.6 round the longer coast, open sea out to 560 m past the shore, the sea's own fog fade
+  (uFade 72/116 m) grows with drone altitude, sea culling + near-coast tweaks follow the drone. Trees: the hard cap (15000 desktop / 4500
+  touch) was thinning the whole forest on 4x land; now x2.4 / x1.8. Outer land: 1 lake + 5 ponds 105-165 m out (after the middle ones;
+  ?nolakes2 skips them). Drone view load: culling radius 190 m (touch 130), undergrowth 70 m, props 150 m, sea parts <= 520 m.
+- Headless (SwiftShader) loses the WebGL context in the drone view of the x2 map (not on the old size, not on foot); real GPUs untested.
+  Safety net: webglcontextlost -> leave the drone, saveNow(), reload once (sessionStorage guard).

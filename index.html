@@ -899,6 +899,15 @@ if(MAP==='meadow'){
         let lo=1e9,hi=-1e9,rim=1e9;for(let k=0;k<20;k++){const b=k/20*6.283,c=Math.cos(b),sn=Math.sin(b);
           for(const r_ of[R*0.5,R,R+2.5,R+5]){const y=rawH0(x+c*r_,z+sn*r_);lo=Math.min(lo,y);hi=Math.max(hi,y);}rim=Math.min(rim,rawH0(x+c*(R+1.5),z+sn*(R+1.5)));}
         if(hi-lo>(big?4:2)+t/120)continue;   /* flattest spots first; the bowl below smooths the rest */
+        const wl=rim-0.35,Rv=mkRiver([[x-0.3,z],[x,z]],0.8,R,wl);Rv.wl.fill(wl);LAKES.push({x,z,R,wl});break;}}
+      /* WXK (Dec 16 h): the outer land gets its own lake and ponds, placed after the middle ones (which stay where they were) */
+      if(WXK>1&&!/[?&]nolakes2/.test(location.search))for(const R0 of[14,6,5,4.5,4,5.5]){const big=R0>10;for(let t=0;t<1800;t++){const R=big?R0-t/200:R0*(0.8+0.4*lr()),a=lr()*6.283,d=105+lr()*60,x=Math.cos(a)*d,z=Math.sin(a)*d;
+        if(roadD(x,z)<R+4||LAKES.some(L=>hyp(L.x-x,L.z-z)<L.R+R+14)||coastD(x,z)<R+18)continue;
+        if(GG.some(g=>{const[u,v]=gLoc(g,x,z);return Math.abs(u)<g.L/2+R+2&&Math.abs(v)<g.Wb/2+R+3;}))continue;
+        if(RIVS.some(Rv=>{const q=rQ(Rv,x,z,1);return q.d<R+Rv.hw+7||q.dp<R+7;}))continue;
+        let lo=1e9,hi=-1e9,rim=1e9;for(let k=0;k<20;k++){const b=k/20*6.283,c=Math.cos(b),sn=Math.sin(b);
+          for(const r_ of[R*0.5,R,R+2.5,R+5]){const y=rawH0(x+c*r_,z+sn*r_);lo=Math.min(lo,y);hi=Math.max(hi,y);}rim=Math.min(rim,rawH0(x+c*(R+1.5),z+sn*(R+1.5)));}
+        if(hi-lo>(big?4:2.2)+t/100)continue;
         const wl=rim-0.35,Rv=mkRiver([[x-0.3,z],[x,z]],0.8,R,wl);Rv.wl.fill(wl);LAKES.push({x,z,R,wl});break;}}}
     const riverAt=(x,z)=>{let best=null;for(const R of RIVS){const q=rQ(R,x,z);if(!q)continue;const dd=Math.min(q.d-R.hw,q.dp);if(!best||dd<best.dd)best={dd,q,R,pond:q.dp<q.d-R.hw};}return best;};
     function rawH(x,z){let h=rawH0(x,z);for(const Lk of LAKES){const d=hyp(x-Lk.x,z-Lk.z)-Lk.R;if(d<Math.min(32,Lk.R*2+6)){const b=d<0?Lk.wl-0.1-0.9*smooth(0,Lk.R*0.7,-d):Lk.wl+0.06+d*0.3;if(b<h)h=b;}}   /* ALP lakes: a gentle bowl round each */const r=riverAt(x,z);if(r&&r.dd<5.5){const wl=r.pond?r.q.wlEnd:r.q.wl,deep=roadD(x,z)<6?0.32:0.62,hw=r.pond?r.R.pondR:r.R.hw,dd=r.dd;
@@ -2058,7 +2067,7 @@ let OCM=null;
 /* the sea: the Ocean Test bench's ring of water round the shore line. On the bench one mesh; in Oregon Wilds the same build cut into
    sectors along the coast (fine near the shore, coarse further out) so only what the camera sees is drawn. */
 const CST=OC||(WORLD&&WORLD_&&(!ALP||ALPC)?WORLD_.C:null);
-if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
+if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=Math.round((WLD?(isTouch?900:1320):isTouch?200:288)*(WLD?(WXK>1?1.6:1):1));
   const dk=(c,k)=>new THREE.Color(c).multiplyScalar(k);
   const DEEP=dk(P.truck,0.62).lerp(dk(P.pine,0.85),0.35),NEAR=dk(P.truck,0.86).lerp(dk(P.pine,0.95),0.3),KELP=dk(P.pine,0.72).lerp(dk(P.earth,0.8),0.3),
     SAND=new THREE.Color(P.river).lerp(new THREE.Color(P.tent),0.35).multiplyScalar(0.78),_c=new THREE.Color();
@@ -2135,7 +2144,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   else{sea=new THREE.Group();scene.add(sea);const SEC=isTouch?36:48;
     for(let i=0;i<NA;i+=SEC){const me=new THREE.Mesh(piece(i,Math.min(NA,i+SEC),NA,RHO,SEA),seaMat);me.receiveShadow=true;sea.add(me);parts.push(me);}
     /* the open sea beyond: coarse, a hair lower so it never shows through the fine ring where they overlap */
-    const RO=[];{let r=33,dr=2.2;while(r<170){RO.push(r);r+=dr;dr*=1.09;}RO.push(170);}const NO=isTouch?240:320;
+    const ROM=WXK>1?560:170,RO=[];{let r=33,dr=2.2;while(r<ROM){RO.push(r);r+=dr;dr*=1.09;}RO.push(ROM);}const NO=(isTouch?240:320)*(WXK>1?1.5:1);   /* WXK: open sea out to the horizon (900 m) for the drone */
     for(let i=0;i<NO;i+=40){const me=new THREE.Mesh(piece(i,Math.min(NO,i+40),NO,RO,SEA-0.03),seaMat);sea.add(me);parts.push(me);}
     parts.forEach(m=>{const c=m.geometry.boundingSphere.center;m.userData={cx:c.x,cz:c.z,r:m.geometry.boundingSphere.radius};});}
   /* surf sound: filtered noise, a low boom under it and a hiss that swells with each set of waves; louder near the edge and in storms */
@@ -2149,8 +2158,10 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   /* in Oregon Wilds the sea tweaks only apply near the coast: kc is 1 within 25 m of the shore, 0 from 60 m in */
   let kc=1,cullT=0;
   const tick=(dt)=>{SU.uT.value=T;const I=W.I||0;
-    if(WLD){const cd=O.cdAt(camT.x,camT.z);kc=1-smooth(25,60,cd);
-      if((cullT-=dt)<=0){cullT=0.3;sea.visible=cd<150*WXK;if(sea.visible)for(const m of parts){const R=125*(WXK>1?1.4:1)+m.userData.r;m.visible=(m.userData.cx-camT.x)**2+(m.userData.cz-camT.z)**2<R*R;}}
+    /* the drone: sea culling and near-coast tweaks follow the drone, and the waves stay visible much further out as it climbs */
+    const dOn=window.DRONE&&DRONE.on,cP=dOn?camera.position:camT,alt=dOn?DRONE.alt:0;{const f=1+(window.DRONE?DRONE.dk:0)*Math.min(8,alt/18);SU.uFade.value.set(72*f,116*f);}
+    if(WLD){const cd=O.cdAt(cP.x,cP.z);kc=1-smooth(25,60,cd);
+      if((cullT-=dt)<=0){cullT=0.3;sea.visible=dOn||cd<150*WXK;if(sea.visible)for(const m of parts){const R=(dOn?Math.min(520,240+alt*2):125*(WXK>1?1.4:1))+m.userData.r;m.visible=(m.userData.cx-cP.x)**2+(m.userData.cz-cP.z)**2<R*R;}}
       U.mistBase.value=MIST_BASE+(O.SEA-2-MIST_BASE)*kc;}
     /* the sea lies 8 m below the hiker: start the distance fog a little later so the water near the cliffs still reads */
     U.fogStart.value+=7*(1-0.5*Math.min(1,I*1.4))*kc;U.fogDensity.value*=1-kc*(1-(0.62+0.38*Math.min(1,I*1.5)));U.mist.value*=1-0.3*kc;SU.uStorm.value+=(Math.min(1,I*1.15)-SU.uStorm.value)*Math.min(1,dt*0.6);
@@ -2284,7 +2295,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.4?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
         :ALP?wr()<(hy<sy_-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(NEWF?(fm2>0.35?1.15:fm2<-0.1?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);const yw_=wr()*6.28,k_=wrr(0.86,1.06);if(!(W_.inBld&&W_.inBld(px,pz,4)))items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:yw_,s,v,k:k_,H:v.t.H*s});}
-  const cap=NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1);while(items.length>cap)items.splice((wr()*items.length)|0,1);
+  const cap=(NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1))*(WXK>1?(isTouch?1.8:2.4):1);   /* WXK: keep the forest as dense as the old map (4x land) */while(items.length>cap)items.splice((wr()*items.length)|0,1);
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
   if(!ALP||ALPC){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
@@ -8406,11 +8417,11 @@ function visuals(dt){
    camLift+=(Math.max(0,gy-C.y)-camLift)*Math.min(1,dt*4);C.y+=camLift;if(C.y<gy-0.5)C.y=gy-0.5;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
-  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const dOn=window.DRONE&&DRONE.on,R2=(dOn?(isTouch?(ALP?230:170):(ALP?340:240)):owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=dOn?DRONE.D.pos.x:camT.x,cz_=dOn?DRONE.D.pos.z:camT.z;   /* drone: cull around the drone, far wider */
+  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const dOn=window.DRONE&&DRONE.on,R2=(dOn?(isTouch?(ALP?130:130):(ALP?190:190)):owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=dOn?DRONE.D.pos.x:camT.x,cz_=dOn?DRONE.D.pos.z:camT.z;   /* drone: cull around the drone, far wider */
     if(WTREES&&WTREES.vis){WTREES.lastR2=R2;WTREES.vis(cx_,cz_,R2);}
-    if(WORLDM){for(const m of WORLDM.ug){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*0.7;}
+    if(WORLDM){const ugR=dOn?70*70:R2*0.7;for(const m of WORLDM.ug){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<ugR;}   /* drone: undergrowth only close by (it can't be seen from up there) */
       for(const m of WORLDM.band){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.3;}}
-    for(const m of KITM){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.2;}}
+    for(const m of KITM){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<(dOn?150*150:R2*1.2);}}
   if(WTREES){camera.updateMatrixWorld();_dv.set(player.x,player.y+0.9,player.z).project(camera);DITHU.uPS.value.set((_dv.x*0.5+0.5)*rt.width,(_dv.y*0.5+0.5)*rt.height);DITHU.uPZ.value=_dv.z*0.5+0.5;
     {const inCar=car&&car.occupied;_dv.set(player.x,player.y+0.9,player.z);DITHU.uPR.value=(inCar?3.1:1.9)*camera.projectionMatrix.elements[5]*rt.height*0.5/Math.max(4,camera.position.distanceTo(_dv));}}
   /* owl's-eye view: blend from the follow camera to the owl's head, wide lens */
@@ -9334,6 +9345,11 @@ function saveCollect(){
   if(PROPS.taken.size)S_.loot=[...PROPS.taken];
   if(PLACE.list.length)S_.pl=PLACE.save();
   return S_;}
+/* WebGL context loss (Dec 16 h): a phone GPU can drop the context on a very heavy frame (the far drone view of the big map). Instead of a
+   frozen black screen: save, then reload once (back where you were). */
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();try{if(window.DRONE&&DRONE.on)DRONE.exit();saveNow();}catch(err){}
+  try{toast('Graphics reset: reloading…',2);}catch(err){}if(!sessionStorage.getItem('plw-gl-reload')){sessionStorage.setItem('plw-gl-reload','1');setTimeout(()=>location.reload(),900);}},false);
+setTimeout(()=>{try{sessionStorage.removeItem('plw-gl-reload');}catch(e){}},60000);
 function saveNow(){if(!SAVE.on||SAVE.off||!st.started||netGuest())return;try{localStorage.setItem(SAVE.key,JSON.stringify(saveCollect()));paintSave();}catch(e){console.warn('save',e);}}
 function paintSave(){const r=$('saveRow');if(!r)return;r.hidden=!SAVE.on;let t='';try{const j=JSON.parse(localStorage.getItem(SAVE.key)||'null');if(j&&j.at)t=' · saved day '+(j.st&&j.st.day||1);}catch(e){}$('saveAt').textContent=t;}
 function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(localStorage.getItem(SAVE.key)||'null');}catch(e){}if(!j||j.v!==1)return;
