@@ -347,3 +347,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - models/char0-9.json: the 10 Hi3D hikers, split from characters_hi3d.glb, centred on the head, scaled to 1.70 m, arms lifted 42 deg to the T-pose, floor props trimmed. One file per character, about 2.5 MB each, loaded only when picked.
 - Lab panel "Character": setChar(i) reskins HIKER3D with KIT.reskin (auto weights) and hides the original mesh; the choice is saved in plw-char. Untested in a browser: check that the arms bend and the textures look right.
 - Drone ground glow removed; controller face light is night-only and soft.
+- Fix: reskin now runs with the rig root detached from player.g. autoSkin reads bone world positions, so at the player's map position every vertex was weighted to the pelvis or one arm. Checked headless: weights spread over all 17 bones, idle pose correct.
