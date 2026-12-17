@@ -348,3 +348,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Lab panel "Character": setChar(i) reskins HIKER3D with KIT.reskin (auto weights) and hides the original mesh; the choice is saved in plw-char. Untested in a browser: check that the arms bend and the textures look right.
 - Drone ground glow removed; controller face light is night-only and soft.
 - Fix: reskin now runs with the rig root detached from player.g. autoSkin reads bone world positions, so at the player's map position every vertex was weighted to the pelvis or one arm. Checked headless: weights spread over all 17 bones, idle pose correct.
+
+## Dec 17 f — the lumberjack is the default player
+- models/hiker2.json: the owner's Hi3D lumberjack (T-pose), scaled to 1.70 m, decimated to 26k tris in Blender, texture 2048 JPEG. He loads through setChar(10) (KIT.reskin, textured), which is the default unless plw-char is saved or ?oldhiker is in the URL.
+- Why the old hiker looked poor: buildModelChar converts any model to flat paper-craft palette colours per face and drops the texture, so faces lose their eyes and fine detail.
