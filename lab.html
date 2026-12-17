@@ -6936,7 +6936,7 @@ window.GUN=(()=>{
     const ox=(bb.min.x+bb.max.x)/2,oy=two?bb.min.y+0.55*Hy:bb.min.y+0.3*Hy,oz=two?bb.min.z:bb.min.z+0.28*Lz;g0.translate(-ox,-oy,-oz);
     const P=g0.attributes.position;let my=0,c=0;for(let i=0;i<P.count;i++)if(P.getZ(i)>bb.max.z-oz-0.04){my+=P.getY(i);c++;}my=c?my/c:0;
     const me=new THREE.Mesh(g0,kitMatOf('cabinkit',G.M));me.castShadow=true;me.receiveShadow=true;const g=new THREE.Group();g.add(me);g.visible=false;scene.add(g);
-    return G.objs[n]={g,L:Lz,muz:V(0,my,bb.max.z-oz),rh:two?V(0,-0.05,0.3*Lz):V(0,-0.02,0),lh:two?V(0,-0.04,(n==='rifle_scoped'?0.6:0.62)*Lz):null};}
+    return G.objs[n]={g,L:Lz,muz:V(0,my,bb.max.z-oz),rh:two?V(0,-0.05,0.3*Lz):V(0,-0.02,0),lh:two?V(0,-0.05,(n==='rifle_scoped'?0.44:0.46)*Lz):null};}
   /* ---- arms: 2-bone IK (shoulder, elbow, wrist) like HR's legs ---- */
   const qp=new THREE.Quaternion(),qa=new THREE.Quaternion(),qI=new THREE.Quaternion(),qx=new THREE.Quaternion(),iA=V(),iB=V(),iC=V(),iK=V(),iD=V(),iN=V(),f1=V(),f2=V();
   function rotTo(b,from,to,w){b.parent.getWorldQuaternion(qp);qa.setFromUnitVectors(from,to);qx.copy(qI).slerp(qa,Math.min(1,w));const inv=qp.clone().invert();b.quaternion.premultiply(inv.multiply(qx).multiply(qp));b.updateMatrixWorld(true);}
@@ -6952,7 +6952,7 @@ window.GUN=(()=>{
   function pre(dt){if(st.ammo>0){st.am_rifle=(st.am_rifle||0)+Math.ceil(st.ammo/2);st.am_pistol=(st.am_pistol||0)+Math.floor(st.ammo/2);st.ammo=0;}
     if(!G.init){G.init=1;if(NAMES.some(own)){fix();loadKit();}if(LAB&&MAP==='ocean')labTable();}
     if((G.drawn||G.k>0)&&!canDraw()){G.drawn=false;G.aiming=false;G.touchAim=false;G.k=0;G.next=null;G.rel=0;}
-    const tgt=G.drawn?1:0;G.k=tgt>G.k?Math.min(1,G.k+dt/0.5):Math.max(0,G.k-dt/0.42);
+    const tgt=G.drawn?1:0;if(tgt!==G.k)G.k=tgt>G.k?Math.min(1,G.k+dt/0.5):Math.max(0,G.k-dt/0.42);
     if(G.k===0&&G.next){G.cur=G.next;G.next=null;G.drawn=true;}
     const want=(G.aiming||G.touchAim)&&G.drawn&&G.k>0.85&&G.rel<=0;G.aimK+=((want?1:0)-G.aimK)*Math.min(1,dt*9);if(G.aimK<0.002)G.aimK=0;
     if(!want&&G.aimK<0.05)G.pitch*=Math.exp(-4*dt);
@@ -6972,7 +6972,7 @@ window.GUN=(()=>{
     /* in hand: low ready <-> aimed (camera pitch), recoil, reload tilt */
     const ak=G.aimK,rl=G.rel>0?Math.sin(Math.PI*clamp(1-G.rel/G.relL,0,1)):0;
     const p=G.pitch;dv.set(0,Math.sin(p),Math.cos(p));
-    if(two){wv.set(0.32,-0.55,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).add(pr.set(0.1,-0.06,0.02)).lerp(pl.copy(shR).add(pr.set(0.18,-0.38,0.1)),1-ak);}
+    if(two){wv.set(0.32,-0.55,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).add(pr.set(0.1,-0.06,0.02)).lerp(pl.copy(shR).add(pr.set(0.14,-0.26,0.02)),1-ak);}
     else{wv.set(0.06,-0.75,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).addScaledVector(dv,arm*(0.62+0.3*ak)).add(pr.set(0.05*(1-ak),-0.05*(1-ak),0));}
     if(rl>0){wv.set(two?0.45:0.3,-0.6,0.8).normalize();dv.lerp(wv,rl).normalize();aP.y-=0.05*rl;}
     aP.addScaledVector(dv,-G.rec*(two?0.07:0.05));dv.y+=G.rec*(two?0.12:0.22);dv.normalize();basis(dv,V(rl*(two?0.6:0.4),1,0).normalize(),aQ);
@@ -6980,15 +6980,17 @@ window.GUN=(()=>{
     /* to world */
     o.g.position.applyMatrix4(player.g.matrixWorld);player.g.getWorldQuaternion(qp);o.g.quaternion.copy(qp).multiply(tq);o.g.updateMatrixWorld(true);
     if(!B)return;
+    if(!G.qs){G.qs=new Map();for(const b of[B.armR,B.foreR,B.armL,B.foreL])G.qs.set(b,{pre:new THREE.Quaternion(),post:new THREE.Quaternion(),ok:false});}
+    for(const[b,q]of G.qs){if(q.ok&&b.quaternion.equals(q.post))b.quaternion.copy(q.pre);q.pre.copy(b.quaternion);q.ok=false;}player.g.updateMatrixWorld(true);
     const wr=k>0?Math.min(1,k*3.2)*(k<1&&!G.drawn?Math.min(1,k*2):1):0;
     if(wr>0){o.g.localToWorld(iK.copy(o.rh));ik(B.armR,B.foreR,B.handR,iK.clone(),toW(V(-0.9,-0.8,-0.25),V()).sub(player.g.getWorldPosition(V())).normalize(),wr);}
     if(two&&o.lh){const wl=smooth(0.5,1,k);if(wl>0){o.g.localToWorld(iK.copy(o.lh));if(rl>0)iK.y-=0.0;ik(B.armL,B.foreL,B.handL,iK.clone(),toW(V(0.35,-1,-0.1),V()).sub(player.g.getWorldPosition(V())).normalize(),wl);}}
-    if(ak>0.01&&B.neck){B.neck.rotation.x-=p*0.35*ak;B.neck.updateMatrixWorld(true);}}
+    for(const[b,q]of G.qs){q.post.copy(b.quaternion);q.ok=true;}}
   /* over-the-shoulder camera, blended in with aimK */
   const cP=V(),cL=V();
   function cam(dt){const a=G.aimK;if(a<=0)return;const e=a*a*(3-2*a),s=SPEC[G.cur]||{},y=camCur.y*Math.PI/180,p=G.pitch,cp=Math.cos(p);
     const dx=-Math.sin(y)*cp,dy=Math.sin(p),dz=-Math.cos(y)*cp,rx=Math.cos(y),rz=-Math.sin(y),sh=s.fov<15?0.4:0.66,bk=s.fov<15?1.5:2.3;
-    const px=player.x+rx*sh,py=player.y+(G.hh||1.5)+0.06,pz=player.z+rz*sh;cP.set(px-dx*bk,py-dy*bk+0.1,pz-dz*bk);
+    const gp=player.g.position,px=gp.x+rx*sh,py=gp.y+(G.hh||1.5)+0.06,pz=gp.z+rz*sh;cP.set(px-dx*bk,py-dy*bk+0.1,pz-dz*bk);
     const gy=heightAt(cP.x,cP.z,'rim')+0.25;if(cP.y<gy)cP.y=gy;
     if((G.fT=(G.fT||0)-dt)<=0){G.fT=0.2;const h=march(cP,V(dx,dy,dz),bk+0.6,140);G.focus=h?Math.max(4,cP.distanceTo(V(h.x,h.y,h.z))):60;}
     camera.position.lerp(cP,e);_o.set(camT.x,camT.y,camT.z);cL.set(px+dx*40,py+dy*40,pz+dz*40);_o.lerp(cL,e);camera.lookAt(_o);}
