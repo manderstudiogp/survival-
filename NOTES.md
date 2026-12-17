@@ -324,3 +324,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Built fires = full campfires (Dec 17 b): the spawn fire's animation is now a factory mkFire(group) (tongues, coals, sparks, smoke; careful:
   `mkFX` is a different, later particle factory) and every built fire gets its own instance (f.fx.tick in extraTick). activeFire() = the lit
   fire nearest you (spawn or built): the fire PointLight, its fog glow (U.lp[0]) and the snow melt circle (SNOWU.uFire) follow it.
+
+## Dec 17 b — hiker frost follows body warmth
+- The hiker no longer takes the world snow cover, which used to whiten him the moment he left the fire's melt circle (the "chameleon" look). His materials get `userData.hikerSnow`, and the shader uses `SNOWU.uChill` for them instead of the melt circle.
+- `chillTick`: target = 0 when he is warm (within 3.5 m of a lit fire, indoors, or in the truck); otherwise smoothstep of warmth 55→12. Frost eases in slowly (~0.035/s, about a minute to full) and clears fast (0.7/s).
