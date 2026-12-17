@@ -220,4 +220,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   (80 m) and the wolf pack leaves. No killing.
 - UI: quick-select bar #gunBar (bottom centre, thumbnails rendered once from the kit, mag/spare), Inventory "Weapons" section (Equip /
   Put away, slot 1-3 buttons, ammo per calibre). Touch: #gFireBtn #gAimBtn #gRelBtn (body.gunOut).
-- Ocean Look Lab only: a table (table_lantern) near the start with the scoped rifle, hunting rifle, pistol and a box of ammo (GUN labTable).
+- Gun table (table_lantern: scoped rifle, hunting rifle, pistol, box of ammo) near the start on the ocean Look Lab and on the main WORLD maps
+  (meadow + alpine; on WORLD each item is taken once, ids gt:0-3 in PROPS.taken). Remove the WORLD one before release if guns should only be loot.
+- Aim camera: 2.55 m behind / 0.66 m right of the head (scope: 1.5 m / 0.4 m); aim fov per gun (SPEC.fov). Twitch fix: G.k only eases when
+  it differs from its target; IK restores the arm bones the rig didn't reset (G.qs), so it never stacks.
