@@ -5977,6 +5977,93 @@ const foamBase=foam?foam.a.slice():null;if(foam&&!foam.u)foam.m.opacity=0.85;
 
 /* ---------- game state ---------- */
 const st={visitT:rr(40,70),tool:'hands',fish:0,bigfish:0,catches:[0,0,0,0,0,0],speed:1,frozen:false,playing:false,busy:false,t:0.12,day:1,hunger:85,warmth:80,energy:90,sticks:0,berries:0,fuel:0.5,truckOn:true,warned:{},shake:0,logs:0};
+/* ---------- CONTROLS (Dec 16 g): game controllers (Xbox layout, any browser "standard" gamepad) + rebinding. Nothing native changes:
+   the defaults below are the game's own keys, and every binding works by sending the game the native key it already listens to.
+   - Keyboard rebinding: an action's native key (e.g. KeyE) can be moved to another physical key; the remap listener is registered first
+     (window, capture), turns the physical key into the native one (synthetic KeyboardEvent, like the help sheet's own buttons) and
+     swallows a native key whose action moved away (unless something else is bound to it). Mouse aim/fire stay on the mouse.
+   - Controller: left stick = joy (the touch joystick input: walk, canoe, drone sticks), right stick = camAdj (camera, gun aim, drone
+     yaw/gimbal), buttons send the bound native keys (keydown/keyup, so holds work), LT aim + RT fire while a gun is out, L3 toggles
+     sprint, the drone has its own layer (RT/LT up/down, A photo, X home...). In menus the d-pad moves between buttons, A presses, B backs.
+   - Saved in localStorage 'plw-binds' {kb:{native:physical}, pad:{foot:{button:native}, drone:{...}}}; Controls in the side menu. ---------- */
+const PADB=(()=>{
+  const ACT=[['Moving',null],['Walk forward','KeyW'],['Walk back','KeyS'],['Walk left','KeyA'],['Walk right','KeyD'],['Run (hold)','ShiftLeft'],['Use, pick up, chop, fish, talk','KeyE'],
+    ['Sit down','KeyX'],['Lie down / sleep','KeyZ'],['Carry a seat','KeyC'],['Nap here','KeyN'],['Menus',null],['Menu','KeyM'],['Inventory','KeyI'],['Build','KeyG'],['Pack up camp','KeyP'],['Help','KeyH'],
+    ['Camera',null],['Turn left','KeyQ'],['Turn right / reload (gun out)','KeyR'],['Zoom out','Minus'],['Zoom in','Equal'],['Reset view','KeyV'],
+    ['Guns & tools',null],['Gun slot 1','Digit1'],['Gun slot 2','Digit2'],['Gun slot 3','Digit3'],['Put gun away','Digit0'],['Fishing pole','KeyF']];
+  const BN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-pad up','D-pad down','D-pad left','D-pad right','Xbox'];
+  const DEF={foot:{0:'KeyE',1:'Escape',2:'KeyR',3:'KeyI',4:'KeyF',5:'KeyV',8:'KeyG',9:'KeyM',11:'KeyX',12:'Digit2',13:'Digit0',14:'Digit1',15:'Digit3'},
+    drone:{0:'KeyC',1:'Escape',2:'KeyH',3:'KeyV',4:'KeyX',5:'KeyZ',6:'ShiftLeft',7:'Space',12:'ArrowUp',13:'ArrowDown',14:'KeyQ',15:'KeyE'}};
+  let B={kb:{},pad:{foot:{},drone:{}}};try{const j=JSON.parse(localStorage.getItem('plw-binds')||'null');if(j)B={kb:j.kb||{},pad:{foot:(j.pad&&j.pad.foot)||{},drone:(j.pad&&j.pad.drone)||{}}};}catch(e){}
+  const save=()=>{try{localStorage.setItem('plw-binds',JSON.stringify(B));}catch(e){}};
+  const padMap=l=>Object.assign({},DEF[l],B.pad[l]);
+  const kname=c=>!c?'–':c.replace(/^Key/,'').replace(/^Digit/,'').replace('ShiftLeft','Shift').replace('ShiftRight','Shift').replace('Arrow','↑').replace('Minus','−').replace('Equal','=').replace('Space','Space').replace('Escape','Esc');
+  /* keyboard remap layer */
+  const SYN=new WeakSet();let P2N={},SUP=new Set();
+  function rebuild(){P2N={};SUP=new Set();for(const n in B.kb){const p=B.kb[n];if(p&&p!==n){P2N[p]=n;SUP.add(n);}}for(const p in P2N)SUP.delete(p);}
+  rebuild();
+  function send(type,code){const e=new KeyboardEvent(type,{code,key:code.replace(/^Key|^Digit/,''),bubbles:true,cancelable:true});SYN.add(e);dispatchEvent(e);}
+  let capKB=null;
+  for(const t of['keydown','keyup'])addEventListener(t,e=>{if(SYN.has(e))return;
+    if(capKB&&t==='keydown'){e.stopImmediatePropagation();e.preventDefault();const f=capKB;capKB=null;f(e.code);return;}
+    const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
+    const n=P2N[e.code];if(n){e.stopImmediatePropagation();e.preventDefault();if(!(t==='keydown'&&e.repeat))send(t,n);return;}
+    if(SUP.has(e.code)){e.stopImmediatePropagation();}},true);
+  /* controller */
+  const S={had:false,prev:[],joyOurs:false,sprint:false,capPad:null,id:'',trig:[0,0],fireHeld:false,aimOurs:false,held:{},focus:null};
+  const DZ=0.18,dz=(x,y)=>{const m=Math.hypot(x,y);if(m<DZ)return[0,0];const k=(m-DZ)/(1-DZ)/m;return[x*k,y*k];};
+  function releaseAll(){for(const c in S.held)if(S.held[c])send('keyup',c);S.held={};if(S.joyOurs&&typeof joy!=='undefined'){joy.x=0;joy.y=0;}S.joyOurs=false;if(S.aimOurs&&window.GUN)GUN.S.aiming=false;S.aimOurs=false;}
+  function press(c,on){if(!c)return;if(on&&!S.held[c]){S.held[c]=true;send('keydown',c);}else if(!on&&S.held[c]){S.held[c]=false;send('keyup',c);}}
+  function menuOpen(){return document.body.classList.contains('menuOpen')||!$('dockPane').hidden;}
+  function focusables(){const root=!$('dockPane').hidden?$('dockPane'):document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&!b.closest('#dock'));}
+  function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;if(!L.includes(cur)){L[0].focus();return;}
+    const r=cur.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=null,bd=1e9;
+    for(const b of L){if(b===cur)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,a=x*dx+y*dy;if(a<=4)continue;const d=a+2.5*Math.abs(x*dy-y*dx);if(d<bd){bd=d;best=b;}}
+    if(best){best.focus();best.scrollIntoView({block:'nearest'});}}
+  function tick(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gs)if(g&&g.connected){gp=g;break;}
+    if(!gp){if(S.had){S.had=false;releaseAll();toast('Controller disconnected.',1.6);}return;}
+    if(!S.had){S.had=true;S.prev=[];S.id=gp.id;toast('Controller connected. Bindings: side menu → Controls.',2.6);}
+    const bt=gp.buttons.map(b=>b.pressed||b.value>0.5),ax=gp.axes,dn=i=>bt[i]&&!S.prev[i],up=i=>!bt[i]&&S.prev[i];
+    if(S.capPad!==null){for(let i=0;i<bt.length;i++)if(dn(i)){const f=S.capPad;S.capPad=null;f(i);break;}S.prev=bt;return;}
+    const drone=window.DRONE&&DRONE.on,menu=menuOpen()&&!drone;
+    /* sticks */
+    let[lx,ly]=dz(ax[0]||0,ax[1]||0),[rx,ry]=dz(ax[2]||0,ax[3]||0);
+    if(!menu&&typeof joy!=='undefined'){if(lx||ly){joy.x=lx;joy.y=ly;S.joyOurs=true;}else if(S.joyOurs){joy.x=0;joy.y=0;S.joyOurs=false;}}
+    if(!menu&&(rx||ry)&&typeof camAdj==='function')camAdj(rx*170*dt,ry*95*dt,0);
+    if(menu){if(dn(12))navMove(0,-1);if(dn(13))navMove(0,1);if(dn(14))navMove(-1,0);if(dn(15))navMove(1,0);if(Math.abs(ly)>0.6&&!S.ln){S.ln=1;navMove(0,Math.sign(ly));}if(Math.abs(ly)<0.3)S.ln=0;
+      if(dn(0)){const a=document.activeElement;if(a&&a!==document.body&&a.click)a.click();}if(dn(1))send('keydown','Escape'),send('keyup','Escape');if(dn(9))press('KeyM',true);if(up(9))press('KeyM',false);
+      if(dn(3))press('KeyI',true);if(up(3))press('KeyI',false);S.prev=bt;return;}
+    /* sprint latch (L3) */
+    if(!drone){if(dn(10))S.sprint=!S.sprint;if(!(lx||ly))S.sprint=false;press('ShiftLeft',S.sprint);}
+    /* triggers: gun aim / fire on foot (the drone layer binds them like buttons) */
+    const lt=(gp.buttons[6]&&gp.buttons[6].value)||0,rt=(gp.buttons[7]&&gp.buttons[7].value)||0;
+    if(!drone&&window.GUN){const out=GUN.drawn;if(out&&lt>0.4){GUN.S.aiming=true;S.aimOurs=true;}else if(S.aimOurs){GUN.S.aiming=false;S.aimOurs=false;}
+      if(out&&rt>0.55&&!S.fireHeld){S.fireHeld=true;GUN.fire();}if(rt<0.3)S.fireHeld=false;}
+    /* buttons -> native keys of the active layer */
+    const M=padMap(drone?'drone':'foot');
+    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
+    if(drone!==S.wasDrone){for(const c in S.held)if(S.held[c]&&c!=='ShiftLeft')press(c,false);S.wasDrone=drone;}
+    S.prev=bt;}
+  function rumble(k){try{const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs)if(g&&g.connected&&g.vibrationActuator){g.vibrationActuator.playEffect('dual-rumble',{duration:90,strongMagnitude:Math.min(1,k),weakMagnitude:Math.min(1,k*0.7)});break;}}catch(e){}}
+  /* Controls panel (side menu) */
+  function paint(){const b=$('dkBody');if(!b)return;const fm=padMap('foot'),dm=padMap('drone'),inv=(m,c)=>Object.keys(m).filter(k=>m[k]===c).map(k=>BN[k]).join(', ');
+    let h='<p class="pnote">'+(S.had?'Controller: '+S.id.slice(0,48):'No controller found: plug one in or connect by Bluetooth and press a button.')+' Click a key or button to change it; Esc cancels.</p><table class="bindT">';
+    h+='<tr><th></th><th>Keyboard</th><th>Controller</th></tr>';
+    for(const a of ACT){if(!a[1]){h+='<tr><td colspan="3" class="bindH">'+a[0]+'</td></tr>';continue;}const n=a[1],p=B.kb[n]||n;
+      h+='<tr><td>'+a[0]+'</td><td><button data-bk="'+n+'"'+(B.kb[n]&&B.kb[n]!==n?' class="on"':'')+'>'+kname(p)+'</button></td><td><button data-bp="foot:'+n+'">'+(inv(fm,n)||'–')+'</button></td></tr>';}
+    h+='<tr><td colspan="3" class="bindH">Fixed</td></tr><tr><td>Move / look</td><td>WASD · mouse drag</td><td>Left stick · right stick</td></tr><tr><td>Aim / fire (gun out)</td><td>Right / left mouse</td><td>LT / RT</td></tr><tr><td>Sprint</td><td>Shift</td><td>Click L3 (latches)</td></tr>';
+    h+='<tr><td colspan="3" class="bindH">Drone (controller)</td></tr>';
+    for(const[l,c]of[['Up','Space'],['Down','ShiftLeft'],['Photo','KeyC'],['Return home','KeyH'],['Chase / camera view','KeyV'],['Zoom in','KeyZ'],['Zoom out','KeyX'],['Gimbal up','ArrowUp'],['Gimbal down','ArrowDown'],['Turn left','KeyQ'],['Turn right','KeyE'],['Back to the hiker','Escape']])
+      h+='<tr><td>'+l+'</td><td>'+kname(c)+'</td><td><button data-bp="drone:'+c+'">'+(inv(dm,c)||'–')+'</button></td></tr>';
+    h+='</table><div class="btns"><button data-breset="1">Reset to defaults</button></div>';b.innerHTML=h;}
+  document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-bk],[data-bp],[data-breset]');if(!t||!t.closest('#dkBody'))return;e.stopPropagation();
+    if(t.dataset.breset){B={kb:{},pad:{foot:{},drone:{}}};save();rebuild();paint();toast('Controls reset to the game defaults.',1.6);return;}
+    if(t.dataset.bk){const n=t.dataset.bk;t.textContent='Press a key…';capKB=c=>{if(c!=='Escape'){if(c===n)delete B.kb[n];else B.kb[n]=c;save();rebuild();}paint();};return;}
+    if(t.dataset.bp){const[l,n]=t.dataset.bp.split(':');if(!S.had){toast('Connect a controller first.',1.6);return;}t.textContent='Press a button…';
+      S.capPad=i=>{const m=B.pad[l];for(const k of Object.keys(DEF[l]))if(padMap(l)[k]===n&&+k!==i)m[k]='';m[i]=n;save();paint();};}},true);
+  {const c=document.createElement('style');c.textContent='.bindT{width:100%;border-collapse:collapse}.bindT td,.bindT th{padding:3px 4px;font-size:12px;text-align:left}.bindT button{min-width:64px;padding:3px 8px}.bindT button.on{outline:2px solid #e08a3c}.bindH{padding-top:10px!important;font-weight:800;opacity:.85}';document.head.appendChild(c);}
+  return {tick,rumble,paint,rebuild,get B(){return B;},S,DEF};
+})();
 const keys={};let joy={x:0,y:0},runHeld=false,cur=null;
 let T=0;
 
@@ -6949,7 +7036,7 @@ window.GUN=(()=>{
   const _m=V(),_d=V(),_o=V(),_r=V();
   function fire(){if(!G.drawn||!G.cur||G.k<0.92||G.rel>0||G.cool>0)return;const s=SPEC[G.cur],o=G.objs[G.cur];if(!o)return;
     if(mag(G.cur)<=0){G.cool=0.3;tick2(2600,0.35);if(!G.emptyT||T-G.emptyT>3){G.emptyT=T;toast((st['am_'+s.cal]||0)>0?'Click. Empty: press R to reload.':'Click. Empty, and no '+CAL[s.cal].toLowerCase()+' left.',2);}return;}
-    st['gm_'+G.cur]=mag(G.cur)-1;G.cool=s.rate;G.rec=1;bang(s.snd);
+    st['gm_'+G.cur]=mag(G.cur)-1;G.cool=s.rate;G.rec=1;bang(s.snd);PADB.rumble(s.kick*9);
     o.g.updateMatrixWorld(true);o.g.localToWorld(_m.copy(o.muz));
     const ak=G.aimK>0.5;if(ak){camera.updateMatrixWorld();camera.getWorldDirection(_d);_o.copy(camera.position);}else{_d.set(0,0,1).transformDirection(o.g.matrixWorld);_o.copy(_m);}
     flash.position.copy(_m).addScaledVector(_d,0.06);flash.scale.setScalar((G.gs||1)*(s.two?0.55:0.4)*(0.8+Math.random()*0.4));flash.material.rotation=Math.random()*6.28;flash.visible=true;flT=0.05;
@@ -8365,7 +8452,7 @@ function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
 function frame(now){requestAnimationFrame(frame);frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);indoorTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);PADB.tick(dt);indoorTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
@@ -8805,7 +8892,7 @@ function phCancelExp(){if(!PH.exp)return;PH.exp=null;$('phShut').classList.remov
 /* ===== Build 62: field-kit dock ===== */
 const ICO=window.PLW_ICONS||{},icon=n=>ICO[n]||'';
 $('dockBtn').style.backgroundImage='url('+icon('trail')+')';
-const DK=[['actions','compass2','Actions'],['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['radio','radio','Radio'],['guide','lantern','Field guide']];
+const DK=[['actions','compass2','Actions'],['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['keys','compass2','Controls'],['radio','radio','Radio'],['guide','lantern','Field guide']];
 $('dock').innerHTML=DK.filter(d=>DEV||d[0]!=='wp').map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 const DKS={cur:null,moved:null,home:null,t:0};
 function dockToggle(on){const o=on===undefined?!$('dock').classList.contains('open'):on;$('dock').classList.toggle('open',o);$('dockBtn').setAttribute('aria-expanded',o);if(!o)dockClose();}
@@ -8814,6 +8901,7 @@ function dockMove(id){const el=$(id);DKS.home=el.parentNode;DKS.moved=el;$('dkBo
 const pos2=o=>o?(o.x!==undefined?[o.x,o.z]:o.g?[o.g.position.x,o.g.position.z]:null):null;
 const nearTx=(xz)=>{if(!xz)return'–';const dx=xz[0]-player.x,dz=xz[1]-player.z,d=hyp(dx,dz);return Math.round(d)+' m '+DIR8[Math.round(brg(dx,dz)/45)%8];};
 const DKC={
+ keys:()=>PADB.paint(),
  health:()=>{dockMove('hud');$('dkBody').insertAdjacentHTML('beforeend','<div class="dkH">Staying alive</div><ul class="dkList"><li><img src="'+icon('berry')+'"><div><b>Hunger</b><span>Pick berries from red-dotted bushes and catch fish. Spare food is eaten automatically.</span></div></li><li><img src="'+icon('campfire')+'"><div><b>Warmth</b><span>Nights, rain and snow chill you. Stand by a lit fire, or shelter in the tent, van or a roofed cabin.</span></div></li><li><img src="'+icon('sleepbag')+'"><div><b>Energy</b><span>Walking tires you. Sit (X), lie down (Z) or sleep in the tent.</span></div></li></ul>');},
  camp:()=>{$('dkBody').innerHTML='<div class="dkStat" id="dkCampS"></div><div class="btns" id="dkCampA"></div><div class="dkH">How camp works</div><ul class="dkList"><li><img src="'+icon('log')+'"><div><b>Feed the fire</b><span>Stand at the fire and press E. 5 sticks last about a day; it holds 10.</span></div></li><li><img src="'+icon('paw')+'"><div><b>Safe ground</b><span>Wolves and bears keep away from a lit fire and your camp.</span></div></li><li><img src="'+icon('sign')+'"><div><b>Move camp</b><span>By the tent press P to pack it into a box. Carry it or load it in the van, and set it up anywhere.</span></div></li></ul>';},
  tools:()=>{$('dkBody').innerHTML='<div class="dkH">In your hands</div><div class="btns" id="dkTools"></div><ul class="dkList"><li><img src="'+icon('axe')+'"><div><b>Axe (hands)</b><span>Walk up to any tree and press E to chop. Each tree gives 10–50 sticks, collected straight into your pack (up to 500).</span></div></li><li><img src="'+icon('fish')+'"><div><b>Fishing pole</b><span>Press 2, face the water and press E to cast.</span></div></li><li><img src="'+icon('flashlight')+'"><div><b>Rest</b><span>X sits, Z lies down with arms behind your head, E sits on a log seat, C carries a log seat.</span></div></li></ul>';},

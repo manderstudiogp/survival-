@@ -267,3 +267,16 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   rides in the right hand and is put on the pad at 72%, stand up. The hiker can't walk during it. Fly holds the controller (both-arm IK).
 - Inventory sections are icon tiles (.invGrid/.invT via LOOT.tile): Supplies (tap to use), Weapons (gun thumbnails, mag, tap = equip/put away;
   ammo tiles), Drone (Set down / Fly / Pack up). The carry/van/crate table stays a table (it has the transfer buttons).
+
+## Controllers + rebinding (Dec 16 g)
+- PADB (just before `const keys=`, so its capture keydown/keyup listener runs first). Nothing native changed: bindings send the game's
+  own key codes as synthetic KeyboardEvents (like the help sheet's buttons), marked in a WeakSet so they pass through.
+- Keyboard: B.kb {nativeCode: physicalCode}. Physical -> native is re-sent; a native key whose action moved away is swallowed unless
+  another action is bound to it. Mouse aim/fire not rebindable.
+- Controller (Gamepad API, first connected pad, standard mapping, radial deadzone 0.18): left stick -> joy (walk/canoe/drone), right
+  stick -> camAdj (camera, gun aim, drone yaw/gimbal, 170/95 deg/s). Foot layer defaults: A E (use), B Esc, X R (reload/turn), Y I
+  (inventory), LB F (pole), RB V (reset view), View G (build), Menu M, R3 X (sit), D-pad up/left/right = gun slots 2/1/3, down = put away,
+  L3 sprint latch, LT aim / RT fire while a gun is out (rumble on shots). Drone layer: RT Space up, LT Shift down, A C photo, B Esc,
+  X H home, Y V view, LB X zoom out, RB Z zoom in, D-pad up/down gimbal, left/right Q/E turn. Menus open: d-pad / left stick move focus
+  between buttons (spatial), A clicks, B Esc, Y I. Saved localStorage 'plw-binds'. UI: side menu -> Controls (DKC.keys), click a cell, press.
+- Tested headless with a fake pad: stick walks and turns the camera, Y opens the Inventory; J bound to Use sends E and plain E is swallowed.
