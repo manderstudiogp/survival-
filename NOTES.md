@@ -309,3 +309,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   it; knock-back slide along the bullet (2.6 m/s, eased, ~0.5 m), roll onto the side away from the shot, limp legs/neck/head/jaw/tail
   (rig bones). Skinning no longer hides it; the carcass lasts 3 min, then a pack wolf is recycled. Coarse hit radius 0.5 -> 0.85 m
   (side head shots were missed).
+- Vehicle lights: on whenever the engine runs (st.truckOn); spot 40 m, 0.46 rad, aimed 12 m ahead, intensity max(night, fog/storm 0.55, 0.18)
+  x2.6. VLB: two additive back-face cones (13 m, alpha gradient bright at the lamp) at car.lights positions, opacity up to 0.14 with night
+  + fog/snow. Tails: base colour -> red 0.45 with lights, full red braking (car.braking from the drive input), white reversing; HQ models
+  hide the tail boxes, so they show only while lit. Follows whichever car you drive (kit cars reuse car.lights/tails).

@@ -2546,6 +2546,18 @@ if(car){car.g.rotation.order='YXZ';const paper=new THREE.Mesh(CARM.build(),matV)
   for(const s of[-1,1]){const h=new THREE.Mesh(G.box,headMat);h.scale.set(0.26,0.15,0.05);h.position.set(s*0.55,0.8,1.88);car.g.add(h);car.lights.push(h);
     const t=new THREE.Mesh(G.box,new THREE.MeshBasicMaterial({color:P.rust}));t.scale.set(0.18,0.16,0.05);t.position.set(s*0.62,0.86,-1.88);car.g.add(t);car.tails.push(t);}
   for(let i=0;i<3;i++){const c={x:car.x,z:car.z,r:0.95};colliders.push(c);car.cols.push(c);}}
+/* Dec 17: headlight beams you can see in fog, snow and at night (two additive cones from the lamps, ~13 m), the spot reaches 40 m; tail
+   lights glow when the lights are on and flare when braking, white when reversing. Lights are on whenever the engine runs (st.truckOn). */
+const VLB=(()=>{if(!car)return null;const c=document.createElement('canvas');c.width=4;c.height=64;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,64);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.3,'rgba(255,255,255,0.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,4,64);
+  const tex=new THREE.CanvasTexture(c),geo=new THREE.ConeGeometry(2.1,13,18,1,true);geo.translate(0,-6.5,0);geo.rotateX(-Math.PI/2);   /* apex at the lamp, opening forward (+z) */
+  const mat=new THREE.MeshBasicMaterial({color:0xffe4b0,alphaMap:tex,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.BackSide,fog:false});mat.userData.noSnow=true;
+  const beams=[0,1].map(()=>{const m=new THREE.Mesh(geo,mat);m.renderOrder=20;m.visible=false;m.rotation.x=0.06;car.g.add(m);return m;});return {mat,beams};})();
+function vehLights(dt,hl,night){if(!VLB)return;const on=hl>0.01,fogK=Math.min(1,(W.I||0)*1.4+Math.max(0,U.fogDensity.value-0.03)*12),op=on?Math.min(0.14,0.02+0.05*night+0.09*fogK):0;
+  VLB.mat.opacity+=(op-VLB.mat.opacity)*Math.min(1,dt*6);VLB.beams.forEach((b,i)=>{const h=car.lights[i];b.visible=VLB.mat.opacity>0.004&&!!h;if(h)b.position.set(h.position.x,h.position.y,h.position.z+0.05);});
+  const tl=car.braking?1:car.rev?-1:on?0.45:0;for(const t of car.tails){if(!t.material.userData.base)t.material.userData.base=t.material.color.clone();const c=t.material.color;
+    if(tl===0){if(t.userData.v0!==undefined){t.visible=t.userData.v0;t.userData.v0=undefined;}}else{if(t.userData.v0===undefined)t.userData.v0=t.visible;t.visible=true;}   /* HQ models hide the boxes: show them while lit */
+    if(tl<0)c.setRGB(1,1,0.95);else c.copy(t.material.userData.base).lerp(new THREE.Color(1,0.08,0.05),tl);}}
 function carSync(){if(!car)return;const sx=Math.sin(car.rot),cz=Math.cos(car.rot);[-1.35,0,1.35].forEach((o,i)=>{const c=car.cols[i];c.x=car.x+sx*o;c.z=car.z+cz*o;c.r=car.occupied?0:0.95;});
   car.g.position.set(car.x,car.y,car.z);car.g.rotation.y=car.rot;}
 carSync();
@@ -2598,7 +2610,7 @@ const SH=isTouch?14:18;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
 const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
-const truckLight=new THREE.SpotLight(0xffd99a,0,24,0.5,0.6,1.2);if(car){truckLight.position.set(0,0.9,2.1);truckLight.target.position.set(0,-0.6,14);car.g.add(truckLight,truckLight.target);}scene.add(truckLight,truckLight.target);
+const truckLight=new THREE.SpotLight(0xffd99a,0,40,0.46,0.55,1.1);if(car){truckLight.position.set(0,0.9,2.1);truckLight.target.position.set(0,-0.9,12);car.g.add(truckLight,truckLight.target);}scene.add(truckLight,truckLight.target);
 
 /* ---------- player (papercraft hiker) ---------- */
 const player={level:'rim',climb:null,x:START.x,z:START.z,y:0,rot:Math.PI,phase:0,g:new THREE.Group(),legs:[],arms:[],chopTree:null,cp:0};player.g.rotation.order='YXZ';
@@ -6366,6 +6378,7 @@ function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.
     if(Math.abs(joy.x)>0.12)stI-=clamp((joy.x-Math.sign(joy.x)*0.12)/0.7,-1,1);}
   car.inF=fwd;car.inB=back;
   const v0=car.v;
+  car.braking=(back&&car.v>0.15)||(fwd&&car.v<-0.15);car.rev=back&&car.v<-0.1;   /* brake / reverse lights */
   if(fwd)car.v+=(car.v<0?9:4.2*(0.35+0.65*thr))*dt;else if(back)car.v-=(car.v>0?9:3.2*(0.35+0.65*thr))*dt;else car.v-=Math.sign(car.v)*Math.min(Math.abs(car.v),2.4*dt);
   {const climb=clamp(-(car.tp||0)*Math.sign(car.v)*1.0,0,0.5);car.v=clamp(car.v,-3.2*(1-climb*0.5),(boost?10:6.5)*(waterAt(car.x,car.z)!==null?0.8:1)*(1-climb));}
   car.steer+=(clamp(stI,-1,1)*(0.55+0.2*(1-smooth(2,6,Math.abs(car.v))))-car.steer)*Math.min(1,dt*5);   /* tighter turns when slow */
@@ -8348,7 +8361,7 @@ function visuals(dt){
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
   fireLight.intensity=L.fire*(lit?1:0)*(0.9+2.0*night)*(0.55+0.45*Math.min(1,st.fuel*1.6))*(0.88+0.12*Math.sin(T*11)*Math.sin(T*4.3));
-  const hl=car&&st.truckOn?night:0;truckLight.intensity=2.0*hl*L.head;headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
+  const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.6*hl*L.head;vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
   {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
