@@ -7316,9 +7316,9 @@ window.DRONE=(()=>{
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.062),scrMat);scr.rotation.x=-Math.PI/2;scr.position.set(0,0.03,-0.005);rc.add(scr);
   const scrH=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:0x7cc8ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.55}));scrH.scale.setScalar(0.22);scrH.position.copy(scr.position);rc.add(scrH);
   const faceL=new THREE.PointLight(0x8fd0ff,0,1.1,2);scene.add(faceL);
-  function lightsTick(){const T=performance.now()/1000,on=g.visible&&D.placed;dGlow.intensity=on?(D.air?0.55:0.45)+0.1*Math.sin(T*2.2):0;if(on){g.getWorldPosition(dGlow.position);dGlow.position.y+=0.35;}
+  function lightsTick(){const T=performance.now()/1000,on=g.visible&&D.placed;dGlow.intensity=0;   /* Dec 17: the ground glow washed out whole areas (even by day); the nav lights alone carry it now */if(on){g.getWorldPosition(dGlow.position);dGlow.position.y+=0.35;}
     for(const n of NAV){let k=1;if(n.kind==='b')k=(T%1.2)<0.55?1:0.08;else if(n.kind==='t'){const u=T%1.6;k=(u<0.07||(u>0.2&&u<0.27))?1:0;}n.h.visible=k>0.05;n.h.scale.setScalar(n.size*(0.6+0.4*k)*(D.air?1.15:1));}
-    const rs=rc.visible;faceL.intensity=rs?1.8:0;if(rs){scr.getWorldPosition(faceL.position);const up=V(0,0.16,0);faceL.position.add(up);scrMat.opacity=0.88+0.08*Math.sin(T*7);}}
+    const rs=rc.visible;faceL.intensity=rs?0.5*(typeof nightAmt==='function'?nightAmt():1):0;if(rs){scr.getWorldPosition(faceL.position);const up=V(0,0.16,0);faceL.position.add(up);scrMat.opacity=0.88+0.08*Math.sin(T*7);}}
   /* the baked Hi3D kit (models/dronekit: drone, controller, landing_pad) replaces the code-built stand-ins when it loads.
      The drone's nose (gimbal end) points 13.9 deg off +z in the bake, hence the -0.243 turn. */
   function loadKit(){if(D.kitT)return;D.kitT=1;kitGet('dronekit',(A,M)=>{const mat=kitMatOf('dronekit',M),mk=(n,ry)=>{const m=new THREE.Mesh(A[n],mat);m.rotation.y=ry||0;m.castShadow=true;m.receiveShadow=true;return m;};
