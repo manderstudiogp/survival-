@@ -280,3 +280,12 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   X H home, Y V view, LB X zoom out, RB Z zoom in, D-pad up/down gimbal, left/right Q/E turn. Menus open: d-pad / left stick move focus
   between buttons (spatial), A clicks, B Esc, Y I. Saved localStorage 'plw-binds'. UI: side menu -> Controls (DKC.keys), click a cell, press.
 - Tested headless with a fake pad: stick walks and turns the camera, Y opens the Inventory; J bound to Use sends E and plain E is swallowed.
+
+## Alpine map x2 (Dec 16 h)
+- WXK (next to ALP; ?wk=1 = old size): world half-size WS 100 -> 200, height grid GE 128 -> 256 (GRES 0.5 kept), coast RSQ 94 -> 188
+  (wiggles/headlands/dips x2, same shape), edge peak wall smooth(84,98) -> x2, facet grid offset -WS, ground mesh SEG x1.7, coast band ring
+  r 104 -> 208, sea culling x2/x1.4, map image E 126 -> 252 (N 300), camera bounds +-256, leaving-wolf bounds x2. Today's map stays in the
+  middle (spawn, ring road, gorges, buildings); the ridged noise ranges simply carry on outward. Area scatter x4 (rocks), undergrowth x3.5
+  (touch x2.5), coast scatter x2 (perimeter). Trees fill the whole grid as before (x4 count). Careful: `WK` is a local walkable grid.
+- Drone fog now starts 30 m + 0.85 x altitude out, so the ground under a high drone stays clear and only the distance hazes.
+- Load is heavier (headless ~90 s vs ~35 s before). Not tuned yet: where buildings / loot / wildlife camps sit (still the middle), phone frame rate.

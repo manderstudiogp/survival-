@@ -678,6 +678,9 @@ const WORLD=MAP==='meadow'&&MAPH!=='hollow';let WORLD_=null;
 /* ALP: '#alpine', Visual Lab · All Mountain Terrain (DEV test map). Oregon Wilds' build with no coast or sea: a mountain range all round
    Ember Hollow, a wall of high peaks at the edge, snow, scree and a treeline. For trying the look and mood of big terrain. */
 const ALP=WORLD&&MAPH==='alpine';
+/* WXK (Dec 16 h): the alpine world is twice as wide (about 400 x 400 m inside the coast): today's map stays in the middle, the noise ranges
+   carry on outward, the edge peaks and the coast (same shape) move out x2. ?wk=1 gives the old size. */
+const WXK=ALP&&!/[?&]wk=1/.test(location.search)?2:1;
 /* ALPC: the mountain map with the Oregon Wilds coast all round it (sea cliffs, beaches, sea stacks, shore plants, the sea, and Hecteta's
    lighthouse with its light) in place of the wall of peaks at the edge. ?nocoast: the old ring of peaks */
 const ALPC=ALP&&!/[?&]nocoast/.test(location.search);
@@ -776,7 +779,7 @@ if(MAP==='meadow'){
      Ember Hollow (the original map) sits in the middle, unchanged. Around it: about 200 × 200 m of rolling meadows and forest,
      a ring road for the van, and four deep gorges with waterfalls and bridges. Heights come from a precomputed grid (fast). */
   if(WORLD){
-    const WS=100,WR=94,GRES=0.5,GE=128,GN=Math.round(GE*2/GRES)+1;   /* the height grid reaches past WS so the coast and the shallows fit */
+    const WS=100*WXK,WR=94*WXK,GRES=0.5,GE=128*WXK,GN=Math.round(GE*2/GRES)+1;   /* the height grid reaches past WS so the coast and the shallows fit */
     const hsh=(i,j)=>{let h=Math.imul((i*374761393+j*668265263)|0,1274126177);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296;};
     const vn=(x,z)=>{if(ALP){x+=ALPO[0];z+=ALPO[1];}const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),a=hsh(i,j),b=hsh(i+1,j),c=hsh(i,j+1),d=hsh(i+1,j+1);return (a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1;};
     const ew=(x,z)=>Math.max(Math.abs(x),Math.abs(z));
@@ -793,10 +796,10 @@ if(MAP==='meadow'){
     const mtn0=(x,z)=>{const e=ew(x,z),rg=smooth(-0.2,0.35,vn(x/50+31,z/50-17)),r1=rid(x/24+3,z/24+5),r2=rid(x/10-2,z/10+9);
       let h=(16*r1+3*r2*r1)*(0.25+0.75*rg)*smooth(14,40,hyp(x,z));   /* ranges anywhere past the spawn clearing (broad valleys where rg is low) */
       const tm=smooth(0.0,0.4,vn(x/36+13,z/36+71));if(tm>0&&h>2){const S=5.2,k=Math.floor(h/S),f=h/S-k;h+=(S*(k+smooth(0.5,0.92,f))-h)*tm;}   /* benches: flat shelves on the slopes, places to camp and build */
-      h+=(ALPC?0:30)*smooth(84,98,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};
+      h+=(ALPC?0:30)*smooth(84*WXK,98*WXK,e)*(0.55+0.45*r1);return h*smooth(3,13,roadD(x,z));};
     /* the range is built from big flat facets (about 3.8 m, four ground cells, split the same way as the ground mesh) so it reads like the mountain models */
-    const FS=200/210*4,MC=new Map(),mC=(i,j)=>{const k=i*4096+j;let v=MC.get(k);if(v===undefined){v=mtn0(i*FS-100,j*FS-100);MC.set(k,v);}return v;};
-    const mtn=(x,z)=>{const gx=(x+100)/FS,gz=(z+100)/FS,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j;
+    const FS=200/210*4,MC=new Map(),mC=(i,j)=>{const k=i*4096+j;let v=MC.get(k);if(v===undefined){v=mtn0(i*FS-WS,j*FS-WS);MC.set(k,v);}return v;};
+    const mtn=(x,z)=>{const gx=(x+WS)/FS,gz=(z+WS)/FS,i=Math.floor(gx),j=Math.floor(gz),u=gx-i,v=gz-j;
       if(u+v<1){const a=mC(i,j);return a+(mC(i+1,j)-a)*u+(mC(i,j+1)-a)*v;}const d=mC(i+1,j+1);return d+(mC(i,j+1)-d)*(1-u)+(mC(i+1,j)-d)*(1-v);};
     const snowY=(x,z)=>ALP?13.5+3*vn(x/20+5,z/20-2):1e9;   /* snow line; the treeline sits a few metres under it */
     /* four gorges, one on each diagonal where the ring road crosses them on a bridge; the waterfall is at the outer end */
@@ -827,8 +830,8 @@ if(MAP==='meadow'){
     const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,gau=(a,c,w)=>{const d=wA(a-c)/w;return Math.exp(-d*d);};
     const BEACH=-1.15,HEADS=[[-2.05,9,0.06],[0.95,7,0.05],[2.12,8,0.055],[-0.6,6,0.045],[2.86,6,0.05]],
       DIPS=[[BEACH,-9,0.22],[0.42,-4,0.1],[2.55,-4,0.12],[-2.45,-5,0.1],[1.2,-3,0.05],[-0.35,-3,0.05],[-2.68,-3,0.05],[1.62,-2.5,0.08]];
-    const RSQ=a=>{const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return 94*Math.pow(c**6+s**6,-1/6);};
-    const Rlow=a=>{let r=RSQ(a)+3*Math.sin(3*a+0.7)+2*Math.sin(5*a+2.1)+1.2*Math.sin(11*a+0.4);for(const[c,h,w]of HEADS)r+=h*gau(a,c,w);for(const[c,h,w]of DIPS)r+=h*gau(a,c,w);return r;};
+    const RSQ=a=>{const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return 94*WXK*Math.pow(c**6+s**6,-1/6);};
+    const Rlow=a=>{let r=RSQ(a)+(3*Math.sin(3*a+0.7)+2*Math.sin(5*a+2.1)+1.2*Math.sin(11*a+0.4))*WXK;for(const[c,h,w]of HEADS)r+=h*WXK*gau(a,c,w);for(const[c,h,w]of DIPS)r+=h*WXK*gau(a,c,w);return r;};
     const rag=a=>1.0*Math.sin(23*a+0.3)+0.6*Math.sin(53*a+1.7)+0.35*Math.sin(101*a+1.1)+0.2*Math.sin(173*a+2.6);
     const Rb=a=>Rlow(a)+rag(a);
     const beachW=a=>gau(a,BEACH,0.3);
@@ -973,7 +976,7 @@ if(MAP==='meadow'){
       if(au>0.35)return m>0.35?P.rust:m>-0.2?P.birch:P.sage;
       return m>0.5?P.pine:m>0.05?P.fern:m>-0.45?P.sage:P.birch;};
     groundCol=(cx,cy,cz,ny,n)=>bl(cx,cz)>0.5?worldCol(cx,cy,cz,ny,n):H0.groundCol(cx,cy,cz,ny,n);
-    const C={SEA,CWc,CZ,GE,Rb,Rlow,rag,coastD,cdAt,cliffK,beachW,benchW,slopeW,footR,cH,hAt,slopeAt,gradAt,shoreD,STACKS,ARCH,onStack,SLOPE_MAX,BEACH,HEADS,SLB,cCol,gau,Rm:100,BAND:7};
+    const C={SEA,CWc,CZ,GE,Rb,Rlow,rag,coastD,cdAt,cliffK,beachW,benchW,slopeW,footR,cH,hAt,slopeAt,gradAt,shoreD,STACKS,ARCH,onStack,SLOPE_MAX,BEACH,HEADS,SLB,cCol,gau,Rm:100*WXK,BAND:7};
     if(ALP){   /* camp: fire, tent and start in the clearing (turned by the seed), the van where the west road begins */
       const a=(ALPSEED*2.39)%6.283;FIRE={x:Math.cos(a)*2.5,z:Math.sin(a)*2.5};TENT={x:FIRE.x+Math.cos(a+1.9)*3.4,z:FIRE.z+Math.sin(a+1.9)*3.4};
       START={x:FIRE.x+Math.cos(a-1.7)*2.6,z:FIRE.z+Math.sin(a-1.7)*2.6};TRUCK={x:SPOKE[0][0]+1.5,z:SPOKE[0][1],rot:Math.PI/2};
@@ -1698,7 +1701,7 @@ SOLIDS.rec=false;}
 let WORLDM=null;
 if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(ws,1664525)+1013904223)>>>0;return ws/4294967296;},wrr=(a,b)=>a+(b-a)*wr();
   /* ground: same half-faceted blend as the hollow; anything inside the hollow sits hidden under it */
-  const SEG=isTouch?170:210,gg=new THREE.PlaneGeometry(WS*2,WS*2,SEG,SEG);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position,N1=SEG+1;
+  const SEG=Math.round((isTouch?170:210)*(WXK>1?1.7:1)),gg=new THREE.PlaneGeometry(WS*2,WS*2,SEG,SEG);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position,N1=SEG+1;
   for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i);gp.setY(i,!ALP&&W_.ew(x,z)<32.4?-6:W_.gridH(x,z)+(wr()-0.5)*0.08);}
   gg.computeVertexNormals();const nrm=gg.attributes.normal,cnt=gp.count,col=new THREE.Color();let cA=new Float32Array(cnt*3);
   for(let i=0;i<cnt;i++){const x=gp.getX(i),y=gp.getY(i),z=gp.getZ(i);col.setHex(W_.worldCol(x,y,z,nrm.getY(i),noise(x,z)));const k=0.94+0.06*(0.5+0.5*Math.sin(x*2.1+z*1.3)*Math.cos(z*1.7-x*0.6));cA[i*3]=col.r*k;cA[i*3+1]=col.g*k;cA[i*3+2]=col.b*k;}
@@ -1743,7 +1746,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   const gm=new THREE.Mesh(gnd,groundMat);gm.receiveShadow=true;gm.castShadow=true;scene.add(gm);
   /* the coast band: a fine polar strip from a few metres inland of the shore out past the shelf and beach, so the stepped cliffs
      keep their shape; cut into sectors that are culled like the undergrowth chunks */
-  const band=[];if(!ALP||ALPC){const C=W_.C,SEA=C.SEA,STEP=isTouch?0.6:0.42,NA=Math.round(2*Math.PI*104/STEP),SEC=isTouch?40:56;
+  const band=[];if(!ALP||ALPC){const C=W_.C,SEA=C.SEA,STEP=isTouch?0.6:0.42,NA=Math.round(2*Math.PI*104*WXK/STEP),SEC=isTouch?40:56;
     const kAt=(a,r)=>{const dR=(C.Rlow(a+0.002)-C.Rlow(a-0.002))/0.004;return Math.sqrt(1+(dR/Math.max(r,9))**2);};
     /* rows: inland part in metres of shore distance (fine where the cliff is), seaward part as a fraction of the shelf/beach width */
     const DIN=[];for(let d=C.BAND+2.5;d>4.2;d-=0.6)DIN.push(d);for(let d=4.2;d>-1.2;d-=isTouch?0.36:0.27)DIN.push(d);
@@ -1785,7 +1788,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
   }   /* the canoe tied here is its own object (CANOES) */
   /* boulders: scattered, more on gorge rims; solid for the van and the hiker */
   const wcol=[];
-  for(let i=0,n=0;i<4000&&n<(isTouch?160:260)*(ALP?0.5:1);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
+  for(let i=0,n=0;i<4000&&n<(isTouch?160:260)*(ALP?0.5*WXK*WXK:1);i++){const x=wrr(-WS+6,WS-6),z=wrr(-WS+6,WS-6);if(W_.ew(x,z)<34||W_.cdAt(x,z)<9||W_.roadD(x,z)<4||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.05&&f<0.95&&wr()<0.6)continue;const r=wrr(0.3,1.3)*(wr()<0.15?1.8:1),y=W_.gridH(x,z);B.add(ALP?G.ico:G.dod,ALP?(y>W_.snowY(x,z)-9?P.truck:wr()<0.5?0x8C8577:P.shale):P.shale,M(x,y+r*0.2,z,wr()*6,r,r*wrr(.55,.9),r*wrr(.8,1.15)));if(r>0.5)wcol.push([x,z,r*0.85]);n++;}
   /* gorges: rows of rim boulders, rocks on the strata ledges, ferns and logs on the floor, a ring of stones round each plunge pool */
   for(const g of W_.GG){const P_=(u,v)=>[g.cx+g.ax*u-g.az*v,g.cz+g.az*u+g.ax*v];
@@ -1815,7 +1818,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     for(const c of L){if(c[3]==='tree'&&!trees_)continue;const dx=x-c[0],dz=z-c[1],R=c[2]+r;if(dx*dx+dz*dz<R*R)return true;}}return false;};
   /* undergrowth everywhere: ferns, bushes, wildflowers, fallen logs and stumps, merged per chunk */
   const UG=new Map(),CHU=25;const ugM=(x,z)=>{const k=Math.floor((x+WS)/CHU)*100+Math.floor((z+WS)/CHU);if(!UG.has(k))UG.set(k,{m:Object.assign(new Merger(),{solid:true}),cx:-WS+(Math.floor((x+WS)/CHU)+0.5)*CHU,cz:-WS+(Math.floor((z+WS)/CHU)+0.5)*CHU});return UG.get(k).m;};
-  const nUG=(isTouch?3600:7000)*(ALP?1.7:1);
+  const nUG=(isTouch?3600:7000)*(ALP?1.7:1)*(WXK>1?(isTouch?2.5:3.5):1);
   for(let i=0,n=0;i<nUG*3&&n<nUG;i++){const x=wrr(-WS+4,WS-4),z=wrr(-WS+4,WS-4),e=W_.ew(x,z);if((ALP?hyp(x-FIRE.x,z-FIRE.z)<4.5:e<33)||W_.cdAt(x,z)<8||W_.roadD(x,z)<2.6||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.02&&f<0.9)continue;if(!W_.walkW(x,z,'rim')||waterAt(x,z)!==null)continue;
     if(ALP){const y_=W_.gridH(x,z),sy_=W_.snowY(x,z),r_=wr(),m_=ugM(x,z);   /* plants by height: meadows low, alpine cushions higher, bare scree at the top */
@@ -1864,7 +1867,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
     /* glowing plants (mountain map coast): little glow-caps and bulb flowers in clumps along the cliff tops, the backs of the beaches and
        round the lakes. Pale by day; after dusk they light up sea-glow blue and green (and shine through the mist). ?noglowplants: none */
     if(ALPC&&!/[?&]noglowplants/.test(location.search)){let gs=(ALPSEED*48271+7)>>>0;const gr=()=>{gs=(Math.imul(gs,1664525)+1013904223)>>>0;return gs/4294967296;},grr=(a,b)=>a+(b-a)*gr();
-      const spots=[];const NC=isTouch?110:240;
+      const spots=[];const NC=(isTouch?110:240)*WXK;
       for(let i=0;i<NC*30&&spots.length<NC;i++){const a=grr(-Math.PI,Math.PI),R=C.Rb(a),d=grr(1.5,14),x=Math.cos(a)*(R-d),z=Math.sin(a)*(R-d),y=C.hAt(x,z);
         if(y<C.SEA+1.2||C.slopeAt(x,z)>0.6||W_.roadD(x,z)<2.5||W_.wBridge(x,z))continue;spots.push([x,z]);}
       for(const L of W_.LAKES)for(let k=0;k<(isTouch?4:8);k++){const a=gr()*6.283,r=L.R+grr(1.2,4);spots.push([L.x+Math.cos(a)*r,L.z+Math.sin(a)*r]);}
@@ -2141,7 +2144,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=WLD?(isTouch?900:1320):isTouch?200:288;
   let kc=1,cullT=0;
   const tick=(dt)=>{SU.uT.value=T;const I=W.I||0;
     if(WLD){const cd=O.cdAt(camT.x,camT.z);kc=1-smooth(25,60,cd);
-      if((cullT-=dt)<=0){cullT=0.3;sea.visible=cd<150;if(sea.visible)for(const m of parts){const R=125+m.userData.r;m.visible=(m.userData.cx-camT.x)**2+(m.userData.cz-camT.z)**2<R*R;}}
+      if((cullT-=dt)<=0){cullT=0.3;sea.visible=cd<150*WXK;if(sea.visible)for(const m of parts){const R=125*(WXK>1?1.4:1)+m.userData.r;m.visible=(m.userData.cx-camT.x)**2+(m.userData.cz-camT.z)**2<R*R;}}
       U.mistBase.value=MIST_BASE+(O.SEA-2-MIST_BASE)*kc;}
     /* the sea lies 8 m below the hiker: start the distance fog a little later so the water near the cliffs still reads */
     U.fogStart.value+=7*(1-0.5*Math.min(1,I*1.4))*kc;U.fogDensity.value*=1-kc*(1-(0.62+0.38*Math.min(1,I*1.5)));U.mist.value*=1-0.3*kc;SU.uStorm.value+=(Math.min(1,I*1.15)-SU.uStorm.value)*Math.min(1,dt*0.6);
@@ -2284,7 +2287,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     const ok=(x,z)=>{const i=Math.floor(x/2),j=Math.floor(z/2);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)if(occ.has(a*9973+b))return false;return true;};
     items.forEach(it=>mark(it.x,it.z));
     const clear=(x,z)=>W_.walkW(x,z,'rim')&&W_.roadD(x,z)>4.6&&!W_.wBridge(x,z)&&ok(x,z)&&(()=>{const q=W_.riverAt(x,z);return !q||q.dd>1.4;})();
-    const nB=isTouch?50:90,nG=isTouch?90:150;
+    const nB=(isTouch?50:90)*WXK,nG=(isTouch?90:150)*WXK;
     for(let i=0,n=0;i<nB*40&&n<nB;i++){const a=wrr(-Math.PI,Math.PI),R=C.Rb(a),d=C.CWc+0.4+Math.pow(wr(),1.6)*12,x=Math.cos(a)*(R-d),z=Math.sin(a)*(R-d);
       if(C.cliffK(x,z)<0.6||C.slopeAt(x,z)>0.7||!clear(x,z))continue;
       const s=wrr(0.8,1.15),v=vb[(wr()*3)|0];items.push({x,z,y:C.hAt(x,z),yaw:wy+wrr(-0.25,0.25),s,v,k:wrr(0.86,1.06),H:v.t.H*s});mark(x,z);n++;}
@@ -7370,7 +7373,7 @@ window.DRONE=(()=>{
     return '<h4>'+ic('backpack')+'Drone</h4><p class="pnote">Quadcopter, controller and landing pad · '+s+' · battery '+Math.ceil(D.bat)+'%</p><div class="invGrid">'+
       (D.placed?'':LOOT.tile(I_('binoculars'),'Set down',null,{drone:'setup'}))+(D.on?'':LOOT.tile(I_('walkie'),'Fly',Math.ceil(D.bat)+'%',{drone:'fly'}))+(D.placed&&!D.air&&!D.on?LOOT.tile(I_('backpack'),'Pack up',null,{drone:'pack'}):'')+'</div>';}
   function cmd(c){if(c==='setup')setDown();else if(c==='fly'){if(typeof toggleIP==='function')toggleIP(false);fly();}else if(c==='pack')packUp();paint();}
-  return {D,get on(){return D.on;},get dk(){return D.dk;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
+  return {D,get on(){return D.on;},get dk(){return D.dk;},get alt(){return D.placed?Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim')):0;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
 })();
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
@@ -7638,7 +7641,7 @@ function startVisit(){let w=null;
 function wolfCmd(c){if(!pet){toast('You have no wolf companion yet. Win one over with a fish.',3);return;}if(c==='camp'&&CAMP.state!=='set'){toast('Pitch your camp first, then your wolf can guard it.',3);return;}pet.cmd=c;pet.guard=null;pet.cBest=1e9;pet.cStuck=0;toast(c==='camp'?'Your wolf trots back to watch over camp.':'You whistle. Your wolf comes running.',2.6);}
 function wolfLeave(w,msg){if(w===pet)pet=null;if(w===visitor)visitor=null;w.band.visible=false;w.sit=0;w.guard=null;
   if(DEN){w.role=undefined;w.state='retreat';w.timer=4;}
-  else{w.role='leaving';const a=Math.atan2(w.x-player.x,w.z-player.z);const lm=WORLD?95:17.5;w.tx=clamp(w.x+Math.sin(a)*20,-lm,lm);w.tz=clamp(w.z+Math.cos(a)*20,-lm,lm);w.lt=8;}
+  else{w.role='leaving';const a=Math.atan2(w.x-player.x,w.z-player.z);const lm=WORLD?95*WXK:17.5;w.tx=clamp(w.x+Math.sin(a)*20,-lm,lm);w.tz=clamp(w.z+Math.cos(a)*20,-lm,lm);w.lt=8;}
   if(msg)toast(msg,3.5);}
 function tameWolf(w){if(st.fish>0)st.fish--;else if((st.cans||0)>0)st.cans--;w.role='pet';pet=w;visitor=null;w.bond=100;w.band.visible=true;w.heartT=2.5;w.warned=false;w.sit=0;
   toast('The wolf gobbles the fish, then leans against your leg. You have a companion!',4);}
@@ -7994,7 +7997,7 @@ $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
   paintInv();});
 let invT=0;function updInvPanel(dt){if($('ip').hidden||(invT-=dt)>0)return;invT=0.5;if(document.activeElement&&$('ip').contains(document.activeElement))return;paintInv();}
 /* ---------- compass and map ---------- */
-const mapImg=(()=>{const c=document.createElement('canvas'),N=150;c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),E=WORLD?126:20,col=new THREE.Color();   /* Oregon Wilds: out to the sea all round */
+const mapImg=(()=>{const c=document.createElement('canvas'),N=150*WXK;c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),E=WORLD?126*WXK:20,col=new THREE.Color();   /* Oregon Wilds: out to the sea all round */
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=-E+2*E*i/N,wz=-E+2*E*j/N,y=gh(wx,wz),o=(j*N+i)*4;
     if(waterAt(wx,wz)!==null)col.setHex(P.river);else col.setHex(groundCol(wx,y,wz,0.95,0));const sh=0.75+clamp(y/12,-0.2,0.35);im.data[o]=col.r*255*sh;im.data[o+1]=col.g*255*sh;im.data[o+2]=col.b*255*sh;im.data[o+3]=255;}
   x.putImageData(im,0,0);return {c,E};})();
@@ -8179,7 +8182,7 @@ const wrapDeg=a=>((a+180)%360+360)%360-180;
 function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-Math.min(cp,11))*fl,y:L.camYaw};}
 function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.set(Math.sin(y)*Math.cos(p)*camCur.d,Math.sin(p)*camCur.d,Math.cos(y)*Math.cos(p)*camCur.d);}
 /* the camera follows the hiker; in Ember Hollow alone it stops short of the map edge, in Oregon Wilds it follows everywhere */
-const CX=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-13,12];
+const CX=WORLD?[-128*WXK,128*WXK]:MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD?[-128*WXK,128*WXK]:MAP==='ocean'?[-92,92]:[-13,12];
 function snapCam(){camT.set(clamp(player.x,CX[0],CX[1]),player.y,clamp(player.z,CZ[0],CZ[1]));Object.assign(camCur,camGoal());setCamOff();}
 let camDirty=false,camSaveT=0;
 function camAdj(dyaw,dpitch,dzoom){if(window.DRONE&&DRONE.look(dyaw,dpitch,dzoom))return;if(window.GUN&&GUN.look(dyaw,dpitch,dzoom))return;if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
@@ -8310,7 +8313,7 @@ function visuals(dt){
   const hl=car&&st.truckOn?night:0;truckLight.intensity=2.0*hl*L.head;headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
-  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik+dk*(30-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   {const ok=owlCam.k;if(ok>0.001){U.fogDensity.value*=1-0.65*ok;U.fogStart.value=U.fogStart.value*(1-ok)+2*ok;U.mist.value*=1-0.6*ok;}}
   {const hc=hemi.color,sc=sun.color,E=hemi.intensity*(hc.r+hc.g+hc.b)/3+sun.intensity*(sc.r+sc.g+sc.b)/3*0.6;
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
