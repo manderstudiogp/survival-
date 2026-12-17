@@ -6829,7 +6829,7 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
     revolver:'revolver',revolver_long:'long-barrel revolver',pistol_a:'pistol',pistol_b:'pistol',pistol_c:'pistol',pistol_d:'pistol',pistol_e:'pistol'},
   GIVE:{canned_food:['cans',3],med_kit:['medkit',1],pills:['pills',4],canteen:['canteen',1],ammo_box:['ammo',20],ammo_tins:['ammo',12],fuel_tins:['fuelTin',2],firewood:['logs',4],
     binoculars:['binoculars',1],backpack:['backpack',1]},
-  ROWS:[['cans','Canned food','berry','Eat a can',()=>{st.hunger=Math.min(100,(st.hunger||0)+35);return 'You eat a can of beans. Filling.';}],
+  ROWS:[['fur','Wolf fur','backpack',null],['bone','Bones','backpack',null],['meat','Raw meat','berry',null],['cans','Canned food','berry','Eat a can',()=>{st.hunger=Math.min(100,(st.hunger||0)+35);return 'You eat a can of beans. Filling.';}],
     ['medkit','Med kits','firstaid','Patch up',()=>{st.energy=Math.min(100,st.energy+45);st.warmth=Math.min(100,(st.warmth||0)+10);return 'You clean and bandage your scrapes. Feeling much better.';}],
     ['pills','Pain pills','firstaid','Take one',()=>{st.energy=Math.min(100,st.energy+15);return 'The aches ease off a little.';}],
     ['fuelTin','Fuel tins','campfire','Pour on the fire',()=>{if(!(CAMP.state==='set'&&hyp(player.x-FIRE.x,player.z-FIRE.z)<4))return null;st.fuel=Math.min(FIRE_CAP,(st.fuel||0)+2);return 'Whoosh! The fire roars up.';}],
@@ -6915,6 +6915,31 @@ window.GUN=(()=>{
       for(const c of near)if((x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<c.r*c.r&&y<g+6)return{x,y,z,k:'solid'};
       if(WORLDM&&WORLDM.solidAt&&y<g+5&&WORLDM.solidAt(x,z,0,false))return{x,y,z,k:'solid'};}
     return null;}
+  /* ---- hunting (Dec 16 d): wolves. Head = 1 shot (falls over), body = 3 (shotgun pellet 0.35), leg = limps (amove x0.55).
+     A dead wolf: the live one leaves play (role 'dead', out of WILD.pack) and a copy of its model tips onto its side; skin it for fur, bones, meat. ---- */
+  const CORPSES=[],_c=V(),_p=V();
+  function hitWolf(o,r,maxT,pel){if(typeof wolves==='undefined')return null;let best=null;
+    for(const w of wolves){if(!w.g.visible||w.dead||w.role==='pet')continue;const gy=w.g.position.y;_c.set(w.x,gy+0.42,w.z);const t=_p.subVectors(_c,o).dot(r);if(t<0.3||t>maxT)continue;
+      _p.copy(o).addScaledVector(r,t);if(_p.distanceTo(_c)>0.5)continue;if(!best||t<best.t)best={w,t,x:_p.x,y:_p.y,z:_p.z};}
+    if(!best)return null;const w=best.w,ry=w.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),gy=w.g.position.y;let zone=null;
+    /* walk the ray into the wolf: the first part it enters decides (head sphere, body capsule, legs) */
+    for(let t=Math.max(0.3,best.t-1);t<best.t+1&&!zone;t+=0.03){const x=o.x+r.x*t,y=o.y+r.y*t,z=o.z+r.z*t,dx=x-w.x,dz=z-w.z,al=dx*fx+dz*fz,sd=dx*fz-dz*fx,ht=y-gy;
+      if((al-0.58)**2+sd*sd+(ht-0.6)**2<0.17*0.17)zone='head';
+      else{const ac=clamp(al,-0.45,0.35);if((al-ac)**2+sd*sd+(ht-0.46)**2<0.2*0.2)zone='body';else if(ht<0.3&&ht>0&&Math.abs(sd)<0.15&&Math.abs(al)<0.45)zone='leg';}
+      if(zone){best.x=x;best.y=y;best.z=z;}}
+    if(!zone)return null;best.zone=zone;
+    if(zone==='head')w.hp=0;else if(zone==='body')w.hp=(w.hp===undefined?3:w.hp)-(pel?0.35:1);else{w.limp=true;if(w.hp===undefined)w.hp=3;}
+    puff(best.x,best.y,best.z,'#7a1f18',pel?1:4,0.22,0.3);
+    if(w.hp<=0)killWolf(w);else{w.state='flee';w.timer=8;if(zone==='leg'&&!w.saidLimp){w.saidLimp=1;toast('The wolf is hit in the leg: it limps.',2);}}
+    return best;}
+  function killWolf(w){w.dead=true;const c=w.g.clone(true);c.position.copy(w.g.position);c.rotation.copy(w.g.rotation);scene.add(c);
+    w.g.visible=false;w.state='gone';w.role='dead';if(typeof WILD!=='undefined'&&WILD.pack){const i=WILD.pack.indexOf(w);if(i>=0)WILD.pack.splice(i,1);}
+    const side=Math.random()<0.5?1:-1,co={g:c,t:0,side,y0:c.position.y,skinned:false};CORPSES.push(co);toast('The wolf drops.',1.6);
+    inter.push({x:w.x,z:w.z,r:1.4,bias:-0.1,on:()=>!co.skinned&&co.t>0.5,label:()=>'Skin the wolf',can:()=>true,act(){co.skinned=true;st.fur=(st.fur||0)+1;st.bone=(st.bone||0)+2;st.meat=(st.meat||0)+2;
+      toast('You skin the wolf: 1 fur, 2 bones, 2 raw meat.',2.6);co.fade=1;}});}
+  function corpseTick(dt){for(const co of CORPSES){if(co.t<1){co.t=Math.min(1,co.t+dt/0.55);const e=co.t*co.t;const k=e<1?e:1;
+      co.g.rotation.z=co.side*1.45*k;co.g.position.y=co.y0+0.1*k+Math.sin(Math.PI*co.t)*0.08;}
+    if(co.fade){co.fade-=dt/1.2;if(co.fade<=0){co.g.visible=false;co.fade=0;co.done=1;}}}}
   const _m=V(),_d=V(),_o=V(),_r=V();
   function fire(){if(!G.drawn||!G.cur||G.k<0.92||G.rel>0||G.cool>0)return;const s=SPEC[G.cur],o=G.objs[G.cur];if(!o)return;
     if(mag(G.cur)<=0){G.cool=0.3;tick2(2600,0.35);if(!G.emptyT||T-G.emptyT>3){G.emptyT=T;toast((st['am_'+s.cal]||0)>0?'Click. Empty: press R to reload.':'Click. Empty, and no '+CAL[s.cal].toLowerCase()+' left.',2);}return;}
@@ -6924,8 +6949,8 @@ window.GUN=(()=>{
     flash.position.copy(_m).addScaledVector(_d,0.06);flash.scale.setScalar((G.gs||1)*(s.two?0.55:0.4)*(0.8+Math.random()*0.4));flash.material.rotation=Math.random()*6.28;flash.visible=true;flT=0.05;
     const n=s.pel||1;let first=null;
     for(let i=0;i<n;i++){_r.copy(_d);if(s.spr){_r.x+=(Math.random()-0.5)*2*s.spr;_r.y+=(Math.random()-0.5)*2*s.spr;_r.z+=(Math.random()-0.5)*2*s.spr;_r.normalize();}
-      const h=march(_o,_r,ak?camera.position.distanceTo(_m)+0.4:0.3,s.pel?60:160);if(!first)first=h||{x:_o.x+_r.x*120,y:_o.y+_r.y*120,z:_o.z+_r.z*120,k:'none'};
-      if(h){if(h.k==='water')puff(h.x,h.y,h.z,'#e9f2f2',s.pel?1:5,0.5,2.2);else if(h.k==='solid')puff(h.x,h.y,h.z,'#7a6550',s.pel?1:4,0.35,0.5);else puff(h.x,h.y,h.z,'#a8916c',s.pel?1:5,0.45,0.8);}}
+      const s0=ak?camera.position.distanceTo(_m)+0.4:0.3,h0=march(_o,_r,s0,s.pel?60:160),ht=h0?Math.hypot(h0.x-_o.x,h0.y-_o.y,h0.z-_o.z):(s.pel?60:160),hw=hitWolf(_o,_r,ht,!!s.pel),h=hw?{x:hw.x,y:hw.y,z:hw.z,k:'wolf'}:h0;if(!first)first=h||{x:_o.x+_r.x*120,y:_o.y+_r.y*120,z:_o.z+_r.z*120,k:'none'};
+      if(h&&h.k!=='wolf'){if(h.k==='water')puff(h.x,h.y,h.z,'#e9f2f2',s.pel?1:5,0.5,2.2);else if(h.k==='solid')puff(h.x,h.y,h.z,'#7a6550',s.pel?1:4,0.35,0.5);else puff(h.x,h.y,h.z,'#a8916c',s.pel?1:5,0.45,0.8);}}
     const Lt=Math.hypot(first.x-_m.x,first.y-_m.y,first.z-_m.z);tracer.position.copy(_m);tracer.lookAt(first.x,first.y,first.z);tracer.scale.set(0.014,0.014,Math.min(Lt,40));tracer.visible=true;tracer.material.opacity=0.85;trT=0.08;
     G.pitch=Math.min(0.9,G.pitch+s.kick*(G.aimK>0.5?1:0.3));if(G.aimK>0.5){L_yaw((Math.random()-0.5)*s.kick*25);}
     /* the noise scares the wildlife */
@@ -6963,7 +6988,7 @@ window.GUN=(()=>{
     if(!want&&G.aimK<0.05)G.pitch*=Math.exp(-4*dt);
     G.rec*=Math.exp(-11*dt);G.cool-=dt;G.shotT-=dt;if(G.rel>0){G.rel-=dt;if(G.rel<=0){G.rel=0;relDone();}}
     if(G.aimK>0.05){const y=camCur.y*Math.PI/180;player.rot=lerpAng(player.rot,y+Math.PI,1-Math.exp(-14*dt*G.aimK));}
-    fxTick(dt);ui(dt);}
+    fxTick(dt);corpseTick(dt);ui(dt);}
   function post(dt){const n=G.cur||st.gEq||st.gs1;if(!n||!own(n)){for(const k in G.objs)G.objs[k].g.visible=false;return;}const o=obj(n);for(const k in G.objs)if(G.objs[k]!==o)G.objs[k].g.visible=false;if(!o)return;
     const vis=player.g.visible&&!(car&&car.occupied)&&!player.canoe;o.g.visible=vis;if(!vis)return;
     const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones,s=SPEC[n],two=s.two;player.g.updateMatrixWorld(true);
@@ -7079,7 +7104,7 @@ window.GUN=(()=>{
       inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;if(!LAB)PROPS.taken.add(sp.id);}}});});
     console.log('Gun table at '+sx.toFixed(1)+', '+sz.toFixed(1));});}
   return {SPEC,get aimK(){return G.aimK;},get shotT(){return G.shotT;},get sx(){return G.sx;},get sz(){return G.sz;},get fovNow(){return G.fovNow;},get drawn(){return G.drawn;},get cur(){return G.cur;},
-    S:G,got,draw,holster,toggle,reload,fire,pre,post,cam,fov,look,eat,html,setSlot,obj,march};
+    S:G,hitWolf,killWolf,CORPSES,got,draw,holster,toggle,reload,fire,pre,post,cam,fov,look,eat,html,setSlot,obj,march};
 })();
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
@@ -7308,7 +7333,7 @@ function leapTick(a,dt){const L=a.leap;L.t+=dt/L.dur;const u=Math.min(1,L.t);a.x
 function deerJam(a,spd,dt){if(a.kind!=='deer'||spd<0.3)return false;a.jT=(a.jT||0)+dt;if(a.jx===undefined){a.jx=a.x;a.jz=a.z;}
   if(a.jT<0.9)return false;const moved=hyp(a.x-a.jx,a.z-a.jz),lim=Math.min(0.5,0.25*spd);a.jT=0;a.jx=a.x;a.jz=a.z;
   if(moved>=lim){a.jam=0;return false;}a.jam=(a.jam||0)+1;return true;}
-function amove(a,dx,dz,spd,dt){if(a.leap)return true;if(a.restT>0&&(QRIG||a.kind==='deer')){a.restT-=dt;a.spd=0;a.jT=0;a.jx=a.x;a.jz=a.z;return false;}
+function amove(a,dx,dz,spd,dt){if(a.leap)return true;if(a.limp)spd*=0.55;if(a.restT>0&&(QRIG||a.kind==='deer')){a.restT-=dt;a.spd=0;a.jT=0;a.jx=a.x;a.jz=a.z;return false;}
   if(deerJam(a,spd,dt)){a.goalT=0;if(tryLeap(a,Math.atan2(dx,dz)))return true;a.restT=0.8+Math.random();a.spd=0;return false;}
   const want=Math.atan2(dx,dz);let goal=null;
   if(QRIG&&a.goalT>0){a.goalT-=dt;if(!aBlocked(a.x+Math.sin(a.goalA)*0.7,a.z+Math.cos(a.goalA)*0.7,a.rad,a.lv))goal=a.goalA;}

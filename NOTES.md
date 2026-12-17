@@ -230,4 +230,10 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   not in the car/canoe. IND.k eases 0..1: fog density -85%, fog start +30 m, weather fog/mist and rain/snow particles fade out. Indoors counts as
   shelter (winter/storm warmth loss off), warmth +2.5/s, energy +0.35/s while still. Hunger/health untouched. Tested: alpine cabin, fog 0.065 -> 0.019.
 - Right-click (first press): GUN aimAt turns the shoulder camera and pitch so the aim lands on what the mouse pointed at (ray march from the cursor).
-- Next (not started): wolf/deer hunting (head 1 shot + ragdoll, body 3, leg = limp), fur/bone/meat, hide, cooked meat = 2 days energy.
+
+## Wolf hunting (Dec 16 d)
+- GUN.hitWolf in fire(): before the terrain hit, each shot (or shotgun pellet) checks visible wolves (not the pet). The ray is walked into the
+  wolf; the first part it enters is the zone: head sphere (1 shot kills), body capsule (3 hits; a pellet = 0.35), legs (w.limp: amove speed x0.55).
+  Wounded wolves flee 8 s. Blood puff at the hit. Kill: the wolf leaves play (dead, role 'dead', out of WILD.pack) and a copy of its model tips
+  onto its side over 0.55 s (scripted fall, not physics). "Skin the wolf": +1 fur, +2 bones, +2 raw meat (new LOOT rows fur/bone/meat, no use yet).
+- Next: deer the same way (hide + meat), cooking meat on a fire (cooked = 2 days of energy), then the blue beanie hiker from characters_hi3d.
