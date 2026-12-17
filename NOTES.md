@@ -224,3 +224,10 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   (meadow + alpine; on WORLD each item is taken once, ids gt:0-3 in PROPS.taken). Remove the WORLD one before release if guns should only be loot.
 - Aim camera: 2.55 m behind / 0.66 m right of the head (scope: 1.5 m / 0.4 m); aim fov per gun (SPEC.fov). Twitch fix: G.k only eases when
   it differs from its target; IK restores the arm bones the rig didn't reset (G.qs), so it never stacks.
+
+## Indoors + aim from the mouse (Dec 16 c)
+- IND (before GUN): indoorTick each frame; IND.in = inside a WORLD building (PROPS.bld b.isIn) or a roofed log cabin (CABINKIT.isSheltered),
+  not in the car/canoe. IND.k eases 0..1: fog density -85%, fog start +30 m, weather fog/mist and rain/snow particles fade out. Indoors counts as
+  shelter (winter/storm warmth loss off), warmth +2.5/s, energy +0.35/s while still. Hunger/health untouched. Tested: alpine cabin, fog 0.065 -> 0.019.
+- Right-click (first press): GUN aimAt turns the shoulder camera and pitch so the aim lands on what the mouse pointed at (ray march from the cursor).
+- Next (not started): wolf/deer hunting (head 1 shot + ragdoll, body 3, leg = limp), fur/bone/meat, hide, cooked meat = 2 days energy.

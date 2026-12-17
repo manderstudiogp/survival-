@@ -5539,7 +5539,7 @@ function updWeather(dt,night){
   if((snowScanT-=dt)<=0){snowScanT=st.snow>0.001?1.5:4;snowScan();}
   // flakes
   /* snow, rain and leaves share one soft, motion-blurred streak effect */
-  const fx=(F,dens,wind,fall,shut,col)=>{const u=F.u;F.on=dens>0.004;if(!F.on)return;
+  const fx=(F,dens,wind,fall,shut,col)=>{const u=F.u;dens*=1-IND.k;F.on=dens>0.004;if(!F.on)return;
     const yw=camCur.y*Math.PI/180,rxv=Math.cos(yw),rzv=-Math.sin(yw);u.uVel.value.set(rxv*wind,-fall,rzv*wind);u.uOff.value.addScaledVector(u.uVel.value,dt);
     if(Math.abs(u.uOff.value.x)>4000||Math.abs(u.uOff.value.y)>4000||Math.abs(u.uOff.value.z)>4000)u.uOff.value.set(0,0,0);
     const cp=camera.position;u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+4,camT.z+(cp.z-camT.z)*0.3);
@@ -6857,6 +6857,11 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
    Muzzle flash, a synthesized bang, recoil kick, a short tracer, a puff where it hits (ray march: terrain, water, trees/rocks/props =
    colliders). Ammo per calibre (st.am_rifle / am_pistol / am_shell), a magazine per gun (st.gm_<gun>), R reloads, empty = click. Shots
    scare deer and wolves away (no hunting yet). GUN.post runs after the rig's animation, GUN.cam before photo mode's camera. */
+/* ---------- INDOORS (Dec 16 c): inside a building (WORLD buildings' interiors, b.isIn) or a roofed log cabin, the outside weather stays
+   outside: fog, mist and rain/snow particles fade out (IND.k eases 0..1), and you warm up and rest (warmth + energy only). ---------- */
+const IND={in:false,k:0,t:0};
+function indoorTick(dt){if((IND.t-=dt)<=0){IND.t=0.2;let i=false;try{i=(typeof PROPS!=='undefined'&&PROPS.bld.some(b=>b.isIn&&b.isIn()))||(typeof CABINKIT!=='undefined'&&CABINKIT.isSheltered(player.x,player.z));}catch(e){}
+  IND.in=i&&!(car&&car.occupied)&&!player.canoe;}IND.k+=((IND.in?1:0)-IND.k)*Math.min(1,dt*2.5);if(IND.k<0.002)IND.k=0;if(IND.k>0.998)IND.k=1;}
 window.GUN=(()=>{
   const SPEC={rifle_scoped:{cal:'rifle',mag:5,rate:1.1,rel:2.4,fov:9,two:1,kick:0.05,snd:1},rifle:{cal:'rifle',mag:5,rate:1.0,rel:2.2,fov:24,two:1,kick:0.045,snd:1},
     lever_action:{cal:'rifle',mag:7,rate:0.55,rel:2.8,fov:26,two:1,kick:0.04,snd:0.9},shotgun:{cal:'shell',mag:2,rate:0.3,rel:1.9,fov:30,two:1,kick:0.075,pel:8,spr:0.045,snd:1.25},
@@ -6997,8 +7002,14 @@ window.GUN=(()=>{
   function look(dyaw,dpitch,dzoom){if(G.aimK<0.15)return false;const f=G.fovNow/38;if(dyaw)L_yaw(dyaw*f);if(dpitch)G.pitch=clamp(G.pitch-dpitch*0.05*f,-0.85,0.85);return true;}
   /* ---- input: right mouse aims, left fires while aiming; quick-select keys ---- */
   const cv=renderer.domElement;
-  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(e.button===2){G.aiming=true;sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){fire();}});
+  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(e.button===2){if(!G.aiming&&G.aimK<0.05)aimAt(e);G.aiming=true;sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){fire();}});
   addEventListener('mouseup',e=>{if(e.button===2)G.aiming=false;});
+  /* right-click: turn the shoulder camera so the crosshair lands on what the mouse was pointing at */
+  function aimAt(e){try{const r=cv.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;camera.updateMatrixWorld();
+    const d=V(nx,ny,0.5).unproject(camera).sub(camera.position).normalize(),h=march(camera.position,d,1,220);const P=h?V(h.x,h.y,h.z):camera.position.clone().addScaledVector(d,120);
+    let y=camCur.y*Math.PI/180;for(let i=0;i<3;i++){const rx=Math.cos(y),rz=-Math.sin(y),sh=(SPEC[G.cur]||{}).fov<15?0.4:0.66,px=player.g.position.x+rx*sh,py=player.g.position.y+(G.hh||1.5)+0.06,pz=player.g.position.z+rz*sh;
+      const dx=P.x-px,dy=P.y-py,dz=P.z-pz,hl=Math.hypot(dx,dz);y=Math.atan2(-dx,-dz);G.pitch=clamp(Math.atan2(dy,hl),-0.85,0.85);}
+    L.camYaw=wrapDeg(y*180/Math.PI);camCur.y=L.camYaw;setCamOff();player.rot=y+Math.PI;}catch(err){}}
   function eat(e){return !!(G.drawn&&(e.button===2||G.aimK>0.05));}
   addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||!st.playing||document.body.classList.contains('menuOpen')||(typeof PH!=='undefined'&&PH.on))return;
     if(CABINKIT.busy()||!$('bp').hidden||(typeof BTB!=='undefined'&&BTB.on))return;const c=e.code,m=/^Digit([1-3])$/.exec(c);
@@ -7954,11 +7965,12 @@ function sim(dt,night){
   const fd=hyp(player.x-FIRE.x,player.z-FIRE.z),lit=st.fuel>0,byFire=(lit&&fd<5)||netLitOther(player.x,player.z,5);
   st.hunger-=dt*(running?0.6:moving?0.25:0.12)*(pet&&pet.role==='pet'?0.7:1);   /* your wolf shares its finds */
   if(byFire)st.warmth+=dt*6;else if(night>0.5)st.warmth-=dt*1.1;else if(fd>22)st.warmth-=dt*0.15;else st.warmth+=dt*0.35;
-  {const dF=yearDay(),winter=dF>=7.1&&dF<13.5,sheltered=byFire||(car&&car.occupied)||(TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z);
+  {const dF=yearDay(),winter=dF>=7.1&&dF<13.5,sheltered=byFire||(car&&car.occupied)||(TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z)||IND.in;
     if(winter&&!sheltered)st.warmth-=dt*(0.45+0.6*(night>0.5?1:0)+0.5*(st.snow||0));
     if((st.snow||0)>0.4&&player.spd>0.3&&!(car&&car.occupied))st.energy=Math.max(0,st.energy-dt*0.35*(st.snow||0));}
-  {const cover=byFire||(car&&car.occupied)||(TENT&&CAMP.state==='set'&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z);if(W.I>0.05&&!cover)st.warmth-=dt*(W.kind==='rain'?0.25+0.8*W.I:0.5+2.2*W.I)*(1+0.6*Math.min(1,depthAt(player.x,player.z,player.level)*2));}
+  {const cover=byFire||(car&&car.occupied)||(TENT&&CAMP.state==='set'&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z)||IND.in;if(W.I>0.05&&!cover)st.warmth-=dt*(W.kind==='rain'?0.25+0.8*W.I:0.5+2.2*W.I)*(1+0.6*Math.min(1,depthAt(player.x,player.z,player.level)*2));}
   st.energy-=dt*(running?0.65:moving?0.22:-(byFire?0.5:0.05));
+  if(IND.in){st.warmth+=dt*2.5;if(!moving)st.energy+=dt*0.35;}   /* indoors: warm up, and rest when still */
   if(st.hunger<=0)st.energy-=dt*0.6;if(st.warmth<=0)st.energy-=dt*0.8;
   if(st.hunger<30&&st.berries>0){st.berries--;st.hunger=Math.min(100,st.hunger+30);toast('You snack on a handful of saved berries.');}
   st.hunger=clamp(st.hunger,0,100);st.warmth=clamp(st.warmth,0,100);st.energy=clamp(st.energy,0,100);
@@ -8005,7 +8017,7 @@ function visuals(dt){
   const hl=car&&st.truckOn?night:0;truckLight.intensity=2.0*hl*L.head;headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
-  {const wi=W.kind==='rain'?W.I*0.5:W.I;U.time.value=T;U.fogDensity.value=L.fogDensity*(1+2.2*wi)+0.05*wi+(W.kind==='rain'?0.045*W.I:0);U.fogStart.value=camOff.length()-4+L.fogStart-6*wi-(W.kind==='rain'?7*W.I:0);U.mist.value=Math.min(0.9,L.mist+0.35*wi+(W.kind==='rain'?0.3*W.I:0));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1+2.2*wi)+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   {const ok=owlCam.k;if(ok>0.001){U.fogDensity.value*=1-0.65*ok;U.fogStart.value=U.fogStart.value*(1-ok)+2*ok;U.mist.value*=1-0.6*ok;}}
   {const hc=hemi.color,sc=sun.color,E=hemi.intensity*(hc.r+hc.g+hc.b)/3+sun.intensity*(sc.r+sc.g+sc.b)/3*0.6;
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
@@ -8149,7 +8161,7 @@ function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
 function frame(now){requestAnimationFrame(frame);frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);if(window.GUN)GUN.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);indoorTick(dt);if(window.GUN)GUN.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
