@@ -5517,7 +5517,8 @@ function setChar(i){if(!HIKER3D)return;const C=HIKER3D,R=C.rig;if(CHAR.sm){R.roo
   if(i<0){for(const o of orig)o.visible=o.userData.wasVis!==undefined?o.userData.wasVis:o.visible;CHAR.cur=-1;try{localStorage.setItem('plw-char','-1');}catch(e){}return;}
   packLoad('char'+i,(A,M)=>{const g=A['c'+i],m=M['c'+i];if(!g)return;for(const o of orig){if(o.userData.wasVis===undefined)o.userData.wasVis=o.visible;o.visible=false;}
     if(m.map)m.map.encoding=THREE.sRGBEncoding;m.skinning=true;m.needsUpdate=true;   /* r128: without skinning the mesh ignores the bones (stuck in T-pose) */
-    CHAR.sm=KIT.reskin(C,g,m);CHAR.cur=i;try{localStorage.setItem('plw-char',String(i));}catch(e){}});}
+    const par=R.root.parent;if(par)par.remove(R.root);   /* fit the weights at the world origin: autoSkin reads bone world positions */
+    CHAR.sm=KIT.reskin(C,g,m);if(par)par.add(R.root);CHAR.cur=i;try{localStorage.setItem('plw-char',String(i));}catch(e){}});}
 setTimeout(function rc(){if(!HIKER3D)return setTimeout(rc,1500);let v=-1;try{v=+(localStorage.getItem('plw-char')||-1);}catch(e){}if(v>=0)setChar(v);},3000);
 function chillTick(dt){if((chillMarkT-=dt)<=0){chillMarkT=2;player.g.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.userData&&!m.userData.hikerSnow){m.userData.hikerSnow=1;m.needsUpdate=true;}});}
   const AF=typeof activeFire==='function'?activeFire():null,warm=(AF&&AF.fuel>0&&hyp(player.x-AF.x,player.z-AF.z)<3.5)||(typeof IND!=='undefined'&&IND.in)||(car&&car.occupied);
