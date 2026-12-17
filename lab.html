@@ -7143,14 +7143,15 @@ window.GUN=(()=>{
     '#gunX i:nth-child(1){left:12px;top:0;width:2px;height:8px}#gunX i:nth-child(2){left:12px;bottom:0;width:2px;height:8px}#gunX i:nth-child(3){top:12px;left:0;height:2px;width:8px}#gunX i:nth-child(4){top:12px;right:0;height:2px;width:8px}'+
     '#gunScope{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 37vmin,rgba(0,0,0,.9) 37.6vmin,#000 46vmin)}'+
     '#gunScope:before,#gunScope:after{content:"";position:absolute;background:rgba(0,0,0,.85)}#gunScope:before{left:50%;top:13vh;bottom:13vh;width:1.5px}#gunScope:after{top:50%;left:calc(50% - 37vmin);right:calc(50% - 37vmin);height:1.5px}'+
-    '#gunBar{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:6px;z-index:4}#gunBar[hidden]{display:none}'+
-    '#gunBar button{position:relative;width:104px;height:50px;padding:2px 4px 14px;border-radius:9px;border:1px solid var(--g-line2,rgba(191,158,112,.8));background:var(--g-bg,rgba(105,69,42,.8));color:var(--g-txt,#f3e9d2);font:600 11px Nunito,sans-serif;cursor:pointer}'+
-    '#gunBar button img{width:96px;height:32px;object-fit:contain;display:block}#gunBar button.on{border-color:var(--pumpkin,#e08a3c);box-shadow:0 0 0 2px var(--pumpkin,#e08a3c)}#gunBar button.empty{opacity:.45}'+
-    '#gunBar b{position:absolute;left:5px;top:2px;font:800 11px Nunito,sans-serif;opacity:.9}#gunBar span{position:absolute;left:0;right:0;bottom:2px;text-align:center;white-space:nowrap}'+
+    /* quick-select: a small quiet column at the lower left, away from prompts and toasts (centre) */
+    '#gunBar{position:fixed;left:12px;bottom:34px;display:flex;flex-direction:column;gap:4px;z-index:4;opacity:.72;transition:opacity .2s}#gunBar:hover{opacity:1}#gunBar[hidden]{display:none}'+
+    '#gunBar button{position:relative;width:92px;height:30px;padding:0 6px 0 16px;border-radius:7px;border:1px solid rgba(232,238,236,.18);background:rgba(10,14,14,.45);color:#e8eeec;font:700 10px Nunito,sans-serif;cursor:pointer;display:flex;align-items:center;gap:4px}'+
+    '#gunBar button img{width:40px;height:16px;object-fit:contain;display:block}#gunBar button.on{border-color:rgba(224,138,60,.9);background:rgba(224,138,60,.22)}#gunBar button.empty{display:none}'+
+    '#gunBar b{position:absolute;left:5px;top:50%;transform:translateY(-50%);font:800 10px Nunito,sans-serif;opacity:.7}#gunBar span{margin-left:auto;white-space:nowrap;opacity:.85}'+
     'body.menuOpen #gunBar,body.photoMode #gunBar,body.photoMode #gunX,body.photoMode #gunScope,body.uiHidden #gunBar{display:none!important}'+
     '#gAimBtn,#gFireBtn,#gRelBtn{display:none}body.gunOut #gAimBtn,body.gunOut #gFireBtn,body.gunOut #gRelBtn{display:block}'+
     '#gFireBtn{right:22px;bottom:214px;width:76px;height:76px;font-size:16px}#gAimBtn{right:112px;bottom:110px;width:64px;height:64px;font-size:15px}#gAimBtn.on{background:var(--truck)}#gRelBtn{right:104px;bottom:196px;width:52px;height:52px;font-size:12px}'+
-    'body.touch #gunBar{bottom:8px}body.touch #gunBar button{width:84px;height:46px}body.touch #gunBar button img{width:76px;height:28px}';document.head.appendChild(css);
+    'body.touch #gunBar{left:10px;bottom:auto;top:38%}body.touch #gunBar button{width:84px;height:34px}';document.head.appendChild(css);
    const x=document.createElement('div');x.id='gunX';x.innerHTML='<i></i><i></i><i></i><i></i>';document.body.appendChild(x);
    const sc=document.createElement('div');sc.id='gunScope';document.body.appendChild(sc);
    const bar=document.createElement('div');bar.id='gunBar';bar.hidden=true;document.body.appendChild(bar);

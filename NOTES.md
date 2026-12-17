@@ -218,7 +218,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   synthesized bang through SND (+reverb), recoil kick (gun back, camera pitch up + small yaw). Empty = click + hint.
 - Wildlife: GUN.shotT/sx/sz (3 s): small-map herd flees then leaves (HS.shot), small-map wolves flee; WORLD: a threat in wildWorld's list
   (80 m) and the wolf pack leaves. No killing.
-- UI: quick-select bar #gunBar (bottom centre, thumbnails rendered once from the kit, mag/spare), Inventory "Weapons" section (Equip /
+- UI: quick-select bar #gunBar (small column lower left since Dec 16 g, away from prompts; touch: left at 38%; thumbnails rendered once from the kit, mag/spare), Inventory "Weapons" section (Equip /
   Put away, slot 1-3 buttons, ammo per calibre). Touch: #gFireBtn #gAimBtn #gRelBtn (body.gunOut).
 - Gun table (table_lantern: scoped rifle, hunting rifle, pistol, box of ammo) near the start on the ocean Look Lab and on the main WORLD maps
   (meadow + alpine; on WORLD each item is taken once, ids gt:0-3 in PROPS.taken). Remove the WORLD one before release if guns should only be loot.
