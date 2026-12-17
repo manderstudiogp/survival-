@@ -289,3 +289,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   (touch x2.5), coast scatter x2 (perimeter). Trees fill the whole grid as before (x4 count). Careful: `WK` is a local walkable grid.
 - Drone fog now starts 30 m + 0.85 x altitude out, so the ground under a high drone stays clear and only the distance hazes.
 - Load is heavier (headless ~90 s vs ~35 s before). Not tuned yet: where buildings / loot / wildlife camps sit (still the middle), phone frame rate.
+- Outer land filled (middle unchanged): after the middle buildings, 12 more (cabins + outhouses, shacks, lookouts, water/radio tower,
+  windmill) one per sector of a ring 100-170 m out (flattest of 160 tries); fit() edge limit 84 -> 84*WXK. The props code furnishes and
+  loots every building (23 buildings, 48 loot pickups at seed 7). Deer: 6 more herds/lone deer, first spawn anywhere out to 184 m.
+  Wolf pack still finds you wherever you are.
