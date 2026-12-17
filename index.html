@@ -7302,7 +7302,7 @@ window.DRONE=(()=>{
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   /* Dec 17: drone 20% bigger, nav lights with soft halos (front white/green steady, rear red blinking, top strobe) and a glow light under it;
      the controller gets a lit screen whose light falls on the hiker's face. Lights live in the scene with intensity 0 when unused, so no shader recompiles. */
-  g.scale.setScalar(1.2);
+  g.scale.setScalar(1.5);   /* Dec 17: 50% bigger than the bake (was 1.2) */
   const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.25,'rgba(255,255,255,0.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
   const NAV=[];const LG=new THREE.Group();g.add(LG);
   function navLight(col,size,kind){const o=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),new THREE.MeshBasicMaterial({color:col})),h=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
@@ -7315,10 +7315,10 @@ window.DRONE=(()=>{
   const scrMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:0.95});scrMat.userData.noSnow=1;
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.062),scrMat);scr.rotation.x=-Math.PI/2;scr.position.set(0,0.03,-0.005);rc.add(scr);
   const scrH=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:0x7cc8ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.55}));scrH.scale.setScalar(0.22);scrH.position.copy(scr.position);rc.add(scrH);
-  const faceL=new THREE.PointLight(0x8fd0ff,0,2.0,1.6);scene.add(faceL);
-  function lightsTick(){const T=performance.now()/1000,on=g.visible&&D.placed;dGlow.intensity=on?(D.air?0.9:0.7)+0.15*Math.sin(T*2.2):0;if(on){g.getWorldPosition(dGlow.position);dGlow.position.y+=0.35;}
+  const faceL=new THREE.PointLight(0x8fd0ff,0,1.1,2);scene.add(faceL);
+  function lightsTick(){const T=performance.now()/1000,on=g.visible&&D.placed;dGlow.intensity=on?(D.air?0.55:0.45)+0.1*Math.sin(T*2.2):0;if(on){g.getWorldPosition(dGlow.position);dGlow.position.y+=0.35;}
     for(const n of NAV){let k=1;if(n.kind==='b')k=(T%1.2)<0.55?1:0.08;else if(n.kind==='t'){const u=T%1.6;k=(u<0.07||(u>0.2&&u<0.27))?1:0;}n.h.visible=k>0.05;n.h.scale.setScalar(n.size*(0.6+0.4*k)*(D.air?1.15:1));}
-    const rs=rc.visible;faceL.intensity=rs?2.4:0;if(rs){scr.getWorldPosition(faceL.position);const up=V(0,0.16,0);faceL.position.add(up);scrMat.opacity=0.88+0.08*Math.sin(T*7);}}
+    const rs=rc.visible;faceL.intensity=rs?1.8:0;if(rs){scr.getWorldPosition(faceL.position);const up=V(0,0.16,0);faceL.position.add(up);scrMat.opacity=0.88+0.08*Math.sin(T*7);}}
   /* the baked Hi3D kit (models/dronekit: drone, controller, landing_pad) replaces the code-built stand-ins when it loads.
      The drone's nose (gimbal end) points 13.9 deg off +z in the bake, hence the -0.243 turn. */
   function loadKit(){if(D.kitT)return;D.kitT=1;kitGet('dronekit',(A,M)=>{const mat=kitMatOf('dronekit',M),mk=(n,ry)=>{const m=new THREE.Mesh(A[n],mat);m.rotation.y=ry||0;m.castShadow=true;m.receiveShadow=true;return m;};
@@ -7335,10 +7335,10 @@ window.DRONE=(()=>{
     let x=player.x+Math.sin(player.rot)*1.6,z=player.z+Math.cos(player.rot)*1.6;const w=waterAt(x,z);if((w!==null&&w!==undefined)||blocked(x,z,0.4,player.level||'rim')){x=player.x;z=player.z;}
     if(window.GUN&&GUN.drawn)GUN.holster();loadKit();D.placed=true;D.dead=false;D.pad.set(x,heightAt(x,z,player.level||'rim'),z);pad.position.copy(D.pad);pad.visible=false;D.pos.set(x,D.pad.y+0.02,z);D.vel.set(0,0,0);D.yaw=player.rot;D.air=false;D.rth=false;
     g.visible=false;D.anim={t:0,dur:2.2,kind:'set'};place();paint();}
-  function packUp(){if(!D.placed||D.air||D.on)return;D.placed=false;pad.visible=false;g.visible=false;toast('Drone and pad packed away.',1.8);paint();}
+  function packUp(){if(!D.placed||D.air||D.on)return;D.placed=false;pad.visible=false;g.visible=false;toast('Drone packed away.',1.8);paint();}
   function fly(){if(!D.placed){setDown();if(!D.placed)return;}if(D.dead){toast('The drone is down: walk to it and pick it up.',2.2);return;}if(D.bat<3){toast('Battery flat: let it charge on the pad.',2);return;}
-    if(D.anim)return;if(window.GUN&&GUN.drawn)GUN.holster();loadKit();D.on=true;D.lost=false;D.rth=false;D.said10=D.bat<=10;document.body.classList.add('droneOn');if(!D.air)D.vel.y=2.2;try{sndInit&&sndInit();}catch(e){}paint();}
-  function exit(){D.on=false;D.rth=false;document.body.classList.remove('droneOn');D.keys={};D.up=D.dn=0;}
+    if(D.anim)return;if(window.GUN&&GUN.drawn)GUN.holster();loadKit();D.on=true;D.lost=false;D.rth=false;D.said10=D.bat<=10;if(!D.air){D.toff={t:0,dur:3.2};D.vel.set(0,0,0);}else document.body.classList.add('droneOn');try{sndInit&&sndInit();}catch(e){}paint();}
+  function exit(){D.on=false;D.rth=false;D.toff=null;document.body.classList.remove('droneOn');D.keys={};D.up=D.dn=0;}
   function rth(){if(!D.air)return;D.rth=true;D.rthPh=0;toast('Return to Home.',1.4);}
   /* --- photos go into the same album as the camera --- */
   function snap(){if(!D.on)return;requestAnimationFrame(()=>{try{const img=renderer.domElement.toDataURL('image/jpeg',0.9),alt=Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim'));
@@ -7347,7 +7347,7 @@ window.DRONE=(()=>{
   /* --- per frame --- */
   const tv=V(),fw=V(),rt=V();
   function pre(dt){if(!D.init){D.init=1;if(st.drone===undefined){st.drone=1;st.droneRC=1;st.dronePad=1;}if(st.drone)loadKit();}
-    if(D.anim){D.anim.t+=dt;if(D.anim.t>=D.anim.dur){D.anim=null;toast('Pad down, drone on it. Walk up and Fly the drone.',2.4);}}
+    if(D.anim){D.anim.t+=dt;if(D.anim.t>=D.anim.dur){D.anim=null;toast('Drone set down. Walk up to it and Fly the drone.',2.4);}}
     if(!D.placed)return;const night=(typeof nightAmt==='function')?nightAmt():0,I=(typeof W!=='undefined'&&W.I)||0;
     const gy=heightAt(D.pos.x,D.pos.z,'rim'),wl=waterAt(D.pos.x,D.pos.z),floorY=Math.max(gy,(wl!==null&&wl!==undefined)?wl+(typeof TIDE!=='undefined'?TIDE.h:0):-1e9);
     const onPad=hyp(D.pos.x-D.pad.x,D.pos.z-D.pad.z)<0.5,landY=onPad?D.pad.y+0.02:floorY+0.02;
@@ -7355,14 +7355,15 @@ window.DRONE=(()=>{
     if((D.air||D.on)&&!D.dead){const dist=hyp(D.pos.x-player.x,D.pos.z-player.z);
       if(dist>400&&!D.rth){D.lost=true;D.rth=true;D.rthPh=0;toast('Signal lost: the drone is coming home.',2.4);}
       if(D.bat<=10&&!D.said10&&!D.rth){D.said10=true;D.rth=true;D.rthPh=0;toast('Battery 10%: Return to Home.',2.4);}
-      if(D.rth){const dx=D.pad.x-D.pos.x,dz=D.pad.z-D.pos.z,dh=Math.hypot(dx,dz);let clear=gy;for(let i=1;i<=6;i++){const t=i/6;clear=Math.max(clear,heightAt(D.pos.x+dx*t,D.pos.z+dz*t,'rim'));}
-        const safe=clear+12;if(dh>0.4){if(D.pos.y<safe-1){tv.y=5;tv.x=dx/dh*2;tv.z=dz/dh*2;}else{const sp=Math.min(12,dh*1.6);tv.x=dx/dh*sp;tv.z=dz/dh*sp;tv.y=clamp((safe-D.pos.y)*0.8,-3,3);}D.yaw=lerpAng(D.yaw,Math.atan2(dx,dz),Math.min(1,dt*2));}
+      if(D.toff){D.toff.t+=dt;tv.set(0,D.toff.t<0.6?0.25:0.9,0);if(D.toff.t>=D.toff.dur){D.toff=null;document.body.classList.add('droneOn');}}
+      else if(D.rth){const dx=D.pad.x-D.pos.x,dz=D.pad.z-D.pos.z,dh=Math.hypot(dx,dz);let clear=gy;for(let i=1;i<=6;i++){const t=i/6;clear=Math.max(clear,heightAt(D.pos.x+dx*t,D.pos.z+dz*t,'rim'));}
+        const safe=clear+12;if(dh>0.4){if(D.pos.y<safe-1){tv.y=5;tv.x=dx/dh*2;tv.z=dz/dh*2;}else{const sp=Math.min(6,dh*1.2);tv.x=dx/dh*sp;tv.z=dz/dh*sp;tv.y=clamp((safe-D.pos.y)*0.8,-3,3);}D.yaw=lerpAng(D.yaw,Math.atan2(dx,dz),Math.min(1,dt*2));}
         else{tv.y=D.pos.y-landY>2?-4.5:-1.2;tv.x=dx*2;tv.z=dz*2;}}
       else if(D.on){const k=D.keys;let p=(k.KeyW||k.KeyUp_?1:0)-(k.KeyS?1:0),r=(k.KeyD?1:0)-(k.KeyA?1:0),y=(k.KeyQ||k.ArrowLeft?1:0)-(k.KeyE||k.ArrowRight?1:0);thr=(k.Space||D.up?1:0)-(k.ShiftLeft||k.ShiftRight||D.dn?1:0);
         if(typeof joy!=='undefined'&&hyp(joy.x,joy.y)>0.15){p=-joy.y;r=joy.x;}
         if(k.ArrowUp)D.gim=clamp(D.gim+45*dt,-90,15);if(k.ArrowDown)D.gim=clamp(D.gim-45*dt,-90,15);
         D.yaw+=y*1.65*dt;fw.set(Math.sin(D.yaw),0,Math.cos(D.yaw));rt.set(-Math.cos(D.yaw),0,Math.sin(D.yaw));
-        const sp=k.ControlLeft?6:14;tv.addScaledVector(fw,p*sp).addScaledVector(rt,r*sp);tv.y=thr*6;}
+        const sp=k.ControlLeft?2.4:5.6;tv.addScaledVector(fw,p*sp).addScaledVector(rt,r*sp);tv.y=thr*2.4;}   /* Dec 17: 60% slower (was 14 / 6 / 6) */
       /* wind drift: a slow wander, stronger in storms; the GPS hover pulls it back when the sticks are free */
       const wt=T*0.3;if(D.air){tv.x+=Math.sin(wt*1.3+1)*(0.25+2.5*I);tv.z+=Math.cos(wt*0.9)*(0.25+2.5*I);}
       const damp=tv.lengthSq()>0.5?4.2:6;D.vel.lerp(tv,Math.min(1,dt*damp));
@@ -7372,7 +7373,7 @@ window.DRONE=(()=>{
     else{D.vel.set(0,0,0);}
     D.pos.addScaledVector(D.vel,dt);
     if(D.pos.y<landY){if(D.air&&(D.vel.y<-0.05||D.dead||D.rth)){const hard=D.vel.y<-4;D.air=false;D.vel.set(0,0,0);
-        if(D.dead){toast(hard?'The drone crashes into the ground.':'The drone is down.',2);exit();}else if(D.rth){D.rth=false;toast(D.lost?'Back home. Signal again.':'Landed on the pad.',1.8);exit();}}
+        if(D.dead){toast(hard?'The drone crashes into the ground.':'The drone is down.',2);exit();}else if(D.rth){D.rth=false;toast(D.lost?'Back home. Signal again.':'Landed back where you set it down.',1.8);exit();}}
       D.pos.y=landY;if(D.vel.y<0)D.vel.y=0;}
     else if(D.pos.y>landY+0.06)D.air=true;
     D.pos.y=Math.min(D.pos.y,floorY+160);
@@ -7389,6 +7390,8 @@ window.DRONE=(()=>{
   function cam(dt){D.dk+=((D.on?1:0)-D.dk)*Math.min(1,dt*3);if(D.dk<0.002)D.dk=0;
     const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
     if(!D.on)return;camera.rotation.order='YXZ';
+    if(D.toff){const dx=player.x-D.pos.x,dz=player.z-D.pos.z,l=Math.hypot(dx,dz)||1,u=Math.min(1,D.toff.t/D.toff.dur);camera.position.set(player.x+dx/l*2.1,player.y+1.75+u*0.4,player.z+dz/l*2.1);
+      camera.lookAt(D.pos.x,D.pos.y+0.15,D.pos.z);D.fov=50;return;}
     if(D.chase){const b=V(-Math.sin(D.yaw)*3.4,1.4,-Math.cos(D.yaw)*3.4);camera.position.copy(D.pos).add(b);const gy=heightAt(camera.position.x,camera.position.z,'rim')+0.3;if(camera.position.y<gy)camera.position.y=gy;camera.lookAt(D.pos.x,D.pos.y+0.2,D.pos.z);}
     else{camera.position.set(D.pos.x+Math.sin(D.yaw)*0.2,D.pos.y+0.02,D.pos.z+Math.cos(D.yaw)*0.2);camera.rotation.set(D.gim*Math.PI/180,D.yaw+Math.PI,0);}
     D.fov=60/D.zoom;}
@@ -7399,7 +7402,7 @@ window.DRONE=(()=>{
     if(B&&window.GUN&&GUN.ik){for(const[sd,up,lo,hd,px]of[[-1,B.armR,B.foreR,B.handR,-0.9],[1,B.armL,B.foreL,B.handL,0.9]]){const t=V(0.075*sd,0,0.01).applyMatrix4(rc.matrixWorld),pole=V(px,-0.8,-0.2).applyQuaternion(rc.quaternion).normalize();GUN.ik(up,lo,hd,t,pole,1);}}}
   /* setting down: bend at the waist, the right hand lowers the pad (at 40%), then the drone onto it (at 72%), stand up */
   function setAnim(){const a=D.anim,u=a.t/a.dur,k=smooth(0,0.25,u)*(1-smooth(0.8,1,u));rc.visible=false;
-    const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones;pad.visible=u>=0.4;
+    const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones;pad.visible=false;   /* Dec 17: no landing pad, just the drone */
     if(B){B.spine.rotation.x+=0.85*k;B.chest.rotation.x+=0.35*k;if(B.neck)B.neck.rotation.x-=0.35*k;player.g.updateMatrixWorld(true);}
     const hold=u<0.72;g.visible=true;
     const tgt=V(u<0.4?D.pad.x:D.pad.x,D.pad.y+(u<0.4?0.06:0.12),D.pad.z);
@@ -7450,7 +7453,7 @@ window.DRONE=(()=>{
   function paint(){try{if(!$('invBody').closest('[hidden]')&&typeof paintInv==='function')paintInv();}catch(e){}}
   function html(ic){if(!have())return '';const s=D.on?'flying':D.air?'hovering':D.dead?'down':D.placed?'on its pad':'packed';
     const I_=n=>typeof icon==='function'?icon(n):'';
-    return '<h4>'+ic('backpack')+'Drone</h4><p class="pnote">Quadcopter, controller and landing pad · '+s+' · battery '+Math.ceil(D.bat)+'%</p><div class="invGrid">'+
+    return '<h4>'+ic('backpack')+'Drone</h4><p class="pnote">Quadcopter and controller · '+s+' · battery '+Math.ceil(D.bat)+'%</p><div class="invGrid">'+
       (D.placed?'':LOOT.tile(I_('binoculars'),'Set down',null,{drone:'setup'}))+(D.on?'':LOOT.tile(I_('walkie'),'Fly',Math.ceil(D.bat)+'%',{drone:'fly'}))+(D.placed&&!D.air&&!D.on?LOOT.tile(I_('backpack'),'Pack up',null,{drone:'pack'}):'')+'</div>';}
   function cmd(c){if(c==='setup')setDown();else if(c==='fly'){if(typeof toggleIP==='function')toggleIP(false);fly();}else if(c==='pack')packUp();paint();}
   return {D,get on(){return D.on;},get dk(){return D.dk;},get alt(){return D.placed?Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim')):0;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
@@ -7988,7 +7991,7 @@ function poseAnimals(dt){if(LABCTL)labCtlTick(dt);for(const a of animals)if(a.le
 /* ---------- input ---------- */
 const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'run',ShiftRight:'run'};
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
-  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
+  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&((CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5)||(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)))){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
   if(st.playing&&BTB.on&&e.code==='Escape'){btbToggle(false);return;}
   if(st.playing&&(CABINKIT.busy()||!$('bp').hidden||BTB.on)){const c=e.code;
     if(BTB.key&&BTB.key(c)){if(BTB.on)btbToggle(false);return;}
@@ -8084,7 +8087,7 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
   h+=LOOT.html(ic);
   h+='<div class="btns" style="margin-top:6px"><button data-mk="1">Bundle 5 sticks → 1 log</button><button data-mk="10">×10</button></div>';
   h+='<h4>'+ic('campfire')+'Camp</h4><p class="pnote">'+(CAMP.state==='set'?'Pitched'+(TENT&&hyp(TENT.x-CAMP.home.tx,TENT.z-CAMP.home.tz)<0.1?' at the starting camp.':' away from home.')+' Pack it up by the tent (P).':CAMP.state==='van'?'Packed in its box, in the van.':'Packed in its box. You are carrying it.')+'</p>';
-  const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;
+  const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;h+=typeof packedTiles==='function'?packedTiles():'';
   if(CAMP.state==='carried'||(CAMP.state==='van'&&nv))h+='<div class="btns"><button data-camp="1" class="on">Set up camp…</button></div>';
   else if(CAMP.state==='van')h+='<p class="pnote">Walk back to the van to unpack the camp box.</p>';
   if(CAMP.state==='carried'&&nv)h+='<div class="btns"><button data-campvan="1">Load the camp box into the van</button></div>';
@@ -8093,7 +8096,7 @@ $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.mk){const n=Math.min(+b.dataset.mk,Math.floor(st.sticks/5),CAP.logs-st.logs);if(n>0){st.sticks-=n*5;st.logs+=n;}}
   else if(b.dataset.camp){startCampPlace();}
   else if(b.dataset.use){LOOT.use(b.dataset.use);}
-  else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}else if(b.dataset.drone){DRONE.cmd(b.dataset.drone);}
+  else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}else if(b.dataset.drone){DRONE.cmd(b.dataset.drone);}else if(b.dataset.campx!==undefined){if(typeof toggleIP==='function')toggleIP(false);placePacked(+b.dataset.campx);}
   else if(b.dataset.campvan){CAMP.state='van';toast('Camp box loaded in the van.',2);}
   else if(b.dataset.mv&&tg){const k=b.dataset.k,inv=tg==='van'?car.inv:tg.inv,cap=tg==='van'?VANCAP[k]:1000,want=b.dataset.n==='all'?1e9:+b.dataset.n;
     if(b.dataset.mv==='take'){const n=Math.min(want,inv[k]||0,CAP[k]-(st[k]||0));inv[k]-=n;st[k]=(st[k]||0)+n;netCrate(tg,k,-n);}else{const n=Math.min(want,st[k]||0,cap-(inv[k]||0));inv[k]=(inv[k]||0)+n;st[k]-=n;netCrate(tg,k,n);}}
@@ -8159,8 +8162,8 @@ const PLACE=(()=>{
     for(const q of it.cols){const i=colliders.indexOf(q);if(it.open&&i>=0)colliders.splice(i,1);else if(!it.open&&i<0)colliders.push(q);}}
   function remove(it){it.gone=true;scene.remove(it.o);for(const q of it.cols){const i=colliders.indexOf(q);if(i>=0)colliders.splice(i,1);}list.splice(list.indexOf(it),1);}
   const KEYS=Object.keys(DEF),ok=()=>ready>=2;
-  function place(k){const d=DEF[k];if(!ok()){toast('Still unpacking the parts…',1.6);return;}if(car&&car.occupied){toast('Get out of the van first.',2);return;}
-    if(st.sticks+st.logs*5<d[1]){toast(d[0]+' needs '+d[1]+' sticks.',2);return;}
+  function place(k,free){const d=DEF[k];if(!ok()){toast('Still unpacking the parts…',1.6);return false;}if(car&&car.occupied){toast('Get out of the van first.',2);return false;}
+    if(!free&&st.sticks+st.logs*5<d[1]){toast(d[0]+' needs '+d[1]+' sticks.',2);return;}
     const A=HKITS[KIT(k)].A,[L,D]=len(A,k),f=player.rot,fx=Math.sin(f),fz=Math.cos(f);
     let rot,x,z;
     if(d[2]==='furn'){const dd=D/2+0.75;x=player.x+fx*dd;z=player.z+fz*dd;rot=f+Math.PI;}
@@ -8169,10 +8172,10 @@ const PLACE=(()=>{
       let best=null,bd=0.9;const ends=it=>{if(DEF[it.k][2]==='furn')return [];const[Lq]=len(HKITS.buildkit.A,it.k),c=Math.cos(it.rot),s=Math.sin(it.rot);return DEF[it.k][2]==='post'?[[it.x,it.z,it]]:[[it.x-c*Lq/2,it.z+s*Lq/2,it],[it.x+c*Lq/2,it.z-s*Lq/2,it]];};
       for(const it of list)for(const e of ends(it))for(const sg of(d[2]==='post'?[0]:[-1,1])){const c=Math.cos(rot),s=Math.sin(rot),mx=x+c*sg*L/2,mz=z-s*sg*L/2,dd2=hyp(mx-e[0],mz-e[1]);if(dd2<bd){bd=dd2;best=[e,sg];}}
       if(best){const[e,sg]=best;let dr=((e[2].rot-rot)%Math.PI+Math.PI*1.5)%Math.PI-Math.PI/2;if(Math.abs(dr)<0.44&&DEF[e[2].k][2]!=='post')rot+=dr;const c=Math.cos(rot),s=Math.sin(rot);x=e[0]-c*sg*L/2;z=e[1]+s*sg*L/2;}}
-    if(inWater(x,z)||!walkable(x,z,LIM,'rim')){toast('Not here: find dry, open ground.',2);return;}
-    if(d[2]==='furn'&&(blocked(x,z,Math.max(0.15,(d[3]||0.2)*0.6),'rim')||hyp(x-player.x,z-player.z)<0.4)){toast('No room for the '+d[0].toLowerCase()+' there.',2);return;}
+    if(inWater(x,z)||!walkable(x,z,LIM,'rim')){toast('Not here: find dry, open ground.',2);return false;}
+    if(d[2]==='furn'&&(blocked(x,z,Math.max(0.15,(d[3]||0.2)*0.6),'rim')||hyp(x-player.x,z-player.z)<0.4)){toast('No room for the '+d[0].toLowerCase()+' there.',2);return false;}
     let y=ground(x,z);if(d[2]!=='furn'){const c=Math.cos(rot),s=Math.sin(rot);y=Math.min(y,ground(x-c*L/2,z+s*L/2),ground(x+c*L/2,z-s*L/2))-0.04;}
-    CABINKIT_OPTS_SPEND(d[1]);make(k,x,z,y,rot,false);toast(d[0]+' placed.'+(d[2]==='gate'?' Walk up to it to open it.':''),1.8);if(typeof saveNow==='function')saveNow();}
+    if(!free)CABINKIT_OPTS_SPEND(d[1]);make(k,x,z,y,rot,false);toast(d[0]+' placed.'+(d[2]==='gate'?' Walk up to it to open it.':''),1.8);if(typeof saveNow==='function')saveNow();return true;}
   function takeNearest(){let best=null,bd=3.2;for(const it of list){const dd=hyp(it.x-player.x,it.z-player.z);if(dd<bd){bd=dd;best=it;}}
     if(!best){toast('Nothing you built is close enough to take down.',2);return;}const d=DEF[best.k];remove(best);
     const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));toast('Took down the '+d[0].toLowerCase()+'. Sticks back.',2);if(typeof saveNow==='function')saveNow();}
@@ -8194,7 +8197,9 @@ const PLACE=(()=>{
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
   kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});
-  return {DEF,KEYS,place,takeNearest,save,load,list,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
+  function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
+  return {DEF,KEYS,place,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
   h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="-">Take down the nearest</button></div>'
@@ -9304,7 +9309,7 @@ const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey(
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
 const ACTI={use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
 DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
-  $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set')b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
+  $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set'&&!extraNear(player.x,player.z,3.5))b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
     b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
 $('actBtn').addEventListener('click',()=>{dockToggle(true);if(DKS.cur!=='actions')dockOpen('actions');else dockClose();});
 {let downArm=0,kT=0;
@@ -9356,18 +9361,52 @@ let EXAT=null;function extraSpot(d,r=0.6){if(EXAT)return EXAT;for(const dd of[d,
 function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'?0.9:0.6);if(!sp){toast('No room in front of you. Face open, dry ground and try again.',3);return false;}
   const[x,z]=sp;if(typeof clearArea==='function')clearArea(x,z,kind==='tent'?1.6:1.1);
   if(kind==='fire'){const g=new THREE.Group(),ring=campRing.clone(),fl=new THREE.Group(),fx=mkFire(fl);ring.visible=true;g.add(ring,fl);ring.position.set(0,0,0);   /* campRing is a hidden template: show the copy */fl.position.set(0,0.1,0);g.position.set(x,gh(x,z),z);scene.add(g);
-    const f={g,fl,fx,x,z,fuel:0.6};EXTRA.fires.push(f);colliders.push({x,z,r:0.6});
-    inter.push({get x(){return f.x},get z(){return f.z},lv:'rim',r:2.1,on:()=>true,
+    const f={g,fl,fx,x,z,fuel:0.6,col:{x,z,r:0.6}};EXTRA.fires.push(f);colliders.push(f.col);
+    inter.push({get x(){return f.x},get z(){return f.z},lv:'rim',r:2.1,on:()=>!f.gone,
       label:()=>st.sticks>0&&f.fuel<1?`Add ${Math.min(st.sticks,Math.ceil((1-f.fuel)*FIRE_CAP))} sticks to this fire`:f.fuel<=0?'Cold campfire. Bring sticks.':'Your campfire',can:()=>st.sticks>0&&f.fuel<1,
       act(){const n=Math.min(st.sticks,Math.ceil((1-f.fuel)*FIRE_CAP));f.fuel=Math.min(1,f.fuel+n/FIRE_CAP);st.sticks-=n;toast('The fire crackles. ('+n+' sticks added)',2.4);}});
     toast('You strike flint over dry twigs. A new campfire crackles to life.',3);}
   else{const hq=!!TENTMESH,t=(TENTMESH||tentPaper).clone();t.visible=true;
     if(hq){t.position.set(x,gh(x,z),z);t.rotation.copy(TENTMESH.rotation);t.rotation.y=player.rot+Math.PI;}else t.position.set(x-CAMP.home.tx,gh(x,z),z-CAMP.home.tz);scene.add(t);
-    const tn={t,x,z};EXTRA.tents.push(tn);colliders.push({x,z,r:1.1});
-    inter.push({get x(){return tn.x},get z(){return tn.z},lv:'rim',r:2.5,on:()=>true,label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
+    const tn={t,x,z,col:{x,z,r:1.1}};EXTRA.tents.push(tn);colliders.push(tn.col);
+    inter.push({get x(){return tn.x},get z(){return tn.z},lv:'rim',r:2.5,on:()=>!tn.gone,label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
     toast('You weave fiber over stick poles. Your tent is up.',3);}
   if(typeof setSpawn==='function'&&!EXAT)setSpawn(x,z);
   return true;}
+/* Dec 17: anything you build in the field (campfires, tents) counts as camp. Packing camp also packs every built fire and tent
+   within 30 m of the camp (or of you, if the main camp is already packed); pitching camp puts them back around the new fire,
+   at the same offsets, nudged onto clear ground. Packed pieces are saved in S_.campX. */
+CAMP.extra=[];
+const extraNear=(x,z,r)=>EXTRA.fires.some(f=>hyp(x-f.x,z-f.z)<r)||EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
+function packExtras(ax,az){let n=0;const take=(arr,kind)=>{for(const o of arr.slice()){if(hyp(o.x-ax,o.z-az)>30)continue;
+    CAMP.extra.push(kind==='fire'?['fire',+(o.x-ax).toFixed(2),+(o.z-az).toFixed(2),+o.fuel.toFixed(3)]:['tent',+(o.x-ax).toFixed(2),+(o.z-az).toFixed(2),+o.t.rotation.y.toFixed(3)]);
+    o.gone=true;o.col.r=0;scene.remove(kind==='fire'?o.g:o.t);arr.splice(arr.indexOf(o),1);n++;}};
+  take(EXTRA.fires,'fire');take(EXTRA.tents,'tent');
+  for(const it of PLACE.list.slice()){if(hyp(it.x-ax,it.z-az)>30||PLACE.DEF[it.k][2]!=='furn')continue;   /* camp essentials only: furniture and log piles, not fences */let inCab=false;try{inCab=CABINKIT.isSheltered(it.x,it.z)||it.y-heightAt(it.x,it.z,'rim')>0.3;}catch(e){}if(inCab)continue;
+    CAMP.extra.push(['pl',+(it.x-ax).toFixed(2),+(it.z-az).toFixed(2),+it.rot.toFixed(3),it.k]);PLACE.remove(it);n++;}
+  return n;}
+const PACKN=e=>e[0]==='fire'?'Campfire':e[0]==='tent'?'Tent':(PLACE.DEF[e[4]]||['Piece'])[0];
+/* place one packed piece in front of you, from the inventory */
+function placePacked(i){const e=CAMP.extra[i];if(!e)return;if(car&&car.occupied){toast('Get out of the van first.',2);return;}let okp=false;
+  if(e[0]==='pl')okp=PLACE.place(e[4],true);else{okp=placeExtra(e[0]);if(okp&&e[0]==='fire')EXTRA.fires[EXTRA.fires.length-1].fuel=Math.max(0.3,e[3]);}
+  if(okp){CAMP.extra.splice(i,1);if(typeof saveNow==='function')saveNow();}}
+function packedTiles(){if(!CAMP.extra.length)return '';const G={};CAMP.extra.forEach((e,i)=>{const k=e[0]==='pl'?e[4]:e[0];(G[k]=G[k]||{n:0,i,e}).n++;});
+  const ic=k=>typeof icon!=='function'?'':icon(k==='fire'?'campfire':k==='tent'?'sleepbag':/fence|gate|post/.test(k)?'hammer':'backpack');
+  return '<p class="pnote">Packed with your camp. Pitching camp sets them up around it again, or tap one to put it down in front of you.</p><div class="invGrid">'+Object.keys(G).map(k=>LOOT.tile(ic(k),PACKN(G[k].e),G[k].n,{campx:G[k].i},'','Put down: '+PACKN(G[k].e))).join('')+'</div>';}
+function unpackExtras(ax,az){if(!CAMP.extra.length)return 0;const r0=player.rot,left=[];let n=0;
+  for(const E of CAMP.extra){const [k,dx,dz,v]=E;
+    if(k==='pl'){const x=ax+dx,z=az+dz;if(!inWater(x,z)&&PLACE.putAt(E[4],x,z,v))n++;else left.push(E);continue;}
+    let spot=null;
+    for(const rr of[0,0.8,1.6,2.4,3.2])for(let a=0;a<6.28&&!spot;a+=rr?0.785:7){const x=ax+dx+Math.cos(a)*rr,z=az+dz+Math.sin(a)*rr,R=k==='tent'?0.9:0.6;
+      if(!blocked(x,z,R,'rim')&&!inWater(x,z)&&hyp(x-FIRE.x,z-FIRE.z)>(k==='tent'?2.2:1.2)&&!(TENT&&hyp(x-TENT.x,z-TENT.z)<(k==='tent'?2.4:1.8)))spot=[x,z];}
+    if(!spot){left.push(E);continue;}EXAT=spot;if(k==='tent')player.rot=v-Math.PI;if(placeExtra(k)){n++;if(k==='fire')EXTRA.fires[EXTRA.fires.length-1].fuel=v;}else left.push(E);}
+  EXAT=null;player.rot=r0;CAMP.extra=left;return n;}
+{const _pk=packCamp;packCamp=function(){const was=CAMP.state==='set',ax=was?FIRE.x:player.x,az=was?FIRE.z:player.z;
+  if(!was&&!extraNear(player.x,player.z,3.5))return _pk();
+  if(was)_pk();const n=packExtras(ax,az);
+  if(!was&&n){if(CAMP.state==='van')CAMP.state='carried';toast('Packed '+n+' built piece'+(n>1?'s':'')+' into your camp kit. Pitch camp to set '+(n>1?'them':'it')+' up again.',3.2);}
+  else if(was&&n)toast('Camp packed, with '+n+' thing'+(n>1?'s':'')+' you built. Find '+(n>1?'them':'it')+' in your inventory under Camp.',3.2);};}
+{const _cc=confirmCampPlace;confirmCampPlace=function(){const had=CAMP.extra.length;_cc();if(CAMP.state==='set'&&had){const n=unpackExtras(FIRE.x,FIRE.z);if(n)setTimeout(()=>toast('Camp pitched, and your '+n+' built piece'+(n>1?'s are':' is')+' set up around it.',3),1200);}};}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
 function extraTick(dt){const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
@@ -9426,7 +9465,7 @@ function saveCollect(){
   S_.seats=SEATS.filter(s_=>!s_.gone&&!s_.carried).map(s_=>[+s_.x.toFixed(2),+s_.z.toFixed(2),+s_.yaw.toFixed(3),CAMP.seats&&CAMP.seats.includes(s_)?1:0]);
   if(carriedSeat)S_.seats.push([+player.x.toFixed(2),+player.z.toFixed(2),0,0]);
   S_.fires=EXTRA.fires.map(f=>[+f.x.toFixed(2),+f.z.toFixed(2),+f.fuel.toFixed(3)]);
-  S_.tents=EXTRA.tents.map(t=>[+t.x.toFixed(2),+t.z.toFixed(2),+t.t.rotation.y.toFixed(3)]);
+  S_.campX=CAMP.extra.slice();S_.tents=EXTRA.tents.map(t=>[+t.x.toFixed(2),+t.z.toFixed(2),+t.t.rotation.y.toFixed(3)]);
   try{S_.cab=CABINKIT.save();}catch(e){}
   if(pet)S_.pet=[pet.bond||100,pet.cmd||'follow',+pet.x.toFixed(2),+pet.z.toFixed(2)];
   if(SPWN)S_.spawn=SPWN.slice();
@@ -9456,7 +9495,7 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
     const r0=player.rot;
     for(const [x,z,f] of j.fires||[]){EXAT=[x,z];if(placeExtra('fire'))EXTRA.fires[EXTRA.fires.length-1].fuel=f;}
     for(const [x,z,ry] of j.tents||[]){EXAT=[x,z];player.rot=ry-Math.PI;placeExtra('tent');}
-    EXAT=null;player.rot=r0;
+    EXAT=null;player.rot=r0;if(Array.isArray(j.campX))CAMP.extra=j.campX.slice();
     if(j.cab)try{CABINKIT.load(j.cab);}catch(e){console.warn('cabins',e);}
     if(j.st)for(const k in j.st){if(k==='catches'){if(Array.isArray(j.st.catches))st.catches=j.st.catches.slice(0,3);continue;}if(k in st||typeof j.st[k]!=='undefined')st[k]=j.st[k];}
     /* you, standing where you left off (beside the van if you were driving) */

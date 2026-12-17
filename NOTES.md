@@ -334,3 +334,11 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Drone group scaled 1.2. Nav lights: front white and green steady, rear red blinking, top double-flash strobe, each with an additive halo sprite; laid on the baked drone's bounding box. A soft PointLight under the placed drone.
 - Controller: a lit screen plane plus a halo, and a PointLight (`faceL`) just above it that lights the hiker's face while he flies. All the lights stay in the scene at intensity 0 when unused, so turning them on causes no shader recompiles.
 - `#drRTH`: a Return to Home pill at bottom centre on every device (it replaces the touch Home button). Tap again to cancel. H still works.
+
+## Dec 17 d — built camp pieces pack with camp; drone takeoff
+- Pack up camp (P, the dock button, or the main tent) now also packs every built campfire, tent and piece of furniture (including log piles) within 30 m. Fences, gates and posts stay put, and so does anything inside a cabin. P also works next to a built fire or tent when the main camp is already packed.
+- Packed pieces sit in `CAMP.extra` (saved as S_.campX) and show as tiles in the inventory under Camp; tapping a tile puts that piece down in front of you. Pitching camp sets them back up around the new fire at their old offsets, nudged onto clear ground.
+- `PLACE.place(k,free)` places without spending sticks; `PLACE.putAt` and `PLACE.remove` are exported.
+- Drone: no landing pad (the drone sits on the ground; D.pad is still the home point). Scale 1.5. Speed 60% lower (5.6 / 2.4 m/s, climb 2.4, RTH ≤6).
+- Takeoff (`D.toff`, 3.2 s): an over-the-shoulder view of the drone climbing slowly to about 2.5 m, then the drone camera and HUD take over.
+- Controller face light: 1.8 intensity over 1.1 m. Glow under the drone lowered to 0.45–0.55.
