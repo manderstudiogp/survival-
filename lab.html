@@ -6846,10 +6846,10 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
     st[k]=(st[k]||0)+c;if(k==='backpack')LOOT.pack();
     toast('You take the '+LOOT.nice(n)+'.'+(k==='backpack'?' You can carry half as much again now.':''),2.6);return true;},
   use(k){const r=LOOT.ROWS.find(q=>q[0]===k);if(!r||!r[4]||!(st[k]>0))return;const msg=r[4]();if(msg===null){toast('Stand by your campfire to use that.',2);return;}st[k]--;toast(msg,2.6);},
-  html(ic){const rows=LOOT.ROWS.filter(r=>(st[r[0]]||0)>0),guns=Object.keys(LOOT.NICE).filter(n=>LOOT.gun(n)&&(st['g_'+n]||0)>0);if(!rows.length&&!guns.length)return '';if(!rows.length)return window.GUN?GUN.html(ic):'';
+  html(ic){const rows=LOOT.ROWS.filter(r=>(st[r[0]]||0)>0),guns=Object.keys(LOOT.NICE).filter(n=>LOOT.gun(n)&&(st['g_'+n]||0)>0);const ex=(window.GUN?GUN.html(ic):'')+(window.DRONE?DRONE.html(ic):'');if(!rows.length)return ex;
     let h='<h4>'+ic('backpack')+'Supplies</h4><table>';
     for(const r of rows)h+='<tr><td>'+ic(r[2])+r[1]+'</td><td><b>'+st[r[0]]+'</b></td><td style="text-align:right">'+(r[3]?'<button data-use="'+r[0]+'">'+r[3]+'</button>':'')+'</td></tr>';
-    return h+'</table>'+(window.GUN?GUN.html(ic):'');}};
+    return h+'</table>'+ex;}};
 /* ---------- GUNS (Dec 16 b): the 11 Hi3D guns (models/cabinkit.json) in the hiker's hands. Own a gun (loot) -> it goes on a quick-select
    slot (st.gs1..gs3); 1-3 draws it (again = put away), 0 or H puts it away. Drawn: rifles two-handed, pistols one-handed; the selected
    gun rides on the back (long guns) or the right hip (pistols) while put away, and the draw/holster blends it between holster and hands
@@ -7104,7 +7104,158 @@ window.GUN=(()=>{
       inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;if(!LAB)PROPS.taken.add(sp.id);}}});});
     console.log('Gun table at '+sx.toFixed(1)+', '+sz.toFixed(1));});}
   return {SPEC,get aimK(){return G.aimK;},get shotT(){return G.shotT;},get sx(){return G.sx;},get sz(){return G.sz;},get fovNow(){return G.fovNow;},get drawn(){return G.drawn;},get cur(){return G.cur;},
-    S:G,hitWolf,killWolf,CORPSES,got,draw,holster,toggle,reload,fire,pre,post,cam,fov,look,eat,html,setSlot,obj,march};
+    S:G,ik,hitWolf,killWolf,CORPSES,got,draw,holster,toggle,reload,fire,pre,post,cam,fov,look,eat,html,setSlot,obj,march};
+})();
+/* ---------- DRONE (Dec 16 e): a Mavic-style quadcopter, after the "Alpenglow" prototype. You start with the kit (drone, controller, landing
+   pad: st.drone/droneRC/dronePad). Inventory "Set down" puts the pad in front of you with the drone on it; at the pad "Fly the drone"
+   (or Inventory "Fly") switches to the controller: the hiker stands holding it and the view is the drone's gimbal camera (V: chase view).
+   GPS hover: let go of the sticks and it brakes and holds (velocity eases to the stick target), tilts into motion, drifts a little in
+   wind and storms. WASD move, Space/Shift up/down, Q/E or arrows turn, arrow up/down tilt the gimbal (-90..+15), Z/X or wheel zoom
+   1-4x, C photo (into the camera album), H Return to Home (climbs clear, flies to the pad, lands, hands control back), Esc/F back to
+   the hiker (it holds its hover). Battery drains in flight (faster cold, at night, in storms), auto Return to Home at 10%, falls out of
+   the sky at 0; recharges when landed. Signal weak past 250 m, lost past 400 m (auto Return to Home). Touch: the move stick flies,
+   drag turns and tilts, buttons for up/down/home/photo/view/exit. Hooks: DRONE.pre (after GUN.pre), DRONE.cam/fov (camera line),
+   DRONE.post (after GUN.post), camAdj -> DRONE.look. ---------- */
+window.DRONE=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0);
+  const D={placed:false,on:false,air:false,dead:false,pad:V(),pos:V(),vel:V(),yaw:0,tp:0,tr:0,gim:-12,zoom:1,bat:100,rth:false,rthPh:0,chase:false,keys:{},said10:false,lost:false,up:0,dn:0,fov:60,snap:false,touchRTH:0};
+  /* --- model: built in code to match the low-poly paper look (the Hi3D drone sheet can replace it later) --- */
+  const M=(c,r=0.6,me=0.1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:me,flatShading:true});
+  const grey=M(0x5b6068,0.5,0.25),dark=M(0x2a2d33,0.6,0.2),lite=M(0x9aa0a8,0.5,0.2);
+  const g=new THREE.Group();g.visible=false;scene.add(g);
+  {const body=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.06,0.26),grey);body.position.y=0.07;g.add(body);
+   const top=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.03,0.18),lite);top.position.set(0,0.11,-0.01);g.add(top);
+   const nose=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.05,0.06),grey);nose.position.set(0,0.065,0.15);g.add(nose);
+   const cam=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),dark);cam.position.set(0,0.035,0.17);g.add(cam);
+   const lens=new THREE.Mesh(new THREE.CircleGeometry(0.016,10),new THREE.MeshBasicMaterial({color:0x1b3550}));lens.position.set(0,0.035,0.2);g.add(lens);}
+  const rotors=[],discMat=new THREE.MeshBasicMaterial({color:0xd8dde3,transparent:true,opacity:0.0,depthWrite:false,side:THREE.DoubleSide});
+  for(const[sx,sz]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const ax=0.19*sx,az=0.15*sz;
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.018,Math.hypot(ax,az)),dark);arm.position.set(ax/2,0.075,az/2);arm.rotation.y=Math.atan2(ax,az);g.add(arm);
+    const mot=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.03,8),dark);mot.position.set(ax,0.09,az);g.add(mot);
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.06,0.012),dark);leg.position.set(ax,0.045,az);g.add(leg);
+    const r=new THREE.Group();r.position.set(ax,0.11,az);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.003,0.022),lite);r.add(bl);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(0.105,18),discMat);disc.rotation.x=-Math.PI/2;r.add(disc);g.add(r);rotors.push({r,bl,dir:sx*sz});
+    const led=new THREE.Mesh(new THREE.SphereGeometry(0.008,6,4),new THREE.MeshBasicMaterial({color:sz>0?(sx>0?0x55ff77:0xff4433):0xffffff}));led.position.set(ax,0.072,az+0.02*sz);g.add(led);}
+  const pad=new THREE.Group();pad.visible=false;scene.add(pad);
+  {const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#e0612e';x.beginPath();x.arc(64,64,63,0,7);x.fill();
+   x.strokeStyle='#f4ece0';x.lineWidth=5;x.beginPath();x.arc(64,64,46,0,7);x.stroke();x.fillStyle='#f4ece0';x.font='bold 64px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('H',64,68);
+   const m=new THREE.Mesh(new THREE.CircleGeometry(0.42,28),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:0.8}));m.rotation.x=-Math.PI/2;m.position.y=0.015;m.receiveShadow=true;pad.add(m);}
+  const rc=new THREE.Group();rc.visible=false;scene.add(rc);
+  {const b=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.03,0.09),dark);rc.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.006,0.06),new THREE.MeshBasicMaterial({color:0x5ab4e6}));s.position.set(0,0.018,-0.005);rc.add(s);
+   for(const sx of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.05,0.006),dark);a.position.set(0.06*sx,0.04,0.035);rc.add(a);}}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  /* --- sound: a filtered buzz that rises with throttle and speed --- */
+  let S=null;function buzz(on,f,v){try{const c=SND.ctx;if(!c||!SND.master)return;if(on&&!S){const o1=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),gn=c.createGain();o1.type='sawtooth';o2.type='sawtooth';o2.detune.value=14;lp.type='lowpass';lp.frequency.value=1400;gn.gain.value=0;
+      o1.connect(lp);o2.connect(lp);lp.connect(gn);gn.connect(SND.master);o1.start();o2.start();S={o1,o2,gn};}
+    if(!S)return;const t=c.currentTime;S.o1.frequency.setTargetAtTime(f,t,0.08);S.o2.frequency.setTargetAtTime(f*1.5,t,0.08);S.gn.gain.setTargetAtTime(on?v:0,t,0.15);}catch(e){}}
+  /* --- inventory + placing --- */
+  const have=()=>(st.drone||0)>0;
+  function setDown(){if(!have()||D.placed)return;if(!st.playing||(car&&car.occupied)||player.canoe){toast('Find solid ground first.',1.6);return;}
+    let x=player.x+Math.sin(player.rot)*1.6,z=player.z+Math.cos(player.rot)*1.6;const w=waterAt(x,z);if((w!==null&&w!==undefined)||blocked(x,z,0.4,player.level||'rim')){x=player.x;z=player.z;}
+    D.placed=true;D.dead=false;D.pad.set(x,heightAt(x,z,player.level||'rim'),z);pad.position.copy(D.pad);pad.visible=true;D.pos.set(x,D.pad.y+0.02,z);D.vel.set(0,0,0);D.yaw=player.rot;D.air=false;D.rth=false;
+    g.visible=true;place();toast('Landing pad down, drone on it. Walk up and Fly the drone.',2.6);paint();}
+  function packUp(){if(!D.placed||D.air||D.on)return;D.placed=false;pad.visible=false;g.visible=false;toast('Drone and pad packed away.',1.8);paint();}
+  function fly(){if(!D.placed){setDown();if(!D.placed)return;}if(D.dead){toast('The drone is down: walk to it and pick it up.',2.2);return;}if(D.bat<3){toast('Battery flat: let it charge on the pad.',2);return;}
+    if(window.GUN&&GUN.drawn)GUN.holster();D.on=true;D.lost=false;D.rth=false;D.said10=D.bat<=10;document.body.classList.add('droneOn');if(!D.air)D.vel.y=2.2;try{sndInit&&sndInit();}catch(e){}paint();}
+  function exit(){D.on=false;D.rth=false;document.body.classList.remove('droneOn');D.keys={};D.up=D.dn=0;}
+  function rth(){if(!D.air)return;D.rth=true;D.rthPh=0;toast('Return to Home.',1.4);}
+  /* --- photos go into the same album as the camera --- */
+  function snap(){if(!D.on)return;requestAnimationFrame(()=>{try{const img=renderer.domElement.toDataURL('image/jpeg',0.9),alt=Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim'));
+      const p={id:'p'+Date.now(),img,meta:{lens:Math.round(24*D.zoom),N:2.8,T:1/500,iso:100,S:0,time:$('clockTxt').textContent,place:regionAt(D.pos.x,D.pos.z),at:Date.now(),drone:{alt:+alt.toFixed(1),zoom:+D.zoom.toFixed(1),gimbal:Math.round(D.gim)}}};
+      PDB.put(p).then(()=>{try{phCount();}catch(e){}});U_.flash.style.opacity='0.85';setTimeout(()=>U_.flash.style.opacity='0',90);toast('Photo saved to the album (B).',1.4);}catch(e){toast('Could not save the photo.',1.6);}});}
+  /* --- per frame --- */
+  const tv=V(),fw=V(),rt=V();
+  function pre(dt){if(!D.init){D.init=1;if(st.drone===undefined){st.drone=1;st.droneRC=1;st.dronePad=1;}}
+    if(!D.placed)return;const night=(typeof nightAmt==='function')?nightAmt():0,I=(typeof W!=='undefined'&&W.I)||0;
+    const gy=heightAt(D.pos.x,D.pos.z,'rim'),wl=waterAt(D.pos.x,D.pos.z),floorY=Math.max(gy,(wl!==null&&wl!==undefined)?wl+(typeof TIDE!=='undefined'?TIDE.h:0):-1e9);
+    const onPad=hyp(D.pos.x-D.pad.x,D.pos.z-D.pad.z)<0.5,landY=onPad?D.pad.y+0.02:floorY+0.02;
+    tv.set(0,0,0);let thr=0;
+    if((D.air||D.on)&&!D.dead){const dist=hyp(D.pos.x-player.x,D.pos.z-player.z);
+      if(dist>400&&!D.rth){D.lost=true;D.rth=true;D.rthPh=0;toast('Signal lost: the drone is coming home.',2.4);}
+      if(D.bat<=10&&!D.said10&&!D.rth){D.said10=true;D.rth=true;D.rthPh=0;toast('Battery 10%: Return to Home.',2.4);}
+      if(D.rth){const dx=D.pad.x-D.pos.x,dz=D.pad.z-D.pos.z,dh=Math.hypot(dx,dz);let clear=gy;for(let i=1;i<=6;i++){const t=i/6;clear=Math.max(clear,heightAt(D.pos.x+dx*t,D.pos.z+dz*t,'rim'));}
+        const safe=clear+12;if(dh>0.4){if(D.pos.y<safe-1){tv.y=5;tv.x=dx/dh*2;tv.z=dz/dh*2;}else{const sp=Math.min(12,dh*1.6);tv.x=dx/dh*sp;tv.z=dz/dh*sp;tv.y=clamp((safe-D.pos.y)*0.8,-3,3);}D.yaw=lerpAng(D.yaw,Math.atan2(dx,dz),Math.min(1,dt*2));}
+        else{tv.y=D.pos.y-landY>2?-4.5:-1.2;tv.x=dx*2;tv.z=dz*2;}}
+      else if(D.on){const k=D.keys;let p=(k.KeyW||k.KeyUp_?1:0)-(k.KeyS?1:0),r=(k.KeyD?1:0)-(k.KeyA?1:0),y=(k.KeyQ||k.ArrowLeft?1:0)-(k.KeyE||k.ArrowRight?1:0);thr=(k.Space||D.up?1:0)-(k.ShiftLeft||k.ShiftRight||D.dn?1:0);
+        if(typeof joy!=='undefined'&&hyp(joy.x,joy.y)>0.15){p=-joy.y;r=joy.x;}
+        if(k.ArrowUp)D.gim=clamp(D.gim+45*dt,-90,15);if(k.ArrowDown)D.gim=clamp(D.gim-45*dt,-90,15);
+        D.yaw+=y*1.65*dt;fw.set(Math.sin(D.yaw),0,Math.cos(D.yaw));rt.set(-Math.cos(D.yaw),0,Math.sin(D.yaw));
+        const sp=k.ControlLeft?6:14;tv.addScaledVector(fw,p*sp).addScaledVector(rt,r*sp);tv.y=thr*6;}
+      /* wind drift: a slow wander, stronger in storms; the GPS hover pulls it back when the sticks are free */
+      const wt=T*0.3;if(D.air){tv.x+=Math.sin(wt*1.3+1)*(0.25+2.5*I);tv.z+=Math.cos(wt*0.9)*(0.25+2.5*I);}
+      const damp=tv.lengthSq()>0.5?4.2:6;D.vel.lerp(tv,Math.min(1,dt*damp));
+      if(D.air)D.bat=Math.max(0,D.bat-dt*0.42*(1+0.35*night+0.6*I+(D.pos.y-gy>80?0.3:0)));
+      if(D.bat<=0){D.dead=true;D.rth=false;toast('Battery dead: the drone drops out of the sky.',2.6);}}
+    else if(D.dead&&D.air){D.vel.y-=9.8*dt;D.vel.x*=Math.exp(-0.5*dt);D.vel.z*=Math.exp(-0.5*dt);}
+    else{D.vel.set(0,0,0);}
+    D.pos.addScaledVector(D.vel,dt);
+    if(D.pos.y<landY){if(D.air&&(D.vel.y<-0.05||D.dead||D.rth)){const hard=D.vel.y<-4;D.air=false;D.vel.set(0,0,0);
+        if(D.dead){toast(hard?'The drone crashes into the ground.':'The drone is down.',2);exit();}else if(D.rth){D.rth=false;toast(D.lost?'Back home. Signal again.':'Landed on the pad.',1.8);exit();}}
+      D.pos.y=landY;if(D.vel.y<0)D.vel.y=0;}
+    else if(D.pos.y>landY+0.06)D.air=true;
+    D.pos.y=Math.min(D.pos.y,floorY+160);
+    if(!D.air&&!D.dead)D.bat=Math.min(100,D.bat+dt*1.2);
+    /* look */
+    const lv=V(D.vel.x,0,D.vel.z),c=Math.cos(-D.yaw),s=Math.sin(-D.yaw);const lz=lv.x*s+lv.z*c,lx=lv.x*c-lv.z*s;
+    D.tp+=(clamp(lz*0.022,-0.3,0.3)-D.tp)*Math.min(1,dt*7);D.tr+=(clamp(-lx*0.022,-0.3,0.3)-D.tr)*Math.min(1,dt*7);
+    g.position.set(D.pos.x,D.pos.y+(D.air&&!D.dead?Math.sin(T*3.2)*0.02:0),D.pos.z);g.rotation.order='YXZ';g.rotation.set(D.tp,D.yaw,D.dead&&D.air?D.tr+T*4:D.tr);
+    const spin=D.air&&!D.dead?1:0;for(const R of rotors){R.r.rotation.y+=R.dir*dt*70*spin;R.bl.visible=!spin;}discMat.opacity=0.32*spin;
+    const spd=Math.hypot(D.vel.x,D.vel.z);buzz(D.air&&!D.dead,150+spd*6+thr*30,(D.on?0.05:0.04*clamp(1-hyp(D.pos.x-player.x,D.pos.z-player.z)/60,0,1)));
+    hud();}
+  /* the drone's camera (gimbal, horizon locked) or a chase view */
+  function cam(dt){if(!D.on)return;camera.rotation.order='YXZ';
+    if(D.chase){const b=V(-Math.sin(D.yaw)*3.4,1.4,-Math.cos(D.yaw)*3.4);camera.position.copy(D.pos).add(b);const gy=heightAt(camera.position.x,camera.position.z,'rim')+0.3;if(camera.position.y<gy)camera.position.y=gy;camera.lookAt(D.pos.x,D.pos.y+0.2,D.pos.z);}
+    else{camera.position.set(D.pos.x+Math.sin(D.yaw)*0.2,D.pos.y+0.02,D.pos.z+Math.cos(D.yaw)*0.2);camera.rotation.set(D.gim*Math.PI/180,D.yaw+Math.PI,0);}
+    D.fov=60/D.zoom;}
+  /* hiker holds the controller while flying */
+  function post(dt){const show=D.on&&player.g.visible;rc.visible=show;if(!show)return;player.g.updateMatrixWorld(true);
+    const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones;const hh=(window.GUN&&GUN.S.hh)||1.1,hp=V(0,hh*0.72,0.22).applyMatrix4(player.g.matrixWorld);
+    rc.position.copy(hp);player.g.getWorldQuaternion(rc.quaternion);rc.rotateX(0.5);rc.updateMatrixWorld(true);
+    if(B&&window.GUN&&GUN.ik){for(const[sd,up,lo,hd,px]of[[-1,B.armR,B.foreR,B.handR,-0.9],[1,B.armL,B.foreL,B.handL,0.9]]){const t=V(0.075*sd,0,0.01).applyMatrix4(rc.matrixWorld),pole=V(px,-0.8,-0.2).applyQuaternion(rc.quaternion).normalize();GUN.ik(up,lo,hd,t,pole,1);}}}
+  /* drag: yaw + gimbal; wheel: zoom */
+  function look(dyaw,dpitch,dzoom){if(!D.on)return false;if(dyaw)D.yaw-=dyaw*0.012;if(dpitch)D.gim=clamp(D.gim-dpitch*0.6,-90,15);if(dzoom)D.zoom=clamp(D.zoom-dzoom*0.02,1,4);return true;}
+  addEventListener('keydown',e=>{if(!D.on)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;const c=e.code;e.stopImmediatePropagation();
+    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(c))e.preventDefault();D.keys[c]=true;if(e.repeat)return;
+    if(c==='KeyC'||c==='Enter')snap();else if(c==='KeyH')rth();else if(c==='KeyV')D.chase=!D.chase;else if(c==='Escape'||c==='KeyF')exit();
+    else if(c==='KeyZ'||c==='Equal')D.zoom=clamp(D.zoom+0.5,1,4);else if(c==='KeyX'||c==='Minus')D.zoom=clamp(D.zoom-0.5,1,4);
+    else if(c==='KeyW'||c==='KeyA'||c==='KeyS'||c==='KeyD'||c==='Space'||c==='KeyQ'||c==='KeyE'){if(D.rth&&!D.lost&&D.bat>10){D.rth=false;}}},true);
+  addEventListener('keyup',e=>{D.keys[e.code]=false;},true);
+  /* --- HUD + touch buttons --- */
+  const U_={};
+  {const css=document.createElement('style');css.textContent=
+    '#drHud{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;display:none;padding:7px 14px;border-radius:12px;background:rgba(18,22,26,.55);color:#eef3f2;font:700 12px Nunito,sans-serif;letter-spacing:.3px;white-space:nowrap;pointer-events:none;text-align:center}'+
+    'body.droneOn #drHud{display:block}#drHud .bar{display:inline-block;width:70px;height:8px;border-radius:4px;background:rgba(255,255,255,.2);vertical-align:middle;margin:0 4px;overflow:hidden}#drHud .bar i{display:block;height:100%;background:#7fd38a}'+
+    '#drHud .low i{background:#e8623e}#drHud small{display:block;font-weight:600;opacity:.75;margin-top:3px}#drHud b.w{color:#ffb35c}'+
+    '#drFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:7}'+
+    '#drFrame{position:fixed;inset:6vmin;border:1.5px solid rgba(255,255,255,.35);border-radius:10px;pointer-events:none;z-index:5;display:none}body.droneOn #drFrame{display:block}body.droneOn.drChase #drFrame{display:none}'+
+    'body.droneOn #gunBar,body.droneOn #gunX,body.droneOn #gunScope{display:none!important}'+
+    '.drBtn{display:none}body.droneOn.touch .drBtn{display:block}#drUp{right:22px;bottom:200px;width:62px;height:62px}#drDn{right:22px;bottom:128px;width:62px;height:62px}'+
+    '#drHome{right:96px;bottom:200px;width:62px;height:62px;font-size:12px}#drSnap{right:96px;bottom:128px;width:62px;height:62px;font-size:12px}#drView{right:22px;bottom:272px;width:52px;height:52px;font-size:11px}#drExit{right:84px;bottom:272px;width:52px;height:52px;font-size:11px}'+
+    'body.droneOn.touch #actBtn,body.droneOn.touch #runBtn{display:none!important}';document.head.appendChild(css);
+   const h=document.createElement('div');h.id='drHud';document.body.appendChild(h);U_.hud=h;const f=document.createElement('div');f.id='drFlash';document.body.appendChild(f);U_.flash=f;
+   const fr=document.createElement('div');fr.id='drFrame';document.body.appendChild(fr);
+   const tb=(id,t,down,up)=>{const b=document.createElement('button');b.id=id;b.className='tbtn drBtn';b.textContent=t;$('touch').appendChild(b);
+     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});if(up){b.addEventListener('pointerup',e=>{e.stopPropagation();up();});b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}};
+   tb('drUp','▲',()=>D.up=1,()=>D.up=0);tb('drDn','▼',()=>D.dn=1,()=>D.dn=0);tb('drHome','Home',rth);tb('drSnap','Photo',snap);tb('drView','View',()=>D.chase=!D.chase);tb('drExit','Exit',exit);}
+  let hudS='',hudT=0;
+  function hud(){if(!D.on)return;if((hudT-=1/30)>0)return;hudT=0.1;document.body.classList.toggle('drChase',D.chase);
+    const gy=heightAt(D.pos.x,D.pos.z,'rim'),alt=Math.max(0,D.pos.y-gy),dist=Math.hypot(D.pos.x-D.pad.x,D.pos.z-D.pad.z),sig=hyp(D.pos.x-player.x,D.pos.z-player.z),spd=Math.hypot(D.vel.x,D.vel.z),b=Math.ceil(D.bat);
+    const s='ALT '+alt.toFixed(1)+' m · DIST '+dist.toFixed(0)+' m · '+spd.toFixed(1)+' m/s · <span class="bar'+(b<=20?' low':'')+'"><i style="width:'+b+'%"></i></span>'+b+'% · GIMBAL '+Math.round(D.gim)+'° · '+D.zoom.toFixed(1)+'x'+
+      (sig>250?' · <b class="w">'+(sig>400?'SIGNAL LOST':'WEAK SIGNAL')+'</b>':'')+(D.rth?' · <b class="w">RETURNING HOME</b>':'')+
+      (document.body.classList.contains('touch')?'':'<small>WASD move · Space/Shift up/down · Q/E turn · ↑↓ gimbal · Z/X zoom · C photo · H home · V view · Esc back</small>');
+    if(s!==hudS){hudS=s;U_.hud.innerHTML=s;}}
+  function place(){if(D.ia)return;D.ia=1;
+    inter.push({get x(){return D.pad.x;},get z(){return D.pad.z;},r:1.6,bias:-0.25,on:()=>D.placed&&!D.on&&!D.air&&!D.dead&&hyp(D.pos.x-D.pad.x,D.pos.z-D.pad.z)<0.6,label:()=>'Fly the drone ('+Math.ceil(D.bat)+'%)',can:()=>true,act(){fly();}});
+    inter.push({get x(){return D.pad.x+0.6;},get z(){return D.pad.z;},r:1.6,bias:-0.3,on:()=>D.placed&&!D.on&&!D.air&&!D.dead&&hyp(D.pos.x-D.pad.x,D.pos.z-D.pad.z)<0.6,label:()=>'Pack up the drone',can:()=>true,act(){packUp();}});
+    inter.push({get x(){return D.pos.x;},get z(){return D.pos.z;},r:1.5,bias:-0.2,on:()=>D.placed&&!D.on&&!D.air&&(D.dead||hyp(D.pos.x-D.pad.x,D.pos.z-D.pad.z)>=0.6),label:()=>D.dead?'Pick up the downed drone':'Pick up the drone',can:()=>true,
+      act(){D.dead=false;D.pos.set(D.pad.x,D.pad.y+0.02,D.pad.z);D.vel.set(0,0,0);toast('You carry the drone back to its pad.',1.8);}});
+    inter.push({get x(){return D.pad.x;},get z(){return D.pad.z;},r:2.2,bias:-0.1,on:()=>D.placed&&!D.on&&D.air&&!D.dead,label:()=>'Take the controller ('+Math.ceil(D.bat)+'%)',can:()=>true,act(){fly();}});}
+  function paint(){try{if(!$('invBody').closest('[hidden]')&&typeof paintInv==='function')paintInv();}catch(e){}}
+  function html(ic){if(!have())return '';const s=D.on?'flying':D.air?'hovering':D.dead?'down':D.placed?'on its pad':'packed';
+    return '<h4>'+ic('backpack')+'Drone</h4><table><tr><td>Quadcopter, controller, landing pad</td><td>'+s+' · '+Math.ceil(D.bat)+'%</td><td style="text-align:right;white-space:nowrap">'+
+      (D.placed?'':'<button data-drone="setup">Set down</button> ')+(D.on?'':'<button data-drone="fly">Fly</button> ')+(D.placed&&!D.air&&!D.on?'<button data-drone="pack">Pack up</button>':'')+'</td></tr></table>';}
+  function cmd(c){if(c==='setup')setDown();else if(c==='fly'){if(typeof toggleIP==='function')toggleIP(false);fly();}else if(c==='pack')packUp();paint();}
+  return {D,get on(){return D.on;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
 })();
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
@@ -7721,7 +7872,7 @@ $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.mk){const n=Math.min(+b.dataset.mk,Math.floor(st.sticks/5),CAP.logs-st.logs);if(n>0){st.sticks-=n*5;st.logs+=n;}}
   else if(b.dataset.camp){startCampPlace();}
   else if(b.dataset.use){LOOT.use(b.dataset.use);}
-  else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}
+  else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}else if(b.dataset.drone){DRONE.cmd(b.dataset.drone);}
   else if(b.dataset.campvan){CAMP.state='van';toast('Camp box loaded in the van.',2);}
   else if(b.dataset.mv&&tg){const k=b.dataset.k,inv=tg==='van'?car.inv:tg.inv,cap=tg==='van'?VANCAP[k]:1000,want=b.dataset.n==='all'?1e9:+b.dataset.n;
     if(b.dataset.mv==='take'){const n=Math.min(want,inv[k]||0,CAP[k]-(st[k]||0));inv[k]-=n;st[k]=(st[k]||0)+n;netCrate(tg,k,-n);}else{const n=Math.min(want,st[k]||0,cap-(inv[k]||0));inv[k]=(inv[k]||0)+n;st[k]-=n;netCrate(tg,k,n);}}
@@ -7916,7 +8067,7 @@ function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.
 const CX=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD?[-128,128]:MAP==='ocean'?[-92,92]:[-13,12];
 function snapCam(){camT.set(clamp(player.x,CX[0],CX[1]),player.y,clamp(player.z,CZ[0],CZ[1]));Object.assign(camCur,camGoal());setCamOff();}
 let camDirty=false,camSaveT=0;
-function camAdj(dyaw,dpitch,dzoom){if(window.GUN&&GUN.look(dyaw,dpitch,dzoom))return;if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
+function camAdj(dyaw,dpitch,dzoom){if(window.DRONE&&DRONE.look(dyaw,dpitch,dzoom))return;if(window.GUN&&GUN.look(dyaw,dpitch,dzoom))return;if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
 function resetView(){L.camDist=DEF.camDist;L.camPitch=DEF.camPitch;L.camYaw=DEF.camYaw;camDirty=true;camSaveT=0.3;}
 {
   const cv=renderer.domElement,ptrs=new Map();let pinch=0;
@@ -7957,7 +8108,8 @@ function sim(dt,night){
   {const yw=camCur.y*Math.PI/180,c=Math.cos(yw),sn=Math.sin(yw),wx=ix*c+iz*sn,wz=-ix*sn+iz*c;ix=wx;iz=wz;}
   if(car&&car.occupied){driveTick(dt);ix=0;iz=0;len=0;}
   if(player.canoe){canoeDrive(player.canoe,dt,ix,iz,len);ix=0;iz=0;len=0;}
-  if(window.GUN&&GUN.aimK>0.4){ix*=0.45;iz*=0.45;len*=0.45;}   /* aiming: a slow careful walk */
+  if(window.GUN&&GUN.aimK>0.4){ix*=0.45;iz*=0.45;len*=0.45;}
+  if(window.DRONE&&DRONE.on){ix=0;iz=0;len=0;}   /* flying the drone: the hiker stands still */   /* aiming: a slow careful walk */
   if(player.pose){if(len>0.3){player.pose=null;player.seat=null;}else{len=0;ix=0;iz=0;st.energy=Math.min(100,st.energy+dt*(player.pose==='lie'?0.9:0.45));
     if(player.seat){player.x+=(player.seat.sx-player.x)*Math.min(1,dt*6);player.z+=(player.seat.sz-player.z)*Math.min(1,dt*6);player.rot=lerpAng(player.rot,player.seat.face,1-Math.exp(-6*dt));}}}
   const moving=len>0.12&&!player.climb,running=moving&&(keys.run||runHeld)&&st.energy>3;keys.runActive=running;
@@ -8051,7 +8203,7 @@ function visuals(dt){
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
   U.exposure.value=L.exposure*wxExp*expoCur;U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
   UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k);UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
-  UT.focusZ.value=window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1));
+  UT.focusZ.value=window.DRONE&&DRONE.on?45:window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.15:1));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
   fireLight.intensity*=1+0.9*W.I;
   U.lp.value[0].set(FIRE.x,0.9,FIRE.z);U.lc.value[0].set(1,0.5,0.18).multiplyScalar(fireLight.intensity*0.11*L.glow*(1+1.4*W.I));
@@ -8112,7 +8264,7 @@ function visuals(dt){
   if(fish.state==='reel'){const fb=$('fbMark');fb.style.left=(fish.m*100).toFixed(1)+'%';$('fbProg').style.width=(fish.p*100).toFixed(1)+'%';
     const tt=fish.m>0.66?'Too tight! Ease off':fish.m<0.38?(isTouch?'Reel in! Hold Use':'Reel in! Hold E'):'Hold it in the green…';if($('fbTitle').textContent!==tt)$('fbTitle').textContent=tt;}
   player.g.rotation.x+=(lean-Math.PI/2*(player.lieK||0)-player.g.rotation.x)*Math.min(1,dt*12);{const nt=night>0.4,ax=nt?-0.6:Math.sin(ph)*sw*0.8,az=nt?0.38:0,k=Math.min(1,dt*8);player.arms[1].rotation.x+=(ax-player.arms[1].rotation.x)*k;player.arms[1].rotation.z+=(az-player.arms[1].rotation.z)*k;}
-  poseAnimals(dt);updBubbles(dt);upd3D(dt);if(window.GUN)GUN.post(dt);if(OCL)OCL.post(dt);owlTick(dt,night);watcherTick(dt,night);shipTick(dt);vanTick(night);updRipples(dt,night);updLine();updWeather(dt,night);CABINKIT.update(dt);updBuildPanel(dt);netTick(dt);sndTick(dt,night);if(carriedSeat){carriedSeat.me.position.set(player.x+Math.sin(player.rot)*0.5,player.y+0.75,player.z+Math.cos(player.rot)*0.5);carriedSeat.me.rotation.set(0,player.rot+Math.PI/2,0);}updInvPanel(dt);updMapCompass();if(CAMP.state!=='set'){campBox.visible=CAMP.state==='carried';if(campBox.visible){campBox.position.set(player.x-Math.sin(player.rot)*0.35,player.y+0.9,player.z-Math.cos(player.rot)*0.35);campBox.rotation.y=player.rot;}}else campBox.visible=false;updTrees(dt,st.playing&&!st.busy);updChips(dt);
+  poseAnimals(dt);updBubbles(dt);upd3D(dt);if(window.GUN)GUN.post(dt);if(window.DRONE)DRONE.post(dt);if(OCL)OCL.post(dt);owlTick(dt,night);watcherTick(dt,night);shipTick(dt);vanTick(night);updRipples(dt,night);updLine();updWeather(dt,night);CABINKIT.update(dt);updBuildPanel(dt);netTick(dt);sndTick(dt,night);if(carriedSeat){carriedSeat.me.position.set(player.x+Math.sin(player.rot)*0.5,player.y+0.75,player.z+Math.cos(player.rot)*0.5);carriedSeat.me.rotation.set(0,player.rot+Math.PI/2,0);}updInvPanel(dt);updMapCompass();if(CAMP.state!=='set'){campBox.visible=CAMP.state==='carried';if(campBox.visible){campBox.position.set(player.x-Math.sin(player.rot)*0.35,player.y+0.9,player.z-Math.cos(player.rot)*0.35);campBox.rotation.y=player.rot;}}else campBox.visible=false;updTrees(dt,st.playing&&!st.busy);updChips(dt);
   // camera follows the hiker; zoom, tilt and turn are limited
   const tx=clamp(player.x,CX[0],CX[1]),tz=clamp(player.z,CZ[0],CZ[1]);camT.x+=(tx-camT.x)*(1-Math.exp(-4*dt));camT.z+=(tz-camT.z)*(1-Math.exp(-4*dt));camT.y+=(player.y-camT.y)*(1-Math.exp(-3*dt));
   {const g=camGoal(),k=1-Math.exp(-7*dt);camCur.d+=(g.d-camCur.d)*k;camCur.p+=(g.p-camCur.p)*k;camCur.y=wrapDeg(camCur.y+wrapDeg(g.y-camCur.y)*k);setCamOff();
@@ -8141,7 +8293,7 @@ function visuals(dt){
      const hx=_ov.x+fx*0.4,hy=_ov.y+0.75,hz=_ov.z+fz*0.4,e_=ok*ok*(3-2*ok);
      camera.position.set(camera.position.x+(hx-camera.position.x)*e_,camera.position.y+(hy-camera.position.y)*e_,camera.position.z+(hz-camera.position.z)*e_);
      _ov.set(camT.x+(hx+fx*12-camT.x)*e_,camT.y+(hy+fy*12-camT.y)*e_,camT.z+(hz+fz*12-camT.z)*e_);camera.lookAt(_ov);}
-   if(window.GUN)GUN.cam(dt);const fv=window.GUN?GUN.fov(38+34*ok):38+34*ok;if(Math.abs(camera.fov-fv)>0.05){camera.fov=fv;camera.updateProjectionMatrix();}}
+   if(window.GUN)GUN.cam(dt);if(window.DRONE)DRONE.cam(dt);const fv=window.DRONE&&DRONE.on?DRONE.fov:window.GUN?GUN.fov(38+34*ok):38+34*ok;if(Math.abs(camera.fov-fv)>0.05){camera.fov=fv;camera.updateProjectionMatrix();}}
   phCam(dt);
   /* crescent moon: rises after dusk, peaks at midnight, sets before dawn; its reflection travels along the river */
   {const mt=(st.t-0.5)/0.5,up=mt>0&&mt<1?Math.sin(Math.PI*mt):0;moon.material.opacity=night*smooth(0,0.15,up);moon.visible=moon.material.opacity>0.01;
@@ -8187,7 +8339,7 @@ function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
 function frame(now){requestAnimationFrame(frame);frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
-  if(st.playing&&!st.busy)sim(dt,night);indoorTick(dt);if(window.GUN)GUN.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
+  if(st.playing&&!st.busy)sim(dt,night);indoorTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}

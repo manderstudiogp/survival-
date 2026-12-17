@@ -237,3 +237,18 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   Wounded wolves flee 8 s. Blood puff at the hit. Kill: the wolf leaves play (dead, role 'dead', out of WILD.pack) and a copy of its model tips
   onto its side over 0.55 s (scripted fall, not physics). "Skin the wolf": +1 fur, +2 bones, +2 raw meat (new LOOT rows fur/bone/meat, no use yet).
 - Next: deer the same way (hide + meat), cooking meat on a fire (cooked = 2 days of energy), then the blue beanie hiker from characters_hi3d.
+
+## Drone (Dec 16 e), after the "Alpenglow" prototype
+- window.DRONE (after GUN). Start kit: st.drone/droneRC/dronePad = 1 (given on first frame if missing, old saves too). Inventory "Drone":
+  Set down (pad 1.6 m ahead, drone on it), Fly, Pack up. At the pad: "Fly the drone (n%)", "Pack up the drone"; a landed/downed drone
+  away from the pad: "Pick up..." (back onto the pad); while it hovers on its own: "Take the controller".
+- Flight (prototype physics): stick target velocity (14 m/s, Ctrl = slow 6), Space/Shift +-6 m/s, Q/E or <- -> yaw 1.65 rad/s, velocity eases
+  to the target (4.2, braking 6) = GPS hover; tilt follows local velocity; hover bob; wind wander (stronger with W.I). Gimbal camera
+  (YXZ, horizon locked, -90..+15, arrows / vertical drag), zoom 1-4x (Z/X, wheel; fov 60/zoom), V chase view, C photo -> PDB album
+  (meta.drone alt/zoom/gimbal), H Return to Home (climb to 12 m over the highest ground on the way, fly to the pad, descend, land, hand back),
+  Esc/F back to the hiker (it keeps hovering). The hiker stands still holding the controller (GUN.ik on both arms).
+- Battery 100%: -0.42%/s in the air (x more at storms/altitude >80 m), auto RTH at 10%, falls at 0 (tumbles, crash), +1.2%/s when landed.
+  Signal: weak > 250 m, lost > 400 m -> auto RTH. Buzz sound (two detuned saws, pitch with speed). HUD #drHud (alt, dist, speed, battery,
+  gimbal, zoom, warnings, key hints), frame lines in camera view. Touch: move stick flies, buttons up/down/Home/Photo/View/Exit, drag yaw/tilt.
+- Model built in code (paper look); swap for the baked drones_hi3d drone later (drones.blend is in sheets_dec16). Not done yet from the
+  handoff: landmark pinning from photos, battery items / van-solar charging, pick-up-from-table step (kit starts in the Inventory instead).
