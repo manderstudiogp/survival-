@@ -328,3 +328,9 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 ## Dec 17 b — hiker frost follows body warmth
 - The hiker no longer takes the world snow cover, which used to whiten him the moment he left the fire's melt circle (the "chameleon" look). His materials get `userData.hikerSnow`, and the shader uses `SNOWU.uChill` for them instead of the melt circle.
 - `chillTick`: target = 0 when he is warm (within 3.5 m of a lit fire, indoors, or in the truck); otherwise smoothstep of warmth 55→12. Frost eases in slowly (~0.035/s, about a minute to full) and clears fast (0.7/s).
+
+## Dec 17 c — longer days, drone lights, RTH button
+- CYCLE 240 → 480 s: days are twice as long.
+- Drone group scaled 1.2. Nav lights: front white and green steady, rear red blinking, top double-flash strobe, each with an additive halo sprite; laid on the baked drone's bounding box. A soft PointLight under the placed drone.
+- Controller: a lit screen plane plus a halo, and a PointLight (`faceL`) just above it that lights the hiker's face while he flies. All the lights stay in the scene at intensity 0 when unused, so turning them on causes no shader recompiles.
+- `#drRTH`: a Return to Home pill at bottom centre on every device (it replaces the touch Home button). Tap again to cancel. H still works.
