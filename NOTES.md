@@ -256,3 +256,14 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   centred on the drone with radius 340 m (touch 230; alpine), fog density -82%, fog starts 30 m out, mist -60%, tilt-shift off, DOF blur x0.15.
 - Dock Inventory was blank: `body:not(.menuOpen) .panel{display:none!important}` beat `#dkBody .panel{display:block}` -> now !important.
   Inventory lists every LOOT row (0 = dimmed, no use button), and Weapons always shows (ammo per calibre, "No guns yet" hint).
+
+## Drone kit baked + set-down animation + icon Inventory (Dec 16 f)
+- models/dronekit.* (drone 2600 tris, controller 1400, landing_pad 700; 512 px bakes, KIT_AO=0.4, KIT_SIZE=2048). Pipeline: tools/cfg/drones_dec16.json
+  (groups: 0 controller, 1 case, 2 quadcopter, 3 batteries, 4 tool board, 5 charger, 6 gimbal, 7 solar, 8 pad, 9 spare props) ->
+  tools/hi3d_split.py -> props2_bl.py in drones.blend (sheets_dec16; run lo/bake/far inside bpy.context.temp_override(window, VIEW_3D area),
+  the MCP context has no area) -> blender_kit_pack.py. Drone nose (gimbal end) is 13.9 deg off +z in the bake: mesh turned -0.243.
+  Loaded at start (kitGet) and swapped in for the code-built stand-ins; no spinning props (blades are part of the mesh).
+- Set down = 2.2 s animation (DRONE.D.anim): bend at the waist (spine/chest/neck), right-arm IK to the ground, pad appears at 40%, the drone
+  rides in the right hand and is put on the pad at 72%, stand up. The hiker can't walk during it. Fly holds the controller (both-arm IK).
+- Inventory sections are icon tiles (.invGrid/.invT via LOOT.tile): Supplies (tap to use), Weapons (gun thumbnails, mag, tap = equip/put away;
+  ammo tiles), Drone (Set down / Fly / Pack up). The carry/van/crate table stays a table (it has the transfer buttons).

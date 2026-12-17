@@ -1,0 +1,10 @@
+{
+  "_doc": "Dec 16 drone sheet (drones_hi3d.glb) -> dronekit for tools/hi3d_split.py. Groups: 0 controller, 1 hard case, 2 quadcopter, 3 batteries, 4 tool board, 5 charger, 6 gimbal camera, 7 solar panel, 8 landing pad, 9 spare propellers.",
+  "kits": {
+    "dronekit": {"src": "drones_hi3d.glb", "items": [
+      {"name": "drone", "g": 2, "size": {"h": 0.34}, "tris": 2600, "far": 300, "cat": "drone"},
+      {"name": "controller", "g": 0, "size": {"h": 0.17}, "tris": 1400, "far": 200, "cat": "drone"},
+      {"name": "landing_pad", "g": 8, "level": "panel", "noyaw": true, "size": {"x": 0.7, "z": 0.7}, "tris": 700, "far": 120, "cat": "drone"}
+    ]}
+  }
+}
