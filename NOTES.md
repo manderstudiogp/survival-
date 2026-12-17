@@ -321,3 +321,6 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   canteen, pills, med kit; gear (tool wall, shelf, crate, small table) = ammo, fuel, binoculars, backpack, med kit, 30% a gun; any = old mix.
 - Paper trail: up to 30 supplies (touch 18) on the ring road shoulders and lake shores (ids trail:i, saved). Cars: every wreck and parked car
   can be searched once ("Search the [rusted] <car>", 1-2 finds, ids wreck:i / car:i). Outer land: up to 7 more wrecks (touch 4).
+- Built fires = full campfires (Dec 17 b): the spawn fire's animation is now a factory mkFire(group) (tongues, coals, sparks, smoke; careful:
+  `mkFX` is a different, later particle factory) and every built fire gets its own instance (f.fx.tick in extraTick). activeFire() = the lit
+  fire nearest you (spawn or built): the fire PointLight, its fog glow (U.lp[0]) and the snow melt circle (SNOWU.uFire) follow it.
