@@ -686,7 +686,7 @@ const WXK=ALP&&!/[?&]wk=1/.test(location.search)?2:1;
 const ALPC=ALP&&!/[?&]nocoast/.test(location.search);
 /* its layout comes from a seed (the Visual Lab's "New map" button rolls a new one): every noise the world build reads is shifted by it */
 let ALPSEED=7;if(ALP){try{ALPSEED=+localStorage.getItem('plw-alp-seed')||7;}catch(e){}}const ALPO=[(ALPSEED*137.13)%911,(ALPSEED*71.37)%733];
-const LIM=MAP==='ocean'?29:18, RHW=2.1, CYCLE=240;
+const LIM=MAP==='ocean'?29:18, RHW=2.1, CYCLE=480;   /* Dec 17: days twice as long (was 240 s) */
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1];const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1e-9),0,1);return hyp(x-a[0]-t*dx,z-a[1]-t*dz);};
 const noise=(x,z)=>Math.sin(x*0.31+1.3)*Math.cos(z*0.27)+0.5*Math.sin((x-z)*0.19+2);
 let TRAILS=[];
@@ -7301,12 +7301,31 @@ window.DRONE=(()=>{
   {const b=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.03,0.09),dark);rc.add(b);const s=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.006,0.06),new THREE.MeshBasicMaterial({color:0x5ab4e6}));s.position.set(0,0.018,-0.005);rc.add(s);
    for(const sx of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(0.006,0.05,0.006),dark);a.position.set(0.06*sx,0.04,0.035);rc.add(a);}}
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  /* Dec 17: drone 20% bigger, nav lights with soft halos (front white/green steady, rear red blinking, top strobe) and a glow light under it;
+     the controller gets a lit screen whose light falls on the hiker's face. Lights live in the scene with intensity 0 when unused, so no shader recompiles. */
+  g.scale.setScalar(1.2);
+  const haloTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.25,'rgba(255,255,255,0.55)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+  const NAV=[];const LG=new THREE.Group();g.add(LG);
+  function navLight(col,size,kind){const o=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(0.014,8,6),new THREE.MeshBasicMaterial({color:col})),h=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:col,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+    b.userData.noSnow=1;h.scale.setScalar(size);o.add(b,h);LG.add(o);NAV.push({o,b,h,kind,size});return o;}
+  function layLights(bx){for(const n of NAV)LG.remove(n.o);NAV.length=0;const x=bx.max.x*0.82,xn=bx.min.x*0.82,z=bx.max.z*0.82,zn=bx.min.z*0.82,y=bx.min.y+(bx.max.y-bx.min.y)*0.4;
+    navLight(0xffffff,0.16,'s').position.set(x,y,z);navLight(0x7dff9a,0.16,'s').position.set(xn,y,z);navLight(0xff3b30,0.2,'b').position.set(x,y,zn);navLight(0xff3b30,0.2,'b').position.set(xn,y,zn);
+    navLight(0xffffff,0.3,'t').position.set((bx.min.x+bx.max.x)/2,bx.max.y+0.01,(bx.min.z+bx.max.z)/2);}
+  layLights(new THREE.Box3(new THREE.Vector3(-0.25,0,-0.25),new THREE.Vector3(0.25,0.12,0.25)));
+  const dGlow=new THREE.PointLight(0xbfe6ff,0,3.2,2);scene.add(dGlow);
+  const scrMat=new THREE.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity:0.95});scrMat.userData.noSnow=1;
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.1,0.062),scrMat);scr.rotation.x=-Math.PI/2;scr.position.set(0,0.03,-0.005);rc.add(scr);
+  const scrH=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color:0x7cc8ff,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.55}));scrH.scale.setScalar(0.22);scrH.position.copy(scr.position);rc.add(scrH);
+  const faceL=new THREE.PointLight(0x8fd0ff,0,2.0,1.6);scene.add(faceL);
+  function lightsTick(){const T=performance.now()/1000,on=g.visible&&D.placed;dGlow.intensity=on?(D.air?0.9:0.7)+0.15*Math.sin(T*2.2):0;if(on){g.getWorldPosition(dGlow.position);dGlow.position.y+=0.35;}
+    for(const n of NAV){let k=1;if(n.kind==='b')k=(T%1.2)<0.55?1:0.08;else if(n.kind==='t'){const u=T%1.6;k=(u<0.07||(u>0.2&&u<0.27))?1:0;}n.h.visible=k>0.05;n.h.scale.setScalar(n.size*(0.6+0.4*k)*(D.air?1.15:1));}
+    const rs=rc.visible;faceL.intensity=rs?2.4:0;if(rs){scr.getWorldPosition(faceL.position);const up=V(0,0.16,0);faceL.position.add(up);scrMat.opacity=0.88+0.08*Math.sin(T*7);}}
   /* the baked Hi3D kit (models/dronekit: drone, controller, landing_pad) replaces the code-built stand-ins when it loads.
      The drone's nose (gimbal end) points 13.9 deg off +z in the bake, hence the -0.243 turn. */
   function loadKit(){if(D.kitT)return;D.kitT=1;kitGet('dronekit',(A,M)=>{const mat=kitMatOf('dronekit',M),mk=(n,ry)=>{const m=new THREE.Mesh(A[n],mat);m.rotation.y=ry||0;m.castShadow=true;m.receiveShadow=true;return m;};
-    if(A.drone){for(const c of g.children)c.visible=false;g.add(mk('drone',-0.243));D.baked=true;}
+    if(A.drone){for(const c of g.children)if(c!==LG)c.visible=false;const dm=mk('drone',-0.243);g.add(dm);D.baked=true;A.drone.computeBoundingBox();LG.rotation.y=-0.243;layLights(A.drone.boundingBox);}
     if(A.landing_pad){for(const c of pad.children)c.visible=false;pad.add(mk('landing_pad'));}
-    if(A.controller){for(const c of rc.children)c.visible=false;const m=mk('controller',Math.PI);m.position.set(0,-0.06,0);rc.add(m);}});}
+    if(A.controller){for(const c of rc.children)if(c!==scr&&c!==scrH)c.visible=false;const m=mk('controller',Math.PI);m.position.set(0,-0.06,0);rc.add(m);}});}
   /* --- sound: a filtered buzz that rises with throttle and speed --- */
   let S=null;function buzz(on,f,v){try{const c=SND.ctx;if(!c||!SND.master)return;if(on&&!S){const o1=c.createOscillator(),o2=c.createOscillator(),lp=c.createBiquadFilter(),gn=c.createGain();o1.type='sawtooth';o2.type='sawtooth';o2.detune.value=14;lp.type='lowpass';lp.frequency.value=1400;gn.gain.value=0;
       o1.connect(lp);o2.connect(lp);lp.connect(gn);gn.connect(SND.master);o1.start();o2.start();S={o1,o2,gn};}
@@ -7375,7 +7394,7 @@ window.DRONE=(()=>{
     else{camera.position.set(D.pos.x+Math.sin(D.yaw)*0.2,D.pos.y+0.02,D.pos.z+Math.cos(D.yaw)*0.2);camera.rotation.set(D.gim*Math.PI/180,D.yaw+Math.PI,0);}
     D.fov=60/D.zoom;}
   /* hiker holds the controller while flying */
-  function post(dt){if(D.anim&&player.g.visible){setAnim();return;}const show=D.on&&player.g.visible;rc.visible=show;if(!show)return;player.g.updateMatrixWorld(true);
+  function post(dt){lightsTick();if(D.anim&&player.g.visible){setAnim();return;}const show=D.on&&player.g.visible;rc.visible=show;if(!show)return;player.g.updateMatrixWorld(true);
     const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones;const hh=(window.GUN&&GUN.S.hh)||1.1,hp=V(0,hh*0.72,0.22).applyMatrix4(player.g.matrixWorld);
     rc.position.copy(hp);player.g.getWorldQuaternion(rc.quaternion);rc.rotateX(0.5);rc.updateMatrixWorld(true);
     if(B&&window.GUN&&GUN.ik){for(const[sd,up,lo,hd,px]of[[-1,B.armR,B.foreR,B.handR,-0.9],[1,B.armL,B.foreL,B.handL,0.9]]){const t=V(0.075*sd,0,0.01).applyMatrix4(rc.matrixWorld),pole=V(px,-0.8,-0.2).applyQuaternion(rc.quaternion).normalize();GUN.ik(up,lo,hd,t,pole,1);}}}
@@ -7405,6 +7424,7 @@ window.DRONE=(()=>{
     '#drFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:7}'+
     '#drFrame{position:fixed;inset:6vmin;border:1.5px solid rgba(255,255,255,.35);border-radius:10px;pointer-events:none;z-index:5;display:none}body.droneOn #drFrame{display:block}body.droneOn.drChase #drFrame{display:none}'+
     'body.droneOn #gunBar,body.droneOn #gunX,body.droneOn #gunScope{display:none!important}'+
+    '#drRTH{display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:60;padding:9px 18px;border-radius:22px;border:1px solid rgba(255,255,255,0.35);background:rgba(20,28,36,0.62);color:#fff;font:600 14px Nunito,sans-serif;letter-spacing:0.02em;cursor:pointer;backdrop-filter:blur(4px)}#drRTH small{opacity:0.6;margin-left:6px}#drRTH:hover{background:rgba(224,97,46,0.8)}body.droneOn #drRTH{display:block}body.droneOn.drRet #drRTH{background:rgba(224,97,46,0.85)}body.touch #drRTH small{display:none}body.droneOn.touch #drHome{display:none}'+
     '.drBtn{display:none}body.droneOn.touch .drBtn{display:block}#drUp{right:22px;bottom:200px;width:62px;height:62px}#drDn{right:22px;bottom:128px;width:62px;height:62px}'+
     '#drHome{right:96px;bottom:200px;width:62px;height:62px;font-size:12px}#drSnap{right:96px;bottom:128px;width:62px;height:62px;font-size:12px}#drView{right:22px;bottom:272px;width:52px;height:52px;font-size:11px}#drExit{right:84px;bottom:272px;width:52px;height:52px;font-size:11px}'+
     'body.droneOn.touch #actBtn,body.droneOn.touch #runBtn{display:none!important}';document.head.appendChild(css);
@@ -7412,9 +7432,11 @@ window.DRONE=(()=>{
    const fr=document.createElement('div');fr.id='drFrame';document.body.appendChild(fr);
    const tb=(id,t,down,up)=>{const b=document.createElement('button');b.id=id;b.className='tbtn drBtn';b.textContent=t;$('touch').appendChild(b);
      b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();down();});if(up){b.addEventListener('pointerup',e=>{e.stopPropagation();up();});b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);}};
-   tb('drUp','▲',()=>D.up=1,()=>D.up=0);tb('drDn','▼',()=>D.dn=1,()=>D.dn=0);tb('drHome','Home',rth);tb('drSnap','Photo',snap);tb('drView','View',()=>D.chase=!D.chase);tb('drExit','Exit',exit);}
+   tb('drUp','▲',()=>D.up=1,()=>D.up=0);tb('drDn','▼',()=>D.dn=1,()=>D.dn=0);tb('drHome','Home',rth);tb('drSnap','Photo',snap);tb('drView','View',()=>D.chase=!D.chase);tb('drExit','Exit',exit);
+   /* Dec 17: a Return to Home button on every device (H still works) */
+   {const b=document.createElement('button');b.id='drRTH';b.innerHTML='&#8962; Return to Home <small>H</small>';document.body.appendChild(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(D.rth){D.rth=false;toast('Return to Home cancelled.',1.2);}else rth();});}}
   let hudS='',hudT=0;
-  function hud(){if(!D.on)return;if((hudT-=1/30)>0)return;hudT=0.1;document.body.classList.toggle('drChase',D.chase);
+  function hud(){if(!D.on)return;if((hudT-=1/30)>0)return;hudT=0.1;document.body.classList.toggle('drChase',D.chase);document.body.classList.toggle('drRet',!!D.rth);{const rb=$('drRTH');if(rb){const t=D.rth?'Returning… tap to cancel':'&#8962; Return to Home'+(document.body.classList.contains('touch')?'':' <small>H</small>');if(rb.dataset.t!==t){rb.dataset.t=t;rb.innerHTML=t;}}}
     const gy=heightAt(D.pos.x,D.pos.z,'rim'),alt=Math.max(0,D.pos.y-gy),dist=Math.hypot(D.pos.x-D.pad.x,D.pos.z-D.pad.z),sig=hyp(D.pos.x-player.x,D.pos.z-player.z),spd=Math.hypot(D.vel.x,D.vel.z),b=Math.ceil(D.bat);
     const s='ALT '+alt.toFixed(1)+' m · DIST '+dist.toFixed(0)+' m · '+spd.toFixed(1)+' m/s · <span class="bar'+(b<=20?' low':'')+'"><i style="width:'+b+'%"></i></span>'+b+'% · GIMBAL '+Math.round(D.gim)+'° · '+D.zoom.toFixed(1)+'x'+
       (sig>250?' · <b class="w">'+(sig>400?'SIGNAL LOST':'WEAK SIGNAL')+'</b>':'')+(D.rth?' · <b class="w">RETURNING HOME</b>':'')+
