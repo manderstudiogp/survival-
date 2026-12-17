@@ -252,3 +252,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   gimbal, zoom, warnings, key hints), frame lines in camera view. Touch: move stick flies, buttons up/down/Home/Photo/View/Exit, drag yaw/tilt.
 - Model built in code (paper look); swap for the baked drones_hi3d drone later (drones.blend is in sheets_dec16). Not done yet from the
   handoff: landmark pinning from photos, battery items / van-solar charging, pick-up-from-table step (kit starts in the Inventory instead).
+- Drone far view (dk = DRONE.dk, eased): camera near 0.3 / far 1600 (alpine; 1000 elsewhere) while flying, restored after; WORLD culling
+  centred on the drone with radius 340 m (touch 230; alpine), fog density -82%, fog starts 30 m out, mist -60%, tilt-shift off, DOF blur x0.15.
+- Dock Inventory was blank: `body:not(.menuOpen) .panel{display:none!important}` beat `#dkBody .panel{display:block}` -> now !important.
+  Inventory lists every LOOT row (0 = dimmed, no use button), and Weapons always shows (ammo per calibre, "No guns yet" hint).

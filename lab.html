@@ -365,7 +365,7 @@ body.photoMode #menuBtn,body.photoMode #mapCompass,body.photoMode #mapBox,body.p
 .dkHead img{width:34px;height:34px;border-radius:8px}.dkHead span{flex:1;font:22px/1 'Iceland',sans-serif;letter-spacing:3px;text-transform:uppercase}
 .dkHead button{width:30px;height:30px;border-radius:50%;border:1px solid rgba(183,215,208,.35);background:none;color:#E8EEEC;font:16px/1 Nunito,sans-serif;cursor:pointer}
 #dkBody{padding:10px 14px 14px}
-#dkBody .panel,#dkBody #hud{position:static!important;display:block;width:auto;max-height:none;overflow:visible;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#dkBody .panel,#dkBody #hud{position:static!important;display:block!important;width:auto;max-height:none;overflow:visible;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #dkBody .lpHead{display:none}
 #dkBody h4,.dkH{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font:16px/1 'Iceland',sans-serif;letter-spacing:2.5px;text-transform:uppercase;color:#E8EEEC}
 #dkBody h4::before,.dkH::before{content:'';width:22px;height:2px;background:#B7D7D0}
@@ -6846,9 +6846,9 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
     st[k]=(st[k]||0)+c;if(k==='backpack')LOOT.pack();
     toast('You take the '+LOOT.nice(n)+'.'+(k==='backpack'?' You can carry half as much again now.':''),2.6);return true;},
   use(k){const r=LOOT.ROWS.find(q=>q[0]===k);if(!r||!r[4]||!(st[k]>0))return;const msg=r[4]();if(msg===null){toast('Stand by your campfire to use that.',2);return;}st[k]--;toast(msg,2.6);},
-  html(ic){const rows=LOOT.ROWS.filter(r=>(st[r[0]]||0)>0),guns=Object.keys(LOOT.NICE).filter(n=>LOOT.gun(n)&&(st['g_'+n]||0)>0);const ex=(window.GUN?GUN.html(ic):'')+(window.DRONE?DRONE.html(ic):'');if(!rows.length)return ex;
+  html(ic){const rows=LOOT.ROWS.filter(r=>r[0]!=='ammo'||(st.ammo||0)>0),guns=Object.keys(LOOT.NICE).filter(n=>LOOT.gun(n)&&(st['g_'+n]||0)>0);const ex=(window.GUN?GUN.html(ic):'')+(window.DRONE?DRONE.html(ic):'');if(!rows.length)return ex;
     let h='<h4>'+ic('backpack')+'Supplies</h4><table>';
-    for(const r of rows)h+='<tr><td>'+ic(r[2])+r[1]+'</td><td><b>'+st[r[0]]+'</b></td><td style="text-align:right">'+(r[3]?'<button data-use="'+r[0]+'">'+r[3]+'</button>':'')+'</td></tr>';
+    for(const r of rows){const n=st[r[0]]||0;h+='<tr'+(n?'':' style="opacity:.45"')+'><td>'+ic(r[2])+r[1]+'</td><td><b>'+n+'</b></td><td style="text-align:right">'+(r[3]&&n?'<button data-use="'+r[0]+'">'+r[3]+'</button>':'')+'</td></tr>';}
     return h+'</table>'+ex;}};
 /* ---------- GUNS (Dec 16 b): the 11 Hi3D guns (models/cabinkit.json) in the hiker's hands. Own a gun (loot) -> it goes on a quick-select
    slot (st.gs1..gs3); 1-3 draws it (again = put away), 0 or H puts it away. Drawn: rifles two-handed, pistols one-handed; the selected
@@ -7084,7 +7084,7 @@ window.GUN=(()=>{
     if(h!==G.barS){G.barS=h;U.bar.innerHTML=h;U.bar.hidden=!any;}}
   function paint(){G.barT=0;if(typeof INV!=='undefined'&&!$('invBody').closest('[hidden]')&&typeof paintInv==='function')try{paintInv();}catch(e){}}
   /* Inventory: Weapons section */
-  function html(ic){const list=NAMES.filter(own);if(!list.length)return '';fix();if(G.A&&!G.thumb.done)thumbs();
+  function html(ic){const list=NAMES.filter(own);if(!list.length)return '<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">No guns yet: search cabins, sheds and lookouts.</p><table><tr>'+['rifle','pistol','shell'].map(c=>'<td>'+CAL[c]+' <b>'+(st['am_'+c]||0)+'</b></td>').join('')+'</tr></table>';fix();if(G.A&&!G.thumb.done)thumbs();
     let h='<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">'+(G.drawn&&G.cur?'In hand: <b>'+LOOT.nice(G.cur)+'</b> · '+mag(G.cur)+'/'+SPEC[G.cur].mag+' loaded':'Nothing in hand.')+' 1-3 draw, 0 or H put away, hold right mouse to aim, left click to fire, R reloads.</p><table>';
     for(const n of list){const s=SPEC[n],on=G.drawn&&G.cur===n,sl=[1,2,3].find(i=>st['gs'+i]===n);
       h+='<tr><td>'+(G.thumb[n]?'<img src="'+G.thumb[n]+'" alt="" style="width:72px;height:27px;object-fit:contain;vertical-align:-8px;margin-right:6px">':'')+LOOT.nice(n)+(st['g_'+n]>1?' ×'+st['g_'+n]:'')+'</td><td><b>'+mag(n)+'</b>/'+s.mag+'</td><td style="text-align:right;white-space:nowrap">'+
@@ -7203,7 +7203,10 @@ window.DRONE=(()=>{
     const spd=Math.hypot(D.vel.x,D.vel.z);buzz(D.air&&!D.dead,150+spd*6+thr*30,(D.on?0.05:0.04*clamp(1-hyp(D.pos.x-player.x,D.pos.z-player.z)/60,0,1)));
     hud();}
   /* the drone's camera (gimbal, horizon locked) or a chase view */
-  function cam(dt){if(!D.on)return;camera.rotation.order='YXZ';
+  D.dk=0;const FAR0=camera.far,NEAR0=camera.near;
+  function cam(dt){D.dk+=((D.on?1:0)-D.dk)*Math.min(1,dt*3);if(D.dk<0.002)D.dk=0;
+    const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
+    if(!D.on)return;camera.rotation.order='YXZ';
     if(D.chase){const b=V(-Math.sin(D.yaw)*3.4,1.4,-Math.cos(D.yaw)*3.4);camera.position.copy(D.pos).add(b);const gy=heightAt(camera.position.x,camera.position.z,'rim')+0.3;if(camera.position.y<gy)camera.position.y=gy;camera.lookAt(D.pos.x,D.pos.y+0.2,D.pos.z);}
     else{camera.position.set(D.pos.x+Math.sin(D.yaw)*0.2,D.pos.y+0.02,D.pos.z+Math.cos(D.yaw)*0.2);camera.rotation.set(D.gim*Math.PI/180,D.yaw+Math.PI,0);}
     D.fov=60/D.zoom;}
@@ -7255,7 +7258,7 @@ window.DRONE=(()=>{
     return '<h4>'+ic('backpack')+'Drone</h4><table><tr><td>Quadcopter, controller, landing pad</td><td>'+s+' · '+Math.ceil(D.bat)+'%</td><td style="text-align:right;white-space:nowrap">'+
       (D.placed?'':'<button data-drone="setup">Set down</button> ')+(D.on?'':'<button data-drone="fly">Fly</button> ')+(D.placed&&!D.air&&!D.on?'<button data-drone="pack">Pack up</button>':'')+'</td></tr></table>';}
   function cmd(c){if(c==='setup')setDown();else if(c==='fly'){if(typeof toggleIP==='function')toggleIP(false);fly();}else if(c==='pack')packUp();paint();}
-  return {D,get on(){return D.on;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
+  return {D,get on(){return D.on;},get dk(){return D.dk;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
 })();
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
@@ -8195,14 +8198,14 @@ function visuals(dt){
   const hl=car&&st.truckOn?night:0;truckLight.intensity=2.0*hl*L.head;headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
-  {const ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1+2.2*wi)+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1-ik,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.85*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+30*ik+dk*(30-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.9*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   {const ok=owlCam.k;if(ok>0.001){U.fogDensity.value*=1-0.65*ok;U.fogStart.value=U.fogStart.value*(1-ok)+2*ok;U.mist.value*=1-0.6*ok;}}
   {const hc=hemi.color,sc=sun.color,E=hemi.intensity*(hc.r+hc.g+hc.b)/3+sun.intensity*(sc.r+sc.g+sc.b)/3*0.6;
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
    const damp=1/Math.sqrt(expoCur);fireLight.intensity*=damp;truckLight.intensity*=damp;player.flash.intensity*=damp;}
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
   U.exposure.value=L.exposure*wxExp*expoCur;U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
-  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k);UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
+  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-DRONE.dk:1);UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
   UT.focusZ.value=window.DRONE&&DRONE.on?45:window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.15:1));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
   fireLight.intensity*=1+0.9*W.I;
@@ -8279,7 +8282,7 @@ function visuals(dt){
    camLift+=(Math.max(0,gy-C.y)-camLift)*Math.min(1,dt*4);C.y+=camLift;if(C.y<gy-0.5)C.y=gy-0.5;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   camera.lookAt(camT);
-  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const R2=(owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=camT.x,cz_=camT.z;
+  if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const dOn=window.DRONE&&DRONE.on,R2=(dOn?(isTouch?(ALP?230:170):(ALP?340:240)):owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=dOn?DRONE.D.pos.x:camT.x,cz_=dOn?DRONE.D.pos.z:camT.z;   /* drone: cull around the drone, far wider */
     if(WTREES&&WTREES.vis){WTREES.lastR2=R2;WTREES.vis(cx_,cz_,R2);}
     if(WORLDM){for(const m of WORLDM.ug){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*0.7;}
       for(const m of WORLDM.band){const d=(m.userData.cx-cx_)**2+(m.userData.cz-cz_)**2;m.visible=d<R2*1.3;}}
