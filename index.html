@@ -1736,7 +1736,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;let ws=987654321;const wr=()=>{ws=(Math.imul(
      pebbles rendered from above, seamless) multiply the ground's own colours up close; which tile shows follows the colour already there
      (green: grass, darker green: moss, brown: litter/dirt, grey rock: a little grit), fading out with distance and on steep faces. ?noground: off */
   if(ALP&&!/[?&]noground/.test(location.search)){const TL=new THREE.TextureLoader(),gt=n=>{const t=TL.load('models/ground_'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.encoding=THREE.LinearEncoding;return t;};
-    const GU={tGr:{value:gt('grass')},tMo:{value:gt('moss')},tLi:{value:gt('litter')},tDi:{value:gt('dirt')},tRk:{value:gt('rock')},uGD:{value:0.8}};window.GROUND_GU=GU;
+    const GU={tGr:{value:gt('grass')},tMo:{value:gt('moss')},tLi:{value:gt(/[?&]twigs/.test(location.search)?'litter':'moss')}   /* Dec 18: the litter tile read as a jumble of sticks; forest floor uses the soft moss tile (?twigs: the old litter) */,tDi:{value:gt('dirt')},tRk:{value:gt('rock')},uGD:{value:0.8}};window.GROUND_GU=GU;
     groundMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);if(isTouch)sh.fragmentShader='#define GD_LITE\n'+sh.fragmentShader;
       sh.vertexShader='varying vec3 vGW;varying float vGN;varying vec3 vGNw;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n  vGW=(modelMatrix*vec4(transformed,1.)).xyz;vGNw=normalize(mat3(modelMatrix)*objectNormal);vGN=vGNw.y;');
       sh.fragmentShader='uniform sampler2D tGr,tMo,tLi,tDi,tRk;uniform float uGD;varying vec3 vGW;varying float vGN;varying vec3 vGNw;\n'+
@@ -9969,7 +9969,7 @@ const GR=(()=>{
      blades came out near-black among pale ones, the salt-and-pepper 'static' on the meadow */
   {const ob=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{ob(sh);sh.fragmentShader=sh.fragmentShader.replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack','vIndirectFront').replace('( gl_FrontFacing ) ? vLightFront : vLightBack','vLightFront');};}
   {const ob=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{ob(sh);if(!mat.map)return;
-    sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vUv.x=(vUv.x+(aI.z<0.35?0.:aI.z<0.7?1.:aI.z<0.85?2.:3.))*0.25;');
+    sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vUv.x=(vUv.x+(aI.z<0.5?0.:1.))*0.25;   /* Dec 18: only the two soft meadow clumps; the tall seed-head ones read as piles of twigs */');
     sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>','{vec4 gT=texture2D(map,vUv);float gl=dot(gT.rgb,vec3(.3,.59,.11))/0.49;diffuseColor.rgb*=mix(1.,clamp(gl,0.5,1.35),0.85*(1.-vFar*0.6));}\n#include <alphamap_fragment>');};}
   mat.customProgramCacheKey=()=>'grass3'+(mat.map?'-card':'');
   /* one clump: three tapered, slightly curved blades of 5 triangles, normals tilted up so they light softly like the ground */
@@ -10001,7 +10001,7 @@ const GR=(()=>{
   const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.55):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
+  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
