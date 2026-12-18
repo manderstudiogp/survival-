@@ -353,3 +353,9 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - models/hiker2.json: the owner's Hi3D lumberjack (T-pose), scaled to 1.70 m, decimated to 26k tris in Blender, texture 2048 JPEG. He loads through setChar(10) (KIT.reskin, textured), which is the default unless plw-char is saved or ?oldhiker is in the URL.
 - Why the old hiker looked poor: buildModelChar converts any model to flat paper-craft palette colours per face and drops the texture, so faces lose their eyes and fine detail.
 - Gun hold for Hi3D bodies: guns scale 1.6x (pistols) or 1.25x (long guns) when a Hi3D character is worn; the pistol aim reaches 0.99 of arm length (was 0.92) so the arm straightens. Hands have no finger bones, so the grip is an open hand under the gun.
+
+## Dec 17 g — player lighting, pistol stance, cursor crosshair
+- Character skins now use MeshLambertMaterial (the world's lighting model) with a LinearEncoding map. GLTFLoader marks maps sRGB, but the renderer output is linear, so the player rendered dark.
+- Picker choice is saved under plw-char2 (the old plw-char held a -1 from tapping "Hiker", which kept the old model).
+- Aimed pistol: two-handed stance near the centre line; the left hand IKs to the grip.
+- With a mouse, #gunX follows the cursor and shots ray through the cursor (not on scoped rifles, gamepad or touch).
