@@ -375,3 +375,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Interact prompt: 16.5 px (15.5 on phones, wraps), bigger key cap; stickiness (visuals._pb) keeps the current target unless another is 0.45 m closer, so two things in range don't flicker.
 - Pad in menus: right stick (and left stick past halfway) scrolls the open panel / menu body.
 - Pad in menus: any pointer-cursor element in the open menu (e.g. Build pieces) gets tabindex -1 so the d-pad reaches it and A clicks it.
+- Pad: the Build menu (#bm) counts as a menu (d-pad/stick move, A builds, B closes); first focus skips close (×) buttons.
