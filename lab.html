@@ -6164,7 +6164,12 @@ const bars={h:$('bHunger'),w:$('bWarmth'),e:$('bEnergy')};
 function setBar(el,v){el.querySelector('b').style.width=v.toFixed(1)+'%';el.classList.toggle('low',v<25);}
 function phaseName(t){return t<0.04?'Dawn':t<0.2?'Morning':t<0.32?'Midday':t<0.44?'Afternoon':t<0.53?'Dusk':t<0.96?'Night':'Before dawn';}
 let hudT=0;
-function hud(){setBar(bars.h,st.hunger);setBar(bars.w,st.warmth);setBar(bars.e,st.energy);
+/* Dec 17 h: always-on mini status beside the menu button: food, warmth, energy as thin see-through bars; a bar turns red when low */
+const MINI=(()=>{const css=document.createElement('style');css.textContent='#miniSt{position:fixed;left:64px;top:14px;z-index:6;width:112px;padding:5px 7px 4px;border-radius:9px;background:rgba(20,26,24,.28);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);pointer-events:none;font:800 9.5px/1 Nunito,sans-serif;letter-spacing:.4px;color:rgba(255,248,232,.92);text-shadow:0 1px 2px rgba(0,0,0,.55);transition:opacity .3s}#miniSt div{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:5px;margin:1px 0 3px}#miniSt i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}#miniSt b{display:block;height:100%;border-radius:3px;transition:width .4s}#miniSt .low b{background:#e2553c!important}body.menuOpen #miniSt,body:not(.playing) #miniSt{opacity:0}';document.head.appendChild(css);
+  const el=document.createElement('div');el.id='miniSt';el.setAttribute('aria-label','Status');
+  const R=[['Food','#e0962e'],['Warmth','#e86d3c'],['Energy','#8fc46a']];el.innerHTML=R.map(r=>'<div><span>'+r[0]+'</span><i><b style="background:'+r[1]+'"></b></i></div>').join('');document.body.appendChild(el);
+  const rows=[...el.children];return v=>{v.forEach((x,i)=>{rows[i].querySelector('b').style.width=Math.max(0,Math.min(100,x)).toFixed(0)+'%';rows[i].classList.toggle('low',x<25);});document.body.classList.toggle('playing',!!st.playing);};})();
+function hud(){setBar(bars.h,st.hunger);setBar(bars.w,st.warmth);setBar(bars.e,st.energy);MINI([st.hunger,st.warmth,st.energy]);
   {const pw=$('bWolf');pw.hidden=!pet;if(pet)setBar(pw,pet.bond);document.body.classList.toggle('haspet',!!pet);}
   $('iSticks').textContent=st.sticks+'/'+MAXS;$('iBerries').textContent=st.berries;$('iFish').textContent=st.fish;$('iFire').textContent=st.fuel>0?Math.ceil(st.fuel*100)+'%':'out';
   {const dF=yearDay();$('clockTxt').textContent='Day '+st.day+' · '+(dF<7?'Wet season':dF<13.5?'Winter':'Thaw')+' · '+phaseName(st.t);}
@@ -6352,7 +6357,7 @@ const nearSeat=()=>SEATS.filter(q=>!q.carried).sort((a,b)=>hyp(a.x-player.x,a.z-
 body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMode #actPane{display:none}`;document.head.appendChild(css);
  const b=document.createElement('button');b.id='actBtn';b.className='tbtn';b.textContent='Actions';$('touch').appendChild(b);
  const p=document.createElement('div');p.id='actPane';p.hidden=true;document.body.appendChild(p);
- const A=()=>{const inCar=car&&car.occupied,seat=nearSeat(),nearTent=CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5;return [
+ const A=()=>{const inCar=car&&car.occupied,seat=nearSeat(),nearTent=CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5,nearCamp=CAMP.state==='set'&&TENT&&Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z))<12;return [
    [player.pose==='sit'?'Stand up':seat?'Sit on the log':'Sit down',()=>poseKey('sit'),!inCar,player.pose==='sit'],
    [player.pose==='lie'?'Get up':'Lie down',()=>poseKey('lie'),!inCar,player.pose==='lie'],
    ['Take a nap',napHere,!inCar],['Find flint & fiber',()=>{if(window.forageHint)forageHint();},!inCar],
@@ -6360,7 +6365,7 @@ body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMo
    [carriedSeat?'Put the log down':'Carry the log',seatKey,!inCar&&(!!carriedSeat||!!seat)],
    [st.tool==='pole'?'Put the rod away':'Fishing rod',()=>setTool(st.tool==='pole'?'hands':'pole'),!inCar,st.tool==='pole'],
    ['Inventory',()=>{INV.target=null;toggleIP();},true],['Build',()=>toggleBP(),true],
-   ['Pack up camp',()=>packCamp(),nearTent],['Reset camera',()=>resetView(),true]];};
+   ['Pack up camp',()=>packCamp(),nearCamp],['Reset camera',()=>resetView(),true]];};
  const paint=()=>{const L_=A();p.innerHTML=L_.map((a,i)=>'<button data-i="'+i+'"'+(a[3]?' class="on"':'')+(a[2]?'':' disabled')+'>'+a[0]+'</button>').join('');p._L=L_;};
  b.addEventListener('click',e=>{e.stopPropagation();p.hidden=!p.hidden;if(!p.hidden)paint();});
  p.addEventListener('click',e=>{const k=e.target.closest('button');if(!k||!p._L)return;const a=p._L[+k.dataset.i];if(a&&a[2]){a[1]();p.hidden=true;}});
@@ -8076,7 +8081,7 @@ function poseAnimals(dt){if(LABCTL)labCtlTick(dt);for(const a of animals)if(a.le
 /* ---------- input ---------- */
 const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'run',ShiftRight:'run'};
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
-  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&((CAMP.state==='set'&&TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5)||(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)))){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
+  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&((CAMP.state==='set'&&TENT&&Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z))<6)||(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)))){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
   if(st.playing&&BTB.on&&e.code==='Escape'){btbToggle(false);return;}
   if(st.playing&&(CABINKIT.busy()||!$('bp').hidden||BTB.on)){const c=e.code;
     if(BTB.key&&BTB.key(c)){if(BTB.on)btbToggle(false);return;}
@@ -9391,7 +9396,7 @@ const NG=(()=>{
 /* ===== Actions panel (every action one tap away) + build bar ===== */
 const pressKey=code=>{dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true})),80);};
 const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey('KeyX')],['lie','Lie down','Z',()=>pressKey('KeyZ')],['seat','Carry seat','C',()=>pressKey('KeyC')],
-  ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>pressKey('KeyP')],['setup','Set up camp','',()=>startCampPlace()],
+  ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */const dT=CAMP.state==='set'&&TENT?Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z)):1e9;if(dT<12){if(typeof dockClose==='function')dockClose();packCamp();return;}if(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)){pressKey('KeyP');return;}toast(CAMP.state==='set'?'Walk back to your camp to pack it ('+Math.round(dT)+' m away).':CAMP.state==='van'?'Your camp is already packed in the van.':'Your camp is already packed. You are carrying it.',3);}],['setup','Set up camp','',()=>startCampPlace()],
   ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
 const ACTI={use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
