@@ -406,3 +406,14 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Cabin corners (Dec 18): wall-log candidates now include corner spots (a perpendicular wall's end becomes this log's line; it starts/ends on that wall's line). Near a wall's end (0.9 m) the wall no longer locks the direction, so the chosen direction (R / D-pad) makes a corner instead of extending. Untested headless (target() is internal).
 - Watcher footsteps (Dec 18): wStep() plays a 0.3 s slice of the player's own steps_forest / steps_snow recording (snow when st.snow > 0.45), HRTF-placed at the Watcher, slight pitch variation; replaces the synthetic noise ticks (wRustle) for walking/dashing Watchers and the ship Watcher. Freeze/flee twig snaps still use wRustle.
 - Placement previews (Dec 18): cabin, furniture/fence and camp ghosts are bright mint (fits) / red (not), pulsing, fog:false, toneMapped:false, depthTest off and depthWrite on (so the screen fog thins over them). Plus #ghostMark: a glowing ring + arrow drawn in the page over the active ghost (PLACE.ghostPos, CABINKIT.ghostPos, camp fire spot), visible in whiteouts and glare.
+
+## NEXT SESSION: guided cabin builder (user's spec, Dec 18 4:33 am)
+Problems seen with a controller: logs snap but not into a cabin; walls stop at 5 courses and won't go higher (needs 8-9 to close); a new side doesn't snap at 90 deg to the previous wall; free placement = chaos.
+Plan (replace free-form log placement as the default; keep free mode behind a toggle):
+1. Blueprint: picking "Cabin" shows one ghost outline of the whole footprint (sizes: 2.4x2.4, 3.6x2.4, 4.8x3.6; D-pad turns 90 deg, snaps to grid / to an existing cabin's wall to make a second room). A / E / click confirms the footprint. Clears trees inside + 1 m. Levels on slopes: one base height + a log foundation course under the downhill side.
+2. Sequenced build: every press of A / E / click adds the NEXT log of the plan: course by course, side 1 -> 2 -> 3 -> 4 at 90 deg corners (interlocked), up to CFG.wallCourses (9). Mashing the button builds the whole cabin in order. Sticks spent per log; stops with a message if out.
+3. Then roof: the next presses lay gables, ridge and panels in order (fix autoRoof slot orientation for small squares first: crossed gables bug above).
+4. Then openings: Cut door / Cut window aim at a wall section (crosshair), snapping to log courses; Door / Shutter pieces fill them later.
+5. More rooms: a new blueprint that shares a wall with an existing cabin (snaps to it). Levels: floor planks on a finished level + Stairs (exists) start the next level's blueprint on top.
+6. Take apart (hold Y) removes in reverse plan order.
+Repro of current issues: Quick build or free logs on Alpine with a pad; see screenshots Dec 18 4:03 (walls only extend, no corners).
