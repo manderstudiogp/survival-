@@ -7161,7 +7161,7 @@ window.GUN=(()=>{
     const vis=player.g.visible&&!(car&&car.occupied)&&!player.canoe;o.g.visible=vis;if(!vis)return;
     const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones,s=SPEC[n],two=s.two;player.g.updateMatrixWorld(true);
     /* the paper hiker is ~1.4 m tall: guns scale with him (head height / 1.5) */
-    if(B&&!G.hh){const hy=B.head.getWorldPosition(iA).y-player.y;if(hy>0.5&&hy<2.2){G.hh=hy;G.gs=clamp(hy/1.5,0.55,1.1);}}const gs=G.gs||1;o.g.scale.setScalar(gs);
+    if(B&&!G.hh){const hy=B.head.getWorldPosition(iA).y-player.y;if(hy>0.5&&hy<2.2){G.hh=hy;G.gs=clamp(hy/1.5,0.55,1.1);}}const gs=(G.gs||1)*(typeof CHAR!=='undefined'&&CHAR.cur>=0?(two?1.25:1.6):1);o.g.scale.setScalar(gs);   /* Hi3D bodies have big cartoon hands: guns scale up to match */
     const inv=mx.copy(player.g.matrixWorld).invert(),loc=(b,v,out)=>out.copy(v).applyMatrix4(b.matrixWorld).applyMatrix4(inv);
     const shR=B?loc(B.armR,V(),V()):V(-0.2,1.42,0),arm=B?B.armR.getWorldPosition(iA).distanceTo(B.foreR.getWorldPosition(iB))+iB.distanceTo(B.handR.getWorldPosition(iC)):0.55;
     /* holster: long guns across the back (muzzle up over the right shoulder), pistols at the right hip, muzzle down */
@@ -7171,7 +7171,7 @@ window.GUN=(()=>{
     const ak=G.aimK,rl=G.rel>0?Math.sin(Math.PI*clamp(1-G.rel/G.relL,0,1)):0;
     const p=G.pitch;dv.set(0,Math.sin(p),Math.cos(p));
     if(two){wv.set(0.32,-0.55,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).add(pr.set(0.1,-0.06,0.02)).lerp(pl.copy(shR).add(pr.set(0.14,-0.26,0.02)),1-ak);}
-    else{wv.set(0.06,-0.75,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).addScaledVector(dv,arm*(0.62+0.3*ak)).add(pr.set(0.05*(1-ak),-0.05*(1-ak),0));}
+    else{wv.set(0.06,-0.75,1).normalize();dv.lerp(wv,1-ak).normalize();aP.copy(shR).addScaledVector(dv,arm*(0.62+0.37*ak)).add(pr.set(0.05*(1-ak),-0.05*(1-ak),0));}
     if(rl>0){wv.set(two?0.45:0.3,-0.6,0.8).normalize();dv.lerp(wv,rl).normalize();aP.y-=0.05*rl;}
     aP.addScaledVector(dv,-G.rec*(two?0.07:0.05));dv.y+=G.rec*(two?0.12:0.22);dv.normalize();basis(dv,V(rl*(two?0.6:0.4),1,0).normalize(),aQ);
     const k=G.k,e=k*k*(3-2*k);o.g.position.copy(hP).lerp(aP,e);o.g.position.y+=Math.sin(Math.PI*k)*0.08;tq.copy(hQ).slerp(aQ,e);
