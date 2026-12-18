@@ -654,7 +654,7 @@ const STYLE_PRESETS={
     PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37},
     trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.12,
     ramps:[[0x8A3450,0xB8455A,0xE38274],[0x9A4048,0xD9675A,0xF2A383],[0x74304F,0xA03C5E,0xCF6D7C]],
-    tint:0xF3D2BC,posterize:7}
+    tint:0xF3D2BC,posterize:14}   /* Dec 18: 7 colour steps banded gradients into blocks; 14 keeps the faceted look but smooth light */
 };
 const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
 let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}else if(DEV){try{const k=localStorage.getItem('plw-dev-style');if(k&&STYLE_PRESETS[k])STYLE_KEY=k;}catch(e){}}   /* DEV: the Visual Lab's preset */
@@ -1404,10 +1404,10 @@ scene.fog=null;
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1.5,ALP?240:120);
 
 /* ---------- lighting settings (tuned live from the Light panel) ---------- */
-const DEF={exposure:1,autoExp:0.65,contrast:1.15,saturation:0.86,split:0.7,vignette:0.5,grain:0.035,bloom:0.8,
+const DEF={exposure:1,autoExp:0.65,contrast:1.16,saturation:0.9,split:0.45,vignette:0.42,grain:0.035,bloom:0.8,
   fogDensity:0.065,fogStart:0,mist:0.5,mistFalloff:0.8,mistNoise:0.8,fogBright:1.05,glow:1.4,
   sun:0.95,sunHeight:0.55,ambient:0.7,shadowSoft:4,fire:1.2,flash:1,head:1,reflect:0.45,
-  tilt:0.98,tiltWidth:0.10,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.09,bokeh:1.59,catEye:1,camDist:37,camPitch:38,camYaw:0};
+  tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,camYaw:0};   /* Dec 18 cinematic pass: softer edge blur, gentler split-tone and vignette */
 const CAMK=['camDist','camPitch','camYaw'];
 const PRESETS={
   'Heavy mist':{},
@@ -1419,7 +1419,7 @@ const L=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('plw-light-v3')||localStorage.getItem('plw-light-v2')||'null');const fresh=!localStorage.getItem('plw-light-v3');
   if(sv)for(const k in DEF)if(typeof sv[k]==='number'&&!(fresh&&CAMK.includes(k))&&(DEV||CAMK.includes(k)))L[k]=sv[k];}catch(err){}
 try{if(!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
-try{if(!localStorage.getItem('plw-lens1')){Object.assign(L,{tilt:0.98,tiltWidth:0.10,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.09,bokeh:1.59,catEye:1,camDist:37,camPitch:38});localStorage.setItem('plw-lens1','1');}}catch(err){}
+try{if(!localStorage.getItem('plw-lens2')){Object.assign(L,{tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,split:0.45,vignette:0.42});localStorage.setItem('plw-lens2','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-zoom80')){L.camDist=37;localStorage.setItem('plw-zoom80','1');}}catch(err){L.camDist=37;}
 L.camDist=Math.min(L.camDist,54);L.camPitch=DEF.camPitch;
 if(LAB){for(const k in DEF)L[k]=DEF[k];Object.assign(L,STYLE.L||{});}
@@ -8499,7 +8499,7 @@ function sim(dt,night){
 /* ---------- visuals ---------- */
 const C=hex=>new THREE.Color(hex);
 const K={dayBg:C(P.river),duskBg:C(P.pumpkin).lerp(C(P.truck),0.45),nightBg:C(P.truck).multiplyScalar(0.55).lerp(C(0x3a2f6a),0.5),
-  sunNoon:C(0xfff2df),snowA:C(P.river),snowB:C(P.river).lerp(C(P.white),0.5),sunDusk:C(0xffad66),moon:C(0x9a9cf0),skyDay:C(0xf2f0e4),skyNight:C(0x5a58aa),skyDusk:C(0xffc89a),grDay:C(0x8b7d5c),grNight:C(0x2a2244)};
+  sunNoon:C(0xfff2df),snowA:C(P.river),snowB:C(P.river).lerp(C(P.white),0.5),sunDusk:C(0xffad66),moon:C(0xaac0e6),skyDay:C(0xf2f0e4),skyNight:C(0x5c6d9c),skyDusk:C(0xffc89a),grDay:C(0x8b7d5c),grNight:C(0x30343f)};   /* Dec 18: neutral steel-blue moonlight, not lavender; brighter ground bounce */
 if(STYLE.P)K.duskBg.copy(C(P0.pumpkin).lerp(C(P0.truck),0.45));if(STYLE.K)for(const k in STYLE.K)K[k].set(STYLE.K[k]);
 const tmpC=new THREE.Color(),dir=new THREE.Vector3();
 const compass=$('compass'),prompt=$('prompt'),promptTxt=$('promptTxt');let lastLabel='';
@@ -8514,7 +8514,7 @@ function visuals(dt){
   else{dir.set(-Math.cos(a)*0.8,(-e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.34*L.sun*smooth(0,0.22,-e);sun.color.copy(K.moon);}
   dir.normalize();sun.position.set(player.x+dir.x*30,player.y+dir.y*30,player.z+dir.z*30);sun.target.position.set(player.x,player.y,player.z);
   sun.intensity*=1-0.7*W.I;
-  hemi.intensity=(0.42+0.16*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
+  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
