@@ -6090,11 +6090,11 @@ const PADB=(()=>{
   const DZ=0.18,dz=(x,y)=>{const m=Math.hypot(x,y);if(m<DZ)return[0,0];const k=(m-DZ)/(1-DZ)/m;return[x*k,y*k];};
   function releaseAll(){for(const c in S.held)if(S.held[c])send('keyup',c);S.held={};if(S.joyOurs&&typeof joy!=='undefined'){joy.x=0;joy.y=0;}S.joyOurs=false;if(S.aimOurs&&window.GUN)GUN.S.aiming=false;S.aimOurs=false;}
   function press(c,on){if(!c)return;if(on&&!S.held[c]){S.held[c]=true;send('keydown',c);}else if(!on&&S.held[c]){S.held[c]=false;send('keyup',c);}}
-  const ovl=()=>((document.getElementById('bm')&&!$('bm').hidden)?$('bm'):null)||(!$('intro').classList.contains('hide')?$('intro'):null)||(!$('dockPane').hidden?$('dockPane'):null)||(document.body.classList.contains('menuOpen')?$('gm'):null)||($('dock').classList.contains('open')?$('dock'):null)||document.getElementById('ctrlHint');
+  const ovl=()=>((document.getElementById('bm')&&!$('bm').hidden)?$('bm'):null)||(!$('intro').classList.contains('hide')?$('intro'):null)||(!$('dockPane').hidden?$('dockPane'):null)||(document.body.classList.contains('menuOpen')?$('gm'):null)||(S.dockNav&&$('dock').classList.contains('open')?$('dock'):null);
   /* B: one step back out of whatever is open */
-  function back(){if(document.getElementById('bm')&&!$('bm').hidden){btbToggle(false);return;}if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if($('dock').classList.contains('open')){dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
+  function back(){if(document.getElementById('bm')&&!$('bm').hidden){btbToggle(false);return;}if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if(S.dockNav){S.dockNav=false;if(document.activeElement)document.activeElement.blur();if(!isTouch)return;dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
   /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
-  function menuBtn(){const o=$('dock').classList.contains('open');if(o){dockToggle(false);return;}dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
+  function menuBtn(){if(S.dockNav){S.dockNav=false;if(document.activeElement)document.activeElement.blur();return;}S.dockNav=true;dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
   function menuOpen(){return !!ovl();}
   function focusables(){const root=ovl()||document;if(root!==document)root.querySelectorAll('div,li,span,img,label,a').forEach(e=>{if(!e.hasAttribute('tabindex')&&!e.closest('button')&&getComputedStyle(e).cursor==='pointer'&&!(e.parentElement&&getComputedStyle(e.parentElement).cursor==='pointer'))e.setAttribute('tabindex','-1');});return[...root.querySelectorAll('button,[role=button],input,select,[tabindex]')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&(root===$('dock')||!b.closest('#dock')));}
   function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;document.body.classList.add('padNav');if(!L.includes(cur)){const f=L.find(e=>e.textContent.trim()!=='×'&&!/^Close/.test(e.getAttribute('aria-label')||''))||L[0];f.focus();f.scrollIntoView({block:'nearest'});return;}
@@ -6126,7 +6126,9 @@ const PADB=(()=>{
     const M=padMap(drone?'drone':'foot');
     /* Dec 17 h: Menu opens the dock; a zoom bound to a held button zooms smoothly while held */
     if(!drone&&dn(9)&&M[9]==='KeyM'){menuBtn();}
-    if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
+    {const ch=document.getElementById('ctrlHint');if(ch&&(dn(0)||dn(1))){const k=ch.querySelector('.chOk');if(k)k.click();}}   /* the controls card never blocks play; A or B closes it */
+    const placing=typeof CP!=='undefined'&&CP.on;if(placing&&!drone){for(let i=0;i<bt.length;i++)if(dn(i)&&(M[i]==='Minus'||M[i]==='Equal'))campSizeStep(M[i]==='Minus'?-1:1);}
+    else if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
     for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
     if(drone!==S.wasDrone){for(const c in S.held)if(S.held[c]&&c!=='ShiftLeft')press(c,false);S.wasDrone=drone;}
     S.prev=bt;}
@@ -9170,24 +9172,25 @@ const ghost=new THREE.Group();ghost.visible=false;scene.add(ghost);
   const foot=new THREE.Mesh(new THREE.RingGeometry(0.96,1,48),new THREE.MeshBasicMaterial({color:0xB7D7D0,transparent:true,opacity:0.5,depthWrite:false,side:THREE.DoubleSide}));foot.rotation.x=-Math.PI/2;foot.name='foot';ghost.add(foot);}
 /* camp size: the player picks how much room the camp takes (R while placing, or the Size button). Cozy keeps the tent close to the
    fire and the logs tight round it, so it fits between trees and clears few or none; Roomy spreads out. Remembered between camps. */
-const CAMPSIZES=[['Cozy',0.55],['Normal',0.8],['Roomy',1.05]];CAMP.size=(()=>{try{const v=+localStorage.getItem('plCampSize');return v>=0&&v<3?v:0;}catch(e){return 0;}})();
-function campSizeStep(){CAMP.size=(CAMP.size+1)%CAMPSIZES.length;try{localStorage.setItem('plCampSize',CAMP.size);}catch(e){}const b=$('campSize');if(b)b.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';toast('Camp size: '+CAMPSIZES[CAMP.size][0],1.4);}
-function campLayout(fx,fz){const k=CAMPSIZES[CAMP.size||0][1],off0=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol0=hyp(off0[0],off0[1])||1,tl=Math.max(2.1,Math.min(ol0,4.4)*k+0.6),
-    off=[off0[0]/ol0*tl,off0[1]/ol0*tl],ol=tl,u=[-off[0]/ol,-off[1]/ol],S=[],sr=1.45+0.6*k;
+const CAMPSIZES=[['Snug',0],['Cozy',0.3],['Normal',0.7],['Roomy',1.05]];CAMP.size=(()=>{try{const v=+localStorage.getItem('plCampSize2');return v>=0&&v<4?v:1;}catch(e){return 1;}})();   /* Dec 17 h: Snug + a much tighter Cozy */
+function campSizeStep(d){CAMP.size=d?Math.max(0,Math.min(CAMPSIZES.length-1,CAMP.size+d)):(CAMP.size+1)%CAMPSIZES.length;try{localStorage.setItem('plCampSize2',CAMP.size);}catch(e){}const b=$('campSize');if(b)b.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';toast('Camp size: '+CAMPSIZES[CAMP.size][0],1.4);}
+function campLayout(fx,fz){const k=CAMPSIZES[CAMP.size||0][1],off0=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol0=hyp(off0[0],off0[1])||1,tl=Math.max(1.7,Math.min(ol0,4.4)*k+1.7),
+    off=[off0[0]/ol0*tl,off0[1]/ol0*tl],ol=tl,u=[-off[0]/ol,-off[1]/ol],S=[],sr=1.1+0.7*k;
   for(const a of[0.75,-0.75]){const c=Math.cos(a),sn=Math.sin(a),rx=u[0]*c-u[1]*sn,rz=u[0]*sn+u[1]*c;S.push([fx+rx*sr,fz+rz*sr,Math.atan2(rx,rz)]);}
-  return{F:[fx,fz],T:[fx+off[0],fz+off[1]],S,R:Math.max(ol*0.5+1.4,sr+0.9)};}
-function campSpotOk(L){for(const[x,z]of[L.F,L.T,...L.S]){const wa=waterAt(x,z),hi=wa!==null&&heightAt(x,z,'rim')>wa+0.6;   /* (high ground standing in water, like the lighthouse stack's top, is dry) */
-    if(!hi&&(wa!==null||inWater(x,z)))return false;if(!walkable(x,z,LIM,'rim'))return false;if(WORLD_&&WORLD_.wBridge&&WORLD_.wBridge(x,z))return false;if(cabinHit(x,z,0.8,player.y))return false;}return true;}
+  return{F:[fx,fz],T:[fx+off[0],fz+off[1]],S,R:Math.max(ol*0.5+1.1,sr+0.7)};}
+function campSpotOk(L){for(const[x,z]of[L.T,L.F]){const wa=waterAt(x,z),hi=wa!==null&&heightAt(x,z,'rim')>wa+0.6;   /* Dec 17 h: anywhere except standing water (lake, river, stream, sea); slope and wet ground are fine */
+    if(!hi&&(wa!==null||inWater(x,z)))return false;}return true;}
 function startCampPlace(){const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;if(!(CAMP.state==='carried'||(CAMP.state==='van'&&nv))){toast(CAMP.state==='set'?'Your camp is already set up.':'The camp box is in the van. Walk back to it first.',2.4);return;}
   if(car&&car.occupied){toast('Get out of the van first.',2);return;}
-  setMenu(false);if(typeof dockClose==='function')dockClose();CP.on=true;ghost.visible=true;$('campBar').hidden=false;toast('Walk to move the camp. E to pitch it here, Esc to cancel.',3.5);}
+  setMenu(false);if(typeof dockClose==='function')dockClose();if(typeof dockToggle==='function')dockToggle(false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();CP.on=true;ghost.visible=true;$('campBar').hidden=false;
+  const pad=PADB&&PADB.S&&PADB.S.had;toast(pad?'Walk to move the camp. LB / RB: smaller / bigger. A pitches it, B cancels.':'Walk to move the camp. R changes the size. E to pitch it here, Esc to cancel.',4);}
 function cancelCampPlace(){CP.on=false;ghost.visible=false;$('campBar').hidden=true;}
 function campPlaceTick(){if(!CP.on)return;const fx=player.x+Math.sin(player.rot)*3.4,fz=player.z+Math.cos(player.rot)*3.4,L=campLayout(fx,fz);CP.L=L;CP.ok=campSpotOk(L);
   ghostM.color.setHex(CP.ok?0xB7D7D0:0xAB451C);ghost.position.set(0,0,0);
   const put=(n,x,z,yaw)=>{const o=ghost.getObjectByName(n);o.position.x=x;o.position.z=z;o.position.y=(n==='fire'?0.1:n==='tent'?0.85:0)+gh(x,z);if(yaw!==undefined)o.rotation.y=yaw;};
   put('tent',L.T[0],L.T[1]);put('fire',L.F[0],L.F[1]);put('seat0',L.S[0][0],L.S[0][1],L.S[0][2]);put('seat1',L.S[1][0],L.S[1][1],L.S[1][2]);
   const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,f=ghost.getObjectByName('foot');f.position.set(cx,gh(cx,cz)+0.06,cz);const r=L.R+0.4;f.scale.set(r,r,1);f.material.color.setHex(CP.ok?0xB7D7D0:0xAB451C);
-  $('campOk').disabled=!CP.ok;$('campOk').textContent=CP.ok?'Pitch camp here (E)':'Too wet or steep here';}
+  $('campOk').disabled=!CP.ok;$('campOk').textContent=CP.ok?'Pitch camp here (E)':'Not on the water';}
 function confirmCampPlace(){if(!CP.on||!CP.ok)return;const L=CP.L;cancelCampPlace();const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,n=clearArea(cx,cz,L.R+(CAMP.size?0.4:0.1));
   CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(L.F[0],L.F[1],[L.T[0]-L.F[0],L.T[1]-L.F[1]]);st.fuel=Math.max(st.fuel,0.3);
   CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));if(typeof setSpawn==='function')setSpawn(L.F[0],L.F[1]);toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
