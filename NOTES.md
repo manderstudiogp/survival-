@@ -275,7 +275,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   another action is bound to it. Mouse aim/fire not rebindable.
 - Controller (Gamepad API, first connected pad, standard mapping, radial deadzone 0.18): left stick -> joy (walk/canoe/drone), right
   stick -> camAdj (camera, gun aim, drone yaw/gimbal, 170/95 deg/s). Foot layer defaults: A E (use), B Esc, X R (reload/turn), Y I
-  (inventory), LB F (pole), RB V (reset view), View G (build), Menu M, R3 X (sit), D-pad up/left/right = gun slots 2/1/3, down = put away,
+  (inventory), LB − (zoom out), RB = (zoom in) [Dec 17 h; were pole / reset view], View G (build), Menu M, R3 X (sit), D-pad up/left/right = gun slots 2/1/3, down = put away,
   L3 sprint latch, LT aim / RT fire while a gun is out (rumble on shots). Drone layer: RT Space up, LT Shift down, A C photo, B Esc,
   X H home, Y V view, LB X zoom out, RB Z zoom in, D-pad up/down gimbal, left/right Q/E turn. Menus open: d-pad / left stick move focus
   between buttons (spatial), A clicks, B Esc, Y I. Saved localStorage 'plw-binds'. UI: side menu -> Controls (DKC.keys), click a cell, press.

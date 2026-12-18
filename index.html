@@ -6050,7 +6050,7 @@ const PADB=(()=>{
     ['Camera',null],['Turn left','KeyQ'],['Turn right / reload (gun out)','KeyR'],['Zoom out','Minus'],['Zoom in','Equal'],['Reset view','KeyV'],
     ['Guns & tools',null],['Gun slot 1','Digit1'],['Gun slot 2','Digit2'],['Gun slot 3','Digit3'],['Put gun away','Digit0'],['Fishing pole','KeyF']];
   const BN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-pad up','D-pad down','D-pad left','D-pad right','Xbox'];
-  const DEF={foot:{0:'KeyE',1:'Escape',2:'KeyR',3:'KeyI',4:'KeyF',5:'KeyV',8:'KeyG',9:'KeyM',11:'KeyX',12:'Digit2',13:'Digit0',14:'Digit1',15:'Digit3'},
+  const DEF={foot:{0:'KeyE',1:'Escape',2:'KeyR',3:'KeyI',4:'Minus',5:'Equal',8:'KeyG',9:'KeyM',11:'KeyX',12:'Digit2',13:'Digit0',14:'Digit1',15:'Digit3'},
     drone:{0:'KeyC',1:'Escape',2:'KeyH',3:'KeyV',4:'KeyX',5:'KeyZ',6:'ShiftLeft',7:'Space',12:'ArrowUp',13:'ArrowDown',14:'KeyQ',15:'KeyE'}};
   let B={kb:{},pad:{foot:{},drone:{}}};try{const j=JSON.parse(localStorage.getItem('plw-binds')||'null');if(j)B={kb:j.kb||{},pad:{foot:(j.pad&&j.pad.foot)||{},drone:(j.pad&&j.pad.drone)||{}}};}catch(e){}
   const save=()=>{try{localStorage.setItem('plw-binds',JSON.stringify(B));}catch(e){}};
