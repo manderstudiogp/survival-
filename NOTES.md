@@ -383,3 +383,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Camp placement: starting it closes the dock, so the stick walks the ghost. LB / RB step the size while placing (Snug / Cozy / Normal / Roomy; Snug = tent 1.7 m from fire, logs 1.1 m). A pitches, B cancels. Camp can go anywhere except with the tent or fire in water (slope and wet ground are fine). Size key now plCampSize2.
 - Mini status: no backdrop-filter (iPad Safari crashed loading 13381f7; blur over the WebGL canvas is a suspect for memory).
 - Tree drops (Dec 18): every non-big tree 10-25 sticks by height (2 m to 7.5 m), every tree 5-10 fiber; big trees (>7.5 m) still 15-20 logs. Fiber cap 150.
+- Pad Start (Menu): toggles the icon menu; pressing it again closes the icon row and any panel opened from it.
