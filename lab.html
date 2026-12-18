@@ -3770,7 +3770,7 @@ const PAL_LIST=[PAL.rust,PAL.birch,PAL.pumpkin,PAL.pine,PAL.fern,PAL.sage,PAL.ri
 const CFG={
   cost:{logShort:5,logMedium:10,logLong:15,door:12,shutter:6,roofPlank:8,floorPlank:8,stairs:20},
   maxLevels:3,        // storeys; each is wallCourses tall
-  magnet:0.35,        // how strongly logs prefer joining your build over starting a new wall
+  magnet:1.6,         // how strongly logs prefer joining your build over starting a new wall (Dec 18: was 0.35, too easy to start a stray wall)
   turnPenalty:1.0,    // how strongly the chosen direction (Q/R) or the wall you point at wins
   wallCourses:9,      // courses needed before the roof unlocks (~2 m)
   overhang:0.18,      // how far corner ends stick out
@@ -4152,7 +4152,9 @@ function wallTarget(item){
   }
   cands.sort((p,q)=>p.score-q.score);
   const jn=cands.filter(q=>q.joined&&!q.reason);
-  const c=(jn.length&&jn[0].score<cands[0].score+2.2?jn[0]:null)||cands.find(q=>!q.reason&&q.score<cands[0].score+1.6)||cands[0];
+  /* Dec 18: within 3 m of your build, a log always joins it (snaps onto a course or a corner) and never starts a separate wall */
+  const nearBuild=S.logs.some(l=>distToSeg(aim.x,aim.z,l.axis,l.line,l.a,l.b)<3);
+  const c=(jn.length&&(nearBuild||jn[0].score<cands[0].score+2.2)?jn[0]:null)||cands.find(q=>!q.reason&&q.score<cands[0].score+1.6)||cands[0];
   const mid=(c.a+c.b)/2,y=baseAt(c.axis,c.line,c.a,c.b)+c.k*COURSE+T/2,lv=Math.floor(c.k/LEVEL)+1;
   return{kind:'wall',valid:!c.reason,reason:c.reason,axis:c.axis,line:c.line,a:c.a,b:c.b,k:c.k,item,ghost:{pos:wp(c.axis,c.line,mid,y),yaw:yawOf(c.axis),size:[L+T,T,T]},
     desc:label(item)+(c.joined?' joins your build':' starts a new wall')+' · level '+lv+', course '+(c.k%LEVEL+1)+' of '+LEVEL+' ('+(c.k*COURSE).toFixed(2)+' m up), running '+(c.axis==='x'?'east–west':'north–south')};
@@ -10066,7 +10068,7 @@ const GR=(()=>{
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
-      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;{const wa=waterAt(x,z);if(wa!==null&&!(GMORE&&h>wa+0.6))continue;}if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;   /* (on the mountain map, grass grows on high ground standing in the sea: the lighthouse stack's top) */
+      const h=heightAt(x,z,'rim');if(!isFinite(h)||h<SEA_+1.1)continue;{const wa=waterAt(x,z);if(wa!==null&&!(GMORE&&h>wa+0.6))continue;}if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;try{const m_=3-0.3;if(CABINKIT.regrowZones().some(q=>x>q.x0+m_&&x<q.x1-m_&&z>q.z0+m_&&z<q.z1-m_))continue;}catch(e){}   /* Dec 18: no grass inside your cabins */   /* (on the mountain map, grass grows on high ground standing in the sea: the lighthouse stack's top) */
       let e=Math.min(trailD(x,z)-(GMORE?0.4:0.8),WORLD_?WORLD_.roadD(x,z)-(GMORE?1.7:2.3):99,hyp(x-TENT.x,z-TENT.z)-2.4,hyp(x-FIRE.x,z-FIRE.z)-1.6);if(e<0)continue;
       for(const c of cols){const d=hyp(x-c.x,z-c.z)-c.r*(GMORE?0.75:1);if(d<e)e=d;if(e<0)break;}if(e<0)continue;
       const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=GMORE?0.62:0.8;if(sl>slM)continue;
