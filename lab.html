@@ -655,7 +655,7 @@ const STYLE_PRESETS={
     PAL:{rust:0xB8455A,birch:0xC98A62,pumpkin:0xE0775A,pine:0x6B4F57,fern:0xA39257,sage:0xD9C08C,shale:0x5E5862,tent:0xA8654A,earth:0x8E4B37},
     trees:'mosaic',leaves:[0xB8455A,0xE0775A,0xF2B48A,0x9C3558,0xD45F62],facets:0.12,
     ramps:[[0x8A3450,0xB8455A,0xE38274],[0x9A4048,0xD9675A,0xF2A383],[0x74304F,0xA03C5E,0xCF6D7C]],
-    tint:0xF3D2BC,posterize:7}
+    tint:0xF3D2BC,posterize:14}   /* Dec 18: 7 colour steps banded gradients into blocks; 14 keeps the faceted look but smooth light */
 };
 const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
 let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}else if(DEV){try{const k=localStorage.getItem('plw-dev-style');if(k&&STYLE_PRESETS[k])STYLE_KEY=k;}catch(e){}}   /* DEV: the Visual Lab's preset */
@@ -1405,10 +1405,10 @@ scene.fog=null;
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,1.5,ALP?240:120);
 
 /* ---------- lighting settings (tuned live from the Light panel) ---------- */
-const DEF={exposure:1,autoExp:0.65,contrast:1.15,saturation:0.86,split:0.7,vignette:0.5,grain:0.035,bloom:0.8,
+const DEF={exposure:1,autoExp:0.65,contrast:1.16,saturation:0.9,split:0.45,vignette:0.42,grain:0.035,bloom:0.8,
   fogDensity:0.065,fogStart:0,mist:0.5,mistFalloff:0.8,mistNoise:0.8,fogBright:1.05,glow:1.4,
   sun:0.95,sunHeight:0.55,ambient:0.7,shadowSoft:4,fire:1.2,flash:1,head:1,reflect:0.45,
-  tilt:0.98,tiltWidth:0.10,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.09,bokeh:1.59,catEye:1,camDist:37,camPitch:38,camYaw:0};
+  tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,camYaw:0};   /* Dec 18 cinematic pass: softer edge blur, gentler split-tone and vignette */
 const CAMK=['camDist','camPitch','camYaw'];
 const PRESETS={
   'Heavy mist':{},
@@ -1420,7 +1420,7 @@ const L=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('plw-light-v3')||localStorage.getItem('plw-light-v2')||'null');const fresh=!localStorage.getItem('plw-light-v3');
   if(sv)for(const k in DEF)if(typeof sv[k]==='number'&&!(fresh&&CAMK.includes(k))&&(DEV||CAMK.includes(k)))L[k]=sv[k];}catch(err){}
 try{if(!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
-try{if(!localStorage.getItem('plw-lens1')){Object.assign(L,{tilt:0.98,tiltWidth:0.10,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.09,bokeh:1.59,catEye:1,camDist:37,camPitch:38});localStorage.setItem('plw-lens1','1');}}catch(err){}
+try{if(!localStorage.getItem('plw-lens2')){Object.assign(L,{tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,split:0.45,vignette:0.42});localStorage.setItem('plw-lens2','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-zoom80')){L.camDist=37;localStorage.setItem('plw-zoom80','1');}}catch(err){L.camDist=37;}
 L.camDist=Math.min(L.camDist,54);L.camPitch=DEF.camPitch;
 if(LAB){for(const k in DEF)L[k]=DEF[k];Object.assign(L,STYLE.L||{});}
@@ -1921,7 +1921,7 @@ const reflCam=new THREE.PerspectiveCamera(38,1,1,120);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-WATER_Y);
 window.__sizeRefl=(w,h)=>{const rs=isTouch?0.33:0.5;reflRT.setSize(Math.max(2,Math.floor(w*rs)),Math.max(2,Math.floor(h*rs)));};window.__sizeRefl(rt.width,rt.height);
 const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0},uNt:{value:0},tFall:{value:null}};
-const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});
+const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});const GROUND_SOFT_WATER=!/[?&]hardwater/.test(location.search);
 waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
   sh.vertexShader='uniform mat4 tMat;\nattribute float aS;\nattribute float aFoam;\nattribute float aNear;\nattribute float aC;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+sh.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\n  vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vWY=wpR.y;vS=aS;vFoam=aFoam;vNear=aNear;vC=aC;vXZ=wpR.xz;');
@@ -1958,9 +1958,9 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       float dens=e*0.22+fo*0.75+nr*0.12,b=max(bub(bp,dens),bub(bp*1.7+vec2(3.1,7.7),dens*0.8)*0.8);
       /* Blender foam (mountain map): a seamless lacy foam sheet baked in Blender (models/water_foam.png), carried with the current, thick on
          the falls and cascades and where a stream pours into a pool, a thin lace along the stream edges, faint swirls on still water */
-      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.05+fo*0.16),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
-        float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
-        float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
+      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.07-uT*(0.035+fo*0.11),vC*0.42+wob*0.03):vXZ*0.08+vec2(uT*0.006,uT*0.004);   /* Dec 18: streaks stretched along the current, not round cells */
+        float ft=texture2D(tFoam,fp,1.5).r*0.6+texture2D(tFoam,fp*1.7+vec2(0.37,0.61)-vec2(uT*0.025,0.0),1.5).r*0.4+texture2D(tFoam,fp*0.5+vec2(0.11,0.29),2.0).r*0.25;
+        float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(0.92-amt*0.7,1.25-amt*0.35,ft)*amt*0.85;
         b=max(b*0.55,fm);}
       gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.12*uFM*fo));
       /* falling water (Blender streak sheet, models/fall_streaks.png): wherever the water surface drops steeply (a fall, a cascade, the
@@ -1968,7 +1968,9 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       if(uFM>0.5&&vS>-5.0){float dy=length(vec2(dFdx(vWY),dFdy(vWY))),dh=length(vec2(length(dFdx(vXZ)),length(dFdy(vXZ))));float stp=smoothstep(0.7,2.2,dy/max(dh,1e-4));
         if(stp>0.01){vec2 sp=vec2(vC*0.22+0.5,vS*0.09-uT*(0.1+0.26*stp));float st=texture2D(tFall,sp).r*0.7+texture2D(tFall,sp*vec2(1.7,0.6)+vec2(0.31,-uT*(0.05+0.12*stp))).r*0.45;
           float edge=1.0-smoothstep(0.7,1.0,abs(vC));vec3 deep=gl_FragColor.rgb*0.72;
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}}}`);};
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}
+         /* Dec 18: depth and soft banks: darker, richer water mid-channel, fading clear toward the edges so the bed shows through and the surface melts into the shore */
+         if(uFM>0.5){float ed=smoothstep(0.55,1.0,abs(vC));gl_FragColor.rgb*=mix(vec3(0.66,0.74,0.76),vec3(1.04),ed);gl_FragColor.a*=1.0-0.62*ed*ed;}}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
   const strip=(z0,z1,step,cfn,hw,y)=>{const rows=[];for(let z=z0;z<=z1;z+=step){const c=cfn(z);rows.push([[c-hw-0.4,z],[c+(rng()-0.5)*0.9*(hw/RHW),z+(rng()-0.5)*0.3],[c+hw+0.4,z]]);}
     for(let r=0;r<rows.length-1;r++){const A=rows[r],B=rows[r+1];for(let k=0;k<2;k++){pts.push(A[k],B[k],A[k+1],A[k+1],B[k],B[k+1]);for(let q=0;q<6;q++)base.push(y);}}};
@@ -2058,7 +2060,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
         sp.onBeforeRender=()=>{const t=performance.now()/1000;sp.position.y=y0+((t*0.35+ph)%3)*0.6;sm.opacity=0.09*(1-((t*0.35+ph)%3)/3.2);};scene.add(sp);}}}
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
     WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;
-      const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
+      const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;if(GROUND_SOFT_WATER){waterMat.transparent=true;}waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
   const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
@@ -8498,7 +8500,7 @@ function sim(dt,night){
 /* ---------- visuals ---------- */
 const C=hex=>new THREE.Color(hex);
 const K={dayBg:C(P.river),duskBg:C(P.pumpkin).lerp(C(P.truck),0.45),nightBg:C(P.truck).multiplyScalar(0.55).lerp(C(0x3a2f6a),0.5),
-  sunNoon:C(0xfff2df),snowA:C(P.river),snowB:C(P.river).lerp(C(P.white),0.5),sunDusk:C(0xffad66),moon:C(0x9a9cf0),skyDay:C(0xf2f0e4),skyNight:C(0x5a58aa),skyDusk:C(0xffc89a),grDay:C(0x8b7d5c),grNight:C(0x2a2244)};
+  sunNoon:C(0xfff2df),snowA:C(P.river),snowB:C(P.river).lerp(C(P.white),0.5),sunDusk:C(0xffad66),moon:C(0xaac0e6),skyDay:C(0xf2f0e4),skyNight:C(0x5c6d9c),skyDusk:C(0xffc89a),grDay:C(0x8b7d5c),grNight:C(0x30343f)};   /* Dec 18: neutral steel-blue moonlight, not lavender; brighter ground bounce */
 if(STYLE.P)K.duskBg.copy(C(P0.pumpkin).lerp(C(P0.truck),0.45));if(STYLE.K)for(const k in STYLE.K)K[k].set(STYLE.K[k]);
 const tmpC=new THREE.Color(),dir=new THREE.Vector3();
 const compass=$('compass'),prompt=$('prompt'),promptTxt=$('promptTxt');let lastLabel='';
@@ -8513,7 +8515,7 @@ function visuals(dt){
   else{dir.set(-Math.cos(a)*0.8,(-e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.34*L.sun*smooth(0,0.22,-e);sun.color.copy(K.moon);}
   dir.normalize();sun.position.set(player.x+dir.x*30,player.y+dir.y*30,player.z+dir.z*30);sun.target.position.set(player.x,player.y,player.z);
   sun.intensity*=1-0.7*W.I;
-  hemi.intensity=(0.42+0.16*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
+  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
