@@ -4697,7 +4697,9 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
   return m;}
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
-function hqLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'+name+'.json',async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
+/* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
+const MGLB=new Set(["artkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+function hqLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load(mURL(name),async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
     const ex=me.userData||{},glow={},fix=t=>{if(t){t.encoding=THREE.LinearEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;}return t;};
     for(const k in(ex.glow||{}))glow[k]=fix(await g.parser.getDependency('texture',ex.glow[k].texture));
     cb({geo:me.geometry,map:fix(me.material.map),glow,anchors:ex.anchors||{},extras:ex});console.log('Model '+name+': loaded');}catch(e){console.warn('Model '+name,e);}},
@@ -6771,7 +6773,7 @@ function canoeTick(dt){wakeDraw(dt);for(const C of CANOES){C.t+=dt;const occ=pla
    bushes, mossy logs), mixed ground (bushes, shrubs), cliff edges (windswept trees, ivy- and moss-draped rocks hanging over the drop),
    cliff faces (hanging vines and roots, rock ledges), risers between benches (stone stairs), high benches (root and moss platforms).
    Rocks, ledges, stairs and platforms can be climbed (makeClimbable). */
-function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load('models/'+name+'.json',g=>{const A={},M={};g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;M[o.name]=o.material;}});
+function packLoad(name,cb){withGLTF(()=>{try{new THREE.GLTFLoader().load(mURL(name),g=>{const A={},M={};g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;M[o.name]=o.material;}});
   console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
 if(ALP&&WORLD_){(()=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
   let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
