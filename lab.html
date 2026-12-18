@@ -4133,14 +4133,18 @@ function wallTarget(item){
   let h=hitLog();if(fl&&h&&h.t!==undefined&&h.t>fl.t)h=null;
   const minK=fl?fl.level*LEVEL:0,L=item.len,aim=h?{x:h.x,z:h.z}:fl?{x:ray.o.x+ray.d.x*fl.t,z:ray.o.z+ray.d.z*fl.t}:aimAtY(H(P().x,P().z)),rAx=rot%2===0?'x':'z',cands=[];
   // pointing at (or right next to) a wall locks to that wall's direction; otherwise your Q/R choice wins
-  const nearAx=new Set();if(h)nearAx.add(h.log.axis);else S.logs.forEach(l=>{if(distToSeg(aim.x,aim.z,l.axis,l.line,l.a,l.b)<0.35)nearAx.add(l.axis);});
+  const endNear=l=>{const al=l.axis==='x'?aim.x:aim.z;return Math.min(Math.abs(al-l.a),Math.abs(al-l.b))<0.9;};   /* Dec 18: at a wall's end your chosen direction wins, so a turned log makes a corner */
+  const nearAx=new Set();if(h&&!endNear(h.log))nearAx.add(h.log.axis);else if(!h)S.logs.forEach(l=>{if(distToSeg(aim.x,aim.z,l.axis,l.line,l.a,l.b)<0.35&&!endNear(l))nearAx.add(l.axis);});
   const turnPen=ax=>(nearAx.size===1?!nearAx.has(ax):ax!==rAx)?CFG.turnPenalty:0;
   for(const axis of['x','z']){
     const along=axis==='x'?aim.x:aim.z,perp=axis==='x'?aim.z:aim.x,lines=new Set([+(Math.round(perp/GRID)*GRID).toFixed(3)]);
     S.logs.forEach(l=>{if(l.axis===axis&&Math.abs(l.line-perp)<1.8)lines.add(+l.line.toFixed(3));});
+    /* Dec 18: corners. A wall's end can start a wall at right angles: its end becomes this log's line, and this log starts or ends on that wall's line */
+    const cornerStarts=new Map();S.logs.forEach(l=>{if(l.axis===axis)return;for(const e of[l.a,l.b]){if(Math.abs(e-perp)<2.2){const ln=+e.toFixed(3);lines.add(ln);if(!cornerStarts.has(ln))cornerStarts.set(ln,new Set());cornerStarts.get(ln).add(+l.line.toFixed(3));cornerStarts.get(ln).add(+(l.line-L).toFixed(3));}}});
     const a0=Math.round((along-L/2)/GRID)*GRID;
     for(const line of lines){const starts=new Set([a0,a0-GRID,a0+GRID].map(v=>+v.toFixed(3))),same=S.logs.filter(l=>l.axis===axis&&near(l.line,line));
       for(const l of same)for(const v of[l.a,l.b-L,l.a-L,l.b])if(Math.abs(v+L/2-along)<L/2+1.3)starts.add(+v.toFixed(3));
+      if(cornerStarts.has(line))for(const v of cornerStarts.get(line))if(Math.abs(v+L/2-along)<L/2+2.0)starts.add(v);
       const ext=same.length?[Math.min(...same.map(l=>l.a)),Math.max(...same.map(l=>l.b))]:null;
       for(const a of starts){
       const b=+(a+L).toFixed(3),cp=capFor(axis,line,a,b);let k=-1;
