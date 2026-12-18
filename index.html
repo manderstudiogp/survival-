@@ -6096,7 +6096,7 @@ const PADB=(()=>{
   /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
   function menuBtn(){const o=$('dock').classList.contains('open');if(o){dockToggle(false);return;}dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
   function menuOpen(){return !!ovl();}
-  function focusables(){const root=ovl()||document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&(root===$('dock')||!b.closest('#dock')));}
+  function focusables(){const root=ovl()||document;if(root!==document)root.querySelectorAll('div,li,span,img,label,a').forEach(e=>{if(!e.hasAttribute('tabindex')&&!e.closest('button')&&getComputedStyle(e).cursor==='pointer'&&!(e.parentElement&&getComputedStyle(e.parentElement).cursor==='pointer'))e.setAttribute('tabindex','-1');});return[...root.querySelectorAll('button,[role=button],input,select,[tabindex]')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&(root===$('dock')||!b.closest('#dock')));}
   function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;document.body.classList.add('padNav');if(!L.includes(cur)){L[0].focus();L[0].scrollIntoView({block:'nearest'});return;}
     const r=cur.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=null,bd=1e9;
     for(const b of L){if(b===cur)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,a=x*dx+y*dy;if(a<=4)continue;const d=a+2.5*Math.abs(x*dy-y*dx);if(d<bd){bd=d;best=b;}}

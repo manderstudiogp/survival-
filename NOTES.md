@@ -374,3 +374,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Indoor light: one warm PointLight (9 m) moves to the lantern/stove of the furnished building you're in or within 12 m of; brighter at night (window.NIGHTK from visuals). Loot glow: one additive Points object over PROPS.loot (centred on each item, within 30 m, taken ones drop out), pulsing. PROPS.glowTick runs from indoorTick.
 - Interact prompt: 16.5 px (15.5 on phones, wraps), bigger key cap; stickiness (visuals._pb) keeps the current target unless another is 0.45 m closer, so two things in range don't flicker.
 - Pad in menus: right stick (and left stick past halfway) scrolls the open panel / menu body.
+- Pad in menus: any pointer-cursor element in the open menu (e.g. Build pieces) gets tabindex -1 so the d-pad reaches it and A clicks it.
