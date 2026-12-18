@@ -5614,7 +5614,7 @@ function updWeather(dt,night){
   if((snowScanT-=dt)<=0){snowScanT=st.snow>0.001?1.5:4;snowScan();}
   // flakes
   /* snow, rain and leaves share one soft, motion-blurred streak effect */
-  const fx=(F,dens,wind,fall,shut,col)=>{const u=F.u;F.on=dens>0.004;if(!F.on)return;if(u.uHole)u.uHole.value.set(player.x,player.z,6.5,IND.k>0.5?1:0);   /* Dec 18: weather stays outside; only a 6.5 m dry bubble round you indoors */
+  const fx=(F,dens,wind,fall,shut,col)=>{const u=F.u;F.on=dens>0.004;if(!F.on)return;if(u.uHole)u.uHole.value.set(player.x,player.z,2.6,IND.k>0.5?1:0);   /* Dec 18: weather stays outside; only a 6.5 m dry bubble round you indoors */
     const yw=camCur.y*Math.PI/180,rxv=Math.cos(yw),rzv=-Math.sin(yw);u.uVel.value.set(rxv*wind,-fall,rzv*wind);u.uOff.value.addScaledVector(u.uVel.value,dt);
     if(Math.abs(u.uOff.value.x)>4000||Math.abs(u.uOff.value.y)>4000||Math.abs(u.uOff.value.z)>4000)u.uOff.value.set(0,0,0);
     const cp=camera.position;u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+4,camT.z+(cp.z-camT.z)*0.3);
@@ -8521,7 +8521,7 @@ function visuals(dt){
   const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.6*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
-  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.35*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+7*ik+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.45*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.15*ik)*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+7*ik+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.2*ik)*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   {const ok=owlCam.k;if(ok>0.001){U.fogDensity.value*=1-0.65*ok;U.fogStart.value=U.fogStart.value*(1-ok)+2*ok;U.mist.value*=1-0.6*ok;}}
   {const hc=hemi.color,sc=sun.color,E=hemi.intensity*(hc.r+hc.g+hc.b)/3+sun.intensity*(sc.r+sc.g+sc.b)/3*0.6;
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
