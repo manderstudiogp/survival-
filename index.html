@@ -9531,6 +9531,20 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
 saveLoad();paintSave();
 {const _st=start;start=function(){const first=!st.started;_st();if(first&&SAVE.restored)toast('Welcome back. Everything is where you left it (day '+st.day+').',4);};
   $('startBtn').removeEventListener('click',_st);$('startBtn').addEventListener('click',start);}
+/* Dec 17 h: controls hint card, shown once on first play (plw-ctrlhint). Keys follow the player's rebinds. */
+{const css=document.createElement('style');css.textContent='#ctrlHint{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:30;width:min(340px,calc(100vw - 24px));padding:12px 14px 10px;font:600 13px/1.35 Nunito,sans-serif;transition:opacity .3s}#ctrlHint h3{margin:0 0 6px;font:17px/1 "Lilita One",sans-serif}#ctrlHint dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 8px}#ctrlHint dt{font-weight:800;white-space:nowrap}#ctrlHint dd{margin:0}#ctrlHint kbd{font:700 11px Nunito,sans-serif;padding:1px 5px;border-radius:4px;border:1px solid currentColor}#ctrlHint .chRow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;opacity:.85}#ctrlHint button{font:16px/1 "Lilita One",sans-serif;padding:6px 14px;border-radius:14px;cursor:pointer}#ctrlHint .chX{position:absolute;right:6px;top:6px;padding:2px 8px;font-size:15px}';document.head.appendChild(css);
+  const K=n=>{const B=PADB.B,ph=(B&&B.kb&&B.kb[n])||n;return '<kbd>'+ph.replace(/^Key/,'').replace(/^Digit/,'').replace(/Shift(Left|Right)/,'Shift').replace('Space','Space')+'</kbd>';};
+  function show(){if(document.getElementById('ctrlHint'))return;const t=document.body.classList.contains('touch'),pad=PADB.S&&PADB.S.had;
+    const rows=t?[['Move','Drag the joystick'],['Sprint','Hold Run'],['Interact','Tap Use near things'],['Inventory','Tap Inventory (top bar)'],['Aim / fire','Gun out: Aim, then Fire'],['Drone','Set it down from Inventory, then Use: Fly']]
+      :pad?[['Move','Left stick (click L3 to sprint)'],['Interact','A'],['Inventory','Y'],['Aim / fire','LT / RT with a gun out (D-pad picks it)'],['Drone','Set down from Inventory, A: Fly. RT/LT up/down']]
+      :[['Move',K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')],['Sprint','Hold '+K('ShiftLeft')],['Interact',K('KeyE')+' near things'],['Inventory',K('KeyI')],['Aim / fire','Gun '+K('Digit1')+'–'+K('Digit3')+', right mouse aims, left fires'],['Drone','Set down from Inventory, '+K('KeyE')+': Fly. '+K('Space')+'/'+K('ShiftLeft')+' up/down, '+K('KeyH')+' home']];
+    const d=document.createElement('div');d.id='ctrlHint';d.className='tag';d.setAttribute('role','dialog');d.setAttribute('aria-label','Controls');
+    d.innerHTML='<button class="chX" aria-label="Close">×</button><h3>Controls</h3><dl>'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl><div class="chRow"><span>'+(t?'Full guide: tap ?':'Full guide: '+K('KeyH'))+'</span><button class="chOk">Got it</button></div>';
+    const close=()=>{try{localStorage.setItem('plw-ctrlhint','1');}catch(e){}d.style.opacity='0';d.style.pointerEvents='none';setTimeout(()=>d.remove(),320);};
+    d.querySelector('.chX').onclick=close;d.querySelector('.chOk').onclick=close;document.body.appendChild(d);}
+  window.CTRLHINT={show};
+  let seen=false;try{seen=!!localStorage.getItem('plw-ctrlhint');}catch(e){}
+  if(!seen){const _s2=start;start=function(){const first=!st.started;_s2();if(first)setTimeout(show,900);};$('startBtn').removeEventListener('click',_s2);$('startBtn').addEventListener('click',start);}}
 setInterval(()=>{if(st.playing)saveNow();},15000);
 addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});addEventListener('pagehide',saveNow);addEventListener('beforeunload',saveNow);
 {let arm=0;$('newGame').addEventListener('click',()=>{const b=$('newGame');if(performance.now()-arm>4000){arm=performance.now();b.textContent='Tap again to start over';setTimeout(()=>{b.textContent='New game';},4000);return;}

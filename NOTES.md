@@ -359,3 +359,6 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Picker choice is saved under plw-char2 (the old plw-char held a -1 from tapping "Hiker", which kept the old model).
 - Aimed pistol: two-handed stance near the centre line; the left hand IKs to the grip.
 - With a mouse, #gunX follows the cursor and shots ray through the cursor (not on scoped rifles, gamepad or touch).
+
+## Dec 17 h — playability pass (alpine)
+- Controls card: shown once ~0.9 s after the first Start (localStorage `plw-ctrlhint`); keyboard / touch / controller wording, keys follow rebinds (PADB.B.kb). `CTRLHINT.show()` reopens it.
