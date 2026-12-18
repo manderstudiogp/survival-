@@ -377,3 +377,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Pad in menus: any pointer-cursor element in the open menu (e.g. Build pieces) gets tabindex -1 so the d-pad reaches it and A clicks it.
 - Pad: the Build menu (#bm) counts as a menu (d-pad/stick move, A builds, B closes); first focus skips close (×) buttons.
 - iPad/iPhone sound: audio only unlocks on a touch/click, never a gamepad press. First pad press with SND.ctx missing or not running shows 'Tap the screen once to turn the sound on.' (once).
+- Mini status (MINI, #miniSt): always-on see-through Food / Warmth / Energy bars at left 64 px, top 14 px (beside the menu button); red when under 25; hidden in menus and before play. Updated from hud().
