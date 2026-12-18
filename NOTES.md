@@ -403,3 +403,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Grass skips the inside of closed player cabins (footprint + 0.3 m).
 - Pad start (Dec 18): any controller button starts / skips the Riftwood studio intro (own rAF gamepad poll); on the title screen a first A press clicks Start directly.
 - Glow nights (Dec 18): the plankton fizz sound is full on the sea, 12-20 % in inland water (stream, pond, lake: water level > sea + 0.5). Inland water gets a faint blue glow where you stir it (WU.uBio ring of 6 points + WU.uBioK = 0.55 x the night's glow), fading in ~1-2 s.
+- Cabin corners (Dec 18): wall-log candidates now include corner spots (a perpendicular wall's end becomes this log's line; it starts/ends on that wall's line). Near a wall's end (0.9 m) the wall no longer locks the direction, so the chosen direction (R / D-pad) makes a corner instead of extending. Untested headless (target() is internal).
