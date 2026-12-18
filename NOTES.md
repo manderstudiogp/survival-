@@ -275,7 +275,7 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   another action is bound to it. Mouse aim/fire not rebindable.
 - Controller (Gamepad API, first connected pad, standard mapping, radial deadzone 0.18): left stick -> joy (walk/canoe/drone), right
   stick -> camAdj (camera, gun aim, drone yaw/gimbal, 170/95 deg/s). Foot layer defaults: A E (use), B Esc, X R (reload/turn), Y I
-  (inventory), LB − (zoom out), RB = (zoom in) [Dec 17 h; were pole / reset view], View G (build), Menu M, R3 X (sit), D-pad up/left/right = gun slots 2/1/3, down = put away,
+  (inventory), LB − (zoom out), RB = (zoom in), smooth while held; D-pad down F (hands/axe <-> pole); Menu opens the dock; B steps back out of menus [Dec 17 h], View G (build), Menu M, R3 X (sit), D-pad up/left/right = gun slots 2/1/3, down = put away,
   L3 sprint latch, LT aim / RT fire while a gun is out (rumble on shots). Drone layer: RT Space up, LT Shift down, A C photo, B Esc,
   X H home, Y V view, LB X zoom out, RB Z zoom in, D-pad up/down gimbal, left/right Q/E turn. Menus open: d-pad / left stick move focus
   between buttons (spatial), A clicks, B Esc, Y I. Saved localStorage 'plw-binds'. UI: side menu -> Controls (DKC.keys), click a cell, press.
@@ -369,3 +369,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
   The claude.ai artifact can't serve .glb, so mLoad falls back to models/<name>.json; the Look Lab artifact keeps the .json copies (re-export with tools/to_glb.py's inverse, or publish the old .json, when a model changes).
 - Very far trees (WTREES xfar): one merged InstancedMesh per geometry+material (`xbig`, exported as WTREES.xfar; per-chunk data meshes in WTREES.xchunks, not drawn). vis() writes a chunk's slice (xput) when it enters/leaves the far band. Alpine frame: 10,075 -> 3,117 draw calls (drone-height view 4,524 -> 871), same picture.
 - Headlights: truckLight was re-parented to the scene at the map centre, so it never lit the road. Now placed each frame from car.g / car.lights. SpotLight penumbra 1, angle 0.58, 70 m, decay 1.25, aimed 20 m out. VLB haze cones 26 m x 3.6 m with a view-angle fade (ShaderMaterial, uOp) so their edges never look hard.
+- WHEELS.cut fits each hub to the tyre's bottom arc (24-slice outer silhouette, least squares); the van's guessed hub was 13 cm high with r 0.50 vs real 0.37, so the cut took part of the wheel arch and spun off-centre. Checked offline on van.glb (fit error ~2 mm); not yet watched in a browser.

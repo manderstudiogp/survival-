@@ -6068,7 +6068,7 @@ const PADB=(()=>{
     ['Camera',null],['Turn left','KeyQ'],['Turn right / reload (gun out)','KeyR'],['Zoom out','Minus'],['Zoom in','Equal'],['Reset view','KeyV'],
     ['Guns & tools',null],['Gun slot 1','Digit1'],['Gun slot 2','Digit2'],['Gun slot 3','Digit3'],['Put gun away','Digit0'],['Fishing pole','KeyF']];
   const BN=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-pad up','D-pad down','D-pad left','D-pad right','Xbox'];
-  const DEF={foot:{0:'KeyE',1:'Escape',2:'KeyR',3:'KeyI',4:'Minus',5:'Equal',8:'KeyG',9:'KeyM',11:'KeyX',12:'Digit2',13:'Digit0',14:'Digit1',15:'Digit3'},
+  const DEF={foot:{0:'KeyE',1:'Escape',2:'KeyR',3:'KeyI',4:'Minus',5:'Equal',8:'KeyG',9:'KeyM',11:'KeyX',12:'Digit2',13:'KeyF',14:'Digit1',15:'Digit3'},
     drone:{0:'KeyC',1:'Escape',2:'KeyH',3:'KeyV',4:'KeyX',5:'KeyZ',6:'ShiftLeft',7:'Space',12:'ArrowUp',13:'ArrowDown',14:'KeyQ',15:'KeyE'}};
   let B={kb:{},pad:{foot:{},drone:{}}};try{const j=JSON.parse(localStorage.getItem('plw-binds')||'null');if(j)B={kb:j.kb||{},pad:{foot:(j.pad&&j.pad.foot)||{},drone:(j.pad&&j.pad.drone)||{}}};}catch(e){}
   const save=()=>{try{localStorage.setItem('plw-binds',JSON.stringify(B));}catch(e){}};
@@ -6090,9 +6090,13 @@ const PADB=(()=>{
   const DZ=0.18,dz=(x,y)=>{const m=Math.hypot(x,y);if(m<DZ)return[0,0];const k=(m-DZ)/(1-DZ)/m;return[x*k,y*k];};
   function releaseAll(){for(const c in S.held)if(S.held[c])send('keyup',c);S.held={};if(S.joyOurs&&typeof joy!=='undefined'){joy.x=0;joy.y=0;}S.joyOurs=false;if(S.aimOurs&&window.GUN)GUN.S.aiming=false;S.aimOurs=false;}
   function press(c,on){if(!c)return;if(on&&!S.held[c]){S.held[c]=true;send('keydown',c);}else if(!on&&S.held[c]){S.held[c]=false;send('keyup',c);}}
-  const ovl=()=>(!$('intro').classList.contains('hide')?$('intro'):null)||(!$('dockPane').hidden?$('dockPane'):null)||(document.body.classList.contains('menuOpen')?$('gm'):null)||document.getElementById('ctrlHint');
+  const ovl=()=>(!$('intro').classList.contains('hide')?$('intro'):null)||(!$('dockPane').hidden?$('dockPane'):null)||(document.body.classList.contains('menuOpen')?$('gm'):null)||($('dock').classList.contains('open')?$('dock'):null)||document.getElementById('ctrlHint');
+  /* B: one step back out of whatever is open */
+  function back(){if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if($('dock').classList.contains('open')){dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
+  /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
+  function menuBtn(){const o=$('dock').classList.contains('open');if(o){dockToggle(false);return;}dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
   function menuOpen(){return !!ovl();}
-  function focusables(){const root=ovl()||document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&!b.closest('#dock'));}
+  function focusables(){const root=ovl()||document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&(root===$('dock')||!b.closest('#dock')));}
   function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;document.body.classList.add('padNav');if(!L.includes(cur)){L[0].focus();L[0].scrollIntoView({block:'nearest'});return;}
     const r=cur.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=null,bd=1e9;
     for(const b of L){if(b===cur)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,a=x*dx+y*dy;if(a<=4)continue;const d=a+2.5*Math.abs(x*dy-y*dx);if(d<bd){bd=d;best=b;}}
@@ -6108,7 +6112,7 @@ const PADB=(()=>{
     if(!menu&&typeof joy!=='undefined'){if(lx||ly){joy.x=lx;joy.y=ly;S.joyOurs=true;}else if(S.joyOurs){joy.x=0;joy.y=0;S.joyOurs=false;}}
     if(!menu&&(rx||ry)&&typeof camAdj==='function')camAdj(rx*170*dt,ry*95*dt,0);
     if(menu){if(dn(12))navMove(0,-1);if(dn(13))navMove(0,1);if(dn(14))navMove(-1,0);if(dn(15))navMove(1,0);if(Math.abs(ly)>0.6&&!S.ln){S.ln=1;navMove(0,Math.sign(ly));}if(Math.abs(ly)<0.3)S.ln=0;
-      if(dn(0)){const a=document.activeElement,L=focusables();if(a&&L.includes(a)&&a.click)a.click();else if(L[0]){document.body.classList.add('padNav');L[0].focus();}}if(dn(1))send('keydown','Escape'),send('keyup','Escape');if(dn(9))press('KeyM',true);if(up(9))press('KeyM',false);
+      if(dn(0)){const a=document.activeElement,L=focusables();if(a&&L.includes(a)&&a.click)a.click();else if(L[0]){document.body.classList.add('padNav');L[0].focus();}}if(dn(1))back();if(dn(9))menuBtn();
       if(dn(3))press('KeyI',true);if(up(3))press('KeyI',false);S.prev=bt;return;}
     /* sprint latch (L3) */
     if(!drone){if(dn(10))S.sprint=!S.sprint;if(!(lx||ly))S.sprint=false;press('ShiftLeft',S.sprint);}
@@ -6118,7 +6122,10 @@ const PADB=(()=>{
       if(out&&rt>0.55&&!S.fireHeld){S.fireHeld=true;GUN.fire();}if(rt<0.3)S.fireHeld=false;}
     /* buttons -> native keys of the active layer */
     const M=padMap(drone?'drone':'foot');
-    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
+    /* Dec 17 h: Menu opens the dock; a zoom bound to a held button zooms smoothly while held */
+    if(!drone&&dn(9)&&M[9]==='KeyM'){menuBtn();}
+    if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
+    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
     if(drone!==S.wasDrone){for(const c in S.held)if(S.held[c]&&c!=='ShiftLeft')press(c,false);S.wasDrone=drone;}
     S.prev=bt;}
   function rumble(k){try{const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs)if(g&&g.connected&&g.vibrationActuator){g.vibrationActuator.playEffect('dual-rumble',{duration:90,strongMagnitude:Math.min(1,k),weakMagnitude:Math.min(1,k*0.7)});break;}}catch(e){}}
@@ -6397,8 +6404,22 @@ const WHEELS={sets:{},cur:null,
     const W=[];for(const sx of[-1,1])for(const sz of[-1,1]){let zs=0,c=0,xo=0;
       for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(y<bb.min.y+0.06*H&&Math.sign(x)===sx&&Math.abs(x)>0.3*hw&&Math.sign(z-mz)===sz){zs+=z;c++;xo=Math.max(xo,Math.abs(x));}}
       if(c<3)return null;W.push({sx,sz,c:[sx*Math.max(0.3*hw,xo-0.12),bb.min.y+r,zs/c],r,front:sz>0,ids:[]});}
-    const keep=[];for(let t=0;t<n;t+=3){let cx=0,cy=0,cz=0;for(let k=0;k<3;k++){cx+=P.getX(t+k)/3;cy+=P.getY(t+k)/3;cz+=P.getZ(t+k)/3;}
-      const w=W.find(w=>Math.sign(cx)===w.sx&&Math.abs(cx)>0.5*hw&&Math.abs(cx)>Math.abs(w.c[0])-0.45&&hyp(cy-w.c[1],cz-w.c[2])<w.r*1.02);if(w)w.ids.push(t);else keep.push(t);}
+    let keep=[];const sel=()=>{keep=[];W.forEach(w=>w.ids=[]);for(let t=0;t<n;t+=3){let cx=0,cy=0,cz=0;for(let k=0;k<3;k++){cx+=P.getX(t+k)/3;cy+=P.getY(t+k)/3;cz+=P.getZ(t+k)/3;}
+      const w=W.find(w=>Math.sign(cx)===w.sx&&Math.abs(cx)>0.5*hw&&Math.abs(cx)>Math.abs(w.c[0])-0.45&&hyp(cy-w.c[1],cz-w.c[2])<w.r*1.02);if(w)w.ids.push(t);else keep.push(t);}};
+    sel();
+    /* Dec 17 h: the hub was a guess (body height x 0.21, max 0.5 m); on the van it sat 13 cm high and the cut took part of the wheel arch,
+       so the wheel spun off-centre. Fit a circle to the tyre's bottom arc (the outermost point in each of 24 angle slices below the hub,
+       least squares, 6 rounds) and cut again round it. Kept only if the fit is clean (mean error < 2 cm). */
+    let moved=false;for(const w of W){let cy=w.c[1],cz=w.c[2],R=w.r,ok=false;const lim=1.2*w.r+0.12,ax=Math.abs(w.c[0])-0.45;
+      for(let it=0;it<6;it++){const best=new Array(24).fill(null),bd=new Array(24).fill(-1);
+        for(let q=0;q<n;q++){const x=P.getX(q);if(Math.sign(x)!==w.sx||Math.abs(x)<=0.5*hw||Math.abs(x)<=ax)continue;const dy=P.getY(q)-cy,dz=P.getZ(q)-cz,d=Math.hypot(dy,dz);if(d>=lim)continue;
+          const a=Math.atan2(dy,dz),b=Math.floor((a+Math.PI-0.3)/((Math.PI-0.6)/24));if(b<0||b>23)continue;if(d>bd[b]){bd[b]=d;best[b]=q;}}
+        let Syy=0,Syz=0,Szz=0,Sy=0,Sz=0,S1=0,Sby=0,Sbz=0,Sb=0;for(const q of best){if(q===null)continue;const y=P.getY(q),z=P.getZ(q),r2=y*y+z*z;Syy+=y*y;Syz+=y*z;Szz+=z*z;Sy+=y;Sz+=z;S1++;Sby+=r2*y;Sbz+=r2*z;Sb+=r2;}
+        if(S1<8)break;const M=new THREE.Matrix3().set(2*Syy,2*Syz,Sy,2*Syz,2*Szz,Sz,2*Sy,2*Sz,S1),v=new THREE.Vector3(Sby,Sbz,Sb).applyMatrix3(M.invert());
+        cy=v.x;cz=v.y;R=Math.sqrt(Math.max(0,v.z+cy*cy+cz*cz));
+        if(it===5){let e=0,m=0;for(const q of best){if(q===null)continue;e+=Math.abs(Math.hypot(P.getY(q)-cy,P.getZ(q)-cz)-R);m++;}ok=m>=8&&e/m<0.02&&R>0.15&&R<0.8;}}
+      if(ok){w.c=[w.c[0],cy,cz];w.r=R*1.04;moved=true;}}
+    if(moved)sel();
     if(W.some(w=>w.ids.length<24))return null;
     const take=(ids,off)=>{const out=new THREE.BufferGeometry();for(const nm in g.attributes){const A=g.attributes[nm],sz=A.itemSize,arr=new A.array.constructor(ids.length*3*sz);
         ids.forEach((t,j)=>{for(let k=0;k<3;k++)for(let q=0;q<sz;q++)arr[(j*3+k)*sz+q]=A.array[(t+k)*sz+q];});
