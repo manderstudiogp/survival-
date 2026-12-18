@@ -132,7 +132,7 @@ body.touch #prompt{bottom:128px}
 :root{--g-bg:rgba(9,15,14,.58);--g-bg2:rgba(9,15,14,.78);--g-line:rgba(183,215,208,.16);--g-line2:rgba(183,215,208,.34);--g-acc:#B7D7D0;--g-txt:#E8EEEC;--g-dim:rgba(232,238,236,.56);--g-d:'Iceland','Nunito',sans-serif}
 .tag{background:var(--g-bg);border:1px solid var(--g-line);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--g-txt)}
 kbd{background:transparent;color:var(--g-acc);border:1px solid var(--g-line2);box-shadow:none;font:16px/1 var(--g-d);border-radius:5px;min-width:24px;height:24px}
-#prompt{font:700 14px Nunito,sans-serif;letter-spacing:.2px}
+#prompt{font:700 16.5px Nunito,sans-serif;letter-spacing:.2px;padding:10px 16px 10px 10px;gap:11px;text-shadow:0 1px 2px rgba(0,0,0,.35)}#prompt kbd{min-width:28px;height:28px;font-size:18px}@media(max-width:600px){#prompt{font-size:15.5px;white-space:normal;text-align:center}}
 #toast{font:700 14px Nunito,sans-serif}
 #menuBtn{border-radius:10px;color:var(--g-acc);font:22px/1 var(--g-d);width:42px;height:42px}
 #menuBtn::after{content:'M';position:absolute;right:3px;bottom:2px;font:10px/1 var(--g-d);color:var(--g-dim)}
@@ -8470,6 +8470,8 @@ function sim(dt,night){
   if(st.energy<=0&&!st.busy)ko('tired');
   // nearest interactable
   let best=null,bd=99;for(const it of inter){if(!it.on())continue;if(GZ&&it.lv&&it.lv!==player.level)continue;const d=hyp(it.x-player.x,it.z-player.z),bb=it.tree?0.7:(it.bias||0);if(d<it.r&&d+bb<bd){bd=d+bb;best=it;}}
+  /* Dec 17 h: stickiness, so two things in range at about the same distance don't swap the prompt every frame */
+  {const pv=visuals._pb;if(pv&&pv!==best&&best&&pv.on()&&!(GZ&&pv.lv&&pv.lv!==player.level)){const d=hyp(pv.x-player.x,pv.z-player.z),bb=pv.tree?0.7:(pv.bias||0);if(d<pv.r&&d+bb<bd+0.45){best=pv;bd=d+bb;}}visuals._pb=best;}
   if((GZ||OCL)&&(!best||best.low)&&fish.state==='idle'&&!player.climb){fcCand=findFreeClimb();if(fcCand)best=freeClimbIt;}
   if(st.tool==='pole'&&fish.state==='idle'&&(!best||best.tree||best.low||best===freeClimbIt)){const ct=findCast();if(ct){fish.cand=ct;best=castIt;}}
   if(fish.state==='cast'||fish.state==='wait')best=fishIt;
