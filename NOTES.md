@@ -384,3 +384,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Mini status: no backdrop-filter (iPad Safari crashed loading 13381f7; blur over the WebGL canvas is a suspect for memory).
 - Tree drops (Dec 18): every non-big tree 10-25 sticks by height (2 m to 7.5 m), every tree 5-10 fiber; big trees (>7.5 m) still 15-20 logs. Fiber cap 150.
 - Pad Start (Menu): toggles the icon menu; pressing it again closes the icon row and any panel opened from it.
+- Building on a pad: while CABINKIT is busy, kitMouse = a fixed aim point (NDC 0,-0.1) and a crosshair (#padX, body.padBuild) shows there; look with the right stick to aim pieces, door / window cuts and plank picks; A places.

@@ -6128,6 +6128,8 @@ const PADB=(()=>{
     /* Dec 17 h: Menu opens the dock; a zoom bound to a held button zooms smoothly while held */
     if(!drone&&dn(9)&&M[9]==='KeyM'){menuBtn();}
     {const ch=document.getElementById('ctrlHint');if(ch&&(dn(0)||dn(1))){const k=ch.querySelector('.chOk');if(k)k.click();}}   /* the controls card never blocks play; A or B closes it */
+    /* Dec 18: building on a pad: no mouse, so aim from a crosshair a little below screen centre (look with the right stick, walk with the left) */
+    {const bz=typeof CABINKIT!=='undefined'&&CABINKIT.busy()&&!drone;document.body.classList.toggle('padBuild',bz);if(bz){if(!S.aimV)S.aimV=new THREE.Vector2(0,-0.1);kitMouse=S.aimV;}else if(S.aimV&&kitMouse===S.aimV)kitMouse=null;}
     const placing=typeof CP!=='undefined'&&CP.on;if(placing&&!drone){for(let i=0;i<bt.length;i++)if(dn(i)&&(M[i]==='Minus'||M[i]==='Equal'))campSizeStep(M[i]==='Minus'?-1:1);}
     else if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
     for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
@@ -6151,6 +6153,7 @@ const PADB=(()=>{
     if(t.dataset.bp){const[l,n]=t.dataset.bp.split(':');if(!S.had){toast('Connect a controller first.',1.6);return;}t.textContent='Press a button…';
       S.capPad=i=>{const m=B.pad[l];for(const k of Object.keys(DEF[l]))if(padMap(l)[k]===n&&+k!==i)m[k]='';m[i]=n;save();paint();};}},true);
   addEventListener('mousemove',()=>document.body.classList.remove('padNav'),{passive:true});
+  {const x=document.createElement('div');x.id='padX';document.body.appendChild(x);const c=document.createElement('style');c.textContent='#padX{display:none;position:fixed;left:50%;top:55%;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:5;pointer-events:none;border:2px solid rgba(255,248,232,.9);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.35)}#padX::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff}body.padBuild #padX{display:block}';document.head.appendChild(c);}
   {const c=document.createElement('style');c.textContent='body.padNav :focus{outline:3px solid #f3c64a!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(243,198,74,.3)!important}.bindT{width:100%;border-collapse:collapse}.bindT td,.bindT th{padding:3px 4px;font-size:12px;text-align:left}.bindT button{min-width:64px;padding:3px 8px}.bindT button.on{outline:2px solid #e08a3c}.bindH{padding-top:10px!important;font-weight:800;opacity:.85}';document.head.appendChild(c);}
   return {tick,rumble,paint,rebuild,get B(){return B;},S,DEF};
 })();
