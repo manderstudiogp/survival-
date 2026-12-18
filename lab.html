@@ -6113,7 +6113,7 @@ const PADB=(()=>{
     if(!menu&&typeof joy!=='undefined'){if(lx||ly){joy.x=lx;joy.y=ly;S.joyOurs=true;}else if(S.joyOurs){joy.x=0;joy.y=0;S.joyOurs=false;}}
     if(!menu&&(rx||ry)&&typeof camAdj==='function')camAdj(rx*170*dt,ry*95*dt,0);
     if(menu){if(dn(12))navMove(0,-1);if(dn(13))navMove(0,1);if(dn(14))navMove(-1,0);if(dn(15))navMove(1,0);if(Math.abs(ly)>0.6&&!S.ln){S.ln=1;navMove(0,Math.sign(ly));}if(Math.abs(ly)<0.3)S.ln=0;
-      if(dn(0)){const a=document.activeElement,L=focusables();if(a&&L.includes(a)&&a.click)a.click();else if(L[0]){document.body.classList.add('padNav');L[0].focus();}}if(dn(1))back();if(dn(9))menuBtn();
+      if(dn(0)){const a=document.activeElement,L=focusables();if(a&&L.includes(a)&&a.click)a.click();else if(L[0]){document.body.classList.add('padNav');L[0].focus();}}if(dn(1))back();if(dn(9))menuBtn();{const o=ovl(),sc=o===$('dock')?null:o===$('gm')?($('gmBody')||o):o;if(sc&&(ry||Math.abs(ly)>0.3))sc.scrollTop+=((ry||0)*900+(Math.abs(ly)>0.3?ly*500:0))*dt;}
       if(dn(3))press('KeyI',true);if(up(3))press('KeyI',false);S.prev=bt;return;}
     /* sprint latch (L3) */
     if(!drone){if(dn(10))S.sprint=!S.sprint;if(!(lx||ly))S.sprint=false;press('ShiftLeft',S.sprint);}
