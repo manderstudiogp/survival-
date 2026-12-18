@@ -662,7 +662,7 @@ const STYLE=STYLE_PRESETS[STYLE_KEY];
 const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep using it */
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
-let LABMAP='ocean';if(LAB){try{if(localStorage.getItem('plw-lab-map')==='alpine')LABMAP='alpine';}catch(e){}}   /* the Look Lab's map (its panel's Map row) */
+let LABMAP='alpine';if(LAB){try{if(localStorage.getItem('plw-lab-map2')==='ocean')LABMAP='ocean';}catch(e){}}   /* Dec 17 h: the Look Lab opens on Alpine (new key, so an old saved 'ocean' doesn't stick) */   /* the Look Lab's map (its panel's Map row) */
 const MAPH=LAB?LABMAP:['hollow','gorge','ocean','alpine'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
 /* a picked test map lasts for this visit only: clear it from the address so the next open starts in Oregon Wilds */
 if(!HASHP.code&&location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
@@ -10109,7 +10109,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   {const MS=(SHOW?[]:[['meadow','Oregon Wilds']]).concat([['ocean','Ocean'],['alpine','All Mountain Terrain']]),cur=typeof MAPKEY!=='undefined'?MAPKEY:'';   /* reloads on the picked map */
     $('labM').innerHTML=MS.map(([k,n])=>`<button data-k="${k}"${k===cur?' class="on"':''}>${n}</button>`).join('')+(cur==='alpine'?`<button id="labSeed" title="Roll a new layout for this map">🎲 New map (#${ALPSEED})</button>`:'');
     if($('labSeed'))$('labSeed').onclick=e=>{e.stopPropagation();try{localStorage.setItem('plw-alp-seed',String(ALPSEED+1));}catch(e_){}location.reload();};
-    $('labM').onclick=e=>{const k=e.target.dataset.k;if(!k||k===cur)return;if(SHOW){try{localStorage.setItem('plw-lab-map',k);}catch(e_){}}else location.hash=k==='meadow'?'':k;location.reload();};
+    $('labM').onclick=e=>{const k=e.target.dataset.k;if(!k||k===cur)return;if(SHOW){try{localStorage.setItem('plw-lab-map2',k);}catch(e_){}}else location.hash=k==='meadow'?'':k;location.reload();};
     /* a small Map button (top centre), always there, so maps can be changed without the panel or the main menu */
     const mb=document.createElement('button');mb.id='labMapBtn';mb.className='mini';mb.textContent='🗺 Map';
     mb.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:61;padding:3px 8px;font:12px system-ui,sans-serif';
