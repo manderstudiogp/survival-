@@ -4461,6 +4461,10 @@ return{
   /* ---- take apart, tear down, tidy (touch friendly) ---- */
   nearCabin(){const p=P();let best=null,bd=1e9;for(const c of cabins){if(!c.logs||!c.logs.length)continue;for(const l of c.logs){const d=distToSeg(p.x,p.z,l.axis,l.line,l.a,l.b);if(d<bd){bd=d;best=c;}}}return bd<CFG.reach+2.5?best:null;},
   takeApart(){if(carried){say('Put down what you are carrying first.');return false;}const p=P(),c=this.nearCabin();
+    /* Dec 18: work on the wall you face: find the log nearest a point 1 m in front of you, then take that wall's top free log (never hop walls) */
+    if(!(c&&c.key&&S.roof.some(r=>r.key===c.key))){const fx=p.x+Math.sin(p.facing)*1.0,fz=p.z+Math.cos(p.facing)*1.0;let nl=null,nd=1.7;for(const l of S.logs){const d=distToSeg(fx,fz,l.axis,l.line,l.a,l.b);if(d<nd){nd=d;nl=l;}}
+     if(nl){const same=S.logs.filter(l=>l.axis===nl.axis&&near(l.line,nl.line)&&l.a<nl.b+0.01&&l.b>nl.a-0.01&&!S.logs.some(q=>q!==l&&q.axis===l.axis&&near(q.line,l.line)&&q.k===l.k+1&&q.a<l.b-0.01&&q.b>l.a+0.01));
+       if(same.length){const best=same.reduce((a,b)=>b.k>a.k||(b.k===a.k&&b.id>a.id)?b:a);S.logs.splice(S.logs.indexOf(best),1);const len=+(best.b-best.a).toFixed(3);const n=dropAtPlayer([{type:typeForLen(len),len}]);say('Took a log off.'+backMsg(n));target=null;rebuild();return true;}}}
     const itemOf=r=>r.part==='panel'?{type:'roofPlank',len:PIECES.roofPlank?PIECES.roofPlank.size[0]:1.2}:r.part==='floor'?{type:'floorPlank',len:PIECES.floorPlank?PIECES.floorPlank.size[0]:1.2}:{type:typeForLen(r.len||GRID),len:+(r.len||GRID).toFixed(3)};
     if(c&&c.key){const rs=S.roof.filter(r=>r.key===c.key);if(rs.length){const r=rs.reduce((a,b)=>b.id>a.id?b:a);S.roof.splice(S.roof.indexOf(r),1);const n=dropAtPlayer([itemOf(r)]);say('Took a roof piece down.'+backMsg(n));target=null;rebuild();return true;}}
     {const sr=S.stairs.filter(q=>Math.hypot(q.cx-p.x,q.cz-p.z)<CFG.reach+1.5);if(sr.length){const q=sr[sr.length-1];S.stairs.splice(S.stairs.indexOf(q),1);const n=dropAtPlayer([{type:'stairs',len:1}]);say('Took the stairs apart.'+backMsg(n));target=null;rebuild();return true;}}
@@ -6097,8 +6101,7 @@ const PADB=(()=>{
   /* B: one step back out of whatever is open */
   function back(){if(document.getElementById('bm')&&!$('bm').hidden){btbToggle(false);return;}if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if(S.dockNav){S.dockNav=false;if(document.activeElement)document.activeElement.blur();if(!isTouch)return;dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
   /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
-  function padTakeApart(){let it=null,bd=2.6;try{for(const q of PLACE.list){const d=hyp(q.x-player.x,q.z-player.z);if(d<bd){bd=d;it=q;}}}catch(e){}
-    if(it){PLACE.takeNearest();return;}try{if(CABINKIT.takeApart())CABINKIT.collect();}catch(e){}}
+  function padTakeApart(){try{if(PLACE.takeNearest(true))return;}catch(e){}try{if(CABINKIT.takeApart())CABINKIT.collect();}catch(e){}}
   function menuBtn(){if(S.dockNav||!$('dockPane').hidden){S.dockNav=false;if(document.activeElement)document.activeElement.blur();dockClose();dockToggle(false);return;}   /* Start again closes the icon menu (and any panel from it) */
   S.dockNav=true;dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
   function menuOpen(){/* placing or building is never a menu, whatever is still open */try{if((typeof CABINKIT!=='undefined'&&CABINKIT.busy())||(typeof PLACE!=='undefined'&&PLACE.busy())||(typeof CP!=='undefined'&&CP.on)){S.dockNav=false;return false;}}catch(e){}return !!ovl();}
@@ -6139,13 +6142,14 @@ const PADB=(()=>{
     /* Dec 18: hold Y to take apart what you built (nearest fence / furniture, else the top cabin piece; the parts go straight back as sticks).
        A quick tap of Y still opens the inventory. A hint shows when something you built is in reach. */
     if(!drone&&M[3]==='KeyI'){const busyB=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()));
-      const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined){if(!S.yDone&&nowY-S.yT>0.6&&!busyB){S.yDone=true;padTakeApart();}}
+      const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined&&!busyB){if(!S.yDone&&nowY-S.yT>0.6){S.yDone=true;S.yN=nowY+0.45;padTakeApart();}else if(S.yDone&&nowY>S.yN){S.yN=nowY+0.32;padTakeApart();}}   /* keep holding: one piece every 0.32 s */
       if(up(3)){if(!S.yDone&&S.yT!==undefined&&nowY-S.yT<0.6){press('KeyI',true);press('KeyI',false);}S.yT=undefined;}
       if(nowY>(S.hT||0)){S.hT=nowY+0.3;let nb=false;try{nb=!busyB&&((typeof PLACE!=='undefined'&&PLACE.list.some(it=>hyp(it.x-player.x,it.z-player.z)<2.6))||!!CABINKIT.nearCabin());}catch(e){}
         let h=document.getElementById('padTA');if(!h){h=document.createElement('div');h.id='padTA';h.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:6;padding:5px 11px;border-radius:12px;background:rgba(20,26,24,.55);color:#fff8e8;font:700 13px Nunito,sans-serif;pointer-events:none';h.innerHTML='Hold <b>Y</b> to take apart';document.body.appendChild(h);}h.style.display=nb?'block':'none';}}
+    {const bz2=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()))&&!drone;S.dpadTurn=bz2;if(bz2){for(const[i,dir]of[[14,-1],[15,1],[12,1],[13,-1]])if(dn(i)){if(PLACE.busy())PLACE.turn(dir);else{press('KeyR',true);press('KeyR',false);if(dir<0){press('KeyR',true);press('KeyR',false);press('KeyR',true);press('KeyR',false);}}}}}   /* Dec 18: D-pad turns the piece while placing */
     const placing=typeof CP!=='undefined'&&CP.on;if(placing&&!drone){for(let i=0;i<bt.length;i++)if(dn(i)&&(M[i]==='Minus'||M[i]==='Equal'))campSizeStep(M[i]==='Minus'?-1:1);}
     else if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
-    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')||(i===3&&c==='KeyI')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
+    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')||(i===3&&c==='KeyI')||(S.dpadTurn&&i>=12&&i<=15)))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
     if(drone!==S.wasDrone){for(const c in S.held)if(S.held[c]&&c!=='ShiftLeft')press(c,false);S.wasDrone=drone;}
     S.prev=bt;}
   function rumble(k){try{const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs)if(g&&g.connected&&g.vibrationActuator){g.vibrationActuator.playEffect('dual-rumble',{duration:90,strongMagnitude:Math.min(1,k),weakMagnitude:Math.min(1,k*0.7)});break;}}catch(e){}}
@@ -8327,9 +8331,10 @@ const PLACE=(()=>{
     if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();gConfirm();}else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();G.turn+=Math.PI/4;}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();gCancel();toast('Cancelled.',1);}},true);
   addEventListener('pointerdown',e=>{if(!G.k||e.target!==renderer.domElement||e.button!==0)return;e.stopImmediatePropagation();gConfirm();},true);
   /* take down: anything you placed goes back as sticks */
-  function takeNearest(){let best=null,bd=3.2;for(const it of list){const dd=hyp(it.x-player.x,it.z-player.z);if(dd<bd){bd=dd;best=it;}}
+  function takeNearest(front){let best=null,bd=front?1.8:3.2;const ox=front?player.x+Math.sin(player.rot)*1.0:player.x,oz=front?player.z+Math.cos(player.rot)*1.0:player.z;for(const it of list){const dd=hyp(it.x-ox,it.z-oz);if(dd<bd){bd=dd;best=it;}}
+    if(!best&&front)return false;
     if(!best){toast('Nothing you built is close enough to take down.',2);return;}const d=DEF[best.k];remove(best);
-    const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));toast('Took down the '+d[0].toLowerCase()+'. Sticks back.',2);if(typeof saveNow==='function')saveNow();}
+    const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));toast('Took down the '+d[0].toLowerCase()+'. Sticks back.',2);if(typeof saveNow==='function')saveNow();return true;}
   function load(arr){if(!Array.isArray(arr))return;for(const it of list.slice())remove(it);for(const a of arr)if(DEF[a[0]])pend.push(a);flush();}
   function flush(){if(!ok())return;for(const a of pend.splice(0))make(a[0],a[1],a[2],a[3],a[4],a[5]);}
   const save=()=>list.map(it=>[it.k,+it.x.toFixed(2),+it.z.toFixed(2),+it.y.toFixed(2),+it.rot.toFixed(3),it.open?1:0]);
@@ -8350,7 +8355,7 @@ const PLACE=(()=>{
   kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
-  return {DEF,KEYS,place,placeAt,gTick,busy:()=>!!G.k,cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  return {DEF,KEYS,place,placeAt,gTick,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
   h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="-">Take down the nearest</button></div>'
