@@ -6096,6 +6096,8 @@ const PADB=(()=>{
   /* B: one step back out of whatever is open */
   function back(){if(document.getElementById('bm')&&!$('bm').hidden){btbToggle(false);return;}if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if(S.dockNav){S.dockNav=false;if(document.activeElement)document.activeElement.blur();if(!isTouch)return;dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
   /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
+  function padTakeApart(){let it=null,bd=2.6;try{for(const q of PLACE.list){const d=hyp(q.x-player.x,q.z-player.z);if(d<bd){bd=d;it=q;}}}catch(e){}
+    if(it){PLACE.takeNearest();return;}try{if(CABINKIT.takeApart())CABINKIT.collect();}catch(e){}}
   function menuBtn(){if(S.dockNav||!$('dockPane').hidden){S.dockNav=false;if(document.activeElement)document.activeElement.blur();dockClose();dockToggle(false);return;}   /* Start again closes the icon menu (and any panel from it) */
   S.dockNav=true;dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
   function menuOpen(){return !!ovl();}
@@ -6133,9 +6135,16 @@ const PADB=(()=>{
     {const ch=document.getElementById('ctrlHint');if(ch&&(dn(0)||dn(1))){const k=ch.querySelector('.chOk');if(k)k.click();}}   /* the controls card never blocks play; A or B closes it */
     /* Dec 18: building on a pad: no mouse, so aim from a crosshair a little below screen centre (look with the right stick, walk with the left) */
     {const bz=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()))&&!drone;document.body.classList.toggle('padBuild',bz);if(bz){if(!S.aimV)S.aimV=new THREE.Vector2(0,-0.1);kitMouse=S.aimV;const px=document.getElementById('padX');if(px){px.style.left=((S.aimV.x+1)*50)+'%';px.style.top=((1-S.aimV.y)*50)+'%';}}else if(S.aimV&&kitMouse===S.aimV){kitMouse=null;S.aimV.set(0,-0.1);}}
+    /* Dec 18: hold Y to take apart what you built (nearest fence / furniture, else the top cabin piece; the parts go straight back as sticks).
+       A quick tap of Y still opens the inventory. A hint shows when something you built is in reach. */
+    if(!drone&&M[3]==='KeyI'){const busyB=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()));
+      const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined){if(!S.yDone&&nowY-S.yT>0.6&&!busyB){S.yDone=true;padTakeApart();}}
+      if(up(3)){if(!S.yDone&&S.yT!==undefined&&nowY-S.yT<0.6){press('KeyI',true);press('KeyI',false);}S.yT=undefined;}
+      if(nowY>(S.hT||0)){S.hT=nowY+0.3;let nb=false;try{nb=!busyB&&((typeof PLACE!=='undefined'&&PLACE.list.some(it=>hyp(it.x-player.x,it.z-player.z)<2.6))||!!CABINKIT.nearCabin());}catch(e){}
+        let h=document.getElementById('padTA');if(!h){h=document.createElement('div');h.id='padTA';h.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:6;padding:5px 11px;border-radius:12px;background:rgba(20,26,24,.55);color:#fff8e8;font:700 13px Nunito,sans-serif;pointer-events:none';h.innerHTML='Hold <b>Y</b> to take apart';document.body.appendChild(h);}h.style.display=nb?'block':'none';}}
     const placing=typeof CP!=='undefined'&&CP.on;if(placing&&!drone){for(let i=0;i<bt.length;i++)if(dn(i)&&(M[i]==='Minus'||M[i]==='Equal'))campSizeStep(M[i]==='Minus'?-1:1);}
     else if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
-    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
+    for(let i=0;i<bt.length;i++){if(!drone&&(i===6||i===7||i===10))continue;const c=M[i];if(!drone&&(c==='Minus'||c==='Equal'||(i===9&&c==='KeyM')||(i===3&&c==='KeyI')))continue;if(!c)continue;if(dn(i))press(c,true);else if(up(i))press(c,false);}
     if(drone!==S.wasDrone){for(const c in S.held)if(S.held[c]&&c!=='ShiftLeft')press(c,false);S.wasDrone=drone;}
     S.prev=bt;}
   function rumble(k){try{const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs)if(g&&g.connected&&g.vibrationActuator){g.vibrationActuator.playEffect('dual-rumble',{duration:90,strongMagnitude:Math.min(1,k),weakMagnitude:Math.min(1,k*0.7)});break;}}catch(e){}}
@@ -6263,9 +6272,9 @@ function updTrees(dt,simOn){
         /* Dec 16 i: big trees (over 7.5 m) give 15-20 logs, small ones (under 4.5 m) 3-5 sticks, the rest sticks by size; every tree 1-2 fiber */
         /* Dec 18: every tree at least 10 sticks and 5 fiber, scaling with height up to 25 sticks / 10 fiber (big trees still give logs) */
         const tk=clamp((tr.H-2)/(7.5-2),0,1),fib=Math.round(5+5*tk);st.fiber=Math.min(150,(st.fiber||0)+fib);tr.mx=0;
-        if(tr.H>7.5){const n=15+Math.floor(Math.random()*6),capL=(typeof CAP!=='undefined'&&CAP.logs)||100,got=Math.max(0,Math.min(n,capL-st.logs));st.logs+=got;pop('+'+got+' logs');
+        if(tr.H>7.5){const n=26+Math.floor(Math.random()*8),capL=(typeof CAP!=='undefined'&&CAP.logs)||100,got=Math.max(0,Math.min(n,capL-st.logs));st.logs+=got;pop('+'+got+' logs');
           toast(got<n?`The big tree gives ${n} logs, but you can only carry ${got} more. +${fib} fiber.`:`+${n} logs and +${fib} fiber from the big tree.`,2.6);}
-        else{const n=Math.round(10+15*tk);
+        else{const n=Math.round(50+100*tk+(Math.random()-0.5)*16);   /* Dec 18: tiny trees ~50, average ~100, the tallest ~150 */
           const got=Math.min(n,MAXS-st.sticks);st.sticks+=got;pop('+'+got+' sticks');
           toast(got<n?`The tree gives ${n} sticks, but your backpack is full (${MAXS}).`:`+${n} sticks and +${fib} fiber.`,2.4);}}
       if(f>4.2){tr.life=Math.max(0,1-(f-4.2)/1.3);if(tr.life<=0){tr.mesh.visible=false;tr.state='gone';tr.regrowAt=now+2;}}}
