@@ -4706,6 +4706,11 @@ function seaFizz(x,y,z,glow,k){const c=SND.ctx;if(!c||c.state!=='running'||!SND.
   const n=2+Math.floor(Math.random()*3);for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain(),t0=t+Math.random()*0.35;o.type='sine';o.frequency.value=2200+Math.random()*3400;
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*(0.4+Math.random()*0.6),t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.18+Math.random()*0.25);o.connect(g);g.connect(p);o.start(t0);o.stop(t0+0.5);}
   wRustle(x,y,z,0.12*k);}
+/* Dec 18: a Watcher's footstep, from the same recordings as yours (snow when it lies, else forest floor): one short slice, placed in 3D */
+function wStep(x,y,z,vol){const c=SND.ctx;if(!c||c.state!=='running'||!SND.on||!SND.master)return;const src=SND.b[(st.snow||0)>0.45?'steps_snow':'steps_forest'];const buf=src&&src.buffer;if(!buf){wRustle(x,y,z,vol*0.5);return;}
+  const t=c.currentTime,len=0.3,off=Math.random()*Math.max(0.01,buf.duration-len),s=c.createBufferSource(),g=c.createGain(),p=c.createPanner();s.buffer=buf;s.playbackRate.value=0.9+Math.random()*0.15;
+  p.panningModel='HRTF';p.distanceModel='inverse';p.refDistance=2;p.rolloffFactor=1.3;p.maxDistance=40;if(p.positionX){p.positionX.value=x;p.positionY.value=y;p.positionZ.value=z;}else p.setPosition(x,y,z);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(Math.min(1,vol*2.6),t+0.03);g.gain.setTargetAtTime(0,t+len-0.1,0.05);s.connect(g);g.connect(p);p.connect(SND.master);s.start(t,off,len+0.05);}
 /* a dry leaf rustle (or a twig snap), very quiet and placed in 3D */
 function wRustle(x,y,z,vol,snap){const c=SND.ctx;if(!c||c.state!=='running'||!SND.on||!SND.master)return;
   const len=snap?0.025:0.08+Math.random()*0.12,b=c.createBuffer(1,Math.max(1,Math.floor(c.sampleRate*len)),c.sampleRate),d=b.getChannelData(0);
@@ -4994,7 +4999,7 @@ function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,
     const st_=Math.min(d,mv.v*dt);
     if(d>0.05&&st_>0){Wt.rot=lerpAng(Wt.rot,Math.atan2(dx,dz),1-Math.exp(-(mv.kind==='dash'?10:4)*dt));Wt.x+=dx/d*st_;Wt.z+=dz/d*st_;
       const lo=R.loco();if(lo.stride>0)R.phase+=st_/(lo.stride*WCFG.size);Wt.stepD+=st_;
-      if(Wt.stepD>(mv.kind==='dash'?0.5:0.85)){Wt.stepD=0;wRustle(Wt.x,Wt.y+0.1,Wt.z,mv.kind==='dash'?0.22:0.09);}}
+      if(Wt.stepD>(mv.kind==='dash'?0.7:0.85)){Wt.stepD=0;wStep(Wt.x,Wt.y+0.1,Wt.z,mv.kind==='dash'?0.22:0.12);}}
     if(Wt.mode==='move'&&d<0.12)wHideAt(Wt.spot);
     else if(Wt.mode==='move'&&Wt.t>40)wLeave();
     else if(Wt.mode==='leave'&&(d<0.12||Wt.t>8||!wOnScreen(Wt.x,Wt.y+0.8,Wt.z,1.05))){Wt.mode='away';Wt.cool=rr(WCFG.cool[0],WCFG.cool[1]);R.root.visible=false;for(const h of Wt.halo)h.visible=false;return;}}
@@ -5125,7 +5130,7 @@ function shipGuard1(w,dt){const R=w.R;if(w.gs==='gone'){wHide1(w);return;}
         const sc=hyp(tx-player.x,tz-player.z)-Math.abs(k)*0.8+(wClear(w.x,w.z,tx,tz)?6:0);if(sc>bs){bs=sc;best=[tx,tz];}}
       w.tx=best[0];w.tz=best[1];w.gs='flee';w.t=0;w.rs=0;R.play('scurry');}}
   else if(w.gs==='flee'){const dx=w.tx-w.x,dz=w.tz-w.z,d=hyp(dx,dz)||1,s=Math.min(d,WCFG.dash*1.6*dt);w.x+=dx/d*s;w.z+=dz/d*s;
-    w.rot=lerpAng(w.rot,Math.atan2(dx,dz),Math.min(1,dt*12));if((w.rs-=dt)<=0){w.rs=0.22;wRustle(w.x,w.y+0.3,w.z,0.25);}
+    w.rot=lerpAng(w.rot,Math.atan2(dx,dz),Math.min(1,dt*12));if((w.rs-=dt)<=0){w.rs=0.38;wStep(w.x,w.y+0.1,w.z,0.22);}
     if((w.t>1.2&&dP>12&&!wOnScreen(w.x,w.y+0.8,w.z,1.05))||d<0.3||w.t>8){w.gs='gone';wHide1(w);return;}}
   const lo=R.loco(),st_=hyp(w.x-ox,w.z-oz);if(lo&&lo.stride>0)R.phase+=st_/(lo.stride*WCFG.size);
   w.y=wGY(w.x,w.z);R.root.visible=true;R.root.position.set(w.x,w.y,w.z);R.root.rotation.y=w.rot;R.root.scale.setScalar(WCFG.size);R.update(dt);
