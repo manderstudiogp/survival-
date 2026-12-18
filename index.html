@@ -1920,7 +1920,7 @@ const reflCam=new THREE.PerspectiveCamera(38,1,1,120);
 const clipPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-WATER_Y);
 window.__sizeRefl=(w,h)=>{const rs=isTouch?0.33:0.5;reflRT.setSize(Math.max(2,Math.floor(w*rs)),Math.max(2,Math.floor(h*rs)));};window.__sizeRefl(rt.width,rt.height);
 const WU={reflMap:{value:reflRT.texture},tMat:{value:new THREE.Matrix4()},refl:{value:0.45},waterY:{value:WATER_Y},uT:{value:0},tWN:{value:null},uWN:{value:0},tFoam:{value:null},uFM:{value:0},uNt:{value:0},tFall:{value:null}};
-const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});
+const waterMat=new THREE.MeshPhongMaterial({color:P.river,flatShading:true,shininess:0,specular:0});const GROUND_SOFT_WATER=!/[?&]hardwater/.test(location.search);
 waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
   sh.vertexShader='uniform mat4 tMat;\nattribute float aS;\nattribute float aFoam;\nattribute float aNear;\nattribute float aC;\nvarying vec4 vRefl;\nvarying float vWY;\nvarying float vS;\nvarying float vFoam;\nvarying float vNear;\nvarying float vC;\nvarying vec2 vXZ;\n'+sh.vertexShader.replace('#include <project_vertex>',
     '#include <project_vertex>\n  vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vWY=wpR.y;vS=aS;vFoam=aFoam;vNear=aNear;vC=aC;vXZ=wpR.xz;');
@@ -1957,9 +1957,9 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       float dens=e*0.22+fo*0.75+nr*0.12,b=max(bub(bp,dens),bub(bp*1.7+vec2(3.1,7.7),dens*0.8)*0.8);
       /* Blender foam (mountain map): a seamless lacy foam sheet baked in Blender (models/water_foam.png), carried with the current, thick on
          the falls and cascades and where a stream pours into a pool, a thin lace along the stream edges, faint swirls on still water */
-      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.16-uT*(0.05+fo*0.16),vC*0.32+wob*0.02):vXZ*0.11+vec2(uT*0.006,uT*0.004);
-        float ft=texture2D(tFoam,fp).r*0.65+texture2D(tFoam,fp*1.9+vec2(0.37,0.61)-vec2(uT*0.03,0.0)).r*0.45;
-        float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(1.02-amt*0.75,1.12-amt*0.45,ft)*amt;
+      if(uFM>0.5){vec2 fp=vS>-5.0?vec2(vS*0.07-uT*(0.035+fo*0.11),vC*0.42+wob*0.03):vXZ*0.08+vec2(uT*0.006,uT*0.004);   /* Dec 18: streaks stretched along the current, not round cells */
+        float ft=texture2D(tFoam,fp,1.5).r*0.6+texture2D(tFoam,fp*1.7+vec2(0.37,0.61)-vec2(uT*0.025,0.0),1.5).r*0.4+texture2D(tFoam,fp*0.5+vec2(0.11,0.29),2.0).r*0.25;
+        float amt=vS>-5.0?clamp(fo*1.1+e*0.18+nr*0.15,0.0,1.0):0.03,fm=smoothstep(0.92-amt*0.7,1.25-amt*0.35,ft)*amt*0.85;
         b=max(b*0.55,fm);}
       gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*max(lum*1.6,0.26),b*(0.28+0.4*fo+0.12*uFM*fo));
       /* falling water (Blender streak sheet, models/fall_streaks.png): wherever the water surface drops steeply (a fall, a cascade, the
@@ -1967,7 +1967,9 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
       if(uFM>0.5&&vS>-5.0){float dy=length(vec2(dFdx(vWY),dFdy(vWY))),dh=length(vec2(length(dFdx(vXZ)),length(dFdy(vXZ))));float stp=smoothstep(0.7,2.2,dy/max(dh,1e-4));
         if(stp>0.01){vec2 sp=vec2(vC*0.22+0.5,vS*0.09-uT*(0.1+0.26*stp));float st=texture2D(tFall,sp).r*0.7+texture2D(tFall,sp*vec2(1.7,0.6)+vec2(0.31,-uT*(0.05+0.12*stp))).r*0.45;
           float edge=1.0-smoothstep(0.7,1.0,abs(vC));vec3 deep=gl_FragColor.rgb*0.72;
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}}}`);};
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(deep,hi*max(lum*1.75,0.3),smoothstep(0.35,1.05,st)),stp*(0.55+0.45*edge));}}
+         /* Dec 18: depth and soft banks: darker, richer water mid-channel, fading clear toward the edges so the bed shows through and the surface melts into the shore */
+         if(uFM>0.5){float ed=smoothstep(0.55,1.0,abs(vC));gl_FragColor.rgb*=mix(vec3(0.66,0.74,0.76),vec3(1.04),ed);gl_FragColor.a*=1.0-0.62*ed*ed;}}}`);};
 const water=(()=>{const pts=[],base=[],flowS=[],foamV=[],nearV=[],crossV=[];
   const strip=(z0,z1,step,cfn,hw,y)=>{const rows=[];for(let z=z0;z<=z1;z+=step){const c=cfn(z);rows.push([[c-hw-0.4,z],[c+(rng()-0.5)*0.9*(hw/RHW),z+(rng()-0.5)*0.3],[c+hw+0.4,z]]);}
     for(let r=0;r<rows.length-1;r++){const A=rows[r],B=rows[r+1];for(let k=0;k<2;k++){pts.push(A[k],B[k],A[k+1],A[k+1],B[k],B[k+1]);for(let q=0;q<6;q++)base.push(y);}}};
@@ -2057,7 +2059,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
         sp.onBeforeRender=()=>{const t=performance.now()/1000;sp.position.y=y0+((t*0.35+ph)%3)*0.6;sm.opacity=0.09*(1-((t*0.35+ph)%3)/3.2);};scene.add(sp);}}}
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
     WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;
-      const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
+      const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;if(GROUND_SOFT_WATER){waterMat.transparent=true;}waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
   const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
