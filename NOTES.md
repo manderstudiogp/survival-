@@ -376,3 +376,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Pad in menus: right stick (and left stick past halfway) scrolls the open panel / menu body.
 - Pad in menus: any pointer-cursor element in the open menu (e.g. Build pieces) gets tabindex -1 so the d-pad reaches it and A clicks it.
 - Pad: the Build menu (#bm) counts as a menu (d-pad/stick move, A builds, B closes); first focus skips close (×) buttons.
+- iPad/iPhone sound: audio only unlocks on a touch/click, never a gamepad press. First pad press with SND.ctx missing or not running shows 'Tap the screen once to turn the sound on.' (once).

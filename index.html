@@ -6120,7 +6120,9 @@ const PADB=(()=>{
     const lt=(gp.buttons[6]&&gp.buttons[6].value)||0,rt=(gp.buttons[7]&&gp.buttons[7].value)||0;
     if(!drone&&window.GUN){const out=GUN.drawn;if(out&&lt>0.4){GUN.S.aiming=true;S.aimOurs=true;}else if(S.aimOurs){GUN.S.aiming=false;S.aimOurs=false;}
       if(out&&rt>0.55&&!S.fireHeld){S.fireHeld=true;GUN.fire();}if(rt<0.3)S.fireHeld=false;}
-    /* buttons -> native keys of the active layer */
+/* Dec 17 h: iPad/iPhone only start sound after a touch or click; a controller press doesn't count, so say so once */
+    if(!S.sndHint&&bt.some((b,i)=>b&&!S.prev[i])&&typeof SND!=='undefined'&&(!SND.ctx||SND.ctx.state!=='running')&&st.started){S.sndHint=1;toast('Tap the screen once to turn the sound on.',4);}
+        /* buttons -> native keys of the active layer */
     const M=padMap(drone?'drone':'foot');
     /* Dec 17 h: Menu opens the dock; a zoom bound to a held button zooms smoothly while held */
     if(!drone&&dn(9)&&M[9]==='KeyM'){menuBtn();}
