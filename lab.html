@@ -6255,10 +6255,11 @@ function updTrees(dt,simOn){
       if(f>=2.2&&!tr.landed){tr.landed=true;st.shake=0.3;const[dx,dz]=tr.dir;
         const x=tr.x+dx*tr.H*0.45,z=tr.z+dz*tr.H*0.45,gy=heightAt(x,z,tr.lv);chips(x,gy+0.3,z,8,gy);
         /* Dec 16 i: big trees (over 7.5 m) give 15-20 logs, small ones (under 4.5 m) 3-5 sticks, the rest sticks by size; every tree 1-2 fiber */
-        const fib=1+(Math.random()<0.5?1:0);st.fiber=Math.min(60,(st.fiber||0)+fib);tr.mx=0;
+        /* Dec 18: every tree at least 10 sticks and 5 fiber, scaling with height up to 25 sticks / 10 fiber (big trees still give logs) */
+        const tk=clamp((tr.H-2)/(7.5-2),0,1),fib=Math.round(5+5*tk);st.fiber=Math.min(150,(st.fiber||0)+fib);tr.mx=0;
         if(tr.H>7.5){const n=15+Math.floor(Math.random()*6),capL=(typeof CAP!=='undefined'&&CAP.logs)||100,got=Math.max(0,Math.min(n,capL-st.logs));st.logs+=got;pop('+'+got+' logs');
           toast(got<n?`The big tree gives ${n} logs, but you can only carry ${got} more. +${fib} fiber.`:`+${n} logs and +${fib} fiber from the big tree.`,2.6);}
-        else{const n=tr.H<4.5?3+Math.floor(Math.random()*3):st.axe?Math.round(10+40*clamp((tr.H-3.2)/(10-3.2),0,1)):2+Math.floor(Math.random()*3);
+        else{const n=Math.round(10+15*tk);
           const got=Math.min(n,MAXS-st.sticks);st.sticks+=got;pop('+'+got+' sticks');
           toast(got<n?`The tree gives ${n} sticks, but your backpack is full (${MAXS}).`:`+${n} sticks and +${fib} fiber.`,2.4);}}
       if(f>4.2){tr.life=Math.max(0,1-(f-4.2)/1.3);if(tr.life<=0){tr.mesh.visible=false;tr.state='gone';tr.regrowAt=now+2;}}}
