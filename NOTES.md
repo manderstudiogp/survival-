@@ -385,3 +385,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Tree drops (Dec 18): every non-big tree 10-25 sticks by height (2 m to 7.5 m), every tree 5-10 fiber; big trees (>7.5 m) still 15-20 logs. Fiber cap 150.
 - Pad Start (Menu): toggles the icon menu; pressing it again closes the icon row and any panel opened from it.
 - Building on a pad: while CABINKIT is busy, kitMouse = a fixed aim point (NDC 0,-0.1) and a crosshair (#padX, body.padBuild) shows there; look with the right stick to aim pieces, door / window cuts and plank picks; A places.
+- Indoors (Dec 18): weather no longer switches off. Rain/snow particles keep falling outside with a 6.5 m dry hole round the player (uHole in the particle shader) while IND.k>0.5; fog/mist only ease a little indoors (density -35 %, start +7 m, mist -45 %) so a storm still shows outside.
