@@ -7550,7 +7550,7 @@ window.DRONE=(()=>{
     return '<h4>'+ic('backpack')+'Drone</h4><p class="pnote">Quadcopter and controller · '+s+' · battery '+Math.ceil(D.bat)+'%</p><div class="invGrid">'+
       (D.placed?'':LOOT.tile(I_('binoculars'),'Set down',null,{drone:'setup'}))+(D.on?'':LOOT.tile(I_('walkie'),'Fly',Math.ceil(D.bat)+'%',{drone:'fly'}))+(D.placed&&!D.air&&!D.on?LOOT.tile(I_('backpack'),'Pack up',null,{drone:'pack'}):'')+'</div>';}
   function cmd(c){if(c==='setup')setDown();else if(c==='fly'){if(typeof toggleIP==='function')toggleIP(false);fly();}else if(c==='pack')packUp();paint();}
-  return {D,get on(){return D.on;},get dk(){return D.dk;},get alt(){return D.placed?Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim')):0;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
+  return {D,get on(){return D.on;},get st(){return D;},get dk(){return D.dk;},get alt(){return D.placed?Math.max(0,D.pos.y-heightAt(D.pos.x,D.pos.z,'rim')):0;},get fov(){return D.fov;},pre,cam,post,look,html,cmd,setDown,fly,exit,rth,snap,g,pad};
 })();
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
@@ -8216,13 +8216,32 @@ const mapImg=(()=>{const c=document.createElement('canvas'),N=150*WXK;c.width=c.
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=-E+2*E*i/N,wz=-E+2*E*j/N,y=gh(wx,wz),o=(j*N+i)*4;
     if(waterAt(wx,wz)!==null)col.setHex(P.river);else col.setHex(groundCol(wx,y,wz,0.95,0));const sh=0.75+clamp(y/12,-0.2,0.35);im.data[o]=col.r*255*sh;im.data[o+1]=col.g*255*sh;im.data[o+2]=col.b*255*sh;im.data[o+3]=255;}
   x.putImageData(im,0,0);return {c,E};})();
-{const tog=e=>{if(e)e.stopPropagation();$('mapBox').hidden=!$('mapBox').hidden;};$('mapCompass').addEventListener('click',tog);$('mapCompass').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});}$('mapClose').addEventListener('click',()=>{$('mapBox').hidden=true;});
+{const tog=e=>{if(e)e.stopPropagation();if($('mapBox').hidden&&!(window.DRONE&&DRONE.on)&&!/[?&]fullmap/.test(location.search)){const ds=window.DRONE&&DRONE.st;toast(ds&&ds.dead?'Your drone went down. Follow the compass needle to find it.':'The map comes from the drone: set it down from the inventory and fly it.',3);return;}$('mapBox').hidden=!$('mapBox').hidden;};$('mapCompass').addEventListener('click',tog);$('mapCompass').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});}$('mapClose').addEventListener('click',()=>{$('mapBox').hidden=true;});
 /* pinned camp spots, remembered on this device */
 let PINS=[];try{PINS=JSON.parse(localStorage.getItem('plw-pins')||'[]');}catch(e){}
 const savePins=()=>{try{localStorage.setItem('plw-pins',JSON.stringify(PINS));}catch(e){}};
 $('mapPin').addEventListener('click',()=>{PINS.push([+player.x.toFixed(1),+player.z.toFixed(1)]);if(PINS.length>12)PINS.shift();savePins();toast('Camp spot pinned on your map.',2);});
 $('mapClear').addEventListener('click',()=>{PINS=[];savePins();});
 const SPAWN={x:START.x,z:START.z};
+/* Dec 18: fog of war. The map starts black; walking uncovers a little round you, a pin or a pitched camp more, and the drone's view the most.
+   Saved per map + layout. The map itself only opens while the drone flies. If the drone dies, the compass grows a needle to where it fell. */
+const FOW=(()=>{const N=96,E=mapImg.E,KEY=()=>{let a='m',b=0;try{a=MAPKEY;}catch(e){}try{b=ALPSEED;}catch(e){}return 'plw-fow-'+a+'-'+b;};let A=new Uint8Array(N*N),dirty=false,t=0,sv=0,loaded=false;
+  const load=()=>{if(loaded)return;loaded=true;try{const s_=localStorage.getItem(KEY());if(s_){const b=atob(s_);for(let i=0;i<Math.min(b.length,A.length);i++)A[i]=Math.max(A[i],b.charCodeAt(i));}}catch(e){}};
+  const oc=document.createElement('canvas');oc.width=oc.height=N;const ox=oc.getContext('2d'),im=ox.createImageData(N,N);
+  function reveal(x,z,r){const cs=2*E/N,ci=Math.floor((x+E)/cs),cj=Math.floor((z+E)/cs),rr=Math.ceil(r/cs);for(let j=cj-rr;j<=cj+rr;j++)for(let i=ci-rr;i<=ci+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const d=Math.hypot((i+0.5)*cs-E-x,(j+0.5)*cs-E-z);if(d>r)continue;const v=Math.round(255*Math.min(1,(r-d)/(r*0.35)));if(v>A[j*N+i]){A[j*N+i]=v;dirty=true;}}}
+  function tick(dt){load();t-=dt;if(t>0)return;t=0.5;reveal(player.x,player.z,9);if(CAMP.state==='set'&&TENT)reveal(FIRE.x,FIRE.z,30);
+    const D_=window.DRONE&&DRONE.st;if(D_&&DRONE.on&&D_.pos)reveal(D_.pos.x,D_.pos.z,38+Math.min(60,DRONE.alt*0.8));
+    if(dirty&&(sv-=0.5)<=0){sv=4;dirty=false;try{let b='';for(let i=0;i<A.length;i++)b+=String.fromCharCode(A[i]);localStorage.setItem(KEY(),btoa(b));}catch(e){}}}
+  function draw(x,W_){for(let i=0;i<N*N;i++){im.data[i*4]=12;im.data[i*4+1]=14;im.data[i*4+2]=16;im.data[i*4+3]=255-A[i];}ox.putImageData(im,0,0);x.save();x.imageSmoothingEnabled=true;x.drawImage(oc,0,0,W_,W_);x.restore();}
+  return {reveal,tick,draw};})();
+{const pb=$('mapPin');if(pb)pb.addEventListener('click',()=>FOW.reveal(player.x,player.z,25));}
+/* the compass needle to a fallen drone */
+{const sv=document.querySelector('#mapCompass svg');if(sv){const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.id='cmpDrone';g.setAttribute('visibility','hidden');
+  const pth=document.createElementNS(ns,'path');pth.setAttribute('d','M0,-21 L-4,-9 L0,-12 L4,-9Z');pth.setAttribute('fill','#E2553C');pth.setAttribute('stroke','#fff8e8');pth.setAttribute('stroke-width','0.8');g.appendChild(pth);sv.appendChild(g);}}
+const _cmpV=new THREE.Vector3();
+function droneNeedle(){const g=document.getElementById('cmpDrone');if(!g)return;const D_=window.DRONE&&DRONE.st;if(!(D_&&D_.dead&&D_.placed!==false&&D_.pos)){g.setAttribute('visibility','hidden');return;}
+  const dx=D_.pos.x-player.x,dz=D_.pos.z-player.z;camera.matrixWorld.extractBasis(_cmpV,new THREE.Vector3(),new THREE.Vector3());const rx=_cmpV.x,rz=_cmpV.z,rl=Math.hypot(rx,rz)||1;
+  const sx=(dx*rx+dz*rz)/rl,fx=-rz/rl,fz=rx/rl,sy=-(dx*fx+dz*fz);const ang=Math.atan2(sx,sy)*180/Math.PI;g.setAttribute('transform','rotate('+ang.toFixed(1)+')');g.setAttribute('visibility','visible');}
 function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCur.y).toFixed(1)+')');if($('mapBox').hidden)return;
   const cv=$('mapCv'),x=cv.getContext('2d'),W_=cv.width,E=mapImg.E,m=(a,b)=>[(a+E)/(2*E)*W_,(b+E)/(2*E)*W_];x.imageSmoothingEnabled=true;x.drawImage(wmRelief(),0,0,W_,W_);
   x.lineWidth=2;x.strokeStyle='#30543B';if(WORLD_){x.beginPath();WORLD_.RING.forEach((p,i)=>{const[a,b]=m(p[0],p[1]);i?x.lineTo(a,b):x.moveTo(a,b);});x.stroke();}
@@ -8233,7 +8252,8 @@ function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCu
   {const[a,b]=m(SPAWN.x,SPAWN.z);x.strokeStyle='#F4F6F6';x.lineWidth=3;x.beginPath();x.moveTo(a-5,b);x.lineTo(a+5,b);x.moveTo(a,b-5);x.lineTo(a,b+5);x.stroke();x.lineWidth=2;}
   for(const[px_,pz_]of PINS){const[a,b]=m(px_,pz_);x.fillStyle='#DB9F44';x.strokeStyle='#69452A';x.beginPath();for(let k=0;k<10;k++){const r=k%2?2.6:6.5,an=k/10*6.283-1.571;x.lineTo(a+Math.cos(an)*r,b+Math.sin(an)*r);}x.closePath();x.fill();x.stroke();}
   const[a,b]=m(player.x,player.z);x.fillStyle='#AB451C';x.strokeStyle='#F4F6F6';x.beginPath();x.arc(a,b,5,0,6.283);x.fill();x.stroke();
-  x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.sin(player.rot)*11,b+Math.cos(player.rot)*11);x.stroke();}
+  x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.sin(player.rot)*11,b+Math.cos(player.rot)*11);x.stroke();
+  if(!/[?&]fullmap/.test(location.search))FOW.draw(x,W_);}
 /* ---------- quick build buttons ---------- */
 {const QB=[['seat',0,0,'Log seat'],['wall',2.4,0,'Quick wall 2.4 m'],['wall',3.6,0,'Quick wall 3.6 m'],['cabin',3.6,2.4,'Quick cabin 3.6×2.4'],['cabin',4.8,3.6,'Quick cabin 4.8×3.6'],['roof',0,0,'Auto roof']];
   const h=document.createElement('div');h.innerHTML='<h4>Quick build (testing)</h4><div class="btns" id="bQuick">'+QB.map((q,i)=>'<button data-q="'+i+'">'+q[3]+(q[0]==='seat'?' · 10':q[0]!=='roof'?' · '+CABINKIT.quickCost(q[0],q[1],q[2]):'')+'</button>').join('')+'</div>';
@@ -9240,7 +9260,7 @@ $('campOk').addEventListener('click',confirmCampPlace);{const sb=$('campSize');i
 addEventListener('keydown',e=>{if(!CP.on)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
   if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();confirmCampPlace();}else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();campSizeStep();}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();cancelCampPlace();}},true);
 {const ub=$('useBtn');if(ub)ub.addEventListener('pointerdown',e=>{if(CP.on){e.stopImmediatePropagation();e.preventDefault();confirmCampPlace();}},true);}
-{const _u=updMapCompass;updMapCompass=function(){_u();campPlaceTick();try{PLACE.gTick();}catch(e){}};}
+{const _u=updMapCompass;let _fl=performance.now();updMapCompass=function(){_u();campPlaceTick();try{PLACE.gTick();}catch(e){}const n_=performance.now(),d_=Math.min(1,(n_-_fl)/1000);_fl=n_;try{FOW.tick(d_);droneNeedle();}catch(e){}};}
 
 /* ===== Build 67: living sky (Photographer test): sunrise, puffy clouds, sunset, stars and moon, driven by time and weather ===== */
 const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMWk:{value:0},uSkyR:{value:new THREE.Matrix3()},uGp:{value:new THREE.Vector3()},uGc:{value:new THREE.Vector3()},uStars:{value:null},uMWT:{value:null},uMWTk:{value:0},uCum:{value:0}}};
@@ -10230,7 +10250,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
     dd.innerHTML=$('labM').innerHTML.replace('id="labSeed"','data-seed="1"');dd.querySelectorAll('button').forEach(b=>{b.style.cssText='display:block;width:100%;margin:2px 0;background:'+(b.classList.contains('on')?'#c96a3a':'#3b352f')+';color:#f3ede2;border:1px solid #5a5148;border-radius:6px;padding:4px 8px;font:12px system-ui,sans-serif;text-align:left;cursor:pointer';});
     dd.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.seed)$('labSeed').click();else if(b.dataset.k)$('labM').querySelector(`[data-k="${b.dataset.k}"]`).click();};
     mb.onclick=e=>{e.stopPropagation();dd.hidden=!dd.hidden;};addEventListener('pointerdown',e=>{if(!dd.hidden&&!dd.contains(e.target)&&e.target!==mb)dd.hidden=true;});
-    document.body.appendChild(mb);document.body.appendChild(dd);}
+    if(/[?&]mapbtn/.test(location.search)){document.body.appendChild(mb);document.body.appendChild(dd);}}   /* Dec 18: off screen (the Visual Lab panel still switches maps; ?mapbtn shows it) */
   if(!bKey)bKey=STYLE_DEFAULT==='current'?'autumn':STYLE_DEFAULT;$('labAB').disabled=!STYLE_PRESETS[bKey];$('labAB').onclick=()=>goStyle(STYLE_KEY==='current'?bKey:'current');
   $('labShot').onclick=()=>{shotReq=true;};
   {const out=$('labPerfOut'),cp=$('labPerfCp'),au=$('labAuto'),now=$('labPerfNow');let txt='';
