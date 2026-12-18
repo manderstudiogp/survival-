@@ -6446,9 +6446,14 @@ function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.
   car.steer+=(clamp(stI,-1,1)*(0.55+0.2*(1-smooth(2,6,Math.abs(car.v))))-car.steer)*Math.min(1,dt*5);   /* tighter turns when slow */
   const yaw=car.v/2.7*Math.tan(car.steer),nr=car.rot+yaw*dt,nx=car.x+Math.sin(nr)*car.v*dt,nz=car.z+Math.cos(nr)*car.v*dt;
   /* glance off: if the way ahead is blocked, try a slightly different heading before stopping */
-  let bl=carBlocked(nx,nz,nr),slid=false;
-  if(bl)for(const da of[0.18,-0.18,0.36,-0.36]){const r2=nr+da*(stI>=0?1:-1),x2=car.x+Math.sin(r2)*car.v*dt,z2=car.z+Math.cos(r2)*car.v*dt;if(!carBlocked(x2,z2,r2)){car.x=x2;car.z=z2;car.rot+=(r2-car.rot)*0.5;car.v*=0.96;bl=false;slid=true;break;}}
-  if(bl){if(Math.abs(car.v)>2.5){st.shake=Math.max(st.shake,0.2);}car.v=-car.v*0.25;
+  /* Dec 17 h: a step taller than about a wheel (rock, log pile, boulder ~half the van's height) is a wall: the van bumps and stops.
+     Hills and small rocks/logs still climb. Leading wheels compare the ground just ahead with the ground under them now. */
+  const carStep=(x,z,r)=>{const d=Math.sign(car.v)||1,s_=Math.sin(r),c_=Math.cos(r),s0=Math.sin(car.rot),c0=Math.cos(car.rot);
+    for(const lx of[0.82,-0.82]){const lz=1.3*d;const hx0=car.x+c0*lx+s0*lz,hz0=car.z-s0*lx+c0*lz,h0=heightAt(hx0,hz0,'rim');
+      const ax=x+c_*lx+s_*(lz+0.45*d),az=z-s_*lx+c_*(lz+0.45*d),h1=heightAt(ax,az,'rim');if(h1-h0>0.5)return true;}return false;};
+  let bl=carBlocked(nx,nz,nr)||carStep(nx,nz,nr),slid=false;
+  if(bl)for(const da of[0.18,-0.18,0.36,-0.36]){const r2=nr+da*(stI>=0?1:-1),x2=car.x+Math.sin(r2)*car.v*dt,z2=car.z+Math.cos(r2)*car.v*dt;if(!carBlocked(x2,z2,r2)&&!carStep(x2,z2,r2)){car.x=x2;car.z=z2;car.rot+=(r2-car.rot)*0.5;car.v*=0.96;bl=false;slid=true;break;}}
+  if(bl){if(Math.abs(car.v)>0.8){st.shake=Math.max(st.shake,0.12+Math.min(0.2,Math.abs(car.v)*0.03));car.vy=(car.vy||0)+Math.min(1.2,Math.abs(car.v)*0.25);}car.v=-car.v*0.25;
     /* still turn on the spot a little, so you can always steer out */
     if(Math.abs(stI)>0.1&&!carBlocked(car.x,car.z,car.rot+stI*0.9*dt))car.rot+=stI*0.9*dt;}
   else if(!slid){car.x=nx;car.z=nz;car.rot=nr;}
