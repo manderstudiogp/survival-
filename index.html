@@ -476,7 +476,7 @@ go();})();
  <div class="gmMain"><div class="gmBody" id="gmBody">
   <div class="gmPane" id="gmStatus"><div class="gmSec">Vitals</div><div class="ekg" id="ekg"><svg viewBox="0 0 320 54"><path d="M0,30 H40 L48,30 L54,12 L60,46 L66,24 L72,30 H120 L128,30 L134,12 L140,46 L146,24 L152,30 H200 L208,30 L214,12 L220,46 L226,24 L232,30 H280 L288,30 L294,12 L300,46 L306,24 L312,30 H320"/></svg><b id="ekgTx">Fine</b></div><div id="gmHudSlot"></div><div class="gmSec" style="margin-top:26px">Tools</div><div id="gmBarSlot"></div></div>
   <div class="gmPane" id="gmMap" hidden></div>
-  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="row" id="musRow" hidden><label>Music · summer day/night</label><div class="btns" style="margin:0"><button id="musBtn" aria-pressed="true">Music on</button></div></div><div class="row" id="musVolRow" hidden><label>Music volume <output id="musV">50%</output></label><input type="range" id="musVol" min="0" max="100" step="1" aria-label="Music volume"></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div><div class="row" id="saveRow" hidden><label>Saved game <output id="saveAt"></output></label><div class="btns" style="margin:0"><button id="newGame">New game</button></div></div>
+  <div class="gmPane" id="gmSet" hidden><div class="gmSec">Audio</div><div class="row"><label>Sound</label><div class="btns" id="gmSnd" style="margin:0"></div></div><div class="row" id="musRow" hidden><label>Music · summer day/night</label><div class="btns" style="margin:0"><button id="musBtn" aria-pressed="true">Music on</button></div></div><div class="row" id="musVolRow" hidden><label>Music volume <output id="musV">50%</output></label><input type="range" id="musVol" min="0" max="100" step="1" aria-label="Music volume"></div><div class="gmSec" style="margin-top:22px">Game</div><div class="row"><label>Controls · keyboard & controller</label><div class="btns" style="margin:0"><button id="gmKeys">Change bindings</button></div></div><div class="row"><label>How to play</label><div class="btns" style="margin:0"><button id="gmHelp">Open guide</button></div></div><div class="row"><label>Full screen</label><div class="btns" style="margin:0"><button id="gmFull">Toggle</button></div></div><div class="row" id="saveRow" hidden><label>Saved game <output id="saveAt"></output></label><div class="btns" style="margin:0"><button id="newGame">New game</button></div></div>
   <div class="gmSec" style="margin-top:22px">Camera</div><div class="row"><label>Keyboard turn speed (Q / R) <output id="sensKv">100%</output></label><input type="range" id="sensK" min="10" max="2000" step="10" aria-label="Keyboard turn speed"></div><div class="row"><label>Mouse &amp; touch drag speed <output id="sensDv">100%</output></label><input type="range" id="sensD" min="25" max="300" step="5" aria-label="Mouse and touch drag speed"></div><div class="row"><label>Auto-rotate (cinematic)</label><div class="btns" style="margin:0" id="autoRot"><button data-d="0">Off</button><button data-d="1">↻ Clockwise (like R)</button><button data-d="-1">↺ Counter-clockwise (like Q)</button></div></div><div class="row"><label>Auto-rotate speed <output id="autoSv"></output></label><input type="range" id="autoS" min="0" max="1000" step="1" aria-label="Auto-rotate speed"></div><div class="row"><label>On-screen controls</label><div class="btns" style="margin:0"><button id="uiHideBtn">Hide all (tap the eye to bring back)</button></div></div><div class="row"><label>Camera speeds</label><div class="btns" style="margin:0"><button id="sensReset">Reset to default</button></div></div>
   <div class="gmSec" style="margin-top:22px">Controls</div><div class="gmKeys" style="margin:0 0 0 4px"><kbd>WASD</kbd><span>Walk · Shift runs</span><kbd>E</kbd><span>Use, chop, pick up, enter van</span><kbd>1 2</kbd><span>Hands · fishing pole</span><kbd>X</kbd><span>Sit</span><kbd>Z</kbd><span>Lie down and rest</span><kbd>C</kbd><span>Carry a log seat</span><kbd>I</kbd><span>Inventory</span><kbd>G</kbd><span>Build</span><kbd>B</kbd><span>Weather</span><kbd>P</kbd><span>Pack up camp (by the tent)</span><kbd>M</kbd><span>This menu</span></div></div>
  </div><aside class="gmDetail" id="gmDetail"><h2 id="gmDT"></h2><p id="gmDP"></p><div class="gmKeys" id="gmDK"></div></aside></div>
@@ -6072,15 +6072,16 @@ const PADB=(()=>{
   const DZ=0.18,dz=(x,y)=>{const m=Math.hypot(x,y);if(m<DZ)return[0,0];const k=(m-DZ)/(1-DZ)/m;return[x*k,y*k];};
   function releaseAll(){for(const c in S.held)if(S.held[c])send('keyup',c);S.held={};if(S.joyOurs&&typeof joy!=='undefined'){joy.x=0;joy.y=0;}S.joyOurs=false;if(S.aimOurs&&window.GUN)GUN.S.aiming=false;S.aimOurs=false;}
   function press(c,on){if(!c)return;if(on&&!S.held[c]){S.held[c]=true;send('keydown',c);}else if(!on&&S.held[c]){S.held[c]=false;send('keyup',c);}}
-  function menuOpen(){return document.body.classList.contains('menuOpen')||!$('dockPane').hidden;}
-  function focusables(){const root=!$('dockPane').hidden?$('dockPane'):document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&!b.closest('#dock'));}
-  function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;if(!L.includes(cur)){L[0].focus();return;}
+  const ovl=()=>(!$('intro').classList.contains('hide')?$('intro'):null)||(!$('dockPane').hidden?$('dockPane'):null)||(document.body.classList.contains('menuOpen')?$('gm'):null)||document.getElementById('ctrlHint');
+  function menuOpen(){return !!ovl();}
+  function focusables(){const root=ovl()||document;return[...root.querySelectorAll('button,[role=button],input,select')].filter(b=>b.offsetParent!==null&&!b.disabled&&!b.closest('#touch')&&!b.closest('#dock'));}
+  function navMove(dx,dy){const L=focusables();if(!L.length)return;let cur=document.activeElement;document.body.classList.add('padNav');if(!L.includes(cur)){L[0].focus();L[0].scrollIntoView({block:'nearest'});return;}
     const r=cur.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;let best=null,bd=1e9;
     for(const b of L){if(b===cur)continue;const q=b.getBoundingClientRect(),x=q.x+q.width/2-cx,y=q.y+q.height/2-cy,a=x*dx+y*dy;if(a<=4)continue;const d=a+2.5*Math.abs(x*dy-y*dx);if(d<bd){bd=d;best=b;}}
     if(best){best.focus();best.scrollIntoView({block:'nearest'});}}
   function tick(dt){const gs=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gs)if(g&&g.connected){gp=g;break;}
     if(!gp){if(S.had){S.had=false;releaseAll();toast('Controller disconnected.',1.6);}return;}
-    if(!S.had){S.had=true;S.prev=[];S.id=gp.id;toast('Controller connected. Bindings: side menu → Controls.',2.6);}
+    if(!S.had){S.had=true;S.prev=[];S.id=gp.id;toast('Controller connected. Change buttons: Menu → Settings → Controls.',3);}
     const bt=gp.buttons.map(b=>b.pressed||b.value>0.5),ax=gp.axes,dn=i=>bt[i]&&!S.prev[i],up=i=>!bt[i]&&S.prev[i];
     if(S.capPad!==null){for(let i=0;i<bt.length;i++)if(dn(i)){const f=S.capPad;S.capPad=null;f(i);break;}S.prev=bt;return;}
     const drone=window.DRONE&&DRONE.on,menu=menuOpen()&&!drone;
@@ -6089,7 +6090,7 @@ const PADB=(()=>{
     if(!menu&&typeof joy!=='undefined'){if(lx||ly){joy.x=lx;joy.y=ly;S.joyOurs=true;}else if(S.joyOurs){joy.x=0;joy.y=0;S.joyOurs=false;}}
     if(!menu&&(rx||ry)&&typeof camAdj==='function')camAdj(rx*170*dt,ry*95*dt,0);
     if(menu){if(dn(12))navMove(0,-1);if(dn(13))navMove(0,1);if(dn(14))navMove(-1,0);if(dn(15))navMove(1,0);if(Math.abs(ly)>0.6&&!S.ln){S.ln=1;navMove(0,Math.sign(ly));}if(Math.abs(ly)<0.3)S.ln=0;
-      if(dn(0)){const a=document.activeElement;if(a&&a!==document.body&&a.click)a.click();}if(dn(1))send('keydown','Escape'),send('keyup','Escape');if(dn(9))press('KeyM',true);if(up(9))press('KeyM',false);
+      if(dn(0)){const a=document.activeElement,L=focusables();if(a&&L.includes(a)&&a.click)a.click();else if(L[0]){document.body.classList.add('padNav');L[0].focus();}}if(dn(1))send('keydown','Escape'),send('keyup','Escape');if(dn(9))press('KeyM',true);if(up(9))press('KeyM',false);
       if(dn(3))press('KeyI',true);if(up(3))press('KeyI',false);S.prev=bt;return;}
     /* sprint latch (L3) */
     if(!drone){if(dn(10))S.sprint=!S.sprint;if(!(lx||ly))S.sprint=false;press('ShiftLeft',S.sprint);}
@@ -6119,7 +6120,8 @@ const PADB=(()=>{
     if(t.dataset.bk){const n=t.dataset.bk;t.textContent='Press a key…';capKB=c=>{if(c!=='Escape'){if(c===n)delete B.kb[n];else B.kb[n]=c;save();rebuild();}paint();};return;}
     if(t.dataset.bp){const[l,n]=t.dataset.bp.split(':');if(!S.had){toast('Connect a controller first.',1.6);return;}t.textContent='Press a button…';
       S.capPad=i=>{const m=B.pad[l];for(const k of Object.keys(DEF[l]))if(padMap(l)[k]===n&&+k!==i)m[k]='';m[i]=n;save();paint();};}},true);
-  {const c=document.createElement('style');c.textContent='.bindT{width:100%;border-collapse:collapse}.bindT td,.bindT th{padding:3px 4px;font-size:12px;text-align:left}.bindT button{min-width:64px;padding:3px 8px}.bindT button.on{outline:2px solid #e08a3c}.bindH{padding-top:10px!important;font-weight:800;opacity:.85}';document.head.appendChild(c);}
+  addEventListener('mousemove',()=>document.body.classList.remove('padNav'),{passive:true});
+  {const c=document.createElement('style');c.textContent='body.padNav :focus{outline:3px solid #f3c64a!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(243,198,74,.3)!important}.bindT{width:100%;border-collapse:collapse}.bindT td,.bindT th{padding:3px 4px;font-size:12px;text-align:left}.bindT button{min-width:64px;padding:3px 8px}.bindT button.on{outline:2px solid #e08a3c}.bindH{padding-top:10px!important;font-weight:800;opacity:.85}';document.head.appendChild(c);}
   return {tick,rumble,paint,rebuild,get B(){return B;},S,DEF};
 })();
 const keys={};let joy={x:0,y:0},runHeld=false,cur=null;
@@ -8683,7 +8685,7 @@ $('gmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 setMenu=function(on){document.body.classList.toggle('menuOpen',on);$('menuBtn').setAttribute('aria-expanded',on);if(on){if(!$('mapBox').hidden&&$('mapBox').parentNode===mapHome)$('mapBox').hidden=true;gmTab(gmCur);}else if($('mapBox').parentNode!==mapHome){mapHome.appendChild($('mapBox'));$('mapCv').width=$('mapCv').height=300;$('mapBox').hidden=true;}};
 togglePanel=function(id,btn,force){const open=force!==undefined?force:!(document.body.classList.contains('menuOpen')&&gmCur===id);if(open){gmCur=id;setMenu(true);}else setMenu(false);};
 $('gmX').addEventListener('click',()=>setMenu(false));
-$('gmHelp').addEventListener('click',()=>{setMenu(false);openHelp();});
+$('gmHelp').addEventListener('click',()=>{setMenu(false);openHelp();});$('gmKeys').addEventListener('click',()=>{setMenu(false);dockOpen('keys');});
 $('gmFull').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}catch(e){}});
 addEventListener('keydown',e=>{if(e.code==='Escape'&&document.body.classList.contains('menuOpen')){e.stopImmediatePropagation();e.preventDefault();setMenu(false);}},true);
 {const _h=hud;let lastC='';hud=function(){_h();const m=Math.min(st.hunger,st.warmth,st.energy),c=m<25?'crit':m<50?'warn':'';if(c!==lastC){lastC=c;$('ekg').className='ekg '+c;$('ekgTx').textContent=c==='crit'?'Critical':c==='warn'?'Tired':'Fine';}};}
@@ -9027,7 +9029,7 @@ function phCancelExp(){if(!PH.exp)return;PH.exp=null;$('phShut').classList.remov
 /* ===== Build 62: field-kit dock ===== */
 const ICO=window.PLW_ICONS||{},icon=n=>ICO[n]||'';
 $('dockBtn').style.backgroundImage='url('+icon('trail')+')';
-const DK=[['actions','compass2','Actions'],['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['keys','compass2','Controls'],['radio','radio','Radio'],['guide','lantern','Field guide']];
+const DK=[['actions','compass2','Actions'],['ip','backpack','Inventory'],['health','firstaid','Health'],['camp','campfire','Camp'],['tools','axe','Tools'],['fishing','fish','Fishing'],['wild','binoculars','Wildlife'],['gear','boot','Gear & clothing'],['wp','storm','Weather'],['map','map','Map'],['bp','hammer','Build'],['op','walkie','Online'],['keys','sign','Controls'],['radio','radio','Radio'],['guide','lantern','Field guide']];
 $('dock').innerHTML=DK.filter(d=>DEV||d[0]!=='wp').map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 const DKS={cur:null,moved:null,home:null,t:0};
 function dockToggle(on){const o=on===undefined?!$('dock').classList.contains('open'):on;$('dock').classList.toggle('open',o);$('dockBtn').setAttribute('aria-expanded',o);if(!o)dockClose();}

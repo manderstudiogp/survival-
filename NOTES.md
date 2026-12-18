@@ -362,3 +362,5 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 
 ## Dec 17 h — playability pass (alpine)
 - Controls card: shown once ~0.9 s after the first Start (localStorage `plw-ctrlhint`); keyboard / touch / controller wording, keys follow rebinds (PADB.B.kb). `CTRLHINT.show()` reopens it.
+- Controls are findable: Menu → Settings → "Controls · keyboard & controller" opens the bindings panel (dock `keys`, now the signpost icon, no longer Actions' compass).
+- Controller in menus: PADB `ovl()` picks the open overlay (help/intro, dock panel, game menu, then the controls card) and the d-pad / left stick move focus inside it; A presses (or focuses the first button); a gold ring (`body.padNav :focus`) shows the focus until the mouse moves.
