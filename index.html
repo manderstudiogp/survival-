@@ -2320,7 +2320,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     let [d,ax,az]=drop(it.x,it.z,it.y);if(d<1.0)continue;
     for(let k=0;k<7&&d>=0.8;k++){const nx=it.x-ax*0.45,nz=it.z-az*0.45,ny=W_.gridH(nx,nz);if(Math.abs(ny-it.y)>1.2)break;it.x=nx;it.z=nz;it.y=ny;[d,ax,az]=drop(it.x,it.z,it.y);}}
   for(const it of items)if(!it.noC)it.c=WORLDM.addC(it.x,it.z,0.16*it.s+0.12,'tree',it);
-  const meshes=[],far=[],fluff=[],xfar=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
+  const meshes=[],far=[],fluff=[],xfar=[],xbig=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
   const share=(src,cx,cz,L)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);/* culling sphere from the chunk's own trees (on the mountain map they stand anywhere from the lake to 40 m up: a fixed sphere near y=4 let whole hillsides of trees drop out of view) */
     let y0=1e9,y1=-1e9;for(const it of L){y0=Math.min(y0,it.y);y1=Math.max(y1,it.y+(it.H||10)*1.15);}if(!(y1>y0)){y0=0;y1=12;}
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,(y0+y1)/2,0),Math.hypot(CH*0.75+4,(y1-y0)/2+2));return g;};
@@ -2348,12 +2348,23 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       /* very distant version (~60-70 tris): beyond the old draw distance, out to the map edge, so far forest never vanishes; no shadows */
       if(v.t.xfar){const x=new THREE.InstancedMesh(share(v.t.imp||v.t.xfar,cx,cz,L),v.t.imp&&WTREES&&WTREES.impMat?WTREES.impMat:v.t.farStand?(v.t.farStand.t.mat?(v.t.farStand.t.imat||(v.t.farStand.t.imat=dither(v.t.farStand.t.mat.clone()))):tm):farMat(im.material),L.length);x.position.set(cx,0,cz);x.castShadow=false;x.receiveShadow=true;
         x.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>x.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));x.visible=false;x.userData={near:im,ver:im.instanceMatrix.version,imp:!!v.t.imp};
-        im.userData.xfar=x;scene.add(x);xfar.push(x);}
+        im.userData.xfar=x;xfar.push(x);}   /* Dec 17 h: not drawn itself; its trees go into one merged mesh per variant (xbig) */
       if(v.t.far)im.visible=false;   /* shown by vis() at once (no full-detail flash of the whole forest) */
       /* leaf cards on the crown edge (near trees only, no shadow: square cards would cast square shadows) */
       if(v.t.fluff){const f=new THREE.InstancedMesh(share(v.t.fluff,cx,cz,L),v.t.fimat||(v.t.fimat=dither(v.t.fmat.clone())),L.length);f.position.set(cx,0,cz);f.receiveShadow=true;
         f.instanceMatrix.array.set(im.instanceMatrix.array);L.forEach((it,n)=>f.setColorAt(n,_c.setRGB(it.k,it.k,it.k)));f.userData={near:im,ver:im.instanceMatrix.version};
-        im.userData.fluff=f;scene.add(f);fluff.push(f);}}}};
+        im.userData.fluff=f;scene.add(f);fluff.push(f);}}}
+  /* Dec 17 h: very distant trees were one draw call per chunk per variant (~4300 draws of 1-8 trees). Now one InstancedMesh per
+     geometry+material for the whole map; a chunk's trees get their real matrices while the chunk is in the very-far band, zero scale otherwise. */
+  {const by=new Map();for(const x of xfar){const k=x.geometry.attributes.position.uuid+'|'+x.material.uuid;if(!by.has(k))by.set(k,[]);by.get(k).push(x);}
+   for(const L of by.values()){let n=0;for(const x of L)n+=x.count;const x0=L[0],g=new THREE.BufferGeometry();for(const k in x0.geometry.attributes)g.setAttribute(k,x0.geometry.attributes[k]);if(x0.geometry.index)g.setIndex(x0.geometry.index);
+     const B=new THREE.InstancedMesh(g,x0.material,n);B.frustumCulled=false;B.castShadow=false;B.receiveShadow=x0.receiveShadow;B.matrixAutoUpdate=false;B.updateMatrix();
+     let o=0;for(const x of L){x.userData.xb=B;x.userData.off=o;x.userData.on=false;x.visible=false;for(let i=0;i<x.count;i++){B.setMatrixAt(o+i,_xz);if(x.instanceColor){B.setColorAt(o+i,_c.fromArray(x.instanceColor.array,i*3));}}o+=x.count;}
+     B.instanceMatrix.needsUpdate=true;if(B.instanceColor)B.instanceColor.needsUpdate=true;B.userData.bigx=1;scene.add(B);xbig.push(B);}}};
+  /* write one chunk's slice of the merged very-far mesh: its trees placed (chunk offset folded in) or hidden */
+  const _xm=new THREE.Matrix4(),_xz=new THREE.Matrix4().makeScale(0,0,0);
+  const xput=(m,x,on)=>{const B=x.userData.xb;if(!B)return;const a=m.instanceMatrix.array,o=x.userData.off;_xm.makeTranslation(m.position.x,0,m.position.z);
+    for(let i=0;i<x.count;i++){if(on){_m4.fromArray(a,i*16).premultiply(_xm);B.setMatrixAt(o+i,_m4);}else B.setMatrixAt(o+i,_xz);}B.instanceMatrix.needsUpdate=true;x.userData.on=on;x.userData.ver=m.instanceMatrix.version;};
   buildIM();
   /* felling one: the instanced tree is swapped for a normal tree on the spot, which then chops, falls and regrows like any other */
   const _z=new THREE.Matrix4().makeScale(0,0,0);
@@ -2361,7 +2372,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     inter.push({get x(){return tr.x},get z(){return tr.z},lv:'rim',r:1.45,on:()=>tr.state==='up'&&!player.chopTree,label:()=>'Chop tree',can:()=>true,act(){startChop(tr);}});return tr;};
   /* swap in another tree set (the Hi3D tree kit, once its file arrives): every tree gets a new variant from pick(it), keeps its place,
      height and trunk collider; the instanced meshes are rebuilt (felled ones stay hidden) */
-  const swap=(vs,pick)=>{for(const im of meshes.concat(far,fluff,xfar)){scene.remove(im);im.dispose();}meshes.length=0;far.length=0;fluff.length=0;xfar.length=0;
+  const swap=(vs,pick)=>{for(const im of meshes.concat(far,fluff,xfar,xbig)){scene.remove(im);im.dispose();}meshes.length=0;far.length=0;fluff.length=0;xfar.length=0;xbig.length=0;
     for(const t of vs)VAR.push({t,pine:!!t.pine,i:VAR.length,kit:t.name});const nv=VAR.filter(v=>v.kit);
     for(const it of items){const v=pick(it,nv);if(!v)continue;it.s=it.H/v.t.H;it.v=v;it.sk=undefined;}
     buildIM();for(const it of items)if(it.gone){it.im.setMatrixAt(it.n,_z);it.im.instanceMatrix.needsUpdate=true;}
@@ -2374,8 +2385,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       if(fl){fl.visible=d<RN2*0.8;sync(m,fl);}
       if(!f){m.visible=d<R2;continue;}const lim=xf&&xf.userData.imp&&WTREES.impR?Math.min(R2,WTREES.impR**2):R2;   /* tree pictures (impostors) take over from impR */
       m.visible=d<RN2;f.visible=d>=RN2&&d<lim;sync(m,f);
-      if(xf){xf.visible=d>=lim;sync(m,xf);}}};
-  WTREES={meshes,far,fluff,xfar,vis,nearR:NEWF?(isTouch?18:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
+      if(xf){const on=d>=lim;if(xf.userData.xb){if(on!==xf.userData.on||(on&&xf.userData.ver!==m.instanceMatrix.version))xput(m,xf,on);}else{xf.visible=on;sync(m,xf);}}}};
+  WTREES={meshes,far,fluff,xfar:xbig,xchunks:xfar,vis,nearR:NEWF?(isTouch?18:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
 {
   // rocks
   SOLIDS.rec=CLIMBOVER;for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
