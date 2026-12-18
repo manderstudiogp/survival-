@@ -402,3 +402,4 @@ Open: user to judge look; kit forest reads darker/browner than the old bright au
 - Cabin snapping (Dec 18): CFG.magnet 0.35 -> 1.6; within 3 m of existing logs the chosen spot is always a joining candidate (course on top or a corner/end of an existing wall), never a stray new wall. Trees were already cleared per log (opts.clear) and per quick-build outline; connected walls share one base height on slopes (BASE).
 - Grass skips the inside of closed player cabins (footprint + 0.3 m).
 - Pad start (Dec 18): any controller button starts / skips the Riftwood studio intro (own rAF gamepad poll); on the title screen a first A press clicks Start directly.
+- Glow nights (Dec 18): the plankton fizz sound is full on the sea, 12-20 % in inland water (stream, pond, lake: water level > sea + 0.5). Inland water gets a faint blue glow where you stir it (WU.uBio ring of 6 points + WU.uBioK = 0.55 x the night's glow), fading in ~1-2 s.
