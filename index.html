@@ -7065,7 +7065,7 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
    outside: fog, mist and rain/snow particles fade out (IND.k eases 0..1), and you warm up and rest (warmth + energy only). ---------- */
 const IND={in:false,k:0,t:0};
 function indoorTick(dt){if((IND.t-=dt)<=0){IND.t=0.2;let i=false;try{i=(typeof PROPS!=='undefined'&&PROPS.bld.some(b=>b.isIn&&b.isIn()))||(typeof CABINKIT!=='undefined'&&CABINKIT.isSheltered(player.x,player.z));}catch(e){}
-  IND.in=i&&!(car&&car.occupied)&&!player.canoe;}IND.k+=((IND.in?1:0)-IND.k)*Math.min(1,dt*2.5);if(IND.k<0.002)IND.k=0;if(IND.k>0.998)IND.k=1;}
+  IND.in=i&&!(car&&car.occupied)&&!player.canoe;}if(typeof PROPS!=='undefined'&&PROPS.glowTick)PROPS.glowTick(dt);IND.k+=((IND.in?1:0)-IND.k)*Math.min(1,dt*2.5);if(IND.k<0.002)IND.k=0;if(IND.k>0.998)IND.k=1;}
 window.GUN=(()=>{
   const SPEC={rifle_scoped:{cal:'rifle',mag:5,rate:1.1,rel:2.4,fov:9,two:1,kick:0.05,snd:1},rifle:{cal:'rifle',mag:5,rate:1.0,rel:2.2,fov:24,two:1,kick:0.045,snd:1},
     lever_action:{cal:'rifle',mag:7,rate:0.55,rel:2.8,fov:26,two:1,kick:0.04,snd:0.9},shotgun:{cal:'shell',mag:2,rate:0.3,rel:1.9,fov:30,two:1,kick:0.075,pel:8,spr:0.045,snd:1.25},
@@ -7615,6 +7615,21 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
         const sp={id:b.k+':'+si,nm,x,z,y,o,taken:false};PROPS.loot.push(sp);
         inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken&&Math.abs(player.y-sp.y)<2.3,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;PROPS.taken.add(sp.id);}}});});}
     PROPS.lootSync=()=>{for(const sp of PROPS.loot)if(PROPS.taken.has(sp.id)&&!sp.taken){sp.taken=true;sp.o.visible=false;}};PROPS.lootSync();
+    /* Dec 17 h: indoor light + loot glow. One warm PointLight (always in the scene, so no shader recompiles) moves to the furnished building
+       you are in or next to, at its lantern / stove (else the room's middle); it brightens at night. Loot that can be taken gets a soft
+       pulsing glow (one additive Points object; taken items drop out). */
+    {const lamps=[];for(const b of W.BLD){const L_=LAY[b.k];if(!L_)continue;let u=0,v=0,h=1.9;const f=L_.f.find(e=>/lantern/.test(e[0]))||L_.f.find(e=>/stove|range/.test(e[0]));if(f){u=f[1];v=f[2];h=/lantern/.test(f[0])?1.35:1.0;}
+       const[x,z]=loc(b,u,v);lamps.push({b,x,z,y:b.y+L_.floor+h});}
+     const lt=new THREE.PointLight(0xffc489,0,9,1.6);lt.position.set(0,-50,0);scene.add(lt);
+     const c=document.createElement('canvas');c.width=c.height=64;const x2=c.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(0.35,'rgba(255,220,150,0.45)');gr.addColorStop(1,'rgba(255,200,120,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);
+     const L=PROPS.loot,pos=new Float32Array(L.length*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+     const pm=new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),size:1.3,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.5,color:0xffe2a8});pm.userData.noSnow=true;
+     const pts=new THREE.Points(geo,pm);pts.frustumCulled=false;pts.renderOrder=6;scene.add(pts);let rt=0,T0=0;
+     PROPS.glowTick=dt=>{T0+=dt;if((rt-=dt)<=0){rt=0.5;for(let i=0;i<L.length;i++){const sp=L[i],on=!sp.taken&&(sp.x-player.x)**2+(sp.z-player.z)**2<900;if(!sp.gw&&sp.o){sp.o.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(sp.o);sp.gw=bx.isEmpty()?[sp.x,sp.y+0.18,sp.z]:[(bx.min.x+bx.max.x)/2,(bx.min.y+bx.max.y)/2,(bx.min.z+bx.max.z)/2];}const g_=sp.gw||[sp.x,sp.y+0.18,sp.z];pos[i*3]=g_[0];pos[i*3+1]=on?g_[1]:-999;pos[i*3+2]=g_[2];}geo.attributes.position.needsUpdate=true;}
+       pm.opacity=0.55+0.25*Math.sin(T0*2.4)+0.2*(window.NIGHTK||0);
+       let best=null,bd=144;for(const l of lamps){const d=(l.x-player.x)**2+(l.z-player.z)**2;const inn=l.b.isIn&&l.b.isIn();if(inn){best=l;break;}if(d<bd){bd=d;best=l;}}
+       const want=best?(0.55+1.1*(window.NIGHTK||0))*(best.b.isIn&&best.b.isIn()?1:0.6):0;if(best&&lt.userData.at!==best){lt.position.set(best.x,best.y,best.z);lt.userData.at=best;}
+       lt.intensity+=(want-lt.intensity)*Math.min(1,dt*3);};}
     /* Dec 17: a paper trail of supplies along the ring road shoulders and the lake shores (seeded, saved when taken) */
     {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_tins','canned_food'],cand=[];
       for(let i=0;i<60;i++){const a=lr()*6.283,R=62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2)+(lr()<0.5?-1:1)*(3.2+lr()*1.5);cand.push([Math.cos(a)*R,Math.sin(a)*R]);}
@@ -8471,7 +8486,7 @@ const tmpC=new THREE.Color(),dir=new THREE.Vector3();
 const compass=$('compass'),prompt=$('prompt'),promptTxt=$('promptTxt');let lastLabel='';
 const _fz=new THREE.Vector3();let expoCur=1,wxExp=1,wCullT=0,REFL_HIDE=null;const _dv=new THREE.Vector3();
 function visuals(dt){
-  const a=st.t*Math.PI*2,e=Math.sin(a),day=smooth(-0.1,0.18,e),night=1-day,dusk=1-smooth(0,0.3,Math.abs(e));
+  const a=st.t*Math.PI*2,e=Math.sin(a),day=smooth(-0.1,0.18,e),night=1-day,dusk=1-smooth(0,0.3,Math.abs(e));window.NIGHTK=night;
   // sky + fog
   if(e>=0)tmpC.copy(K.duskBg).lerp(K.dayBg,smooth(0,0.3,e));else tmpC.copy(K.duskBg).lerp(K.nightBg,smooth(0,0.25,-e));
   tmpC.multiplyScalar(L.fogBright);if(W.I>0.001){const sI=W.I;tmpC.lerp(K.snowA.copy(K.snowB).multiplyScalar(0.42+0.5*day),0.6*sI);}scene.background.copy(tmpC);U.fogColor.value.copy(tmpC);
