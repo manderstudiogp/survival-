@@ -442,7 +442,7 @@ let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}v.m
 function end(){if(done)return;done=true;el.style.opacity='0';el.style.pointerEvents='none';setTimeout(()=>{try{v.pause();v.removeAttribute('src');v.load();}catch(e){}el.remove();},750);}
 /* Dec 19: Android app showed a grey play-button placeholder and stalled: start muted if sound is blocked, and never wait on a video that won't play */
 function ok(){playing=true;tap.hidden=true;skip.hidden=false;}
-function go(){v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(()=>{ok();if(!mute){const um=()=>{v.muted=false;removeEventListener('pointerdown',um,true);};addEventListener('pointerdown',um,true);}}).catch(()=>{tap.hidden=false;});});setTimeout(()=>{if(!playing&&!done)end();},4000);}
+function go(){v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(()=>{ok();if(!mute){const um=()=>{v.muted=false;removeEventListener('pointerdown',um,true);};addEventListener('pointerdown',um,true);}}).catch(()=>{tap.hidden=false;});});setTimeout(()=>{if(!playing&&!done)end();},4000);setTimeout(()=>{if(!done&&playing&&(!v.videoWidth||v.currentTime<0.2))end();},3000);}
 el.addEventListener('pointerdown',()=>{if(playing)end();else{tap.hidden=true;v.muted=mute;v.play().then(()=>{playing=true;skip.hidden=false;}).catch(()=>{v.muted=true;v.play().then(()=>{playing=true;skip.hidden=false;}).catch(end);});}});
 addEventListener('keydown',function k(e){if(done){removeEventListener('keydown',k);return;}if(playing){end();removeEventListener('keydown',k);}else{el.dispatchEvent(new PointerEvent('pointerdown'));}});
 /* Dec 18: any controller button starts the intro (or skips it once it plays) */
@@ -988,6 +988,14 @@ if(MAP==='meadow'){
       if(au>0.35)return m>0.35?P.rust:m>-0.2?P.birch:P.sage;
       return m>0.5?P.pine:m>0.05?P.fern:m>-0.45?P.sage:P.birch;};
     groundCol=(cx,cy,cz,ny,n)=>bl(cx,cz)>0.5?worldCol(cx,cy,cz,ny,n):H0.groundCol(cx,cy,cz,ny,n);
+    /* Dec 19: moss on the rock. Grey rock faces (gorge walls, crags, boulders in the terrain) get soft green moss on ledges and tops,
+       faint streaks down the walls, patchy by noise. Only rock-coloured faces change; grass and meadows stay. ?nomoss: off */
+    if(!/[?&]nomoss/.test(location.search)){const g0=groundCol,_mc=new THREE.Color(),_hs={h:0,s:0,l:0},MA=new THREE.Color(0x6c8a36),MB=new THREE.Color(0x93a64a),MW=new THREE.Color(0x5d7a3c);
+      const hz=(x,z)=>{const s_=Math.sin(x*12.9898+z*78.233)*43758.5453;return s_-Math.floor(s_);},pn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return (hz(i,j)*(1-u)+hz(i+1,j)*u)*(1-v)+(hz(i,j+1)*(1-u)+hz(i+1,j+1)*u)*v;};
+      groundCol=(cx,cy,cz,ny,n)=>{const c=g0(cx,cy,cz,ny,n);_mc.setHex(c);_mc.getHSL(_hs);if(_hs.s>(ny<0.8?0.48:0.24)||_hs.l<0.12||_hs.l>0.82)return c;
+        const p=pn(cx*0.18,cz*0.18)*0.65+pn(cx*0.61+7,cz*0.61-3)*0.35,rock=ny<0.8?1:1-Math.min(1,Math.max(0,(_hs.s-0.14)/0.1));
+        let m=0;if(ny>0.3)m=Math.min(1,(ny-0.3)/0.3)*Math.min(1,Math.max(0,(p-0.28)/0.2));else m=0.62*Math.min(1,Math.max(0,(p-0.42)/0.18));
+        m*=rock;if(m<0.02)return c;const k=Math.min(0.82,m);_mc.lerp(ny>0.3?(p>0.6?MB:MA):MW,k);return _mc.getHex();};}
     const C={SEA,CWc,CZ,GE,Rb,Rlow,rag,coastD,cdAt,cliffK,beachW,benchW,slopeW,footR,cH,hAt,slopeAt,gradAt,shoreD,STACKS,ARCH,onStack,SLOPE_MAX,BEACH,HEADS,SLB,cCol,gau,Rm:100*WXK,BAND:7};
     if(ALP){   /* camp: fire, tent and start in the clearing (turned by the seed), the van where the west road begins */
       const a=(ALPSEED*2.39)%6.283;FIRE={x:Math.cos(a)*2.5,z:Math.sin(a)*2.5};TENT={x:FIRE.x+Math.cos(a+1.9)*3.4,z:FIRE.z+Math.sin(a+1.9)*3.4};
@@ -10173,7 +10181,7 @@ const GR=(()=>{
       if(!BAREB){if(onRiv)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]]){for(const rr_ of[1.1,2.3]){const wa=waterAt(x+dx*rr_,z+dz*rr_);if(wa!==null&&h>wa-0.2&&h<wa+3.5){bank=true;break;}}if(bank)break;}
         if(GMORE)for(const[dx,dz]of[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])if(heightAt(x+dx,z+dz,'rim')-h>1.0){foot=true;break;}}
       const lush=bank||foot||skirt;
-      const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=lush?1.3:GMORE?0.62:0.8;if(sl>slM)continue;
+      const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=lush?0.9:GMORE?0.62:0.8;if(sl>slM)continue;
       e=Math.min(e,(slM-sl)*5);
       /* mountain map: thin out toward a cliff lip (the ground a step away falls a metre or more), so the grass stops before the edge
          instead of tufting along it */

@@ -436,3 +436,4 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Grass: banks within ~2.3 m of water (rivers, ponds, gorges) grow full and 1.35x taller, allowed past the cliff-lip rule (?barebanks = old). Algae/moss on rocks not done yet.
 - Dec 19 b: seams hidden: full tall grass at river/gorge banks (rivers only via WORLD_.riverAt, ponds untouched), wall feet, cliff lips, around rocks/cabins (skirt). ?barebanks = old.
 - Intro: muted autoplay fallback, blank poster (Android WebView grey play icon), skip after 4 s if it cannot play.
+- Dec 19 c: intro re-encoded (H.264 Main, faststart, 1.1 MB) for Android WebView (black screen in APK); intro ends if no frames after 3 s. Lush grass slope cap 1.3 -> 0.9 (smears on gorge walls). Terrain moss (groundCol wrap, ?nomoss) added but not visible in test renders yet: gorge walls likely coloured elsewhere.
