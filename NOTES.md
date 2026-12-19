@@ -426,3 +426,6 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Placed furniture uses models/furnkit (full textured kit, ?oldfurn = cabinkit); furniture materials are noSnow (snow coat was turning them into white blocks).
 - STOVE module (before PLACE): wood stove / iron range take sticks like a campfire (cap FIRE_CAP), burn 3.5x longer, glow + PointLight, count for activeFire() within 6 m (warmth) and netLitOther (wolves). Fuel is not saved yet (starts cold after reload).
 - Quick build sizes: Small cabin 4.8×3.6, Cabin 6.0×4.8. Doorway cut 0.9 → 1.15 m wide (player snagging).
+
+## Dec 18 b — player release
+- Players (no DEV, no #hash) now start on #alpine (All Mountain Terrain) with the Autumn look; no lab panels; friendlier first toast. New intro video audio/intro.mp4 (user supplied, 10 s 720p).
