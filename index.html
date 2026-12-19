@@ -4324,7 +4324,8 @@ function applyCut(cut){
   S.openings.push({id:nid(),kind:cut.kind,axis:cut.axis,line:cut.line,c:cut.c,w:cut.w,k0:cut.k0,k1:cut.k1,y0:cut.y0,y1:cut.y1,fill:null,open:false});
   const p=P(),pp=cut.axis==='x'?p.z:p.x,sg=Math.sign(pp-cut.line)||1,xz=wp(cut.axis,cut.line+sg*0.9,cut.c,0);
   const n=giveBack(off,xz[0],xz[2]);
-  say('Cut a '+cut.kind+'. The cut-out wood went'+(n?' partly':'')+' back in your pack.'+(n?backMsg(n):''));
+  let hung=false;if(cut.kind==='door'&&opts.getSticks()>=CFG.cost.door){const o=S.openings[S.openings.length-1];o.fill='door';opts.spendSticks(CFG.cost.door);hung=true;rebuild();}   /* Dec 18: a cut doorway gets its door straight away */
+  say('Cut a '+cut.kind+(hung?' and hung the door ('+CFG.cost.door+' sticks): E opens it':'')+'. The cut-out wood went'+(n?' partly':'')+' back in your pack.'+(n?backMsg(n):''));
 }
 function recraft(){
   if(!repeatType||carried)return;const cost=CFG.cost[repeatType];
@@ -6132,6 +6133,7 @@ const PADB=(()=>{
   /* B: one step back out of whatever is open */
   function back(){if(document.getElementById('bm')&&!$('bm').hidden){btbToggle(false);return;}if(!$('dockPane').hidden){dockClose();const b=$('dock').querySelector('button.on')||$('dock').querySelector('button');if(b&&$('dock').classList.contains('open'))b.focus();return;}if(S.dockNav){S.dockNav=false;if(document.activeElement)document.activeElement.blur();if(!isTouch)return;dockToggle(false);return;}if(document.body.classList.contains('menuOpen')){setMenu(false);return;}if(document.getElementById('ctrlHint')){const x=document.querySelector('#ctrlHint .chOk');if(x)x.click();return;}if(!$('intro').classList.contains('hide')&&st.started){start();return;}}
   /* Menu (three lines): opens the field-kit dock (mountain icon) and focuses its first icon */
+  window.PADB_dism=v=>{S.dism=!!v;if(v)toast(S.had?'Take apart: face a piece and hold Y. B when done.':'Take apart: use the Build menu actions.',3);};
   function padTakeApart(){try{if(PLACE.takeNearest(true))return;}catch(e){}try{if(CABINKIT.takeApart())CABINKIT.collect();}catch(e){}}
   function menuBtn(){if(S.dockNav||!$('dockPane').hidden){S.dockNav=false;if(document.activeElement)document.activeElement.blur();dockClose();dockToggle(false);return;}   /* Start again closes the icon menu (and any panel from it) */
   S.dockNav=true;dockToggle(true);document.body.classList.add('padNav');const b=$('dock').querySelector('button');if(b)b.focus();}
@@ -6172,11 +6174,12 @@ const PADB=(()=>{
     {const bz=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()))&&!drone;document.body.classList.toggle('padBuild',bz);if(bz){if(!S.aimV)S.aimV=new THREE.Vector2(0,-0.1);kitMouse=S.aimV;const px=document.getElementById('padX');if(px){px.style.left=((S.aimV.x+1)*50)+'%';px.style.top=((1-S.aimV.y)*50)+'%';}}else if(S.aimV&&kitMouse===S.aimV){kitMouse=null;S.aimV.set(0,-0.1);}}
     /* Dec 18: hold Y to take apart what you built (nearest fence / furniture, else the top cabin piece; the parts go straight back as sticks).
        A quick tap of Y still opens the inventory. A hint shows when something you built is in reach. */
+    if(S.dism&&(dn(1)||dn(9))){S.dism=false;toast('Done taking apart.',1.2);}   /* Dec 18: take-apart is a Build-menu mode, not always on */
     if(!drone&&M[3]==='KeyI'){const busyB=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()));
-      const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined&&!busyB){if(!S.yDone&&nowY-S.yT>0.6){S.yDone=true;S.yN=nowY+0.45;padTakeApart();}else if(S.yDone&&nowY>S.yN){S.yN=nowY+0.32;padTakeApart();}}   /* keep holding: one piece every 0.32 s */
+      const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined&&!busyB&&S.dism){if(!S.yDone&&nowY-S.yT>0.6){S.yDone=true;S.yN=nowY+0.45;padTakeApart();}else if(S.yDone&&nowY>S.yN){S.yN=nowY+0.32;padTakeApart();}}   /* keep holding: one piece every 0.32 s */
       if(up(3)){if(!S.yDone&&S.yT!==undefined&&nowY-S.yT<0.6){press('KeyI',true);press('KeyI',false);}S.yT=undefined;}
       if(nowY>(S.hT||0)){S.hT=nowY+0.3;let nb=false;try{nb=!busyB&&((typeof PLACE!=='undefined'&&PLACE.list.some(it=>hyp(it.x-player.x,it.z-player.z)<2.6))||!!CABINKIT.nearCabin());}catch(e){}
-        let h=document.getElementById('padTA');if(!h){h=document.createElement('div');h.id='padTA';h.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:6;padding:5px 11px;border-radius:12px;background:rgba(20,26,24,.55);color:#fff8e8;font:700 13px Nunito,sans-serif;pointer-events:none';h.innerHTML='Hold <b>Y</b> to take apart';document.body.appendChild(h);}let gd=false;try{gd=CABINKIT.guiding()&&CABINKIT.guideNear()&&!busyB;}catch(e){}h.innerHTML=gd?'Press <b>A</b>: next log · Hold <b>Y</b>: take apart':'Hold <b>Y</b> to take apart';h.style.display=(nb||gd)?'block':'none';}}
+        let h=document.getElementById('padTA');if(!h){h=document.createElement('div');h.id='padTA';h.style.cssText='position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:6;padding:5px 11px;border-radius:12px;background:rgba(20,26,24,.55);color:#fff8e8;font:700 13px Nunito,sans-serif;pointer-events:none';h.innerHTML='Hold <b>Y</b> to take apart';document.body.appendChild(h);}let gd=false;try{gd=CABINKIT.guiding()&&CABINKIT.guideNear()&&!busyB;}catch(e){}h.innerHTML=S.dism?'Take apart: hold <b>Y</b> on what you face · <b>B</b> done':'Press <b>A</b>: next log';h.style.display=(S.dism||gd)?'block':'none';}}
     {const bz2=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()))&&!drone;S.dpadTurn=bz2;if(bz2){for(const[i,dir]of[[14,-1],[15,1],[12,1],[13,-1]])if(dn(i)){if(PLACE.busy())PLACE.turn(dir);else{press('KeyR',true);press('KeyR',false);if(dir<0){press('KeyR',true);press('KeyR',false);press('KeyR',true);press('KeyR',false);}}}}}   /* Dec 18: D-pad turns the piece while placing */
     const placing=typeof CP!=='undefined'&&CP.on;if(placing&&!drone){for(let i=0;i<bt.length;i++)if(dn(i)&&(M[i]==='Minus'||M[i]==='Equal'))campSizeStep(M[i]==='Minus'?-1:1);}
     else if(!drone&&typeof camAdj==='function')for(let i=0;i<bt.length;i++)if(bt[i]&&(M[i]==='Minus'||M[i]==='Equal'))camAdj(0,0,(M[i]==='Minus'?7:-7)*dt);
@@ -9752,7 +9755,7 @@ const BTB={on:false,t:0,key:null};
     ['0','cabin','Small cabin','3.6 × 2.4 m',qc('cabin',3.6,2.4),()=>CABINKIT.planCabin(3.6,2.4)],['','cabin2','Cabin','4.8 × 3.6 m',qc('cabin',4.8,3.6),()=>CABINKIT.planCabin(4.8,3.6)],
     ['','autoroof','Auto roof','finish the roof',null,()=>CABINKIT.autoRoof()]];
   const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['X','Cut a window',()=>CABINKIT.cutWindow()],
-    ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Take down nearest fence / furniture (sticks back)',()=>{btbToggle(false);PLACE.takeNearest();}],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
+    ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Take apart mode (controller: hold Y on a piece)',()=>{btbToggle(false);if(window.PADB_dism)PADB_dism(true);}],['','Take down nearest fence / furniture (sticks back)',()=>{btbToggle(false);PLACE.takeNearest();}],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
   const card=(q,i,g)=>'<button class="bmC" data-g="'+g+'" data-i="'+i+'">'+(q[0]?'<kbd>'+q[0]+'</kbd>':'')+ICON[q[1]]+'<b>'+q[2]+'</b><span>'+q[3]+'</span><em>'+(q[4]==null?'uses sticks':q[4]+' sticks')+'</em></button>';
   const el=document.createElement('div');el.id='bm';el.hidden=true;
   el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
