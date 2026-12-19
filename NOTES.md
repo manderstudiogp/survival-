@@ -429,3 +429,4 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 
 ## Dec 18 b — player release
 - Players (no DEV, no #hash) now start on #alpine (All Mountain Terrain) with the Autumn look; no lab panels; friendlier first toast. New intro video audio/intro.mp4 (user supplied, 10 s 720p).
+- ?play in the URL forces dev mode off (see the friend build on a dev browser).

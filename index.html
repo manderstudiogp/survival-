@@ -631,7 +631,7 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 /* ---------- dev lock: only the dev picks maps and tunes time, light and weather ----------
    The password (Help screen) is checked against this hash; tools/set_dev_password.py changes it. */
 const DEV_HASH='e5cd8e2b6e874b975932eee9cd3d00c5349bb3c88827c19d5e91b1d2f0f086ed';
-let DEV=false;try{DEV=localStorage.getItem('plw-dev')===DEV_HASH;}catch(e){}
+let DEV=false;try{DEV=localStorage.getItem('plw-dev')===DEV_HASH;}catch(e){}if(/[?&]play\b/.test(location.search))DEV=false;   /* Dec 18: ?play = exactly what a new player sees, even on a dev browser */
 if(DEV)document.body.classList.add('dev');
 /* the address: "#hollow" (dev picks a map), "#pn-k3m9qa" (invite, main map) or "#hollow.pn-k3m9qa" (invite to the host's map) */
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
