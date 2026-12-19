@@ -2387,11 +2387,11 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const vis=(cx_,cz_,R2)=>{const RN2=WTREES.nearR**2;
     const sync=(m,x)=>{if(x.visible&&x.userData.ver!==m.instanceMatrix.version){x.instanceMatrix.array.set(m.instanceMatrix.array);x.instanceMatrix.needsUpdate=true;x.userData.ver=m.instanceMatrix.version;}};
     for(const m of meshes){const d=(m.position.x-cx_)**2+(m.position.z-cz_)**2,f=m.userData.far,fl=m.userData.fluff,xf=m.userData.xfar;
-      if(fl){fl.visible=d<RN2*0.8;sync(m,fl);}
+      if(fl){fl.visible=d<(WTREES.fluffR||0)**2||d<RN2*0.8;sync(m,fl);}   /* Dec 19: leaf cards (the fluffy autumn crowns) reach much farther, so crowns don't swap to bare grey-green as you walk */
       if(!f){m.visible=d<R2;continue;}const lim=xf&&xf.userData.imp&&WTREES.impR?Math.min(R2,WTREES.impR**2):R2;   /* tree pictures (impostors) take over from impR */
       m.visible=d<RN2;f.visible=d>=RN2&&d<lim;sync(m,f);
       if(xf){const on=d>=lim;if(xf.userData.xb){if(on!==xf.userData.on||(on&&xf.userData.ver!==m.instanceMatrix.version))xput(m,xf,on);}else{xf.visible=on;sync(m,xf);}}}};
-  WTREES={meshes,far,fluff,xfar:xbig,xchunks:xfar,vis,nearR:NEWF?(isTouch?18:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
+  WTREES={meshes,far,fluff,xfar:xbig,xchunks:xfar,vis,fluffR:/[?&]shortfluff/.test(location.search)?0:isTouch?60:90,nearR:NEWF?(isTouch?18:30):isTouch?34:44,mat:tm,count:items.length,convert,items,swap};}
 {
   // rocks
   SOLIDS.rec=CLIMBOVER;for(let i=0,n=0;i<300&&n<26;i++){const x=rr(-17.5,17.5),z=rr(-17.5,17.5);if(!free(x,z,0.9))continue;const r=rr(0.25,0.8);
@@ -10086,6 +10086,7 @@ lsT+=dt*LS.speed;for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=
 const grDef=()=>({on:true,dens:1,edge:0.71,rnd:0.85,len:0.53,wid:0.32,dry:0.16,bright:0.37,trans:0.92,sway:0.73,bend:0.79,
   bg:'#7d8048',tg:'#c9c27a',bd:'#'+new THREE.Color(P.fern).getHexString(),td:'#'+new THREE.Color(P.sage).getHexString()}),GS=grDef();
 try{Object.assign(GS,JSON.parse(localStorage.getItem('plw-lab-grass1')||'{}'));}catch(e){}   /* the Look Lab's grass settings, per device, in every map */
+const BAREB=/[?&]barebanks/.test(location.search);
 const grSave=()=>{try{localStorage.setItem('plw-lab-grass1',JSON.stringify(GS));}catch(e){}};
 const GR=(()=>{
   const CELL=8,low=isTouch||LITE,cells=new Map(),pushV=[];for(let i=0;i<8;i++)pushV.push(new THREE.Vector4(0,0,0,0));
@@ -10168,10 +10169,12 @@ const GR=(()=>{
       e=Math.min(e,(slM-sl)*5);
       /* mountain map: thin out toward a cliff lip (the ground a step away falls a metre or more), so the grass stops before the edge
          instead of tufting along it */
-      if(GMORE){const lip=h-Math.min(heightAt(x+1.4,z,'rim'),heightAt(x-1.4,z,'rim'),heightAt(x,z+1.4,'rim'),heightAt(x,z-1.4,'rim'));if(lip>1.1)continue;if(lip>0.4)e=Math.min(e,(1.1-lip)*2.2);}if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const wa=waterAt(x+dx*1.2,z+dz*1.2);if(wa!==null&&!(GMORE&&h>wa+0.6)){e=Math.min(e,0.6);break;}}
+      /* Dec 19: river and pond banks (gorges too) grow lush, taller grass that reaches the lip and hangs over it; ?barebanks: old thin banks */
+      let bank=false;if(!BAREB)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]]){for(const rr_ of[1.1,2.3]){const wa=waterAt(x+dx*rr_,z+dz*rr_);if(wa!==null&&h>wa-0.2&&h<wa+3.5){bank=true;break;}}if(bank)break;}
+      if(GMORE&&!bank){const lip=h-Math.min(heightAt(x+1.4,z,'rim'),heightAt(x-1.4,z,'rim'),heightAt(x,z+1.4,'rim'),heightAt(x,z-1.4,'rim'));if(lip>1.1)continue;if(lip>0.4)e=Math.min(e,(1.1-lip)*2.2);}if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const wa=waterAt(x+dx*1.2,z+dz*1.2);if(wa!==null&&!(GMORE&&h>wa+0.6)){e=Math.min(e,0.6);break;}}if(bank)e=Math.max(e,eW*1.6);
       const n1=noise(x*0.55+3,z*0.55-7)*0.67,n2=noise(z*0.9-11,x*0.9+5)*0.67;
-      const keep=smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
-      const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e));
+      const keep=bank?1:smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
+      const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e))*(bank?1.35:1);
       const dry=clamp(GS.dry+(n2*0.55+(r3-0.5)*0.5)*(0.35+GS.rnd),0,1);
       ps.set(x,h-0.02,z);q.setFromAxisAngle(ax,r4*6.283);const ws=0.8+0.5*R();sc.set(ws,hs,ws);m4.compose(ps,q,sc);M.push(m4.clone());A.push(dry,R(),R(),0);
       gc.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));GC.push(gc.r,gc.g,gc.b);}
