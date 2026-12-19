@@ -1,6 +1,6 @@
 {
   "appId": "com.paperland.trails",
-  "appName": "Paperland Trails",
+  "appName": "Paper Trails",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }
