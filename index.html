@@ -3782,7 +3782,7 @@ const CFG={
   reach:3.4,          // how far the player can build
   minOffcut:0.3,      // shorter scraps are thrown away
   cutSnap:0.3,
-  door:{w:0.9,h:1.8,sill:0}, window:{w:0.6,h:0.6,sill:0.9},
+  door:{w:1.15,h:1.8,sill:0}   /* Dec 18: wider, the hiker kept snagging a 0.9 m doorway */, window:{w:0.6,h:0.6,sill:0.9},
   stackMax:12, regrowMargin:3,
   roofStyle:'pitched', fadeOpacity:0.18, fadeSpeed:1.6,
   roofStyles:{pitched:{inset:0.3,label:'Pitched (~36°)'},steep:{inset:0.2,label:'Steep (~48°)'},flat:{flat:true,label:'Flat'}},
@@ -7064,7 +7064,8 @@ function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q
   if(k.A)cb(k.A,k.M);else k.q.push(cb);}
 const KITMAT={};
 function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
-  const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}return KITMAT[name]=mat;}
+  const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit')mat.userData.noSnow=true;   /* Dec 18: furniture keeps its painted wood, no white snow coat */
+  return KITMAT[name]=mat;}
 function kitLod(A,nm,mat,far){const L=new THREE.LOD(),a=new THREE.Mesh(A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
   const f=A[nm+'_far'];if(f){const b=new THREE.Mesh(f,mat);b.receiveShadow=true;b.castShadow=!isTouch;L.addLevel(b,far||40);}return L;}
 const kitPix={};
@@ -8307,13 +8308,28 @@ function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCu
    front of you (on your cabin floor if you're on one). Fences turn across your view and snap end to end onto a fence within 0.9 m (and
    line up with it if nearly straight); they block you like walls. Walk up to a gate to open or close it; to a bed to sleep. "Take down
    the nearest" gives the sticks back. All saved with the game (S_.pl). */
+/* Dec 18: a placed wood stove / iron range is a real fire: feed it sticks like a campfire, it burns 3.5x longer, glows, warms and keeps wolves off */
+const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
+  function add(it,y){const s={it,fuel:0,x:it.x,z:it.z,y};const m=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:0xff7a2a,toneMapped:false,fog:false}));m.material.userData.noSnow=true;
+    let hh=0.7;try{const g=it.o.levels?it.o.levels[0].object.geometry:null;if(g){g.computeBoundingBox();hh=g.boundingBox.max.y-g.boundingBox.min.y;}}catch(e){}
+    m.position.set(it.x,y+hh*0.38,it.z);m.visible=false;scene.add(m);const pl=new THREE.PointLight(0xff8a3c,0,8,2);pl.position.set(it.x,y+hh*0.7,it.z);scene.add(pl);s.m=m;s.pl=pl;L.push(s);
+    const n=()=>Math.min(st.sticks,Math.ceil((1-s.fuel)*FIRE_CAP));
+    inter.push(s.I={get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.7,on:()=>!it.gone&&Math.abs(player.y-y)<1.5,
+      label:()=>st.sticks>0&&s.fuel<1?`Add ${n()} sticks to the stove`+(s.fuel>0?` (${Math.ceil(s.fuel*100)}% fuel)`:''):s.fuel>0?`Stove burning (${Math.ceil(s.fuel*100)}% fuel)`:'Cold stove. Bring sticks.',
+      can:()=>st.sticks>0&&s.fuel<1,act(){const k=n();if(k<=0)return;st.sticks-=k;const was=s.fuel<=0;s.fuel=Math.min(1,s.fuel+k/FIRE_CAP);toast(was?'The stove catches. It burns about 3.5× longer than a campfire.':'Stove fed.',2.4);try{saveNow();}catch(e){}}});
+    return s;}
+  function tick(dt){const t=performance.now()/1000;for(let i=L.length-1;i>=0;i--){const s=L[i];if(s.it.gone){scene.remove(s.m);scene.remove(s.pl);L.splice(i,1);continue;}
+    s.fuel=Math.max(0,s.fuel-dt/(CYCLE/5*FIRE_CAP)/LONG);const lit=s.fuel>0;s.m.visible=lit;s.pl.intensity=lit?(1.1+0.6*Math.min(1,s.fuel*3))*(0.85+0.15*Math.sin(t*9.3+i)*Math.sin(t*5.1)):0;s.m.scale.setScalar(lit?0.85+0.2*Math.sin(t*11+i):1);}}
+  const near=(x,z,r)=>L.some(s=>s.fuel>0&&!s.it.gone&&hyp(x-s.x,z-s.z)<r);
+  function nearest(){let b=null,bd=1e9;for(const s of L)if(s.fuel>0&&!s.it.gone){const d=hyp(player.x-s.x,player.z-s.z);if(d<bd){bd=d;b=s;}}return b?{x:b.x,z:b.z,fuel:b.fuel,d:bd}:null;}
+  return {add,tick,near,nearest,list:L};})();
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
     fence_wire:['Wire fence',6,'fence'],gate:['Gate',12,'gate'],fence_post:['Fence post',2,'post'],
     bed:['Bed',25,'furn',0.85],table_lantern:['Table + lantern',15,'furn',0.6],side_table:['Side table',6,'furn',0.3],chair:['Chair',6,'furn',0.3],stool:['Stool',3,'furn',0.22],
     chest:['Chest',12,'furn',0.42],shelf:['Shelf',12,'furn',0.45],hutch:['Hutch',20,'furn',0.5],wood_stove:['Wood stove',20,'furn',0.45],iron_range:['Iron range',20,'furn',0.55],
-    workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55]};
-  const KIT=k=>DEF[k][2]==='furn'&&k!=='log_pile'?'cabinkit':'buildkit';
+    workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55],bear_rug:['Bear rug',8,'furn',0]};
+  const KIT=k=>DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
   const list=[],pend=[];let ready=0;
   const ground=(x,z)=>{let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);}catch(e){}return y;};
   const len=(A,k)=>{const g=A[k];g.computeBoundingBox();return [g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z];};
@@ -8326,11 +8342,12 @@ const PLACE=(()=>{
     if(!(d[2]==='gate'&&open))for(const q of it.cols)colliders.push(q);
     if(d[2]==='gate')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.8,on:()=>!it.gone,label:()=>it.open?'Close the gate':'Open the gate',can:()=>true,act(){gate(it);}});
     if(k==='bed')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.6,on:()=>!it.gone&&Math.abs(player.y-it.y)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){rest();}});
+    if(k==='wood_stove'||k==='iron_range')try{STOVE.add(it,y);}catch(e){console.warn('stove',e);}
     list.push(it);return it;}
   function gate(it){it.open=!it.open;const piv=it.o;piv.rotation.y=it.rot-(it.open?Math.PI/2:0);
     for(const q of it.cols){const i=colliders.indexOf(q);if(it.open&&i>=0)colliders.splice(i,1);else if(!it.open&&i<0)colliders.push(q);}}
   function remove(it){it.gone=true;scene.remove(it.o);for(const q of it.cols){const i=colliders.indexOf(q);if(i>=0)colliders.splice(i,1);}list.splice(list.indexOf(it),1);}
-  const KEYS=Object.keys(DEF),ok=()=>ready>=2;
+  const KEYS=Object.keys(DEF),ok=()=>ready>=3;
   function placeAt(k,free,opt){const d=DEF[k],T=opt&&opt.test,no=w=>{if(!T)toast(w,2);return T?{ok:false,why:w}:false;};if(!ok()){if(!T)toast('Still unpacking the parts…',1.6);return T?{ok:false,why:'Unpacking…'}:false;}if(car&&car.occupied)return no('Get out of the van first.');
     if(!free&&st.sticks+st.logs*5<d[1])return no(d[0]+' needs '+d[1]+' sticks.');
     const A=HKITS[KIT(k)].A,[L,D]=len(A,k),f=player.rot,fx=Math.sin(f),fz=Math.cos(f);
@@ -8388,7 +8405,7 @@ const PLACE=(()=>{
         const P=sg.attributes.position,mx=(bb.min.x+bb.max.x)/2;let hi=0,lo=0,nh=0,nl=0;for(let i=0;i<P.count;i++){if(P.getX(i)>mx){hi+=P.getY(i);nh++;}else{lo+=P.getY(i);nl++;}}
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
-  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});
+  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
   return {DEF,KEYS,place,placeAt,gTick,ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
@@ -8402,7 +8419,7 @@ function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;
   $('bRoof').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;PLACE.setRoof(b.dataset.rf);paintRoof();});
   const q0=window._qbPaint;window._qbPaint=()=>{if(q0)q0();const have=st.sticks+st.logs*5;document.querySelectorAll('#bPlace [data-pl]').forEach(b=>{if(b.dataset.pl==='-')return;b.disabled=have<PLACE.DEF[b.dataset.pl][1];b.style.opacity=b.disabled?0.45:1;});};}
 /* ---------- cabin building kit hookup ---------- */$('onlineBtn').addEventListener('click',()=>toggleOP());$('opClose').addEventListener('click',()=>toggleOP(false));
-const toggleLP=f=>togglePanel('lp','lightBtn',f),toggleTP=f=>togglePanel('tp','timeBtn',f),toggleWP=f=>togglePanel('wp','weatherBtn',f),toggleBP=f=>togglePanel('bp','buildBtn',f);
+const toggleLP=f=>togglePanel('lp','lightBtn',f),toggleTP=f=>togglePanel('tp','timeBtn',f),toggleWP=f=>togglePanel('wp','weatherBtn',f),toggleBP=f=>{if(f===false||(f===undefined&&typeof BTB!=='undefined'&&BTB.on)){togglePanel('bp','buildBtn',false);if(f===undefined&&typeof btbToggle==='function')btbToggle(false);return;}if(typeof btbToggle==='function'){togglePanel('bp','buildBtn',false);btbToggle(true);}else togglePanel('bp','buildBtn',f);};   /* Dec 18: one Build menu for everything */
 {const C_=CABINKIT.CFG.cost,CR=[['short','Short log 1.2 m','logShort'],['medium','Medium log 2.4 m','logMedium'],['long','Long log 3.6 m','logLong'],['door','Door','door'],['shutter','Shutter','shutter'],['roofPlank','Roof panel','roofPlank'],['floorPlank','Floor plank','floorPlank']];
   $('bCraft').innerHTML=CR.map(c=>'<button data-craft="'+c[0]+'">'+c[1]+' · '+C_[c[2]]+'</button>').join('');
   $('bCraft').addEventListener('click',e=>{const b=e.target.closest('[data-craft]');if(b)CABINKIT.craft(b.dataset.craft);});
@@ -9612,11 +9629,12 @@ function unpackExtras(ax,az){if(!CAMP.extra.length)return 0;const r0=player.rot,
   else if(was&&n)toast('Camp packed, with '+n+' thing'+(n>1?'s':'')+' you built. Find '+(n>1?'them':'it')+' in your inventory under Camp.',3.2);};}
 {const _cc=confirmCampPlace;confirmCampPlace=function(){const had=CAMP.extra.length;_cc();if(CAMP.state==='set'&&had){const n=unpackExtras(FIRE.x,FIRE.z);if(n)setTimeout(()=>toast('Camp pitched, and your '+n+' built piece'+(n>1?'s are':' is')+' set up around it.',3),1200);}};}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
-{const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
+{const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r)||STOVE.near(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
 function extraTick(dt){const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
 /* Dec 17: the fire that lights, glows and melts snow is the lit fire nearest you (the spawn fire or one you built) */
 function activeFire(){let best=null,bd=1e9;if(st.fuel>0){best={x:FIRE.x,z:FIRE.z,fuel:st.fuel};bd=hyp(player.x-FIRE.x,player.z-FIRE.z);}
   if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(f.fuel>0){const d=hyp(player.x-f.x,player.z-f.z);if(d<bd){bd=d;best={x:f.x,z:f.z,fuel:f.fuel};}}
+  try{const sv=STOVE.nearest();if(sv&&(!best||sv.d<bd)&&sv.d<6)best={x:sv.x,z:sv.z,fuel:sv.fuel};}catch(e){}   /* a lit stove warms you like a fire */
   return best||{x:FIRE.x,z:FIRE.z,fuel:0};}
 /* recipes */
 const RECIPES=[
@@ -9638,7 +9656,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -9749,12 +9767,43 @@ const BTB={on:false,t:0,key:null};
     cabin:sv('<path d="M6 14 L24 4 L42 14 V28 H6Z" '+DK+'/><rect x="20" y="18" width="8" height="10" fill="#DB9F44"/>'),
     cabin2:sv('<path d="M3 14 L24 3 L45 14 V29 H3Z" '+DK+'/><rect x="11" y="17" width="7" height="6" fill="#B7D7D0"/><rect x="28" y="18" width="8" height="11" fill="#DB9F44"/>'),
     autoroof:sv('<path d="M6 16 L24 4 L42 16" fill="none" stroke="#D08118" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="16" width="28" height="12" '+DK+'/>')};
+
+  /* Dec 18: furniture + fence icons so the one Build menu shows what each thing is */
+  const W='fill="#B98A57" stroke="#69452A" stroke-width="1.5"',WL='fill="#DB9F44" stroke="#69452A" stroke-width="1.5"',IR='fill="#4a4f52" stroke="#1f2224" stroke-width="1.5"',CL='fill="#B7D7D0" stroke="#69452A" stroke-width="1.2"';
+  const post=(x,h)=>'<rect x="'+(x-2)+'" y="'+(30-h)+'" width="4" height="'+h+'" '+W+'/>';
+  Object.assign(ICON,{
+    bed:sv('<rect x="5" y="9" width="4" height="19" '+W+'/><rect x="39" y="14" width="4" height="14" '+W+'/><rect x="7" y="17" width="34" height="7" fill="#9c5a3c" stroke="#69452A" stroke-width="1.5"/><rect x="9" y="13" width="9" height="5" rx="2" fill="#E8EEEC" stroke="#69452A"/><path d="M20 17 H41" stroke="#DB9F44" stroke-width="2"/>'),
+    wood_stove:sv('<rect x="30" y="2" width="5" height="10" '+IR+'/><rect x="13" y="11" width="24" height="15" rx="2" '+IR+'/><rect x="18" y="15" width="12" height="7" rx="1" fill="#ff8a3c" stroke="#1f2224"/><path d="M16 26 V30 M34 26 V30" stroke="#1f2224" stroke-width="2.5"/>'),
+    iron_range:sv('<rect x="34" y="1" width="5" height="9" '+IR+'/><rect x="7" y="10" width="34" height="17" rx="1.5" '+IR+'/><rect x="10" y="15" width="12" height="8" fill="#2c3133" stroke="#1f2224"/><rect x="25" y="15" width="13" height="8" fill="#ff8a3c" stroke="#1f2224"/><path d="M10 27 V30 M38 27 V30" stroke="#1f2224" stroke-width="2.5"/>'),
+    table_lantern:sv('<rect x="6" y="15" width="36" height="4" '+W+'/><path d="M10 19 V30 M38 19 V30" stroke="#69452A" stroke-width="3"/><rect x="21" y="6" width="7" height="9" rx="1.5" fill="#ffd27a" stroke="#4a4f52" stroke-width="1.5"/><path d="M24.5 3 V6" stroke="#4a4f52" stroke-width="1.5"/>'),
+    side_table:sv('<rect x="14" y="13" width="20" height="4" '+W+'/><rect x="16" y="17" width="16" height="6" '+WL+'/><path d="M17 23 V30 M31 23 V30" stroke="#69452A" stroke-width="3"/>'),
+    chair:sv('<path d="M16 3 V30 M30 17 V30" stroke="#69452A" stroke-width="3"/><path d="M16 5 H22 M16 10 H22" stroke="#69452A" stroke-width="2"/><rect x="15" y="16" width="17" height="4" '+W+'/>'),
+    stool:sv('<rect x="15" y="13" width="18" height="4" rx="2" '+W+'/><path d="M18 17 L16 30 M30 17 L32 30" stroke="#69452A" stroke-width="3"/>'),
+    chest:sv('<rect x="9" y="10" width="30" height="18" rx="2" '+W+'/><path d="M9 16 H39" stroke="#69452A" stroke-width="1.5"/><path d="M14 10 V28 M34 10 V28" stroke="#4a4f52" stroke-width="2.5"/><rect x="22" y="14" width="4" height="5" fill="#DB9F44" stroke="#4a4f52"/>'),
+    shelf:sv('<path d="M10 3 V30 M38 3 V30" stroke="#69452A" stroke-width="3"/><path d="M10 9 H38 M10 18 H38 M10 27 H38" stroke="#69452A" stroke-width="2.5"/><rect x="13" y="4" width="6" height="5" '+CL+'/><rect x="22" y="13" width="9" height="5" fill="#9c5a3c" stroke="#69452A"/><rect x="28" y="21" width="6" height="6" '+CL+'/>'),
+    hutch:sv('<rect x="10" y="2" width="28" height="13" '+W+'/><rect x="13" y="5" width="9" height="8" '+CL+'/><rect x="26" y="5" width="9" height="8" '+CL+'/><rect x="8" y="15" width="32" height="14" '+WL+'/><path d="M24 15 V29" stroke="#69452A" stroke-width="1.5"/>'),
+    workbench:sv('<rect x="4" y="13" width="40" height="5" '+W+'/><path d="M8 18 V30 M40 18 V30 M8 25 H40" stroke="#69452A" stroke-width="3"/><path d="M14 13 L22 6 M20 7 L24 4" stroke="#4a4f52" stroke-width="2.5"/>'),
+    wall_rack:sv('<rect x="6" y="6" width="36" height="5" '+W+'/><path d="M12 11 V27 M22 11 V24 M32 11 V28" stroke="#4a4f52" stroke-width="2"/><path d="M9 25 H15 M19 22 L25 26 M30 26 H34" stroke="#4a4f52" stroke-width="3"/>'),
+    log_pile:sv('<circle cx="15" cy="24" r="5" '+WL+'/><circle cx="26" cy="24" r="5" '+WL+'/><circle cx="37" cy="24" r="5" '+WL+'/><circle cx="20.5" cy="15" r="5" '+WL+'/><circle cx="31.5" cy="15" r="5" '+WL+'/>'),
+    bear_rug:sv('<path d="M8 16 Q6 8 14 10 Q24 4 34 10 Q42 8 40 16 Q44 22 38 24 Q30 30 24 27 Q18 30 10 24 Q4 22 8 16Z" fill="#6b4630" stroke="#3a2418" stroke-width="1.5"/><circle cx="24" cy="10" r="4" fill="#5a3a26"/>'),
+    seat:sv('<rect x="8" y="14" width="32" height="9" rx="4.5" '+W+'/><circle cx="35.5" cy="18.5" r="3" fill="#DB9F44"/><path d="M12 23 V29 M36 23 V29" stroke="#69452A" stroke-width="3"/>'),
+    fence_rail:sv(post(8,22)+post(40,22)+'<path d="M8 13 H40 M8 21 H40" stroke="#B98A57" stroke-width="3"/>'),
+    fence_split_rail:sv('<path d="M6 30 L14 8 M42 30 L34 8 M4 14 L44 22 M4 22 L44 14" stroke="#B98A57" stroke-width="3" stroke-linecap="round"/>'),
+    fence_picket:sv([8,15,22,29,36].map(x=>'<path d="M'+(x-2.5)+' 30 V12 L'+x+' 8 L'+(x+2.5)+' 12 V30Z" fill="#E8EEEC" stroke="#69452A" stroke-width="1.2"/>').join('')+'<path d="M4 15 H42 M4 24 H42" stroke="#69452A" stroke-width="2"/>'),
+    fence_board:sv('<rect x="6" y="8" width="36" height="20" '+W+'/><path d="M15 8 V28 M24 8 V28 M33 8 V28" stroke="#69452A" stroke-width="1.5"/>'),
+    fence_wire:sv(post(8,24)+post(40,24)+'<path d="M8 12 H40 M8 18 H40 M8 24 H40" stroke="#9aa4a8" stroke-width="1.3" stroke-dasharray="3 2"/>'),
+    gate:sv(post(6,26)+post(42,26)+'<rect x="10" y="9" width="28" height="18" fill="none" stroke="#B98A57" stroke-width="3"/><path d="M10 27 L38 9" stroke="#B98A57" stroke-width="3"/>'),
+    fence_post:sv(post(24,26)+'<path d="M20 4 L24 1 L28 4" fill="none" stroke="#69452A" stroke-width="1.5"/>')});
+  const PD=PLACE.DEF,pl=k=>[ '',k,PD[k][0],{bed:'sleep in it',wood_stove:'feed it, burns long',iron_range:'feed it, burns long',table_lantern:'table with a lamp',bear_rug:'soft floor',log_pile:'firewood store',chest:'storage',shelf:'storage',hutch:'storage',wall_rack:'hang your tools'}[k]||(PD[k][2]==='furn'?'furniture':PD[k][2]==='gate'?'opens and closes':'sections snap end to end'),PD[k][1],()=>PLACE.place(k)];
+  const FURN=['bed','wood_stove','iron_range','table_lantern','side_table','chair','stool','bear_rug','chest','shelf','hutch','workbench','wall_rack','log_pile'].filter(k=>PD[k]).map(pl)
+    .concat([['','seat','Log seat','sit by the fire',10,()=>{if(st.sticks<10){toast('A log seat needs 10 sticks.',1.6);return;}const x=player.x+Math.sin(player.rot)*1.4,z=player.z+Math.cos(player.rot)*1.4;if(blocked(x,z,0.3,'rim')){toast('No room here.',1.4);return;}st.sticks-=10;makeSeat(x,z,player.rot+Math.PI/2);toast('A new log seat.',1.4);}]]);
+  const FENCE=['fence_rail','fence_split_rail','fence_picket','fence_board','fence_wire','gate','fence_post'].filter(k=>PD[k]).map(pl);
   const PIECES=[['1','short','Short log','1.2 m',C_.logShort,()=>CABINKIT.craft('short')],['2','medium','Medium log','2.4 m',C_.logMedium,()=>CABINKIT.craft('medium')],
     ['3','long','Long log','3.6 m',C_.logLong,()=>CABINKIT.craft('long')],['4','floor','Floor plank','on finished walls',C_.floorPlank,()=>CABINKIT.craft('floorPlank')],
     ['5','roof','Roof panel','after gables',C_.roofPlank,()=>CABINKIT.craft('roofPlank')],['6','door','Door','fits a cut door',C_.door,()=>CABINKIT.craft('door')],
     ['7','shutter','Shutter','fits a cut window',C_.shutter,()=>CABINKIT.craft('shutter')],['8','stairs','Stairs','up to the next floor',C_.stairs,()=>CABINKIT.stairs()]];
   const QUICK=[['9','wall','Wall','3.6 m outline',qc('wall',3.6,0),()=>CABINKIT.planWall(3.6)],['','wall','Short wall','2.4 m outline',qc('wall',2.4,0),()=>CABINKIT.planWall(2.4)],
-    ['0','cabin','Small cabin','3.6 × 2.4 m',qc('cabin',3.6,2.4),()=>CABINKIT.planCabin(3.6,2.4)],['','cabin2','Cabin','4.8 × 3.6 m',qc('cabin',4.8,3.6),()=>CABINKIT.planCabin(4.8,3.6)],
+    ['0','cabin','Small cabin','4.8 × 3.6 m · bed, stove, table',qc('cabin',4.8,3.6),()=>CABINKIT.planCabin(4.8,3.6)],['','cabin2','Cabin','6.0 × 4.8 m · room for everything',qc('cabin',6.0,4.8),()=>CABINKIT.planCabin(6.0,4.8)],
     ['','autoroof','Auto roof','finish the roof',null,()=>CABINKIT.autoRoof()]];
   const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['X','Cut a window',()=>CABINKIT.cutWindow()],
     ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Take apart mode (controller: hold Y on a piece)',()=>{btbToggle(false);if(window.PADB_dism)PADB_dism(true);}],['','Take down nearest fence / furniture (sticks back)',()=>{btbToggle(false);PLACE.takeNearest();}],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
@@ -9762,8 +9811,8 @@ const BTB={on:false,t:0,key:null};
   const el=document.createElement('div');el.id='bm';el.hidden=true;
   el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
     '<div class="bmBody"><div class="bmMain"><h5>Pieces</h5><div class="bmGrid">'+PIECES.map((q,i)=>card(q,i,'p')).join('')+'</div>'+
-    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div></div>'+
-    '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
+    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
+    '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Roof look</h5><div class="bmRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
     '<div class="bmFoot">Pick something, point where it goes, then click or press <kbd>E</kbd>. It stays selected after each one: keep placing, or press <kbd>Esc</kbd> to stop. While building, keys <kbd>1</kbd>–<kbd>0</kbd> switch pieces. <kbd>G</kbd> opens this menu.</div></div>';
   document.body.appendChild(el);
   const st_=document.createElement('style');st_.textContent=`
@@ -9781,14 +9830,15 @@ body.menuOpen #bm,body.photoMode #bm{display:none!important}
 #bm kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid rgba(183,215,208,.45);background:rgba(183,215,208,.12);font:700 11px Nunito,sans-serif;color:#E8EEEC;text-align:center}
 #bm .bmC kbd{position:absolute;left:6px;top:6px}
 #bm .bmSide{display:flex;flex-direction:column}#bmInv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font:600 13px Nunito,sans-serif;padding:8px 10px;border-radius:10px;background:rgba(183,215,208,.06)}#bmInv b{color:#DB9F44;text-align:right}
-#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
+#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmRoof{display:flex;flex-wrap:wrap;gap:4px}#bm .bmRoof button{padding:5px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;font:600 12px Nunito,sans-serif;cursor:pointer}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
 #bm .bmActs button:hover{background:rgba(183,215,208,.14)}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
 #bm .bmFoot{margin-top:12px;font:600 12px/1.5 Nunito,sans-serif;opacity:.75}`;document.head.appendChild(st_);
-  const all={p:PIECES,q:QUICK,a:ACTS};let downArm=0;
-  const paint=()=>{const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
+  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE};let downArm=0;
+  const paintRoof=()=>el.querySelectorAll('[data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===PLACE.roof()));
+  const paint=()=>{paintRoof();const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
     $('bmInv').innerHTML=[['Sticks',st.sticks],['Logs (5 sticks each)',st.logs],['Flint',st.flint||0],['Fiber',st.fiber||0],['Axe',st.axe?'yes':'no']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
     el.querySelectorAll('.bmC').forEach(b=>{const q=all[b.dataset.g][+b.dataset.i];b.classList.toggle('no',q[4]!=null&&have<q[4]);});};
-  el.addEventListener('click',e=>{if(e.target===el){btbToggle(false);return;}const b=e.target.closest('[data-g]');if(!b)return;const q=all[b.dataset.g][+b.dataset.i];
+  el.addEventListener('click',e=>{if(e.target===el){btbToggle(false);return;}const rf=e.target.closest('[data-rf]');if(rf){PLACE.setRoof(rf.dataset.rf);paintRoof();return;}const b=e.target.closest('[data-g]');if(!b)return;const q=all[b.dataset.g][+b.dataset.i];
     if(b.dataset.g==='a'){if(!q[2]){if(T-downArm<4){downArm=0;btbToggle(false);CABINKIT.tearDown();}else{downArm=T;b.classList.add('warn');setTimeout(()=>b.classList.remove('warn'),4000);toast('Tap again to tear down the whole building next to you.',3);}return;}btbToggle(false);q[2]();return;}
     btbToggle(false);q[5]();});
   $('bmX').addEventListener('click',()=>btbToggle(false));
