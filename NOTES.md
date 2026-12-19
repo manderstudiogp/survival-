@@ -434,3 +434,5 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 ## Dec 19 — tree swap + lush banks
 - Autumn crowns swapped to bare grey-green as you walked: leaf cards (fluff) only drew <0.8*nearR (touch ~16 m). New WTREES.fluffR 60 touch / 90 desktop (?shortfluff = old).
 - Grass: banks within ~2.3 m of water (rivers, ponds, gorges) grow full and 1.35x taller, allowed past the cliff-lip rule (?barebanks = old). Algae/moss on rocks not done yet.
+- Dec 19 b: seams hidden: full tall grass at river/gorge banks (rivers only via WORLD_.riverAt, ponds untouched), wall feet, cliff lips, around rocks/cabins (skirt). ?barebanks = old.
+- Intro: muted autoplay fallback, blank poster (Android WebView grey play icon), skip after 4 s if it cannot play.
