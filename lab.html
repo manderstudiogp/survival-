@@ -4357,7 +4357,7 @@ function place(){
   target=null;rebuild();return{ok:true};
 }
 function drop(){if(!carried)return false;repeatType=null;const n=dropAtPlayer([carried]);say('Put the '+label(carried)+' away.'+backMsg(n));carried=null;mode='idle';target=null;rebuild();return true;}
-function interact(allowLogs){
+function interact(allowLogs){if(BQ&&guideNear()&&mode==='idle')return guideStep();   /* Dec 18: a blueprint in progress: every click / E / A lays the next log (never picks one up) */
   if(mode!=='idle')return false;
   const p=P();let st=null,bd=1.4;
   S.stacks.forEach(s=>{const d=Math.hypot(s.x-p.x,s.z-p.z);if(d<bd){bd=d;st=s;}});
@@ -6175,7 +6175,9 @@ const PADB=(()=>{
     {const bz=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()))&&!drone;document.body.classList.toggle('padBuild',bz);if(bz){if(!S.aimV)S.aimV=new THREE.Vector2(0,-0.1);kitMouse=S.aimV;const px=document.getElementById('padX');if(px){px.style.left=((S.aimV.x+1)*50)+'%';px.style.top=((1-S.aimV.y)*50)+'%';}}else if(S.aimV&&kitMouse===S.aimV){kitMouse=null;S.aimV.set(0,-0.1);}}
     /* Dec 18: hold Y to take apart what you built (nearest fence / furniture, else the top cabin piece; the parts go straight back as sticks).
        A quick tap of Y still opens the inventory. A hint shows when something you built is in reach. */
-    if(S.dism&&(dn(1)||dn(9))){S.dism=false;toast('Done taking apart.',1.2);}   /* Dec 18: take-apart is a Build-menu mode, not always on */
+    if(S.dism&&(dn(1)||dn(9))){S.dism=false;toast('Done taking apart.',1.2);}
+    /* Dec 18: hold A near a blueprint and the cabin keeps going up, ~8 logs a second */
+    {const nowA=performance.now()/1000;let gA=false;try{gA=CABINKIT.guiding()&&CABINKIT.guideNear()&&!CABINKIT.busy();}catch(e){}if(gA&&bt[0]){if(dn(0))S.aT=nowA+0.35;else if(S.aT&&nowA>S.aT){S.aT=nowA+0.12;CABINKIT.guideStep();}}else S.aT=0;}   /* Dec 18: take-apart is a Build-menu mode, not always on */
     if(!drone&&M[3]==='KeyI'){const busyB=typeof CABINKIT!=='undefined'&&(CABINKIT.busy()||(typeof PLACE!=='undefined'&&PLACE.busy()));
       const nowY=performance.now()/1000;if(dn(3)){S.yT=nowY;S.yDone=false;}if(bt[3]&&S.yT!==undefined&&!busyB&&S.dism){if(!S.yDone&&nowY-S.yT>0.6){S.yDone=true;S.yN=nowY+0.45;padTakeApart();}else if(S.yDone&&nowY>S.yN){S.yN=nowY+0.32;padTakeApart();}}   /* keep holding: one piece every 0.32 s */
       if(up(3)){if(!S.yDone&&S.yT!==undefined&&nowY-S.yT<0.6){press('KeyI',true);press('KeyI',false);}S.yT=undefined;}
@@ -8151,7 +8153,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(e.code==='KeyQ'){camAdj(-0.09*SENS.key,0,0);return;}if(e.code==='KeyR'){camAdj(0.09*SENS.key,0,0);return;}
   if(KM[e.code]){keys[KM[e.code]]=true;e.preventDefault();}
   if(e.code==='Digit1'){setTool('hands');return;}if(e.code==='Digit2'){setTool('pole');return;}if(e.code==='KeyF'){setTool(st.tool==='pole'?'hands':'pole');return;}
-  if(e.code==='KeyE'||e.code==='Space'){keys.reel=true;e.preventDefault();if(!e.repeat)interact();}
+  if(e.code==='KeyE'||e.code==='Space'){keys.reel=true;e.preventDefault();if(!e.repeat)interact();else if(e.code==='KeyE'&&CABINKIT.guiding()&&CABINKIT.guideNear()&&!CABINKIT.busy()){const n_=performance.now();if(!window.__gRep||n_-window.__gRep>120){window.__gRep=n_;CABINKIT.guideStep();}}}   /* holding E keeps a blueprint building */
   if(e.code==='Enter'&&st.playing&&!e.repeat)interact();
   if(e.code==='Enter'&&!st.playing&&!$('intro').classList.contains('hide'))start();
   if(e.code==='Escape'&&owlCam.on){setOwlCam(false);return;}
