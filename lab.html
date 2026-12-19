@@ -666,7 +666,7 @@ const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep usi
 if(STYLE.P)Object.assign(P,STYLE.P);
 let labTick=null,labPost=null;
 let LABMAP='alpine';if(LAB){try{if(localStorage.getItem('plw-lab-map2')==='ocean')LABMAP='ocean';}catch(e){}}   /* Dec 17 h: the Look Lab opens on Alpine (new key, so an old saved 'ocean' doesn't stick) */   /* the Look Lab's map (its panel's Map row) */
-const MAPH=LAB?LABMAP:['hollow','gorge','ocean','alpine'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:'meadow';
+const MAPH=LAB?LABMAP:['hollow','gorge','ocean','alpine'].includes(HASHP.map)&&(DEV||HASHP.code)?HASHP.map:(!HASHP.map&&!HASHP.code?'alpine':'meadow');   /* Dec 18: players start on All Mountain Terrain */
 /* a picked test map lasts for this visit only: clear it from the address so the next open starts in Oregon Wilds */
 if(!HASHP.code&&location.hash){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
 /* ---------- map layout ---------- */
@@ -8459,7 +8459,7 @@ const MAPKEY=ALP?'alpine':MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAP
   b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
-  toast(ALP?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
+  toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 function openHelp(){if(st.busy)return;st.playing=false;$('intro').classList.remove('hide');$('startBtn').textContent='Back to the trail';$('startBtn').focus();}
 $('startBtn').addEventListener('click',start);
 $('helpBtn').addEventListener('click',openHelp);
