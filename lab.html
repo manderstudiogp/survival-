@@ -4843,7 +4843,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["artkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["artkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -8430,13 +8430,33 @@ const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
   const near=(x,z,r)=>L.some(s=>s.fuel>0&&!s.it.gone&&hyp(x-s.x,z-s.z)<r);
   function nearest(){let b=null,bd=1e9;for(const s of L)if(s.fuel>0&&!s.it.gone){const d=hyp(player.x-s.x,player.z-s.z);if(d<bd){bd=d;b=s;}}return b?{x:b.x,z:b.z,fuel:b.fuel,d:bd}:null;}
   return {add,tick,near,nearest,list:L};})();
+/* Dec 20: bridge decks you can walk on. Each bridge's walking surface was measured from the model (height every 0.25 m along it);
+   the last metre at each end ramps down onto the bank. Standing on a deck is not 'in the water'. */
+const BRDECKS={"bridge_stonefoot":{"L":6.78,"x0":-3.39,"p":[1.7,1.7,1.69,1.69,1.69,1.69,1.69,1.69,1.67,1.66,1.65,1.65,1.65,1.65,1.66,1.67,1.67,1.68,1.68,1.68,1.65,1.65,1.65,1.65,1.67,1.67,1.68,1.68]},"bridge_boulder":{"L":7.56,"x0":-3.78,"p":[0.92,0.93,0.93,0.93,1.25,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.36,1.36,1.36,1.36,1.36,1.36,1.36,1.36,0.63,0.63,0.61,0.59]},"bridge_trestle":{"L":6.99,"x0":-3.5,"p":[1.46,1.46,1.46,1.46,1.45,1.45,1.44,1.44,1.44,1.44,1.44,1.43,1.43,1.43,1.42,1.42,1.41,1.38,1.38,1.38,1.38,1.39,1.4,1.4,1.4,1.4,1.4,1.4]},"bridge_arched":{"L":7.33,"x0":-3.67,"p":[0.6,0.6,0.59,0.59,0.59,0.9,1.1,1.26,1.3,1.39,1.44,1.45,1.45,1.45,1.45,1.45,1.43,1.43,1.4,1.39,1.3,1.2,1.2,0.98,0.78,0.58,0.38,0.3,0.3,0.3]},"bridge_rope":{"L":7.52,"x0":-3.76,"p":[0.48,0.49,0.5,0.5,0.79,0.79,0.79,0.75,0.7,0.7,0.67,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.7,0.7,0.77,0.77,0.77,0.75,0.45,0.45,0.45,0.45]},"bridge_ropelong":{"L":7.8,"x0":-3.9,"p":[1.1,1.09,1.08,1.08,1.05,1.0,1.0,0.9,0.9,0.9,0.89,0.88,0.88,0.88,0.83,0.8,0.8,0.8,0.79,0.79,0.79,0.79,0.79,0.9,0.9,0.9,0.9,0.89,0.89,0.89,0.89,0.89]},"bridge_stonelog":{"L":8.31,"x0":-4.15,"p":[0.87,0.92,0.96,0.96,1.32,1.33,1.49,1.49,1.49,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.09,1.09,0.67,0.67,0.67]},"bridge_covered":{"L":6.33,"x0":-3.16,"p":[0.38,0.38,0.38,0.72,0.72,0.72,0.72,0.72,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.28,0.28,0.28]},"bridge_stonearch":{"L":5.9,"x0":-2.95,"p":[0.69,0.88,1.08,1.19,1.19,1.5,1.6,1.7,1.8,1.8,1.82,1.83,1.83,1.83,1.8,1.8,1.68,1.6,1.59,1.2,1.2,1.07,0.84,0.6]},"bridge_slab":{"L":7.57,"x0":-3.78,"p":[0.99,1.0,1.0,1.2,1.2,1.3,1.3,1.3,1.44,1.44,1.45,1.45,1.45,1.41,1.4,1.39,1.39,1.39,1.39,1.39,1.37,1.37,1.34,1.34,1.19,1.19,1.15,0.8,0.8,0.8,0.8]},"bridge_roperail":{"L":7.54,"x0":-3.77,"p":[0.99,0.99,0.99,0.99,1.2,1.2,1.2,1.24,1.25,1.25,1.25,1.24,1.24,1.24,1.24,1.24,1.24,1.24,1.23,1.23,1.22,1.22,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.09,0.99]},"bridge_plank":{"L":6.48,"x0":-3.24,"p":[1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.19,1.19,1.19,1.18,1.17,1.13,1.13,1.13,1.13,1.13,1.13,1.15,1.1]}};
+let inWaterRaw=null;
+function bridgeDeck(x,z){const L_=typeof PLACE!=='undefined'&&PLACE.list;if(!L_)return null;for(const it of L_){if(it.gone||!BRDECKS[it.k])continue;const pr=BRDECKS[it.k],dx=x-it.x,dz=z-it.z;if(Math.abs(dx)>pr.L&&Math.abs(dz)>pr.L)continue;const c=Math.cos(it.rot),s=Math.sin(it.rot),lx=dx*c-dz*s,lz=dx*s+dz*c;
+  if(Math.abs(lz)>0.95||Math.abs(lx)>pr.L/2+0.05)continue;const i=Math.max(0,Math.min(pr.p.length-1,Math.round((lx-pr.x0)/0.25)));return {y:it.y+pr.p[i],e:pr.L/2-Math.abs(lx)};}return null;}
+{const _h=heightAt;heightAt=(x,z,lv)=>{const g=_h(x,z,lv);if(lv==='low')return g;const b=bridgeDeck(x,z);if(!b)return g;const yd=g+(b.y-g)*Math.min(1,Math.max(0,b.e)/1.0);return yd>g?yd:g;};
+ inWaterRaw=inWater;const _w=inWater;inWater=(x,z)=>{const b=bridgeDeck(x,z);if(b&&b.e>0.4&&b.y>_h(x,z,'rim')+0.15)return false;return _w(x,z);};}
+/* glowing bulbs, lanterns and the cooking fire on camp pieces: soft additive points, bright at night */
+const GLOWS=(()=>{const L=[],cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,190,1)');gr.addColorStop(0.35,'rgba(255,190,110,.55)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new THREE.CanvasTexture(cv);
+  const SPOT={camp_lights:[[-1.35,2.2],[-0.8,2.02],[-0.27,1.95],[0.27,1.95],[0.8,2.02],[1.35,2.2],[-1.62,1.7,1.6],[1.62,1.7,1.6]],camp_potfire:[[0,0.3,2.2,1]],camp_swing:[[1.15,1.85,1.4]],camp_chairs:[[0.05,0.85,1.2]]};
+  function add(it){const sp=SPOT[it.k];if(!sp)return;const pos=[],c=Math.cos(it.rot),s=Math.sin(it.rot);for(const q of sp){pos.push(it.x+q[0]*c,it.y+q[1],it.z-q[0]*s);}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.PointsMaterial({map:tx,size:(sp[0][2]||1)*0.9,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:it.k==='camp_potfire'?0xff8a3c:0xffd59a,fog:false,toneMapped:false});m.userData.noSnow=true;
+    const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);L.push({it,pts,m,fire:!!sp[0][3]});}
+  function tick(){const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0;for(let i=L.length-1;i>=0;i--){const g_=L[i];if(g_.it.gone){scene.remove(g_.pts);L.splice(i,1);continue;}
+    g_.m.opacity=g_.fire?0.75+0.25*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(1,0.08+1.1*nt);}}
+  return {add,tick};})();
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
     fence_wire:['Wire fence',6,'fence'],gate:['Gate',12,'gate'],fence_post:['Fence post',2,'post'],
     bed:['Bed',25,'furn',0.85],table_lantern:['Table + lantern',15,'furn',0.6],side_table:['Side table',6,'furn',0.3],chair:['Chair',6,'furn',0.3],stool:['Stool',3,'furn',0.22],
     chest:['Chest',12,'furn',0.42],shelf:['Shelf',12,'furn',0.45],hutch:['Hutch',20,'furn',0.5],wood_stove:['Wood stove',20,'furn',0.45],iron_range:['Iron range',20,'furn',0.55],
-    workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55],bear_rug:['Bear rug',8,'furn',0]};
-  const KIT=k=>DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
+    workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55],bear_rug:['Bear rug',8,'furn',0],
+    /* Dec 20: camp set (campkit) and bridges (bridgekit) */
+    camp_swing:['Swinging bench',20,'furn',0.9],camp_firering:['Fire ring and seats',20,'furn',0.9],camp_logshed:['Log storage shed',20,'furn',1.1],camp_chairs:['Chairs and stump table',20,'furn',0.8],camp_lights:['String lights',20,'furn',0],camp_potfire:['Cooking pot over a fire',20,'furn',0.5],camp_barrel:['Storage barrel',20,'furn',0.45],camp_birdhouse:['Birdhouse',20,'furn',0.25],
+    bridge_plank:['Plank bridge',100,'bridge',0],bridge_trestle:['Trestle bridge',100,'bridge',0],bridge_arched:['Arched rail bridge',100,'bridge',0],bridge_stonearch:['Stone arch bridge',100,'bridge',0],bridge_rope:['Rope bridge',100,'bridge',0],bridge_ropelong:['Long rope bridge',100,'bridge',0],bridge_roperail:['Rope-rail plank bridge',100,'bridge',0],bridge_boulder:['Boulder rope bridge',100,'bridge',0],bridge_stonelog:['Stone and log bridge',100,'bridge',0],bridge_stonefoot:['Log bridge on stones',100,'bridge',0],bridge_slab:['Stone slab crossing',100,'bridge',0],bridge_covered:['Covered bridge',100,'bridge',0]};
+  const KIT=k=>k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
   const list=[],pend=[];let ready=0;
   const ground=(x,z)=>{let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);}catch(e){}return y;};
   const len=(A,k)=>{const g=A[k];g.computeBoundingBox();return [g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z];};
@@ -8445,20 +8465,27 @@ const PLACE=(()=>{
     if(d[2]==='gate'){/* hinged at its -x end */const piv=new THREE.Group(),o=kitLod(A,k,mat,30);o.position.x=L/2;piv.add(o);piv.position.set(x-c*L/2,y,z+s*L/2);piv.rotation.y=rot-(open?Math.PI/2:0);scene.add(piv);it.o=piv;}
     else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;}
     if(d[2]==='furn'){if(d[3])it.cols.push({x,z,r:d[3]});}
+    else if(d[2]==='bridge'){}   /* walk on it (heightAt) */
     else{const n=Math.max(1,Math.ceil(L/0.4));for(let i=0;i<=n;i++){const u=-L/2+L*i/n;it.cols.push({x:x+c*u,z:z-s*u,r:d[2]==='post'?0.18:0.16});}}
     if(!(d[2]==='gate'&&open))for(const q of it.cols)colliders.push(q);
     if(d[2]==='gate')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.8,on:()=>!it.gone,label:()=>it.open?'Close the gate':'Open the gate',can:()=>true,act(){gate(it);}});
     if(k==='bed')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.6,on:()=>!it.gone&&Math.abs(player.y-it.y)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){rest();}});
     if(k==='wood_stove'||k==='iron_range')try{STOVE.add(it,y);}catch(e){console.warn('stove',e);}
+    if(k==='camp_lights'||k==='camp_potfire'||k==='camp_swing'||k==='camp_chairs')try{GLOWS.add(it);}catch(e){}
     list.push(it);return it;}
   function gate(it){it.open=!it.open;const piv=it.o;piv.rotation.y=it.rot-(it.open?Math.PI/2:0);
     for(const q of it.cols){const i=colliders.indexOf(q);if(it.open&&i>=0)colliders.splice(i,1);else if(!it.open&&i<0)colliders.push(q);}}
   function remove(it){it.gone=true;scene.remove(it.o);for(const q of it.cols){const i=colliders.indexOf(q);if(i>=0)colliders.splice(i,1);}list.splice(list.indexOf(it),1);}
-  const KEYS=Object.keys(DEF),ok=()=>ready>=3;
+  const KEYS=Object.keys(DEF),ok=()=>ready>=5;
   function placeAt(k,free,opt){const d=DEF[k],T=opt&&opt.test,no=w=>{if(!T)toast(w,2);return T?{ok:false,why:w}:false;};if(!ok()){if(!T)toast('Still unpacking the parts…',1.6);return T?{ok:false,why:'Unpacking…'}:false;}if(car&&car.occupied)return no('Get out of the van first.');
     if(!free&&st.sticks+st.logs*5<d[1])return no(d[0]+' needs '+d[1]+' sticks.');
     const A=HKITS[KIT(k)].A,[L,D]=len(A,k),f=player.rot,fx=Math.sin(f),fz=Math.cos(f);
     let rot,x,z;
+    if(d[2]==='bridge'){   /* Dec 20: bridges go anywhere; they rest on the ground at both ends, so they span a stream at bank height */
+      x=opt?opt.x:player.x+fx*(L/2+1.2);z=opt?opt.z:player.z+fz*(L/2+1.2);rot=opt?opt.rot:f-Math.PI/2;const c=Math.cos(rot),s=Math.sin(rot);
+      {const E_=WORLD_&&WORLD_.WS?WORLD_.WS-2:LIM-0.5;if(Math.abs(x)>E_||Math.abs(z)>E_)return no('Too close to the edge of the map.');}
+      const y=(gBare(x-c*L/2,z+s*L/2)+gBare(x+c*L/2,z-s*L/2))/2-0.25;if(T)return {ok:true,x,z,y,rot};
+      if(!free)CABINKIT_OPTS_SPEND(d[1]);make(k,x,z,y,rot,false);toast(d[0]+' placed. Walk across it.',2);if(typeof saveNow==='function')saveNow();return true;}
     if(d[2]==='furn'){const dd=D/2+0.75;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f+Math.PI;}
     else{const dd=d[2]==='post'?0.9:1.1;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f;
       /* snap: our nearest end onto the nearest free end of a fence/gate/post within 0.9 m; line up if within 25 degrees */
@@ -8492,13 +8519,13 @@ const PLACE=(()=>{
     if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();gConfirm();}else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();G.turn+=Math.PI/4;}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();gCancel();toast('Cancelled.',1);}},true);
   addEventListener('pointerdown',e=>{if(!G.k||e.target!==renderer.domElement||e.button!==0)return;e.stopImmediatePropagation();gConfirm();},true);
   /* take down: anything you placed goes back as sticks */
-  function takeNearest(front){let best=null,bd=front?1.8:3.2;const ox=front?player.x+Math.sin(player.rot)*1.0:player.x,oz=front?player.z+Math.cos(player.rot)*1.0:player.z;for(const it of list){const dd=hyp(it.x-ox,it.z-oz);if(dd<bd){bd=dd;best=it;}}
+  function takeNearest(front){let best=null,bd=front?1.8:3.2;const ox=front?player.x+Math.sin(player.rot)*1.0:player.x,oz=front?player.z+Math.cos(player.rot)*1.0:player.z;for(const it of list){if(it.world)continue;const dd=hyp(it.x-ox,it.z-oz);if(dd<bd){bd=dd;best=it;}}
     if(!best&&front)return false;
     if(!best){toast('Nothing you built is close enough to take down.',2);return;}const d=DEF[best.k];remove(best);
     const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));toast('Took down the '+d[0].toLowerCase()+'. Sticks back.',2);if(typeof saveNow==='function')saveNow();return true;}
   function load(arr){if(!Array.isArray(arr))return;for(const it of list.slice())remove(it);for(const a of arr)if(DEF[a[0]])pend.push(a);flush();}
   function flush(){if(!ok())return;for(const a of pend.splice(0))make(a[0],a[1],a[2],a[3],a[4],a[5]);}
-  const save=()=>list.map(it=>[it.k,+it.x.toFixed(2),+it.z.toFixed(2),+it.y.toFixed(2),+it.rot.toFixed(3),it.open?1:0]);
+  const save=()=>list.filter(it=>!it.world).map(it=>[it.k,+it.x.toFixed(2),+it.z.toFixed(2),+it.y.toFixed(2),+it.rot.toFixed(3),it.open?1:0]);
   /* the cabin builder's pieces from the Hi3D build parts */
   const ROOFS=['roof_shingle','roof_shake','roof_plank','roof_log','roof_tin','roof_tin_patched','roof_tin_strip','roof_tarpaper'],ROOFN={roof_shingle:'Shingles',roof_shake:'Shakes',roof_plank:'Planks',roof_log:'Split logs',roof_tin:'Tin',roof_tin_patched:'Patched tin',roof_tin_strip:'Tin strips',roof_tarpaper:'Tar paper'};
   let roofK='roof_shingle';try{const r=localStorage.getItem('plw-roof-look');if(ROOFS.includes(r))roofK=r;}catch(e){}
@@ -8513,10 +8540,19 @@ const PLACE=(()=>{
         const P=sg.attributes.position,mx=(bb.min.x+bb.max.x)/2;let hi=0,lo=0,nh=0,nl=0;for(let i=0;i<P.count;i++){if(P.getX(i)>mx){hi+=P.getY(i);nh++;}else{lo+=P.getY(i);nl++;}}
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
-  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
+  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',()=>{ready++;flush();});kitGet('bridgekit',()=>{ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
-  return {DEF,KEYS,place,placeAt,gTick,ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  function gBare(x,z){return (WORLD_&&WORLD_.gridH)?WORLD_.gridH(x,z):ground(x,z);}
+  /* Dec 20: a few bridges already stand across the rivers when you arrive (not saved, can't be taken down) */
+  let wbDone=false;function worldBridges(){if(wbDone||!WORLD||!WORLD_||!WORLD_.RIVS||/[?&]nobridges/.test(location.search))return;wbDone=true;const W_=WORLD_,A=HKITS.bridgekit.A;if(!A)return;
+    const kinds=['bridge_plank','bridge_trestle','bridge_roperail','bridge_stonearch','bridge_rope','bridge_arched','bridge_covered'],put=[];let n=0;const rr=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(97);
+    for(const R of W_.RIVS){const S=R.S||[],tot=S[S.length-1]||0;for(let s0=8;s0<tot-6&&n<10;s0+=5+rr()*6){const p=W_.rAt(R,s0),q=W_.rAt(R,s0+1.5),dx=q[0]-p[0],dz=q[1]-p[1],dl=Math.hypot(dx,dz)||1,ax=-dz/dl,az=dx/dl;
+      if(put.some(u=>Math.hypot(u[0]-p[0],u[1]-p[1])<26))continue;const k=kinds[n%kinds.length],[L]=len(A,k),h=L/2-0.3;
+      if(inWaterRaw(p[0]+ax*h,p[1]+az*h)||inWaterRaw(p[0]-ax*h,p[1]-az*h)||!inWaterRaw(p[0],p[1]))continue;   /* both ends on dry banks, water under the middle */
+      const rot=Math.atan2(-az,ax),y=(gBare(p[0]+ax*L/2,p[1]+az*L/2)+gBare(p[0]-ax*L/2,p[1]-az*L/2))/2-0.25;const it=make(k,p[0],p[1],y,rot,false);if(it){it.world=true;put.push(p);n++;}}}
+    if(n)console.log('world bridges',n);}
+  return {DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
   h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="-">Take down the nearest</button></div>'
@@ -9784,7 +9820,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -9937,6 +9973,11 @@ const BTB={on:false,t:0,key:null};
   const PD=PLACE.DEF,pl=k=>[ '',k,PD[k][0],{bed:'sleep in it',wood_stove:'feed it, burns long',iron_range:'feed it, burns long',table_lantern:'table with a lamp',bear_rug:'soft floor',log_pile:'firewood store',chest:'storage',shelf:'storage',hutch:'storage',wall_rack:'hang your tools'}[k]||(PD[k][2]==='furn'?'furniture':PD[k][2]==='gate'?'opens and closes':'sections snap end to end'),PD[k][1],()=>PLACE.place(k)];
   const FURN=['bed','wood_stove','iron_range','table_lantern','side_table','chair','stool','bear_rug','chest','shelf','hutch','workbench','wall_rack','log_pile'].filter(k=>PD[k]).map(pl)
     .concat([['','seat','Log seat','sit by the fire',10,()=>{if(st.sticks<10){toast('A log seat needs 10 sticks.',1.6);return;}const x=player.x+Math.sin(player.rot)*1.4,z=player.z+Math.cos(player.rot)*1.4;if(blocked(x,z,0.3,'rim')){toast('No room here.',1.4);return;}st.sticks-=10;makeSeat(x,z,player.rot+Math.PI/2);toast('A new log seat.',1.4);}]]);
+  /* Dec 20: camp set and bridges, with picture icons rendered from the models */
+  for(const k of Object.keys(PD))if(/^(camp_|bridge_)/.test(k))ICON[k]='<img src="models/icons/'+k+'.png" alt="" loading="lazy">';
+  const CDESC={camp_swing:'sit and swing',camp_firering:'stone ring, two log seats',camp_logshed:'roofed log rack',camp_chairs:'two chairs, stump table',camp_lights:'glows at night',camp_potfire:'tripod and pot',camp_barrel:'storage',camp_birdhouse:'birds will visit'};
+  const CAMP=['camp_firering','camp_chairs','camp_swing','camp_lights','camp_potfire','camp_logshed','camp_barrel','camp_birdhouse'].filter(k=>PD[k]).map(k=>{const q=pl(k);q[3]=CDESC[k]||q[3];return q;});
+  const BRIDGES=Object.keys(PD).filter(k=>PD[k][2]==='bridge').map(k=>{const q=pl(k);q[3]=(k==='bridge_covered'?'roofed, ':'')+'walk across, spans a stream';return q;});
   const FENCE=['fence_rail','fence_split_rail','fence_picket','fence_board','fence_wire','gate','fence_post'].filter(k=>PD[k]).map(pl);
   const PIECES=[['1','short','Short log','1.2 m',C_.logShort,()=>CABINKIT.craft('short')],['2','medium','Medium log','2.4 m',C_.logMedium,()=>CABINKIT.craft('medium')],
     ['3','long','Long log','3.6 m',C_.logLong,()=>CABINKIT.craft('long')],['4','floor','Floor plank','on finished walls',C_.floorPlank,()=>CABINKIT.craft('floorPlank')],
@@ -9951,7 +9992,7 @@ const BTB={on:false,t:0,key:null};
   const el=document.createElement('div');el.id='bm';el.hidden=true;
   el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
     '<div class="bmBody"><div class="bmMain"><h5>Pieces</h5><div class="bmGrid">'+PIECES.map((q,i)=>card(q,i,'p')).join('')+'</div>'+
-    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
+    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Camp <small>20 sticks each</small></h5><div class="bmGrid">'+CAMP.map((q,i)=>card(q,i,'c')).join('')+'</div>'+'<h5>Bridges <small>walk across · they rest on both banks</small></h5><div class="bmGrid">'+BRIDGES.map((q,i)=>card(q,i,'b')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
     '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Roof look</h5><div class="bmRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
     '<div class="bmFoot">Pick something, point where it goes, then click or press <kbd>E</kbd>. It stays selected after each one: keep placing, or press <kbd>Esc</kbd> to stop. While building, keys <kbd>1</kbd>–<kbd>0</kbd> switch pieces. <kbd>G</kbd> opens this menu.</div></div>';
   document.body.appendChild(el);
@@ -9970,10 +10011,10 @@ body.menuOpen #bm,body.photoMode #bm{display:none!important}
 #bm kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid rgba(183,215,208,.45);background:rgba(183,215,208,.12);font:700 11px Nunito,sans-serif;color:#E8EEEC;text-align:center}
 #bm .bmC kbd{position:absolute;left:6px;top:6px}
 #bm .bmSide{display:flex;flex-direction:column}#bmInv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font:600 13px Nunito,sans-serif;padding:8px 10px;border-radius:10px;background:rgba(183,215,208,.06)}#bmInv b{color:#DB9F44;text-align:right}
-#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmRoof{display:flex;flex-wrap:wrap;gap:4px}#bm .bmRoof button{padding:5px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;font:600 12px Nunito,sans-serif;cursor:pointer}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
+#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmC img{width:64px;height:44px;object-fit:contain;display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}#bm .bmRoof{display:flex;flex-wrap:wrap;gap:4px}#bm .bmRoof button{padding:5px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;font:600 12px Nunito,sans-serif;cursor:pointer}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
 #bm .bmActs button:hover{background:rgba(183,215,208,.14)}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
 #bm .bmFoot{margin-top:12px;font:600 12px/1.5 Nunito,sans-serif;opacity:.75}`;document.head.appendChild(st_);
-  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE};let downArm=0;
+  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE,c:CAMP,b:BRIDGES};let downArm=0;
   const paintRoof=()=>el.querySelectorAll('[data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===PLACE.roof()));
   const paint=()=>{paintRoof();const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
     $('bmInv').innerHTML=[['Sticks',st.sticks],['Logs (5 sticks each)',st.logs],['Flint',st.flint||0],['Fiber',st.fiber||0],['Axe',st.axe?'yes':'no']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
