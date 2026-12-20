@@ -6,20 +6,57 @@
 <style>html,body{margin:0;height:100%;background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat;overflow:hidden}
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#000}
 #tap{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);color:#E8EEEC;font:600 15px Nunito,system-ui,sans-serif;letter-spacing:.12em;opacity:.75;text-transform:uppercase}
+#menu{position:fixed;inset:0;display:none;place-items:end center;padding:12px 12px max(5vh,env(safe-area-inset-bottom));background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat}
+#menu::before{content:"";position:absolute;inset:0;background:url(audio/intro_end.jpg) 50% 50%/cover no-repeat;filter:brightness(1.35) saturate(1.05)}
+#menu.on{display:grid}
+.card{position:relative;display:flex;flex-direction:column;width:min(780px,92vw);max-height:min(max(54vh,330px),94vh,520px);color:#E8EEEC;font:15px/1.4 Nunito,system-ui,sans-serif;
+  background:linear-gradient(180deg,rgba(6,9,11,.58),rgba(6,9,11,.34) 30%,rgba(6,9,11,.34) 70%,rgba(6,9,11,.6));border:1px solid rgba(232,238,236,.10);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 6px}
+.hd h1{margin:0;font:600 clamp(24px,3.6vw,34px)/1 system-ui,sans-serif;letter-spacing:.14em;text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 28px rgba(219,159,68,.18)}
+.dev{background:none;border:1px solid rgba(232,238,236,.18);color:#E8EEEC;opacity:.55;border-radius:10px;padding:6px 12px;font:600 12px system-ui,sans-serif}
+.sc{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 22px 20px;-webkit-mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 18px,#000 calc(100% - 30px),transparent)}
+.sc h4{margin:2px 0 8px;text-align:center;font:700 12px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.7}
+.slots{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.slots button{flex:1 1 0;min-width:84px;padding:9px 8px;border-radius:14px;border:1px solid rgba(232,238,236,.16);background:rgba(0,0,0,.22);color:#E8EEEC;font:700 13px system-ui,sans-serif;line-height:1.2}
+.slots button small{display:block;font-weight:600;opacity:.65;font-size:11px}.slots button.on{border-color:#DB9F44;box-shadow:inset 0 0 0 1px #DB9F44;color:#f0c06a}.slots .ng{flex-basis:100%;background:rgba(219,159,68,.12);border-color:rgba(219,159,68,.4)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:0}dt{font-weight:800;color:#B7D7D0;padding:8px 0;border-bottom:1px solid rgba(232,238,236,.07)}dd{margin:0;padding:8px 0;border-bottom:1px solid rgba(232,238,236,.07);font-size:14px}
+.ft{flex:none;display:flex;justify-content:center;padding:10px 20px 18px}
+#start{min-width:min(260px,76vw);height:54px;border:none;border-radius:32px;font:700 1.05rem system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2a1a0c;background:linear-gradient(180deg,#f0c06a,#cf8a3c);box-shadow:0 10px 28px rgba(219,159,68,.38),inset 0 1px 0 rgba(255,255,255,.45)}
+#start:active{transform:scale(.97)}
+@media (max-height:520px){.hd{padding:10px 16px 4px}.ft{padding:6px 16px 10px}#start{height:46px}}
 #skip{position:fixed;right:18px;bottom:18px;color:#E8EEEC;font:600 13px system-ui,sans-serif;opacity:.5}</style></head>
 <body>
 <!-- Dec 19: the intro plays on its own light page first, then opens the game. Played inside the game page it fought the world build for the
      same thread and stuttered (or never showed) on Android. -->
 <video id="v" src="audio/intro.mp4" playsinline webkit-playsinline autoplay preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
-<div id="tap" hidden>Tap to start</div><div id="skip" hidden>Tap to skip</div>
+<div id="tap" hidden>Tap to start</div>
+<!-- Dec 19: the title menu lives on this light page, so it scrolls and answers at once; Start opens the game, which goes straight in -->
+<div id="menu"><div class="card"><div class="hd"><h1>PAPER TRAILS</h1><button class="dev" id="dev">Dev</button></div>
+<div class="sc"><h4>Saved games</h4><div class="slots" id="slots"></div><dl id="guide"></dl></div>
+<div class="ft"><button id="start">Start hiking</button></div></div></div><div id="skip" hidden>Tap to skip</div>
 <script>
 (function(){const v=document.getElementById('v'),tap=document.getElementById('tap'),skip=document.getElementById('skip');let done=false,playing=false;
 const q=location.search.replace(/^\?/,''),GO='index.html'+'?nointro'+(q?'&'+q:'')+location.hash;
 let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}
-function end(){if(done)return;done=true;try{v.pause();}catch(e){}location.replace(GO);}
+function end(){if(done)return;done=true;try{v.pause();}catch(e){}v.style.display='none';tap.hidden=true;skip.hidden=true;menu();}
+function menu(){const m=document.getElementById('menu');m.classList.add('on');
+  let slot='A';try{const v_=localStorage.getItem('plw-slot');if(/^[ABC]$/.test(v_))slot=v_;}catch(e){}
+  const key=k=>'plw-save-v1-alpine'+(k==='A'?'':'-'+k),info=k=>{try{const j=JSON.parse(localStorage.getItem(key(k))||'null');return j&&j.at?'Day '+((j.st&&j.st.day)||1):'Empty';}catch(e){return 'Empty';}};
+  const sl=document.getElementById('slots');sl.innerHTML='';['A','B','C'].forEach(k=>{const b=document.createElement('button');b.className=k===slot?'on':'';b.innerHTML='Game '+k+'<small>'+info(k)+(k===slot?' · selected':'')+'</small>';
+    b.onclick=()=>{try{localStorage.setItem('plw-slot',k);}catch(e){}menu();};sl.appendChild(b);});
+  let arm=0;const ng=document.createElement('button');ng.className='ng';ng.textContent='New game in Game '+slot;ng.onclick=()=>{if(performance.now()-arm>4000){arm=performance.now();ng.textContent='Tap again: this wipes Game '+slot;setTimeout(()=>{ng.textContent='New game in Game '+slot;},4000);return;}
+    try{localStorage.removeItem(key(slot));sessionStorage.setItem('plw-fresh','1');}catch(e){}go2();};sl.appendChild(ng);
+  const t=matchMedia('(pointer:coarse)').matches,G=t?[['Move','Drag the joystick. Hold Run to run.'],['Camera','Drag the scene to turn, pinch to zoom.'],['Use','Tap Use near things: pick up sticks, chop trees, forage, feed the fire, open doors.'],['Build','The hammer in the right-side menu: pieces, quick cabins, furniture and fences.'],['Fishing','Tap the fishing pole, face water and cast. Hold Use to reel in.']]
+    :[['Move','WASD or arrow keys. Hold Shift to run.'],['Camera','Drag to turn, scroll to zoom. Q / R turn, - / = zoom.'],['Use','E near things: pick up sticks, chop trees, forage, feed the fire, open doors.'],['Build','G opens the Build menu: pieces, quick cabins, furniture and fences.'],['Fishing','2 or F holds the rod. Face water and cast, hold E to reel in.']];
+  G.push(['Hunger','Eat berries from the red-dotted bushes.'],['Warmth','Nights and winter are cold. Stay near a lit fire or inside.'],['Energy','Rest to recover: sit or lie down to recover faster.'],['Wildlife','Wolves circle, the bear has a red ring: never step inside it. Pass out and you keep only 20 sticks.']);
+  document.getElementById('guide').innerHTML=G.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');}
+function go2(){const b=document.getElementById('start');b.textContent='Heading out…';setTimeout(()=>location.replace(GO+'&autostart'),30);}
+document.getElementById('start').onclick=go2;
+addEventListener('keydown',e=>{if(!done)return;if(e.key==='Enter'||e.key===' ')go2();});
+{let pv=[];const sc=document.querySelector('.sc');const pp=()=>{if(done&&document.getElementById('menu').classList.contains('on')){const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs){if(!g||!g.connected)continue;const b=g.buttons.map(x=>x.pressed||x.value>0.5);
+  if(b[0]&&!pv[0]||b[9]&&!pv[9])go2();const y=(g.axes[1]||0)+(b[13]?1:0)-(b[12]?1:0);if(Math.abs(y)>0.25)sc.scrollTop+=y*14;pv=b;break;}}requestAnimationFrame(pp);};requestAnimationFrame(pp);}document.getElementById('dev').onclick=()=>location.replace(GO);
 function ok(){playing=true;tap.hidden=true;skip.hidden=false;}
 function go(){v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(()=>{tap.hidden=false;});});}
-function press(){if(playing)end();else{v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(end);});}}
+function press(e){if(done)return;if(playing)end();else{v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(end);});}}
 addEventListener('pointerdown',press);addEventListener('keydown',press);
 {let prev=[];const poll=()=>{if(done)return;const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs){if(!g||!g.connected)continue;const b=g.buttons.map(x=>x.pressed||x.value>0.5);if(b.some((x,i)=>x&&!prev[i]))press();prev=b;break;}requestAnimationFrame(poll);};requestAnimationFrame(poll);}
 v.addEventListener('ended',end);
