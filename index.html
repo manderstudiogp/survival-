@@ -10150,20 +10150,20 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
         pos.push(x,heightAt(x,z,'rim'),z);aS.push((2.2+rnd()*2.6)*P.size,rnd(),rnd(),rnd());aP.push(ph,R,cx,cz);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));g.setAttribute('aP',new THREE.Float32BufferAttribute(aP,4));
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
-    if(!u){u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:MIST&&MIST.u.uSA.value?1:0}};}
+    if(!u){u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:0}};}   /* own soft falloff (the spray atlas read almost empty here) */
     const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
       vertexShader:`uniform float uT,uScale,uThick;attribute vec4 aS,aP;varying float vA,vR,vF;
         void main(){float s=aS.x,a=aS.z*6.2832+uT*(0.012+0.02*aS.y);
           vec3 p=position+vec3(cos(a)*1.6*s*0.4+sin(uT*0.031+aS.w*9.)*1.2,(0.15+0.75*aS.w)*uThick*0.55,sin(a)*1.6*s*0.4);
-          float life=smoothstep(0.15,0.55,0.5+0.5*sin(uT*0.018+aP.x*6.2832));
+          float life=0.3+0.7*smoothstep(0.1,0.6,0.5+0.5*sin(uT*0.018+aP.x*6.2832));
           vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;
           gl_PointSize=min(700.,uScale*s*1.9/max(0.5,vR));vA=life*(0.55+0.45*aS.y);vF=fract(aS.y*7.3+aS.w*3.1);}`,
       fragmentShader:`uniform vec3 uCol;uniform float uI,uDist,uSA,uFogD;uniform sampler2D tSpray;varying float vA,vR,vF;
         void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
           if(uSA>0.5){float f=floor(vF*16.0);vec2 cell=vec2(mod(f,4.0),floor(f/4.0));sh=texture2D(tSpray,(cell+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/4.0).r*(1.-d)*0.9+(1.-d)*(1.-d)*0.25;}
-          else sh=(1.-d)*(1.-d);
+          else{float e=1.-d;sh=e*e*(0.75+0.25*sin(vF*40.+q.x*9.+q.y*7.));}
           float near=smoothstep(2.5,9.0,vR),far=1.-smoothstep(uDist*0.7,uDist,vR);
-          float a=sh*vA*uI*0.2*near*far;if(a<0.003)discard;gl_FragColor=vec4(uCol,a);}`});
+          float a=min(0.85,sh*vA*uI*0.95*near*far);if(a<0.003)discard;gl_FragColor=vec4(uCol,a);}`});
     pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=2;scene.add(pts);}
   build();
   function strength(){if(!P.on)return 0;const nt=typeof nightAmt==='function'?nightAmt():0,tw=1-Math.abs(2*nt-1);   /* twilight: dawn / dusk */

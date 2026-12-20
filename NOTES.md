@@ -462,3 +462,4 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Dec 19 x: BUG from 19 l: building used LIM (18 m, the old camp map) as the map edge, so cabins/furniture were refused anywhere >18 m from centre on the mountain map ("runs off the edge"). Now WORLD_.WS-2. Cliff rule only refuses a drop under a wall (rising ground OK). Invalid Place shows the reason as a toast.
 - Dec 19 y: cabins: no slope/cliff rule at all (only water, map edge, fire/tent/car); furniture slope test uses bare ground (WORLD_.gridH). Test: 6/6 spots at gorge-wall feet OK.
 - LOWFOG module (low patchy ground fog + Low fog test panel in Look Lab/dev): WIP, puffs do not render yet in headless test.
+- Dec 19 z: LOWFOG renders (own soft falloff; the spray atlas read empty), opacity raised. Not yet visually tuned: use the Low fog panel (Look Lab / dev).
