@@ -6044,8 +6044,8 @@ function mantleTick(dt){const C=player.climb;C.u+=dt/C.dur;const u=Math.min(1,C.
   C.climbU=u;C.want='scramble';player.moving=0;
   if(u>=1){player.y=C.y1;player.climb=null;player.scr=0.6;player.land=0.35;}}
 function blocked(x,z,r=0.32,lv=player.level){if(!walkable(x,z,LIM,lv))return true;if(WORLDM&&WORLDM.solidAt(x,z,r,false))return true;if(cabinHit(x,z,r,player.y))return true;for(const c of colliders){const dx=x-c.x,dz=z-c.z,R=c.r+r;if(dx*dx+dz*dz<R*R)return true;}return false;}
-const inter=[],sticks=[],MAXS=500,FIRE_CAP=10;
-const CAP={sticks:500,logs:50,berries:100,fish:50},ITEMS=[['sticks','Sticks'],['logs','Logs (5 sticks each)'],['berries','Berries & plants'],['fish','Fish & meat']];
+const inter=[],sticks=[],MAXS=1e9,FIRE_CAP=10;   /* Dec 19: no stick limit (big cabins need 800+); you keep only 20 when you pass out */
+const CAP={sticks:1e9,logs:50,berries:100,fish:50},ITEMS=[['sticks','Sticks'],['logs','Logs (5 sticks each)'],['berries','Berries & plants'],['fish','Fish & meat']];
 function placeStick(s){const lv=GZ&&rng()<0.3?'floor':'rim';for(let i=0;i<250;i++){const x=rr(-16.5,16.5),z=rr(-16.5,16.5);
   if(blocked(x,z,0.5,lv)||inWater(x,z)||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<BEAR.ring+1.5)||hyp(x-FIRE.x,z-FIRE.z)<2)continue;
   if(GZ&&(GZ.onSwing(x,z)||GZ.onLog(x,z)))continue;
@@ -7842,14 +7842,14 @@ function rest(){
   else fadeSeq('You stretch out for a short nap…',()=>{if(!netGuest())st.t+=0.05;st.energy=Math.min(100,st.energy+35);st.hunger=Math.max(0,st.hunger-4);},'Refreshed. Back to the trail.');
 }
 function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0;});wolves.forEach((w,i)=>{if(w.role)return;w.state='roam';w.x=DEN.x+i-1;w.z=DEN.z;});pack.cd=12;}
-function ko(cause){if(LAB||ALP)return;   /* the Look Lab: the hiker never faints */
+function ko(cause){if(LAB||(ALP&&DEV))return;   /* the Look Lab (and dev on the mountain map): the hiker never faints. Players on the main map can */
   netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
   const inVan=!!(car&&car.occupied),home=!inVan&&typeof SPWN!=='undefined'&&SPWN?spawnSpot(SPWN[0],SPWN[1]):null;
-  fadeSeq(msg,()=>{if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
+  fadeSeq(msg,()=>{const ox=player.x,oz=player.z,olv=player.level||'rim';if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
       if(blocked(x,z,0.6,'rim')||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;player.x=x;player.z=z;player.level='rim';break;}
     player.climb=null;player.chopTree=null;cancelFish();
-    st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;st.sticks=0;st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
+    st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;{const keep=Math.min(st.sticks,20),lost=st.sticks-keep;if(lost>0){try{dropStick(ox,oz,olv,lost);}catch(e){}setTimeout(()=>toast(`You kept 20 sticks. The other ${lost} lie in a pile where you fell.`,4.5),2600);}st.sticks=keep;}st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
     inVan?'You come to in the van, a little sore.':home?'You wake up back at camp, a little sore.':'You wake up somewhere new, a little sore. Your camp is right where you left it.');
 }
 
