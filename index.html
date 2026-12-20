@@ -5621,7 +5621,7 @@ CABINKIT.init(scene,{
     {const E_=WORLD_&&WORLD_.WS?WORLD_.WS-2:LIM-0.5;if(Math.abs(x)>E_||Math.abs(z)>E_)return 'That runs off the edge of the map.';}   /* Dec 19: the mountain world's edge, not the old 18 m camp limit */if(inWater(x,z))return 'A wall would stand in the water there. Move it up the bank.';
     if(st.fuel>0&&hyp(x-FIRE.x,z-FIRE.z)<1.2)return 'A wall would go through your campfire. Slide it over a little.';if(TENT&&CAMP.state==='set'&&hyp(x-TENT.x,z-TENT.z)<1.5)return 'A wall would go through your tent. Slide it over, or pack the tent up.';
     if(car&&hyp(x-car.x,z-car.z)<2.2)return 'The car is in the way.';
-    const h=heightAt(x,z,'rim');if(h-Math.min(heightAt(x+0.6,z,'rim'),heightAt(x-0.6,z,'rim'),heightAt(x,z+0.6,'rim'),heightAt(x,z-0.6,'rim'))>1.3)return 'A wall would hang off a cliff edge there.';return false;},   /* Dec 19: rising ground (the foot of a cliff) is fine; only a drop underneath stops it */
+    return false;},   /* Dec 19 c: no slope / cliff rule at all: walls build up from the lowest point and sit into rising ground */
   clear:(x,z,r)=>clearArea(x,z,r),
   getPlayer:()=>({x:player.x,y:player.y,z:player.z,facing:player.rot}),
   getAim:()=>{if(!kitMouse)return null;kitRay.setFromCamera(kitMouse,camera);return{o:kitRay.ray.origin,d:kitRay.ray.direction};},
@@ -8465,7 +8465,7 @@ const PLACE=(()=>{
       for(const it of list)for(const e of ends(it))for(const sg of(d[2]==='post'?[0]:[-1,1])){const c=Math.cos(rot),s=Math.sin(rot),mx=x+c*sg*L/2,mz=z-s*sg*L/2,dd2=hyp(mx-e[0],mz-e[1]);if(dd2<bd){bd=dd2;best=[e,sg];}}
       if(best){const[e,sg]=best;let dr=((e[2].rot-rot)%Math.PI+Math.PI*1.5)%Math.PI-Math.PI/2;if(Math.abs(dr)<0.44&&DEF[e[2].k][2]!=='post')rot+=dr;const c=Math.cos(rot),s=Math.sin(rot);x=e[0]-c*sg*L/2;z=e[1]+s*sg*L/2;}}
     if(inWater(x,z))return no('Not in the water: find dry ground.');{const E_=WORLD_&&WORLD_.WS?WORLD_.WS-2:LIM-0.5;if(Math.abs(x)>E_||Math.abs(z)>E_)return no('Too close to the edge of the map.');}
-    {const h_=heightAt(x,z,'rim');if(Math.abs(heightAt(x+0.5,z,'rim')-h_)>1.1||Math.abs(heightAt(x,z+0.5,'rim')-h_)>1.1)return no('Too steep here: find a flatter spot.');}   /* Dec 19: slopes and rough ground are fine, only real drops stop it */
+    {const gH=(WORLD_&&WORLD_.gridH)?WORLD_.gridH:(qx,qz)=>heightAt(qx,qz,'rim'),h_=gH(x,z);if(Math.abs(gH(x+0.5,z)-h_)>1.1||Math.abs(gH(x,z+0.5)-h_)>1.1)return no('Too steep here: find a flatter spot.');}   /* Dec 19: slopes and rough ground are fine, only real drops stop it */
     if(d[2]==='furn'&&(blocked(x,z,Math.max(0.15,(d[3]||0.2)*0.6),'rim')||hyp(x-player.x,z-player.z)<0.4))return no('No room for the '+d[0].toLowerCase()+' there.');
     let y=ground(x,z);if(d[2]!=='furn'){const c=Math.cos(rot),s=Math.sin(rot);y=Math.min(y,ground(x-c*L/2,z+s*L/2),ground(x+c*L/2,z-s*L/2))-0.04;}
     if(T)return {ok:true,x,z,y,rot};
@@ -10131,7 +10131,62 @@ if(ALP&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/.test(loca
         s_.pts.geometry.setAttribute('position',new THREE.BufferAttribute(sprays[ia],3));}};
     console.log('Simulated waterfall: '+geos.length+' frames');}).catch(e=>console.warn('fallsim',e));
 });
-function mistTick(dt){if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
+/* ---------- Dec 19: LOW FOG. Patches of real ground fog (soft drifting puffs, not a lighting trick) that sit low in valleys, along the
+   gorge rims and in the trees. Each patch comes and goes on its own; on a perfectly clear day there is little or none, it gathers
+   before and after a storm and at dawn / dusk. Tunable in the Low fog test panel (Look Lab / dev). ?nolowfog: off ---------- */
+const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORLD_!=='undefined'&&WORLD_))return null;
+  const D={on:1,dens:0.6,size:1,dist:110,time:0.6,weather:0.35,thick:2.6,patches:isTouch?60:95};const P=Object.assign({},D);
+  try{Object.assign(P,JSON.parse(localStorage.getItem('plw-lowfog1')||'{}'));}catch(e){}const save=()=>{try{localStorage.setItem('plw-lowfog1',JSON.stringify(P));}catch(e){}};
+  const W_=WORLD_,WSz=W_.WS||100,rnd=(()=>{let s=1234567;return()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296;})();
+  let pts=null,u=null;
+  function build(){if(pts){scene.remove(pts);pts.geometry.dispose();}
+    const cand=[];for(let i=0;i<900;i++){const x=(rnd()*2-1)*(WSz-6),z=(rnd()*2-1)*(WSz-6);if(inWater(x,z))continue;const h=heightAt(x,z,'rim');
+      let avg=0;for(const[dx,dz]of[[9,0],[-9,0],[0,9],[0,-9]])avg+=heightAt(x+dx,z+dz,'rim');avg/=4;let sc=Math.max(-2,Math.min(4,avg-h))*0.6+rnd()*1.2;   /* hollows and valley floors */
+      for(const g of W_.GG||[]){const d=Math.hypot(g.cx-x,g.cz-z);if(d<(g.L||20)*0.75+10)sc+=1.6;}                                                   /* before the gorges */
+      if(W_.snowY&&h>W_.snowY+6)sc-=3;cand.push([sc,x,z]);}
+    cand.sort((p,q)=>q[0]-p[0]);const pos=[],aS=[],aP=[],n=Math.round(P.patches),per=isTouch?7:11;
+    for(let i=0;i<Math.min(n,cand.length);i++){const[,cx,cz]=cand[i],R=(5+rnd()*9)*P.size,ph=rnd();
+      for(let j=0;j<per;j++){const a=rnd()*6.283,r=Math.sqrt(rnd())*R,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(inWater(x,z)&&rnd()<0.5)continue;
+        pos.push(x,heightAt(x,z,'rim'),z);aS.push((2.2+rnd()*2.6)*P.size,rnd(),rnd(),rnd());aP.push(ph,R,cx,cz);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));g.setAttribute('aP',new THREE.Float32BufferAttribute(aP,4));
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+    if(!u){u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:MIST&&MIST.u.uSA.value?1:0}};}
+    const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
+      vertexShader:`uniform float uT,uScale,uThick;attribute vec4 aS,aP;varying float vA,vR,vF;
+        void main(){float s=aS.x,a=aS.z*6.2832+uT*(0.012+0.02*aS.y);
+          vec3 p=position+vec3(cos(a)*1.6*s*0.4+sin(uT*0.031+aS.w*9.)*1.2,(0.15+0.75*aS.w)*uThick*0.55,sin(a)*1.6*s*0.4);
+          float life=smoothstep(0.15,0.55,0.5+0.5*sin(uT*0.018+aP.x*6.2832));
+          vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;
+          gl_PointSize=min(700.,uScale*s*1.9/max(0.5,vR));vA=life*(0.55+0.45*aS.y);vF=fract(aS.y*7.3+aS.w*3.1);}`,
+      fragmentShader:`uniform vec3 uCol;uniform float uI,uDist,uSA,uFogD;uniform sampler2D tSpray;varying float vA,vR,vF;
+        void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
+          if(uSA>0.5){float f=floor(vF*16.0);vec2 cell=vec2(mod(f,4.0),floor(f/4.0));sh=texture2D(tSpray,(cell+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/4.0).r*(1.-d)*0.9+(1.-d)*(1.-d)*0.25;}
+          else sh=(1.-d)*(1.-d);
+          float near=smoothstep(2.5,9.0,vR),far=1.-smoothstep(uDist*0.7,uDist,vR);
+          float a=sh*vA*uI*0.2*near*far;if(a<0.003)discard;gl_FragColor=vec4(uCol,a);}`});
+    pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=2;scene.add(pts);}
+  build();
+  function strength(){if(!P.on)return 0;const nt=typeof nightAmt==='function'?nightAmt():0,tw=1-Math.abs(2*nt-1);   /* twilight: dawn / dusk */
+    const I=W.I||0,pre=W.on?Math.max(0,1-I*1.6):0;   /* builds while a storm gathers, lingers as it clears */
+    let k=P.weather*(1-I)+(W.on?0.55*pre+0.25*I:0);try{k+=0.6*fallStormK();}catch(e){}
+    return Math.min(1.6,k*(1+P.time*(1.3*tw+0.4*nt))*P.dens*2);}
+  function tick(dt){if(!pts)return;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uDist.value=P.dist;u.uThick.value=P.thick;u.uFogD.value=U.fogDensity.value;
+    const tgt=strength();u.uI.value+=(tgt-u.uI.value)*Math.min(1,dt*0.25);pts.visible=u.uI.value>0.01;
+    const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.12*day).multiplyScalar(0.62+0.4*day).addScalar(0.05);}
+  /* test panel (Look Lab / dev only) */
+  if(LAB||DEV){const b=document.createElement('button');b.id='lowfogBtn';b.textContent='Low fog';b.className='mini';b.style.cssText='position:fixed;left:12px;bottom:58px;z-index:40';document.body.appendChild(b);
+    const pn=document.createElement('div');pn.id='lowfogP';pn.className='tag';pn.hidden=true;pn.style.cssText='position:fixed;left:12px;bottom:100px;z-index:41;width:min(300px,90vw);padding:12px 14px;font:600 13px Nunito,sans-serif';document.body.appendChild(pn);
+    const S=[['dens','Density',0,1.5,0.05],['size','Patch size',0.4,2.5,0.05],['dist','Distance (m)',30,220,5],['time','Dawn / dusk / night boost',0,1.5,0.05],['weather','Fog on clear days',0,1,0.05],['thick','Thickness (height m)',0.6,7,0.1],['patches','Patches',10,220,5]];
+    const paint=()=>{pn.innerHTML='<b>Low fog</b> <label style="float:right"><input type="checkbox" id="lfOn"'+(P.on?' checked':'')+'> on</label><div style="clear:both"></div>'+S.map(([k,l,a,z,st_])=>'<label style="display:block;margin-top:6px">'+l+' <output>'+(+P[k]).toFixed(st_<1?2:0)+'</output><input type="range" data-k="'+k+'" min="'+a+'" max="'+z+'" step="'+st_+'" value="'+P[k]+'" style="width:100%"></label>').join('')+
+      '<div style="display:flex;gap:6px;margin-top:8px"><button class="mini" id="lfStorm">Storm now</button><button class="mini" id="lfClear">Clear sky</button><button class="mini" id="lfReset">Reset</button></div><p class="pnote" style="margin:6px 0 0">Strength now: <output id="lfNow"></output></p>';
+      pn.querySelector('#lfOn').onchange=e=>{P.on=e.target.checked?1:0;save();};
+      pn.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>{P[r.dataset.k]=+r.value;r.previousElementSibling.textContent=(+r.value).toFixed(+r.step<1?2:0);save();if(r.dataset.k==='size'||r.dataset.k==='patches'){clearTimeout(r._t);r._t=setTimeout(build,300);}});
+      pn.querySelector('#lfStorm').onclick=()=>{try{W.on=true;W.p=0.05;W.manualUntil=performance.now()/1000+600;}catch(e){}};
+      pn.querySelector('#lfClear').onclick=()=>{try{W.on=false;W.I=0;}catch(e){}};
+      pn.querySelector('#lfReset').onclick=()=>{Object.assign(P,D);save();build();paint();};};
+    b.onclick=()=>{pn.hidden=!pn.hidden;if(!pn.hidden)paint();};setInterval(()=>{const o=document.getElementById('lfNow');if(o&&!pn.hidden)o.textContent=u.uI.value.toFixed(2)+' (target '+strength().toFixed(2)+')';},500);}
+  return {P,tick,build,strength,u:()=>u};})();
+function mistTick(dt){try{LOWFOG&&LOWFOG.tick(dt);}catch(e){}if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
   if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
 /* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes

@@ -460,3 +460,5 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Dec 19 v: new intro video (user), cropped 1120x630+8+45 -> 1280x720 to cut the corner logo; intro_end.jpg re-taken at 8.0 s.
 - Dec 19 w: Fold front screen: APK theme gets windowLayoutInDisplayCutoutMode=shortEdges (workflow step), game viewport viewport-fit=cover, so intro/menu/game fill past the selfie-camera cutout.
 - Dec 19 x: BUG from 19 l: building used LIM (18 m, the old camp map) as the map edge, so cabins/furniture were refused anywhere >18 m from centre on the mountain map ("runs off the edge"). Now WORLD_.WS-2. Cliff rule only refuses a drop under a wall (rising ground OK). Invalid Place shows the reason as a toast.
+- Dec 19 y: cabins: no slope/cliff rule at all (only water, map edge, fire/tent/car); furniture slope test uses bare ground (WORLD_.gridH). Test: 6/6 spots at gorge-wall feet OK.
+- LOWFOG module (low patchy ground fog + Low fog test panel in Look Lab/dev): WIP, puffs do not render yet in headless test.
