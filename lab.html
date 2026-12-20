@@ -36,7 +36,7 @@
 #intro .introHead .logo h1{font-size:clamp(24px,3.6vw,34px)!important}
 #intro #devBox{margin:0!important}
 </style>
-<script>if(/[?&]nointro\b/.test(location.search))document.write('<style>html,body{background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat}#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}</style>');</script>
+<script>if(/[?&]nointro\b/.test(location.search))document.write('<style>html,body{background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat}#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}</style>');if(/[?&]autostart\b/.test(location.search))document.write('<style>#intro .card{display:none!important}#intro::after{content:"Loading the trail\u2026";position:fixed;left:0;right:0;bottom:12vh;text-align:center;color:#E8EEEC;font:600 16px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 2px 12px #000;animation:plwPulse 1.4s ease-in-out infinite}@keyframes plwPulse{50%{opacity:.45}}</style>');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Iceland&family=Lilita+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
@@ -8533,6 +8533,7 @@ const MAPKEY=ALP?'alpine':MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAP
   b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
 var titleT=0;const TITLEBG=!DEV&&!LAB;
+if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>setTimeout(()=>{try{$('startBtn').click();}catch(e){}},150));   /* Dec 19: Start was pressed on the light intro page */
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
   toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 function openHelp(){if(st.busy)return;st.playing=false;$('intro').classList.remove('hide');$('startBtn').textContent='Back to the trail';$('startBtn').focus();}
