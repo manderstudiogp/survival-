@@ -4319,7 +4319,7 @@ function planTarget(){const p=P();   /* Dec 19: on touch the outline sits in fro
   const bad=r=>{t.valid=false;t.reason=r;return t;};
   if(opts.getSticks()<cost)return bad('Not enough sticks: this needs '+cost+'.');
   for(const wl of walls){for(let s_=wl.a;s_<=wl.b+0.01;s_+=0.6){const q=wp(wl.axis,wl.line,s_,0);{const bk=opts.blocked&&opts.blocked(q[0],q[2]);if(bk)return bad(typeof bk==='string'?bk:'Water, a cliff or your camp is in the way there.');}}
-    {const ov=S.logs.filter(l=>l.k===0&&l.axis===wl.axis&&near(l.line,wl.line)&&l.a<wl.b-0.05&&l.b>wl.a+0.05);if(ov.length){const a0=Math.min(...ov.map(l=>l.a)),b0=Math.max(...ov.map(l=>l.b));if(a0<=wl.a+0.05&&b0>=wl.b-0.05)wl.shared=true;else return bad('That overlaps a wall you already built. Slide it so the walls meet at the corners.');}}
+    {const ov=S.logs.filter(l=>l.k===0&&l.axis===wl.axis&&near(l.line,wl.line)&&l.a<wl.b-0.05&&l.b>wl.a+0.05);if(ov.length){const a0=Math.min(...ov.map(l=>l.a)),b0=Math.max(...ov.map(l=>l.b));if(a0<=wl.a+0.05&&b0>=wl.b-0.05)wl.shared=true;else wl.partial=true;}}
     const ox=wl.axis==='x'?'z':'x';if(S.logs.some(l=>l.k===0&&l.axis===ox&&l.line>wl.a+0.05&&l.line<wl.b-0.05&&wl.line>l.a+0.05&&wl.line<l.b-0.05))return bad('Walls can\'t cross in the middle.');}
   if(Math.hypot((x0+x1)/2-p.x,(z0+z1)/2-p.z)>CFG.reach+8)return bad('Too far away. Walk closer.');
   return t;}
@@ -4331,7 +4331,9 @@ function quickCostOf(kind,w,d){const segCost=len=>{let c=0,r=len;while(r>0.01){c
 let BQ=null;
 function guideStart(walls,wallOnly){if(opts.clear){let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const wl of walls){const xs=wl.axis==='x'?[wl.a,wl.b]:[wl.line,wl.line],zs=wl.axis==='x'?[wl.line,wl.line]:[wl.a,wl.b];a0=Math.min(a0,...xs);a1=Math.max(a1,...xs);b0=Math.min(b0,...zs);b1=Math.max(b1,...zs);}opts.clear((a0+a1)/2,(b0+b1)/2,Math.hypot(a1-a0,b1-b0)/2+1.3);}
   const ord=wallOnly?walls:[walls[0],walls[3],walls[1],walls[2]].filter(Boolean);const q=[];
-  for(let k=0;k<CFG.wallCourses;k++)ord.forEach((wl,si)=>{if(wl.shared)return;let x=wl.a,r=wl.b-wl.a;while(r>0.01){const L=r>=3.6-1e-6?3.6:r>=2.4-1e-6?2.4:1.2;q.push({axis:wl.axis,line:wl.line,a:+x.toFixed(3),b:+(x+L).toFixed(3),k,L,side:si+1});x+=L;r-=L;}});
+  /* Dec 19: a side that runs along a wall you already built only fills the gaps (rooms join in every direction) */
+  const gaps=wl=>{const iv=S.logs.filter(l=>l.k===0&&l.axis===wl.axis&&near(l.line,wl.line)&&l.a<wl.b-0.05&&l.b>wl.a+0.05).map(l=>[Math.max(wl.a,l.a),Math.min(wl.b,l.b)]).sort((p,q)=>p[0]-q[0]);const out=[];let c=wl.a;for(const v of iv){if(v[0]>c+0.05)out.push([c,v[0]]);c=Math.max(c,v[1]);}if(wl.b>c+0.05)out.push([c,wl.b]);return out;};
+  for(let k=0;k<CFG.wallCourses;k++)ord.forEach((wl,si)=>{if(wl.shared)return;for(const[g0,g1]of gaps(wl)){let x=g0,r=g1-g0;while(r>0.05){const L=r>=3.6-1e-6?3.6:r>=2.4-1e-6?2.4:1.2;q.push({axis:wl.axis,line:wl.line,a:+x.toFixed(3),b:+(x+Math.min(L,r)).toFixed(3),k,L:Math.min(L,r),side:si+1});x+=L;r-=L;}}});
   let cx=0,cz=0;for(const wl of walls){const A=wp(wl.axis,wl.line,(wl.a+wl.b)/2,0);cx+=A[0];cz+=A[2];}cx/=walls.length;cz/=walls.length;
   BQ={q,n:q.length,roof:!wallOnly,cx,cz,sides:ord.length};mode='idle';target=null;rebuild();guideStep();
   say('Blueprint set. Keep pressing E (A on a controller) to build it log by log, then the roof.');}
@@ -4388,6 +4390,17 @@ function computeTarget(){
 }
 
 /* ---- actions ---- */
+/* Dec 19: open up the wall between two joined rooms: the wall comes out (top log stays as a beam), the wood goes back in your pack,
+   and both rooms keep their roofs (the opening still counts as wall for the roof). */
+function openWall(){if(mode!=='idle')return false;const p=P();analyze();let best=null,bd=2.6;
+  for(const l of S.logs){if(l.k!==0)continue;const d=distToSeg(p.x,p.z,l.axis,l.line,l.a,l.b);if(d>=bd)continue;
+    const rooms=cabins.filter(c=>c.closed&&c.x0!==undefined&&(l.axis==='x'?(near(c.z0,l.line)||near(c.z1,l.line))&&c.x0<l.b-0.1&&c.x1>l.a+0.1:(near(c.x0,l.line)||near(c.x1,l.line))&&c.z0<l.b-0.1&&c.z1>l.a+0.1));
+    const A=rooms.filter(c=>l.axis==='x'?near(c.z1,l.line):near(c.x1,l.line)),B=rooms.filter(c=>l.axis==='x'?near(c.z0,l.line):near(c.x0,l.line));
+    for(const a of A)for(const b of B){const lo=Math.max(l.axis==='x'?a.x0:a.z0,l.axis==='x'?b.x0:b.z0),hi=Math.min(l.axis==='x'?a.x1:a.z1,l.axis==='x'?b.x1:b.z1);if(hi-lo<1.0)continue;bd=d;best={axis:l.axis,line:l.line,lo,hi,wc:Math.min(a.wc||LEVEL,b.wc||LEVEL)};}}
+  if(!best){say('Stand next to the wall between two joined rooms to open it up.');return false;}
+  if(S.openings.some(o=>o.kind==='open'&&o.axis===best.axis&&near(o.line,best.line)&&Math.abs(o.c-(best.lo+best.hi)/2)<0.3)){say('That wall is already open.');return false;}
+  const w=best.hi-best.lo-0.3,k1=Math.max(0,best.wc-2);applyCut({kind:'open',axis:best.axis,line:best.line,c:(best.lo+best.hi)/2,w,k0:0,k1,y0:0,y1:k1*COURSE+T});
+  say('Opened the wall between the rooms. The logs went back in your pack.');return true;}
 function applyCut(cut){
   const off=[];
   for(let k=cut.k0;k<=cut.k1;k++){const lo=cut.c-cut.w/2,hi=cut.c+cut.w/2;
@@ -4548,7 +4561,7 @@ return{
     return best;},
   mode:()=>mode,
   drop,interact,
-  busy:()=>mode!=='idle',ghostPos:()=>GHP,guideStep,guideNear,guiding:()=>!!BQ,bqLeft:()=>BQ?BQ.q.length:0,bqPos:()=>BQ?{x:BQ.cx,z:BQ.cz,roof:BQ.roof}:null,door,doorNear:()=>{const o=doorNear();return o?{x:wp(o.axis,o.line,o.c,0)[0],z:wp(o.axis,o.line,o.c,0)[2],fill:o.fill,open:!!o.open}:null;},
+  busy:()=>mode!=='idle',ghostPos:()=>GHP,guideStep,guideNear,guiding:()=>!!BQ,openWall,bqLeft:()=>BQ?BQ.q.length:0,bqPos:()=>BQ?{x:BQ.cx,z:BQ.cz,roof:BQ.roof}:null,door,doorNear:()=>{const o=doorNear();return o?{x:wp(o.axis,o.line,o.c,0)[0],z:wp(o.axis,o.line,o.c,0)[2],fill:o.fill,open:!!o.open}:null;},
   colliders:()=>boxes,
   blocksRegrow(x,z){const m=CFG.regrowMargin;return cabins.some(c=>c.closed&&x>c.foot[0]-m&&x<c.foot[1]+m&&z>c.foot[2]-m&&z<c.foot[3]+m);},
   regrowZones(){const m=CFG.regrowMargin;return cabins.filter(c=>c.closed).map(c=>({x0:c.foot[0]-m,x1:c.foot[1]+m,z0:c.foot[2]-m,z1:c.foot[3]+m}));},
@@ -9932,7 +9945,7 @@ const BTB={on:false,t:0,key:null};
   const QUICK=[['9','wall','Wall','3.6 m outline',qc('wall',3.6,0),()=>CABINKIT.planWall(3.6)],['','wall','Short wall','2.4 m outline',qc('wall',2.4,0),()=>CABINKIT.planWall(2.4)],
     ['0','cabin','Small cabin','4.8 × 3.6 m · bed, stove, table',qc('cabin',4.8,3.6),()=>CABINKIT.planCabin(4.8,3.6)],['','cabin2','Cabin','6.0 × 4.8 m · room for everything',qc('cabin',6.0,4.8),()=>CABINKIT.planCabin(6.0,4.8)],
     ['','autoroof','Auto roof','finish the roof',null,()=>CABINKIT.autoRoof()]];
-  const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['X','Cut a window',()=>CABINKIT.cutWindow()],
+  const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['','Open the wall between rooms',()=>CABINKIT.openWall()],['X','Cut a window',()=>CABINKIT.cutWindow()],
     ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Take apart mode (controller: hold Y on a piece)',()=>{btbToggle(false);if(window.PADB_dism)PADB_dism(true);}],['','Take down nearest fence / furniture (sticks back)',()=>{btbToggle(false);PLACE.takeNearest();}],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
   const card=(q,i,g)=>'<button class="bmC" data-g="'+g+'" data-i="'+i+'">'+(q[0]?'<kbd>'+q[0]+'</kbd>':'')+ICON[q[1]]+'<b>'+q[2]+'</b><span>'+q[3]+'</span><em>'+(q[4]==null?'uses sticks':q[4]+' sticks')+'</em></button>';
   const el=document.createElement('div');el.id='bm';el.hidden=true;
