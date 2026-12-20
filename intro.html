@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paper Trails</title>
+<link rel="prefetch" href="index.html">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;background:#000}
+#tap{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);color:#E8EEEC;font:600 15px Nunito,system-ui,sans-serif;letter-spacing:.12em;opacity:.75;text-transform:uppercase}
+#skip{position:fixed;right:18px;bottom:18px;color:#E8EEEC;font:600 13px system-ui,sans-serif;opacity:.5}</style></head>
+<body>
+<!-- Dec 19: the intro plays on its own light page first, then opens the game. Played inside the game page it fought the world build for the
+     same thread and stuttered (or never showed) on Android. -->
+<video id="v" src="audio/intro.mp4" playsinline webkit-playsinline autoplay preload="auto" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<div id="tap" hidden>Tap to start</div><div id="skip" hidden>Tap to skip</div>
+<script>
+(function(){const v=document.getElementById('v'),tap=document.getElementById('tap'),skip=document.getElementById('skip');let done=false,playing=false;
+const q=location.search.replace(/^\?/,''),GO='index.html'+'?nointro'+(q?'&'+q:'')+location.hash;
+let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}
+function end(){if(done)return;done=true;try{v.pause();}catch(e){}location.replace(GO);}
+function ok(){playing=true;tap.hidden=true;skip.hidden=false;}
+function go(){v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(()=>{tap.hidden=false;});});}
+function press(){if(playing)end();else{v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(end);});}}
+addEventListener('pointerdown',press);addEventListener('keydown',press);
+{let prev=[];const poll=()=>{if(done)return;const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs){if(!g||!g.connected)continue;const b=g.buttons.map(x=>x.pressed||x.value>0.5);if(b.some((x,i)=>x&&!prev[i]))press();prev=b;break;}requestAnimationFrame(poll);};requestAnimationFrame(poll);}
+v.addEventListener('ended',end);v.addEventListener('error',end);
+setTimeout(()=>{if(!playing&&!done)tap.hidden=false;},1500);setTimeout(()=>{if(!playing&&!done)end();},6000);setTimeout(end,15000);
+go();})();
+</script></body></html>

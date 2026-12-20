@@ -438,6 +438,7 @@ body.touch #kitBar{bottom:150px}body:not(.touch) #kitBar{display:none!important}
 <script>
 /* Riftwood Games studio intro: video + sound, then into the game. Tap to start if the browser blocks sound, tap again to skip. */
 (function(){const el=document.getElementById('rwIntro'),v=document.getElementById('rwVid'),tap=document.getElementById('rwTap'),skip=document.getElementById('rwSkip');let done=false,playing=false;
+if(/[?&]nointro\b/.test(location.search)){el.remove();return;}   /* Dec 19: intro.html already played it */
 let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}v.muted=mute;
 function end(){if(done)return;done=true;el.style.opacity='0';el.style.pointerEvents='none';setTimeout(()=>{try{v.pause();v.removeAttribute('src');v.load();}catch(e){}el.remove();},750);}
 /* Dec 19: Android app showed a grey play-button placeholder and stalled: start muted if sound is blocked, and never wait on a video that won't play */
