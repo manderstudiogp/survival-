@@ -440,3 +440,4 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Dec 19 d: APK intro black after first launch (sound played): video now loaded as a blob and drawn to a 2D canvas each frame.
 - Dec 19 e: new intro video (user, re-encoded Main/faststart), fills the screen centred (cover).
 - Dec 19 f: intro moved to its own light page intro.html (plays, then location.replace(index.html?nointro)). APK: www/index.html = intro, www/game.html = game. Friend link = intro.html.
+- Dec 19 g: intro ends at 8 s (before fade) on audio/intro_end.jpg; that frame is the title-menu background for players (TITLEBG=!DEV&&!LAB, early <head> style on ?nointro). Game renders ~4 fps behind the title menu; Start fires on pointerdown.
