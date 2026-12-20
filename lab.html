@@ -4843,7 +4843,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["artkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["artkit", "birdkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -8432,6 +8432,8 @@ const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
   return {add,tick,near,nearest,list:L};})();
 /* Dec 20: bridge decks you can walk on. Each bridge's walking surface was measured from the model (height every 0.25 m along it);
    the last metre at each end ramps down onto the bank. Standing on a deck is not 'in the water'. */
+/* Dec 20: how dark it is, 0 day .. 1 night (several features asked for nightAmt, which never existed, so night lights never lit) */
+function nightAmt(){try{return SKY.U.uNight.value||0;}catch(e){return 0;}}
 const BRDECKS={"bridge_stonefoot":{"L":6.78,"x0":-3.39,"p":[1.7,1.7,1.69,1.69,1.69,1.69,1.69,1.69,1.67,1.66,1.65,1.65,1.65,1.65,1.66,1.67,1.67,1.68,1.68,1.68,1.65,1.65,1.65,1.65,1.67,1.67,1.68,1.68]},"bridge_boulder":{"L":7.56,"x0":-3.78,"p":[0.92,0.93,0.93,0.93,1.25,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.36,1.36,1.36,1.36,1.36,1.36,1.36,1.36,0.63,0.63,0.61,0.59]},"bridge_trestle":{"L":6.99,"x0":-3.5,"p":[1.46,1.46,1.46,1.46,1.45,1.45,1.44,1.44,1.44,1.44,1.44,1.43,1.43,1.43,1.42,1.42,1.41,1.38,1.38,1.38,1.38,1.39,1.4,1.4,1.4,1.4,1.4,1.4]},"bridge_arched":{"L":7.33,"x0":-3.67,"p":[0.6,0.6,0.59,0.59,0.59,0.9,1.1,1.26,1.3,1.39,1.44,1.45,1.45,1.45,1.45,1.45,1.43,1.43,1.4,1.39,1.3,1.2,1.2,0.98,0.78,0.58,0.38,0.3,0.3,0.3]},"bridge_rope":{"L":7.52,"x0":-3.76,"p":[0.48,0.49,0.5,0.5,0.79,0.79,0.79,0.75,0.7,0.7,0.67,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.7,0.7,0.77,0.77,0.77,0.75,0.45,0.45,0.45,0.45]},"bridge_ropelong":{"L":7.8,"x0":-3.9,"p":[1.1,1.09,1.08,1.08,1.05,1.0,1.0,0.9,0.9,0.9,0.89,0.88,0.88,0.88,0.83,0.8,0.8,0.8,0.79,0.79,0.79,0.79,0.79,0.9,0.9,0.9,0.9,0.89,0.89,0.89,0.89,0.89]},"bridge_stonelog":{"L":8.31,"x0":-4.15,"p":[0.87,0.92,0.96,0.96,1.32,1.33,1.49,1.49,1.49,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.09,1.09,0.67,0.67,0.67]},"bridge_covered":{"L":6.33,"x0":-3.16,"p":[0.38,0.38,0.38,0.72,0.72,0.72,0.72,0.72,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.28,0.28,0.28]},"bridge_stonearch":{"L":5.9,"x0":-2.95,"p":[0.69,0.88,1.08,1.19,1.19,1.5,1.6,1.7,1.8,1.8,1.82,1.83,1.83,1.83,1.8,1.8,1.68,1.6,1.59,1.2,1.2,1.07,0.84,0.6]},"bridge_slab":{"L":7.57,"x0":-3.78,"p":[0.99,1.0,1.0,1.2,1.2,1.3,1.3,1.3,1.44,1.44,1.45,1.45,1.45,1.41,1.4,1.39,1.39,1.39,1.39,1.39,1.37,1.37,1.34,1.34,1.19,1.19,1.15,0.8,0.8,0.8,0.8]},"bridge_roperail":{"L":7.54,"x0":-3.77,"p":[0.99,0.99,0.99,0.99,1.2,1.2,1.2,1.24,1.25,1.25,1.25,1.24,1.24,1.24,1.24,1.24,1.24,1.24,1.23,1.23,1.22,1.22,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.09,0.99]},"bridge_plank":{"L":6.48,"x0":-3.24,"p":[1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.19,1.19,1.19,1.18,1.17,1.13,1.13,1.13,1.13,1.13,1.13,1.15,1.1]}};
 let inWaterRaw=null;
 function bridgeDeck(x,z){const L_=typeof PLACE!=='undefined'&&PLACE.list;if(!L_)return null;for(const it of L_){if(it.gone||!BRDECKS[it.k])continue;const pr=BRDECKS[it.k],dx=x-it.x,dz=z-it.z;if(Math.abs(dx)>pr.L&&Math.abs(dz)>pr.L)continue;const c=Math.cos(it.rot),s=Math.sin(it.rot),lx=dx*c-dz*s,lz=dx*s+dz*c;
@@ -8489,7 +8491,7 @@ const PLACE=(()=>{
     if(d[2]==='furn'){const dd=D/2+0.75;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f+Math.PI;}
     else{const dd=d[2]==='post'?0.9:1.1;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f;
       /* snap: our nearest end onto the nearest free end of a fence/gate/post within 0.9 m; line up if within 25 degrees */
-      let best=null,bd=0.9;const ends=it=>{if(DEF[it.k][2]==='furn')return [];const[Lq]=len(HKITS.buildkit.A,it.k),c=Math.cos(it.rot),s=Math.sin(it.rot);return DEF[it.k][2]==='post'?[[it.x,it.z,it]]:[[it.x-c*Lq/2,it.z+s*Lq/2,it],[it.x+c*Lq/2,it.z-s*Lq/2,it]];};
+      let best=null,bd=0.9;const ends=it=>{if(!DEF[it.k]||!/^(fence|gate|post)$/.test(DEF[it.k][2])||!HKITS.buildkit.A[it.k])return [];   /* Dec 20: only fences snap (bridges and camp pieces broke fence placing) */const[Lq]=len(HKITS.buildkit.A,it.k),c=Math.cos(it.rot),s=Math.sin(it.rot);return DEF[it.k][2]==='post'?[[it.x,it.z,it]]:[[it.x-c*Lq/2,it.z+s*Lq/2,it],[it.x+c*Lq/2,it.z-s*Lq/2,it]];};
       for(const it of list)for(const e of ends(it))for(const sg of(d[2]==='post'?[0]:[-1,1])){const c=Math.cos(rot),s=Math.sin(rot),mx=x+c*sg*L/2,mz=z-s*sg*L/2,dd2=hyp(mx-e[0],mz-e[1]);if(dd2<bd){bd=dd2;best=[e,sg];}}
       if(best){const[e,sg]=best;let dr=((e[2].rot-rot)%Math.PI+Math.PI*1.5)%Math.PI-Math.PI/2;if(Math.abs(dr)<0.44&&DEF[e[2].k][2]!=='post')rot+=dr;const c=Math.cos(rot),s=Math.sin(rot);x=e[0]-c*sg*L/2;z=e[1]+s*sg*L/2;}}
     if(inWater(x,z))return no('Not in the water: find dry ground.');{const E_=WORLD_&&WORLD_.WS?WORLD_.WS-2:LIM-0.5;if(Math.abs(x)>E_||Math.abs(z)>E_)return no('Too close to the edge of the map.');}
@@ -8553,6 +8555,47 @@ const PLACE=(()=>{
       const rot=Math.atan2(-az,ax),y=(gBare(p[0]+ax*L/2,p[1]+az*L/2)+gBare(p[0]-ax*L/2,p[1]-az*L/2))/2-0.25;const it=make(k,p[0],p[1],y,rot,false);if(it){it.world=true;put.push(p);n++;}}}
     if(n)console.log('world bridges',n);}
   return {DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+
+/* ---------- Dec 20: BIRDS (sparrow, robin, blue jay; birdkit). The models hold one flying pose, so the wings flap in the shader (tips
+   bend up and down) and fold in when a bird lands. A few birds cross the sky in daytime. Every birdhouse you place draws 2-3 visitors:
+   they fly in, land on the birdhouse roof and feeder tray, on camp pieces, fences and furniture close by, or hop on the ground, then
+   leave and others come. Walk right up and they startle. ?nobirds: off ---------- */
+const BIRDS=(()=>{if(/[?&]nobirds/.test(location.search))return null;const L=[],SP=['bird_sparrow','bird_robin','bird_jay'];let A=null,baseMat=null,nextFly=8,spawnT={};
+  kitGet('birdkit',(a,M)=>{A=a;if(a)baseMat=kitMatOf('birdkit',M);});
+  function mat(){const m=baseMat.clone();m.userData.noSnow=true;const uF={value:0},uK={value:0};m.userData.uF=uF;m.userData.uK=uK;
+    m.onBeforeCompile=sh=>{sh.uniforms.uFlap=uF;sh.uniforms.uFold=uK;sh.vertexShader='uniform float uFlap,uFold;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n float wx=abs(position.x)/0.275, wing=smoothstep(0.12,0.35,wx);\n transformed.y+=uFlap*pow(wx,1.4)*0.16;\n transformed.x=sign(position.x)*mix(abs(position.x),0.035+abs(position.x)*0.2,uFold*wing);\n transformed.y+=uFold*wing*0.03;\n transformed.z-=uFold*wing*wx*0.05;');};
+    m.customProgramCacheKey=()=>'plwbird';return m;}
+  function spawn(from,to,spot){if(!A||L.length>=14)return null;const k=SP[Math.floor(Math.random()*3)];if(!A[k])return null;const m=new THREE.Mesh(A[k],mat());m.castShadow=false;m.position.copy(from);scene.add(m);
+    const b={m,mode:'fly',to:to.clone(),spot,ph:Math.random()*6.28,v:new THREE.Vector3(),t:0,yaw:0,roll:0,leaveAt:0};L.push(b);return b;}
+  function spots(it){const c=Math.cos(it.rot),s=Math.sin(it.rot),P=(lx,ly,lz)=>new THREE.Vector3(it.x+lx*c+lz*s,it.y+ly,it.z-lx*s+lz*c);
+    const out=[{p:P(0,2.0,0)},{p:P(0.14,1.28,0.1)}];
+    for(let i=0;i<3;i++){const a=Math.random()*6.28,r=1.3+Math.random()*1.8,x=it.x+Math.cos(a)*r,z=it.z+Math.sin(a)*r;if(!inWater(x,z))out.push({p:new THREE.Vector3(x,heightAt(x,z,'rim'),z),ground:true});}
+    for(const q of PLACE.list){if(q===it||q.gone||hyp(q.x-it.x,q.z-it.z)>12)continue;let top=0.9;try{const g=HKITS[q.k.startsWith('camp_')?'campkit':q.k.startsWith('bridge_')?'bridgekit':PLACE.DEF[q.k][2]==='furn'?'furnkit':'buildkit'].A[q.k];g.computeBoundingBox();top=g.boundingBox.max.y;}catch(e){}
+      out.push({p:new THREE.Vector3(q.x,q.y+top,q.z)});}
+    return out;}
+  function far(c,h){const a=Math.random()*6.28,r=38+Math.random()*14;return new THREE.Vector3(c.x+Math.cos(a)*r,c.y+h+Math.random()*6,c.z+Math.sin(a)*r);}
+  function tick(dt){if(!A||!baseMat)return;const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0,day=nt<0.45&&!((W.I||0)>0.6);
+    /* flyovers */
+    nextFly-=dt;if(day&&nextFly<0){nextFly=20+Math.random()*40;const a=Math.random()*6.28,n=1+Math.floor(Math.random()*3),h=player.y+9+Math.random()*8;
+      for(let i=0;i<n;i++){const off=new THREE.Vector3((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3);const from=new THREE.Vector3(player.x+Math.cos(a)*45,h,player.z+Math.sin(a)*45).add(off),to=new THREE.Vector3(player.x-Math.cos(a)*45,h+2,player.z-Math.sin(a)*45).add(off);const b=spawn(from,to,null);if(b)b.pass=true;}}
+    /* birdhouse visitors */
+    for(const it of PLACE.list){if(it.k!=='camp_birdhouse'||it.gone)continue;if(hyp(it.x-player.x,it.z-player.z)>90)continue;const key=it.x.toFixed(1)+','+it.z.toFixed(1),vis=L.filter(b=>b.home===key).length;
+      spawnT[key]=(key in spawnT?spawnT[key]:2)-dt;if(day&&vis<3&&spawnT[key]<0){spawnT[key]=3+Math.random()*9;const sp=spots(it).filter(q=>!L.some(b=>b.spot&&b.spot.p.distanceTo(q.p)<0.3));if(sp.length){const hi=sp.filter(q=>!q.ground),pool=hi.length&&Math.random()<0.8?hi:sp;const q=pool[Math.floor(Math.random()*pool.length)];   /* mostly up on the house, tray and camp pieces */
+      const b=spawn(far(q.p,10),q.p,q);if(b)b.home=key;}}}
+    for(let i=L.length-1;i>=0;i--){const b=L[i],m=b.m,u=m.material.userData;b.t+=dt;
+      if(b.mode==='fly'){const d=b.to.clone().sub(m.position),dist=d.length();if(b.spot&&dist<1.1){m.position.lerp(b.to,Math.min(1,dt*3.2));u.uF.value=Math.sin(b.t*22+b.ph)*0.8;if(dist<0.12){b.mode='perch';b.t=0;b.leaveAt=8+Math.random()*22;m.position.copy(b.to);b.v.set(0,0,0);m.rotation.set(0,b.yaw,0);}continue;}   /* settle onto the spot */
+        const spd=b.pass?7:Math.min(6,1.2+dist*0.9);d.normalize();b.v.lerp(d.multiplyScalar(spd),Math.min(1,dt*2.2));m.position.addScaledVector(b.v,dt);
+        const yaw=Math.atan2(b.v.x,b.v.z);let dy=((yaw-b.yaw+Math.PI*3)%(Math.PI*2))-Math.PI;b.yaw+=dy*Math.min(1,dt*5);b.roll+=(-dy*1.6-b.roll)*Math.min(1,dt*4);
+        m.rotation.set(-Math.atan2(b.v.y,Math.hypot(b.v.x,b.v.z))*0.6,b.yaw,b.roll,'YXZ');const glide=Math.sin(b.t*0.9+b.ph)>0.55&&b.v.y<0.5;u.uF.value=glide?0.15*Math.sin(b.t*3):Math.sin(b.t*17+b.ph);u.uK.value=Math.max(0,u.uK.value-dt*4);
+        if(dist<(b.spot?0.35:1.5)){if(b.spot){b.mode='perch';b.t=0;b.leaveAt=8+Math.random()*22;m.position.copy(b.to);b.v.set(0,0,0);m.rotation.set(0,Math.random()*6.28,0);b.yaw=m.rotation.y;}else{scene.remove(m);L.splice(i,1);continue;}}}
+      else{u.uF.value*=Math.max(0,1-dt*8);u.uK.value=Math.min(1,u.uK.value+dt*3);m.rotation.x=0;m.rotation.z=0;
+        if(b.spot.ground&&Math.random()<dt*0.5){const a=Math.random()*6.28,x=m.position.x+Math.cos(a)*0.4,z=m.position.z+Math.sin(a)*0.4;if(!inWater(x,z)){m.position.set(x,heightAt(x,z,'rim'),z);m.rotation.y=b.yaw=a+Math.PI/2;}}   /* hop */
+        else if(Math.random()<dt*0.3)m.rotation.y=b.yaw=b.yaw+(Math.random()-.5)*1.6;   /* look about */
+        const near=hyp(m.position.x-player.x,m.position.z-player.z)<2.4&&Math.abs(m.position.y-player.y)<3;
+        if(b.t>b.leaveAt||near||!day){b.mode='fly';b.spot=null;b.pass=true;b.to=far(m.position,12);b.v.set(0,2.5,0);b.t=0;}}}}
+  return {tick,list:L,n:()=>L.length,loaded:()=>!!A,spots,_st:()=>spawnT};})();
+
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
   h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="-">Take down the nearest</button></div>'
@@ -9820,7 +9863,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
