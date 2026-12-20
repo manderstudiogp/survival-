@@ -4,6 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Paper Trails</title>
+<style>/* Dec 19: title menu layout in the page itself, so the new menu shows from the first frame */
+#intro{z-index:200;place-items:end center!important;padding-bottom:max(5vh,env(safe-area-inset-bottom))!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#intro .card{display:flex;flex-direction:column;width:min(460px,92vw);height:auto;max-height:min(64vh,620px);max-height:min(64dvh,620px);padding:0;overflow:hidden;
+  background:linear-gradient(180deg,rgba(6,9,11,.58) 0%,rgba(6,9,11,.34) 30%,rgba(6,9,11,.34) 70%,rgba(6,9,11,.6) 100%)!important;
+  border:1px solid rgba(232,238,236,.10)!important;border-radius:24px!important;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+#intro .introHead{flex:none;padding:18px 20px 6px;text-align:center}
+#intro .introHead .logo h1{margin:0;font-size:clamp(26px,5vw,40px);letter-spacing:.14em;text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 28px rgba(219,159,68,.18)}
+#intro .introHead .logo span:empty{display:none}
+#intro #devBox{display:flex;justify-content:center;gap:8px;margin:12px auto 0;opacity:.55;transition:opacity .2s;flex-wrap:wrap}
+#intro #devBox:focus-within,#intro #devBox:hover{opacity:1}
+#intro #devPw{height:34px;width:min(220px,50vw);background:rgba(0,0,0,.25);border:1px solid rgba(232,238,236,.14);border-radius:10px;color:#E8EEEC;padding:0 12px}
+#intro #devGo{height:34px}
+#intro .introScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 22px 20px;
+  -webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent)}
+#intro .introScroll ul{margin:0;padding:0}
+#intro .introScroll li{padding:9px 0;border-bottom:1px solid rgba(232,238,236,.07)}
+#intro .introScroll li:last-child{border-bottom:none}
+#intro .introFoot{flex:none;display:flex;justify-content:center;padding:10px 20px 18px;background:linear-gradient(rgba(6,9,11,0),rgba(6,9,11,.35))}
+#intro #startBtn{margin:0;min-width:min(260px,76vw);height:54px;border:none;border-radius:32px;cursor:pointer;
+  font:1.15rem 'Lilita One',Nunito,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2a1a0c;
+  background:linear-gradient(180deg,#f0c06a,#cf8a3c);box-shadow:0 10px 28px rgba(219,159,68,.38),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .2s}
+#intro #startBtn:active{transform:scale(.97)}#intro #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#intro .introScroll li{font-size:14px}</style>
 <script>if(/[?&]nointro\b/.test(location.search))document.write('<style>html,body{background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat}#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}</style>');</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -595,9 +618,10 @@ v.addEventListener('ended',end);v.addEventListener('error',end);setTimeout(()=>{
 
 <div id="intro">
   <div class="card tag">
-    <div class="logo"><h1>PAPER TRAILS</h1><span></span></div>
+    <div class="introHead"><div class="logo"><h1>PAPER TRAILS</h1><span></span></div>
     <div class="maps devOnly"><span>Map</span><button data-map="meadow">Oregon Wilds</button><button data-map="hollow">Ember Hollow</button><button data-map="gorge">Canyon Gorge · test</button><button data-map="ocean">Ocean · test</button><button data-map="lab">Look Lab · test</button><button data-map="alpine">Visual Lab · All Mountain Terrain</button></div>
-    <div id="devBox"><input id="devPw" type="password" placeholder="Dev password" autocomplete="off" aria-label="Dev password"><button id="devGo" class="mini">Unlock</button><div id="devMsg" class="pnote"></div></div>
+    <div id="devBox"><input id="devPw" type="password" placeholder="Dev password" autocomplete="off" aria-label="Dev password"><button id="devGo" class="mini">Unlock</button><div id="devMsg" class="pnote"></div></div></div>
+    <div class="introScroll">
     <ul>
       <li><em>Move</em><span><span class="keyOnly">WASD or arrow keys. Hold <kbd>Shift</kbd> to run.</span><span class="touchOnly">Drag the joystick. Hold Run to run.</span></span></li>
       <li><em>Camera</em><span><span class="keyOnly">Drag the scene to tilt and turn, scroll to zoom, double-click to reset. <kbd>Q</kbd> <kbd>R</kbd> turn, <kbd>−</kbd> <kbd>=</kbd> zoom, <kbd>V</kbd> resets.</span><span class="touchOnly">Drag the scene to tilt and turn, pinch to zoom, double-tap to reset.</span></span></li>
@@ -612,10 +636,11 @@ v.addEventListener('ended',end);v.addEventListener('error',end);setTimeout(()=>{
       <li><em>Wildlife</em><span>Deer flee. Wolves watch and circle, and berries make them curious, but you can outrun them. Never step inside the bear's red ring.</span></li>
     </ul>
     <p class="tip">Keep the fire fed: wolves won't come near a burning campfire. If you collapse, you'll wake somewhere else and your camp will still be there.</p>
-    <button id="startBtn">Start hiking</button>
     <button id="modelsBtn" class="mini" style="display:block;margin:12px auto 0;height:36px;padding:0 14px">3D models (beta): Off</button>
     <button id="liteBtn" class="mini" style="display:block;margin:8px auto 0;height:36px;padding:0 14px">Lighter graphics: Off</button>
     <p class="tip" id="buildTag" style="margin:10px 0 0;font-size:12px;text-align:center">Build 73 · paper-part models · loading 3D models…</p>
+    </div>
+    <div class="introFoot"><button id="startBtn">Start hiking</button></div>
   </div>
 </div>
 
@@ -8500,29 +8525,7 @@ $('startBtn').addEventListener('click',start);
   hd.className='introHead';sc.className='introScroll';ft.className='introFoot';
   [...card.children].forEach(c=>{if(c.classList.contains('logo')||c.classList.contains('maps')||c.id==='devBox')hd.appendChild(c);else if(c.id==='startBtn')ft.appendChild(c);else sc.appendChild(c);});
   card.append(hd,sc,ft);
-  const css=document.createElement('style');css.textContent=`
-#intro{z-index:200;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-#intro .card{display:flex;flex-direction:column;width:min(720px,94vw);height:calc(100vh - 24px);height:calc(100dvh - 24px);max-height:980px;padding:0;overflow:hidden;
-  background:linear-gradient(180deg,rgba(6,9,11,.62) 0%,rgba(6,9,11,.30) 26%,rgba(6,9,11,.30) 74%,rgba(6,9,11,.66) 100%)!important;
-  border:1px solid rgba(232,238,236,.10)!important;border-radius:24px!important;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-#intro .introHead{flex:none;padding:26px 24px 10px;text-align:center}
-#intro .introHead .logo h1{margin:0;letter-spacing:.14em;text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 28px rgba(219,159,68,.18)}
-#intro .introHead .logo span:empty{display:none}
-#intro #devBox{display:flex;justify-content:center;gap:8px;margin:12px auto 0;opacity:.55;transition:opacity .2s;flex-wrap:wrap}
-#intro #devBox:focus-within,#intro #devBox:hover{opacity:1}
-#intro #devPw{height:34px;width:min(220px,50vw);background:rgba(0,0,0,.25);border:1px solid rgba(232,238,236,.14);border-radius:10px;color:#E8EEEC;padding:0 12px}
-#intro #devGo{height:34px}
-#intro .introScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 30px 26px;
-  -webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent)}
-#intro .introScroll ul{margin:0;padding:0}
-#intro .introScroll li{padding:9px 0;border-bottom:1px solid rgba(232,238,236,.07)}
-#intro .introScroll li:last-child{border-bottom:none}
-#intro .introFoot{flex:none;display:flex;justify-content:center;padding:14px 24px 24px;background:linear-gradient(rgba(6,9,11,0),rgba(6,9,11,.35))}
-#intro #startBtn{margin:0;min-width:min(300px,80vw);height:60px;border:none;border-radius:32px;cursor:pointer;
-  font:1.15rem 'Lilita One',Nunito,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2a1a0c;
-  background:linear-gradient(180deg,#f0c06a,#cf8a3c);box-shadow:0 10px 28px rgba(219,159,68,.38),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .2s}
-#intro #startBtn:active{transform:scale(.97)}#intro #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}`;
-  document.head.appendChild(css);}}
+  }}
 /* Dec 19: players see the intro's 8 s frame behind the title menu, so the video flows into the menu; Start fires on touch-down */
 if(TITLEBG){const css=document.createElement('style');css.textContent='#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}';document.head.appendChild(css);$('startBtn').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const b=$('startBtn');if(b.classList.contains('going'))return;if(st.started){b.click();return;}b.classList.add('going');b.dataset.t=b.textContent;b.textContent='Heading out…';requestAnimationFrame(()=>setTimeout(()=>{b.click();setTimeout(()=>{b.classList.remove('going');b.textContent=b.dataset.t;},1500);},40));});const c2=document.createElement('style');c2.textContent='#intro #startBtn.going{filter:saturate(.8) brightness(.95);transform:scale(.97);letter-spacing:.1em}#intro #startBtn.going::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid rgba(42,26,12,.35);border-top-color:#2a1a0c;border-radius:50%;animation:plwSpin .7s linear infinite}@keyframes plwSpin{to{transform:rotate(360deg)}}';document.head.appendChild(c2);}
 $('helpBtn').addEventListener('click',openHelp);
