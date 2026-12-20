@@ -6081,7 +6081,7 @@ function mantleTick(dt){const C=player.climb;C.u+=dt/C.dur;const u=Math.min(1,C.
   if(u>=1){player.y=C.y1;player.climb=null;player.scr=0.6;player.land=0.35;}}
 function blocked(x,z,r=0.32,lv=player.level){if(!walkable(x,z,LIM,lv))return true;if(WORLDM&&WORLDM.solidAt(x,z,r,false))return true;if(cabinHit(x,z,r,player.y))return true;for(const c of colliders){const dx=x-c.x,dz=z-c.z,R=c.r+r;if(dx*dx+dz*dz<R*R)return true;}return false;}
 const inter=[],sticks=[],MAXS=1e9,FIRE_CAP=10;   /* Dec 19: no stick limit (big cabins need 800+); you keep only 20 when you pass out */
-const CAP={sticks:1e9,logs:50,berries:100,fish:50},ITEMS=[['sticks','Sticks'],['logs','Logs (5 sticks each)'],['berries','Berries & plants'],['fish','Fish & meat']];
+const CAP={sticks:1e9,logs:1e9,berries:100,fish:50},ITEMS=[['sticks','Sticks'],['logs','Logs (5 sticks each)'],['berries','Berries & plants'],['fish','Fish & meat']];
 function placeStick(s){const lv=GZ&&rng()<0.3?'floor':'rim';for(let i=0;i<250;i++){const x=rr(-16.5,16.5),z=rr(-16.5,16.5);
   if(blocked(x,z,0.5,lv)||inWater(x,z)||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<BEAR.ring+1.5)||hyp(x-FIRE.x,z-FIRE.z)<2)continue;
   if(GZ&&(GZ.onSwing(x,z)||GZ.onLog(x,z)))continue;
@@ -7155,7 +7155,7 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
   nice:n=>LOOT.NICE[n]||n.replace(/_/g,' '),
   gun:n=>/^(rifle|lever|shotgun|revolver|pistol)/.test(n),
   /* a bigger pack carries half as much again */
-  pack(){if((st.backpack||0)>0&&!LOOT.packed){LOOT.packed=true;CAP.sticks=750;CAP.logs=75;CAP.berries=150;CAP.fish=75;}},
+  pack(){if((st.backpack||0)>0&&!LOOT.packed){LOOT.packed=true;CAP.sticks=Math.max(CAP.sticks,750);CAP.logs=Math.max(CAP.logs,75);CAP.berries=150;CAP.fish=75;}},
   take(n){if(LOOT.gun(n)){st['g_'+n]=(st['g_'+n]||0)+1;st.guns=(st.guns||0)+1;const sl=window.GUN?GUN.got(n):0;toast('You take the '+LOOT.nice(n)+'.'+(sl?' It is on quick slot '+sl+': press '+sl+' to draw it.':' Equip it from the Inventory.'),3.2);return true;}
      if(n==='ammo_box'||n==='ammo_tins'){const g=n==='ammo_box'?{rifle:10,pistol:12}:{shell:6,pistol:6};for(const c in g)st['am_'+c]=(st['am_'+c]||0)+g[c];
        toast('You take the '+LOOT.nice(n)+': '+Object.keys(g).map(c=>g[c]+' '+(c==='shell'?'shells':c+' rounds')).join(', ')+'.',2.8);return true;}
@@ -7885,7 +7885,7 @@ function ko(cause){if(LAB||(ALP&&DEV))return;   /* the Look Lab (and dev on the 
   fadeSeq(msg,()=>{const ox=player.x,oz=player.z,olv=player.level||'rim';if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
       if(blocked(x,z,0.6,'rim')||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;player.x=x;player.z=z;player.level='rim';break;}
     player.climb=null;player.chopTree=null;cancelFish();
-    st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;{const keep=Math.min(st.sticks,20),lost=st.sticks-keep;if(lost>0){try{dropStick(ox,oz,olv,lost);}catch(e){}setTimeout(()=>toast(`You kept 20 sticks. The other ${lost} lie in a pile where you fell.`,4.5),2600);}st.sticks=keep;}st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
+    st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;{st.sticks+=(st.logs||0)*5;st.logs=0;const keep=Math.min(st.sticks,20),lost=st.sticks-keep;if(lost>0){try{dropStick(ox,oz,olv,lost);}catch(e){}setTimeout(()=>toast(`You kept 20 sticks. The other ${lost} lie in a pile where you fell.`,4.5),2600);}st.sticks=keep;}st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
     inVan?'You come to in the van, a little sore.':home?'You wake up back at camp, a little sore.':'You wake up somewhere new, a little sore. Your camp is right where you left it.');
 }
 
@@ -8289,7 +8289,7 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
   if(cName){h+='<h4>At '+cName+'</h4><table>';for(const[k,lab]of ITEMS){if(!canHold(k))continue;h+='<tr><td>'+lab+' <span class="pnote">'+(cInv[k]||0)+'/'+cCap(k)+'</span></td><td style="text-align:right"><button data-mv="take" data-k="'+k+'" data-n="10">Take 10</button> <button data-mv="take" data-k="'+k+'" data-n="all">All</button> <button data-mv="put" data-k="'+k+'" data-n="10">Put 10</button> <button data-mv="put" data-k="'+k+'" data-n="all">All</button></td></tr>';}h+='</table>';}
   else h+='<p class="pnote">Stand by a crate at camp or the van to move things in and out.</p>';
   h+=LOOT.html(ic);
-  h+='<div class="btns" style="margin-top:6px"><button data-mk="1">Bundle 5 sticks → 1 log</button><button data-mk="10">×10</button></div>';
+  h+='<div class="btns" style="margin-top:6px"><button data-mk="1">Bundle 5 sticks → 1 log</button><button data-mk="10">×10</button></div><div class="btns" style="margin-top:6px"><button data-sp="1">Split 1 log → 5 sticks</button><button data-sp="10">×10</button><button data-sp="all">All</button></div>';
   h+='<h4>'+ic('campfire')+'Camp</h4><p class="pnote">'+(CAMP.state==='set'?'Pitched'+(TENT&&hyp(TENT.x-CAMP.home.tx,TENT.z-CAMP.home.tz)<0.1?' at the starting camp.':' away from home.')+' Pack it up by the tent (P).':CAMP.state==='van'?'Packed in its box, in the van.':'Packed in its box. You are carrying it.')+'</p>';
   const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;h+=typeof packedTiles==='function'?packedTiles():'';
   if(CAMP.state==='carried'||(CAMP.state==='van'&&nv))h+='<div class="btns"><button data-camp="1" class="on">Set up camp…</button></div>';
@@ -8298,6 +8298,7 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
   $('invBody').innerHTML=h;}
 $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tg=nearContainer();
   if(b.dataset.mk){const n=Math.min(+b.dataset.mk,Math.floor(st.sticks/5),CAP.logs-st.logs);if(n>0){st.sticks-=n*5;st.logs+=n;}}
+  else if(b.dataset.sp){const n=Math.min(b.dataset.sp==='all'?st.logs:+b.dataset.sp,st.logs||0);if(n>0){st.logs-=n;st.sticks+=n*5;toast('Split '+n+' log'+(n>1?'s':'')+' into '+(n*5)+' sticks.',1.6);}}   /* Dec 19: logs back into sticks */
   else if(b.dataset.camp){startCampPlace();}
   else if(b.dataset.use){LOOT.use(b.dataset.use);}
   else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}else if(b.dataset.drone){DRONE.cmd(b.dataset.drone);}else if(b.dataset.campx!==undefined){if(typeof toggleIP==='function')toggleIP(false);placePacked(+b.dataset.campx);}
