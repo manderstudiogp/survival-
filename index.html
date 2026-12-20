@@ -8487,8 +8487,37 @@ function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started
   toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 function openHelp(){if(st.busy)return;st.playing=false;$('intro').classList.remove('hide');$('startBtn').textContent='Back to the trail';$('startBtn').focus();}
 $('startBtn').addEventListener('click',start);
+/* Dec 19 b: title menu layout. Title + dev login on top, the guide and options scroll in the middle (soft fades top and bottom),
+   Start hiking sits on its own at the bottom. See-through dark glass over the intro frame; the menu covers the HUD. */
+{const card=document.querySelector('#intro .card');if(card&&!card.querySelector('.introHead')){const hd=document.createElement('div'),sc=document.createElement('div'),ft=document.createElement('div');
+  hd.className='introHead';sc.className='introScroll';ft.className='introFoot';
+  [...card.children].forEach(c=>{if(c.classList.contains('logo')||c.classList.contains('maps')||c.id==='devBox')hd.appendChild(c);else if(c.id==='startBtn')ft.appendChild(c);else sc.appendChild(c);});
+  card.append(hd,sc,ft);
+  const css=document.createElement('style');css.textContent=`
+#intro{z-index:200;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+#intro .card{display:flex;flex-direction:column;width:min(720px,94vw);height:calc(100vh - 24px);height:calc(100dvh - 24px);max-height:980px;padding:0;overflow:hidden;
+  background:linear-gradient(180deg,rgba(6,9,11,.62) 0%,rgba(6,9,11,.30) 26%,rgba(6,9,11,.30) 74%,rgba(6,9,11,.66) 100%)!important;
+  border:1px solid rgba(232,238,236,.10)!important;border-radius:24px!important;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+#intro .introHead{flex:none;padding:26px 24px 10px;text-align:center}
+#intro .introHead .logo h1{margin:0;letter-spacing:.14em;text-shadow:0 2px 18px rgba(0,0,0,.55),0 0 28px rgba(219,159,68,.18)}
+#intro .introHead .logo span:empty{display:none}
+#intro #devBox{display:flex;justify-content:center;gap:8px;margin:12px auto 0;opacity:.55;transition:opacity .2s;flex-wrap:wrap}
+#intro #devBox:focus-within,#intro #devBox:hover{opacity:1}
+#intro #devPw{height:34px;width:min(220px,50vw);background:rgba(0,0,0,.25);border:1px solid rgba(232,238,236,.14);border-radius:10px;color:#E8EEEC;padding:0 12px}
+#intro #devGo{height:34px}
+#intro .introScroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 30px 26px;
+  -webkit-mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(transparent,#000 22px,#000 calc(100% - 34px),transparent)}
+#intro .introScroll ul{margin:0;padding:0}
+#intro .introScroll li{padding:9px 0;border-bottom:1px solid rgba(232,238,236,.07)}
+#intro .introScroll li:last-child{border-bottom:none}
+#intro .introFoot{flex:none;display:flex;justify-content:center;padding:14px 24px 24px;background:linear-gradient(rgba(6,9,11,0),rgba(6,9,11,.35))}
+#intro #startBtn{margin:0;min-width:min(300px,80vw);height:60px;border:none;border-radius:32px;cursor:pointer;
+  font:1.15rem 'Lilita One',Nunito,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2a1a0c;
+  background:linear-gradient(180deg,#f0c06a,#cf8a3c);box-shadow:0 10px 28px rgba(219,159,68,.38),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .12s,box-shadow .2s}
+#intro #startBtn:active{transform:scale(.97)}#intro #startBtn:focus-visible{outline:2px solid #fff;outline-offset:3px}`;
+  document.head.appendChild(css);}}
 /* Dec 19: players see the intro's 8 s frame behind the title menu, so the video flows into the menu; Start fires on touch-down */
-if(TITLEBG){const css=document.createElement('style');css.textContent='#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}';document.head.appendChild(css);$('startBtn').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();$('startBtn').click();});}
+if(TITLEBG){const css=document.createElement('style');css.textContent='#intro:not(.hide){background:#000 url(audio/intro_end.jpg) 50% 50%/cover no-repeat!important}';document.head.appendChild(css);$('startBtn').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();const b=$('startBtn');if(b.classList.contains('going'))return;if(st.started){b.click();return;}b.classList.add('going');b.dataset.t=b.textContent;b.textContent='Heading out…';requestAnimationFrame(()=>setTimeout(()=>{b.click();setTimeout(()=>{b.classList.remove('going');b.textContent=b.dataset.t;},1500);},40));});const c2=document.createElement('style');c2.textContent='#intro #startBtn.going{filter:saturate(.8) brightness(.95);transform:scale(.97);letter-spacing:.1em}#intro #startBtn.going::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid rgba(42,26,12,.35);border-top-color:#2a1a0c;border-radius:50%;animation:plwSpin .7s linear infinite}@keyframes plwSpin{to{transform:rotate(360deg)}}';document.head.appendChild(c2);}
 $('helpBtn').addEventListener('click',openHelp);
 {const paint=()=>{$('devPw').hidden=$('devGo').hidden=false;$('devPw').style.display=DEV?'none':'';$('devGo').textContent=DEV?'Lock dev tools':'Unlock';$('devMsg').textContent=DEV?'Dev tools on for this device.':'';};paint();
   $('devGo').addEventListener('click',async()=>{if(DEV){try{localStorage.removeItem('plw-dev');}catch(e){}location.replace(location.href.split('#')[0]);return;}
@@ -8804,7 +8833,7 @@ function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return
   if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01&&(isTouch||PERF.ema>33&&PERF.refl2&&PERF.sh2)){   /* desktop: halve mirror and shadow updates first; render scale only drops below today's sharpness under 30 fps */
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
-function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('intro').classList.contains('hide')){if(now-titleT<250)return;titleT=now;}   /* Dec 19: behind the title menu the game draws ~4 fps, so the Fold answers Start at once */frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
+function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('intro').classList.contains('hide')){if(now-titleT<1500)return;titleT=now;}   /* Dec 19: behind the title menu the game draws ~4 fps, so the Fold answers Start at once */frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);PADB.tick(dt);indoorTick(dt);chillTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
