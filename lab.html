@@ -8343,7 +8343,7 @@ const mapImg=(()=>{const c=document.createElement('canvas'),N=150*WXK;c.width=c.
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=-E+2*E*i/N,wz=-E+2*E*j/N,y=gh(wx,wz),o=(j*N+i)*4;
     if(waterAt(wx,wz)!==null)col.setHex(P.river);else col.setHex(groundCol(wx,y,wz,0.95,0));const sh=0.75+clamp(y/12,-0.2,0.35);im.data[o]=col.r*255*sh;im.data[o+1]=col.g*255*sh;im.data[o+2]=col.b*255*sh;im.data[o+3]=255;}
   x.putImageData(im,0,0);return {c,E};})();
-{const tog=e=>{if(e)e.stopPropagation();if($('mapBox').hidden&&!(window.DRONE&&DRONE.on)&&!/[?&]fullmap/.test(location.search)){const ds=window.DRONE&&DRONE.st;toast(ds&&ds.dead?'Your drone went down. Follow the compass needle to find it.':'The map comes from the drone: set it down from the inventory and fly it.',3);return;}$('mapBox').hidden=!$('mapBox').hidden;};$('mapCompass').addEventListener('click',tog);$('mapCompass').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});}$('mapClose').addEventListener('click',()=>{$('mapBox').hidden=true;});
+{const tog=e=>{if(e)e.stopPropagation();if($('mapBox').hidden&&!(window.DRONE&&DRONE.on)&&!(window.DRONE&&DRONE.st&&DRONE.st.dead&&DRONE.st.pos)&&!/[?&]fullmap/.test(location.search)){const ds=window.DRONE&&DRONE.st;toast(ds&&ds.dead?'Your drone went down. Open the map or follow the red compass needle to find it.':'The map comes from the drone: set it down from the inventory and fly it.',3);return;}$('mapBox').hidden=!$('mapBox').hidden;};$('mapCompass').addEventListener('click',tog);$('mapCompass').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog();}});}$('mapClose').addEventListener('click',()=>{$('mapBox').hidden=true;});
 /* pinned camp spots, remembered on this device */
 let PINS=[];try{PINS=JSON.parse(localStorage.getItem('plw-pins')||'[]');}catch(e){}
 const savePins=()=>{try{localStorage.setItem('plw-pins',JSON.stringify(PINS));}catch(e){}};
@@ -8380,7 +8380,11 @@ function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCu
   for(const[px_,pz_]of PINS){const[a,b]=m(px_,pz_);x.fillStyle='#DB9F44';x.strokeStyle='#69452A';x.beginPath();for(let k=0;k<10;k++){const r=k%2?2.6:6.5,an=k/10*6.283-1.571;x.lineTo(a+Math.cos(an)*r,b+Math.sin(an)*r);}x.closePath();x.fill();x.stroke();}
   const[a,b]=m(player.x,player.z);x.fillStyle='#AB451C';x.strokeStyle='#F4F6F6';x.beginPath();x.arc(a,b,5,0,6.283);x.fill();x.stroke();
   x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.sin(player.rot)*11,b+Math.cos(player.rot)*11);x.stroke();
-  if(!/[?&]fullmap/.test(location.search))FOW.draw(x,W_);}
+  if(!/[?&]fullmap/.test(location.search))FOW.draw(x,W_);
+  /* Dec 19: a downed drone lit up the ground where it fell: that patch is uncovered on the map and the drone is marked, pulsing */
+  {const D_=window.DRONE&&DRONE.st;if(D_&&D_.dead&&D_.pos){if(!D_.lit){D_.lit=1;try{FOW.reveal(D_.pos.x,D_.pos.z,30);}catch(e){}}const[a,b]=m(D_.pos.x,D_.pos.z),t=performance.now()/1000,pr=8+5*(0.5+0.5*Math.sin(t*4));
+    x.strokeStyle='rgba(255,90,60,.9)';x.lineWidth=2.5;x.beginPath();x.arc(a,b,pr,0,6.283);x.stroke();x.fillStyle='#ff5a3c';x.strokeStyle='#F4F6F6';x.lineWidth=2;x.beginPath();x.moveTo(a,b-7);x.lineTo(a+7,b);x.lineTo(a,b+7);x.lineTo(a-7,b);x.closePath();x.fill();x.stroke();
+    x.font='700 12px Nunito,sans-serif';x.textAlign='center';x.lineWidth=3;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText('Drone',a,b-14);x.fillStyle='#F4F6F6';x.fillText('Drone',a,b-14);x.textAlign='start';}}}
 /* ---------- quick build buttons ---------- */
 {const QB=[['seat',0,0,'Log seat'],['wall',2.4,0,'Quick wall 2.4 m'],['wall',3.6,0,'Quick wall 3.6 m'],['cabin',3.6,2.4,'Quick cabin 3.6×2.4'],['cabin',4.8,3.6,'Quick cabin 4.8×3.6'],['roof',0,0,'Auto roof']];
   const h=document.createElement('div');h.innerHTML='<h4>Quick build (testing)</h4><div class="btns" id="bQuick">'+QB.map((q,i)=>'<button data-q="'+i+'">'+q[3]+(q[0]==='seat'?' · 10':q[0]!=='roof'?' · '+CABINKIT.quickCost(q[0],q[1],q[2]):'')+'</button>').join('')+'</div>';
@@ -8751,8 +8755,8 @@ function visuals(dt){
    const damp=1/Math.sqrt(expoCur);fireLight.intensity*=damp;truckLight.intensity*=damp;player.flash.intensity*=damp;}
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
   U.exposure.value=L.exposure*wxExp*expoCur;U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
-  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-DRONE.dk:1);UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
-  UT.focusZ.value=window.DRONE&&DRONE.on?45:window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.15:1));
+  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.55*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
+  UT.focusZ.value=window.DRONE&&DRONE.on?Math.max(10,(camera.position.y-heightAt(camera.position.x,camera.position.z,'rim'))*1.25):window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.4:1));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
   fireLight.intensity*=1+0.9*W.I;
   U.lc.value[0].set(1,0.5,0.18).multiplyScalar(fireLight.intensity*0.11*L.glow*(1+1.4*W.I));
