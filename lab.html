@@ -4276,6 +4276,13 @@ function planWalls(cx,cz){const sn=v=>Math.round(v/GRID)*GRID,odd=rot%2===1;let 
   return walls;}
 function planTarget(){const p=P();   /* Dec 19: on touch the outline sits in front of the hiker and walks with him (it drifted off to the aim point: 'Too far away') */
   const tch=typeof isTouch!=='undefined'&&isTouch&&!document.body.classList.contains('padBuild'),fw=(plan.wallOnly?1.2:plan.d/2+1.4),aim=tch?{x:p.x+Math.sin(player.rot)*fw,z:p.z+Math.cos(player.rot)*fw}:aimAtY(H(p.x,p.z));let walls=planWalls(aim.x,aim.z);
+  /* Dec 19: edge snap. Bring the outline within ~2 m of a wall you built and it sits flush against it (a new room on your cabin), sliding
+     along so its corner lines up with that wall's end; the touching wall is shared, built once. ?noedgesnap: off */
+  let edged=false;if(!/[?&]noedgesnap/.test(location.search)){let bs=null,bd2=2.2;
+    for(const wl of walls)for(const l of S.logs){if(l.k!==0||l.axis!==wl.axis)continue;const dl=l.line-wl.line;if(Math.abs(dl)<0.01||Math.abs(dl)>=bd2)continue;if(l.a<wl.b+1.5&&l.b>wl.a-1.5){bd2=Math.abs(dl);bs={ax:wl.axis,dl,l,wa:wl.a,wb:wl.b};}}
+    if(bs){let da=0,bda=2.4;for(const[c,t]of[[bs.l.a,bs.wa],[bs.l.b,bs.wb],[bs.l.a,bs.wb],[bs.l.b,bs.wa]]){const d=c-t;if(Math.abs(d)<bda){bda=Math.abs(d);da=d;}}
+      const len=bs.wb-bs.wa;if(len<=bs.l.b-bs.l.a+0.01){const lo=bs.l.a-(bs.wa+da),hi=(bs.wb+da)-bs.l.b;if(lo>0)da+=lo;else if(hi>0)da-=hi;}   /* keep the shared side inside the old wall */
+      walls=walls.map(w=>w.axis===bs.ax?{axis:w.axis,line:+(w.line+bs.dl).toFixed(3),a:+(w.a+da).toFixed(3),b:+(w.b+da).toFixed(3)}:{axis:w.axis,line:+(w.line+da).toFixed(3),a:+(w.a+bs.dl).toFixed(3),b:+(w.b+bs.dl).toFixed(3)});edged=true;}}
   /* snap: if a corner or end comes near an existing wall corner/end, slide the whole outline onto it */
   const ends=[];for(const l of S.logs)if(l.k===0){ends.push(wp(l.axis,l.line,l.a,0),wp(l.axis,l.line,l.b,0));}
   let best=null,bd=1.35;for(const wl of walls)for(const t of[wl.a,wl.b]){const q=wp(wl.axis,wl.line,t,0);for(const e of ends){const d=Math.hypot(e[0]-q[0],e[2]-q[2]);if(d>0.01&&d<bd){bd=d;best=[e[0]-q[0],e[2]-q[2]];}}}
@@ -4283,8 +4290,8 @@ function planTarget(){const p=P();   /* Dec 19: on touch the outline sits in fro
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const wl of walls){const A=wp(wl.axis,wl.line,wl.a,0),B=wp(wl.axis,wl.line,wl.b,0);x0=Math.min(x0,A[0],B[0]);x1=Math.max(x1,A[0],B[0]);z0=Math.min(z0,A[2],B[2]);z1=Math.max(z1,A[2],B[2]);}
   const cost=plan.wallOnly?quickCostOf('wall',plan.w,0):quickCostOf('cabin',plan.w,plan.d),hgt=LEVEL*COURSE;
   let base=1e9;for(const wl of walls)base=Math.min(base,baseAt(wl.axis,wl.line,wl.a,wl.b));
-  const t={kind:'plan',valid:true,reason:'',walls,cost,snapped:!!best,
-    desc:(plan.wallOnly?'Wall '+plan.w.toFixed(1)+' m':'Cabin '+plan.w.toFixed(1)+' × '+plan.d.toFixed(1)+' m')+(best?' · snapped to your build':'')+' · '+cost+' sticks · R turns · click or E builds',
+  const t={kind:'plan',valid:true,reason:'',walls,cost,snapped:!!best||edged,
+    desc:(plan.wallOnly?'Wall '+plan.w.toFixed(1)+' m':'Cabin '+plan.w.toFixed(1)+' × '+plan.d.toFixed(1)+' m')+(best||edged?' · joins your cabin':'')+' · '+cost+' sticks · R turns · click or E builds',
     ghost:{pos:[(x0+x1)/2,base+hgt/2,(z0+z1)/2],yaw:0,size:[Math.max(x1-x0,T),hgt,Math.max(z1-z0,T)]}};
   const bad=r=>{t.valid=false;t.reason=r;return t;};
   if(opts.getSticks()<cost)return bad('Not enough sticks: this needs '+cost+'.');
