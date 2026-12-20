@@ -4012,6 +4012,16 @@ function analyze(){
     if(xs.length&&zs.length){
       c.x0=Math.min(...xs);c.x1=Math.max(...xs);c.z0=Math.min(...zs);c.z1=Math.max(...zs);
       if(c.x1-c.x0>0.5&&c.z1-c.z0>0.5){
+        fillCab(c,gb);
+        if(!c.closed&&!/[?&]nosplitrooms/.test(location.search)){const rs=splitRooms(c,g,foot,gb);if(rs.length)return rs;}
+      }
+    }
+    return [c];
+  }).flat();
+}
+/* Dec 19: joined cabins. A connected build whose outer outline isn't fully walled (an L of two rooms of different sizes) is split into
+   its walled rooms, each roofed on its own; before, the whole thing counted as one open cabin and every roof came off. ?nosplitrooms: off */
+function fillCab(c,gb){
         c.sides=[{name:'South',axis:'x',line:c.z0,a:c.x0,b:c.x1},{name:'North',axis:'x',line:c.z1,a:c.x0,b:c.x1},{name:'West',axis:'z',line:c.x0,a:c.z0,b:c.z1},{name:'East',axis:'z',line:c.x1,a:c.z0,b:c.z1}];
         c.heights=c.sides.map(sd=>{let h=0;while(h<LEVEL*CFG.maxLevels+2&&covered(sd,h))h++;return h;});
         c.closed=c.heights.every(h=>h>=1);
@@ -4025,11 +4035,15 @@ function analyze(){
         c.rooms=c.closed?roomsOf(c):0;
         c.slots=(c.full?roofSlots(c):[]).concat(c.closed?floorSlots(c):[]);
         c.sheltered=c.full&&c.slots.filter(s=>s.part!=='floor').every(s=>s.filled);
-      }
-    }
-    return c;
-  });
 }
+function splitRooms(c0,g,foot,gb){const uq=a=>{const o=[];a.slice().sort((p,q)=>p-q).forEach(v=>{if(!o.length||v-o[o.length-1]>0.05)o.push(v);});return o;};
+  const X=uq(g.filter(l=>l.axis==='z').map(l=>l.line)),Z=uq(g.filter(l=>l.axis==='x').map(l=>l.line)),out=[];
+  const wall=(axis,line,a,b)=>covered({axis,line,a,b},0);
+  for(let i=0;i<X.length;i++)for(let j=i+1;j<X.length;j++)for(let k=0;k<Z.length;k++)for(let m=k+1;m<Z.length;m++){const x0=X[i],x1=X[j],z0=Z[k],z1=Z[m];if(x1-x0<0.5||z1-z0<0.5)continue;
+    if(!(wall('x',z0,x0,x1)&&wall('x',z1,x0,x1)&&wall('z',x0,z0,z1)&&wall('z',x1,z0,z1)))continue;
+    if(X.some(x=>x>x0+0.05&&x<x1-0.05&&wall('z',x,z0,z1))||Z.some(z=>z>z0+0.05&&z<z1-0.05&&wall('x',z,x0,x1)))continue;   /* smallest rooms only */
+    const c={logs:g,foot,closed:false,full:false,sheltered:false,heights:null,slots:null,x0,x1,z0,z1};fillCab(c,gb);if(c.closed)out.push(c);}
+  return out;}
 function floorAt(x,z,lv){return S.roof.some(r=>r.part==='floor'&&r.level===lv&&Math.abs(r.cx-x)<GRID/2&&Math.abs(r.cz-z)<GRID/2);}
 function roomsOf(c){ // count enclosed rooms on the ground level by flood-filling 1.2 m cells
   const nx=Math.round((c.x1-c.x0)/GRID),nz=Math.round((c.z1-c.z0)/GRID);if(nx*nz>600)return 1;
@@ -4533,7 +4547,7 @@ return{
     return best;},
   mode:()=>mode,
   drop,interact,
-  busy:()=>mode!=='idle',ghostPos:()=>GHP,guideStep,guideNear,guiding:()=>!!BQ,door,doorNear:()=>{const o=doorNear();return o?{x:wp(o.axis,o.line,o.c,0)[0],z:wp(o.axis,o.line,o.c,0)[2],fill:o.fill,open:!!o.open}:null;},
+  busy:()=>mode!=='idle',ghostPos:()=>GHP,guideStep,guideNear,guiding:()=>!!BQ,bqLeft:()=>BQ?BQ.q.length:0,bqPos:()=>BQ?{x:BQ.cx,z:BQ.cz,roof:BQ.roof}:null,door,doorNear:()=>{const o=doorNear();return o?{x:wp(o.axis,o.line,o.c,0)[0],z:wp(o.axis,o.line,o.c,0)[2],fill:o.fill,open:!!o.open}:null;},
   colliders:()=>boxes,
   blocksRegrow(x,z){const m=CFG.regrowMargin;return cabins.some(c=>c.closed&&x>c.foot[0]-m&&x<c.foot[1]+m&&z>c.foot[2]-m&&z<c.foot[3]+m);},
   regrowZones(){const m=CFG.regrowMargin;return cabins.filter(c=>c.closed).map(c=>({x0:c.foot[0]-m,x1:c.foot[1]+m,z0:c.foot[2]-m,z1:c.foot[3]+m}));},
@@ -4549,7 +4563,7 @@ return{
     if(json==null){storeSlot(slot,PIECES[slot].build());rebuild();return{ok:true,restored:true};}
     const g=fitToSlot(decodeModel(json),slot);storeSlot(slot,g);rebuild();return{ok:true,tris:g.attributes.position.count/3};},
   info(){return{mode,repeat:repeatType,roofStyle:S.roofStyle,carried:carried?{type:carried.type,len:carried.len,label:label(carried)}:null,target:target?{valid:target.valid,reason:target.reason||'',desc:target.desc||'',kind:target.kind}:null,msg:lastMsg,cabins:cabins.map(summary)};},
-  save(){return JSON.parse(JSON.stringify(Object.assign({},S,{carried})));},
+  save(){return JSON.parse(JSON.stringify(Object.assign({},S,{carried,bq:BQ})));},   /* Dec 19: the blueprint in progress is saved too */
   /* ---- take apart, tear down, tidy (touch friendly) ---- */
   nearCabin(){const p=P();let best=null,bd=1e9;for(const c of cabins){if(!c.logs||!c.logs.length)continue;for(const l of c.logs){const d=distToSeg(p.x,p.z,l.axis,l.line,l.a,l.b);if(d<bd){bd=d;best=c;}}}return bd<CFG.reach+2.5?best:null;},
   takeApart(){if(carried){say('Put down what you are carrying first.');return false;}const p=P(),c=this.nearCabin();
@@ -4608,7 +4622,7 @@ return{
     if(!added){rebuild();say('No finished cabin walls here need a roof yet (walls must be '+CFG.wallCourses+' courses high).');return false;}
     if(opts.getSticks()<cost){S=JSON.parse(snap);rebuild();say('Not enough sticks for the roof: it needs '+cost+'.');return false;}
     opts.spendSticks(cost);rebuild();say('Roof finished ('+cost+' sticks).');return true;},
-  load(json){if(typeof json==='string')json=JSON.parse(json);S=sanitize(json);carried=json&&json.carried&&LABEL[json.carried.type]?{type:json.carried.type,len:+json.carried.len||1.2}:null;mode=carried?'carry':'idle';repeatType=null;target=null;rebuild();}
+  load(json){if(typeof json==='string')json=JSON.parse(json);S=sanitize(json);try{const b=json&&json.bq;BQ=b&&Array.isArray(b.q)&&isFinite(b.cx)?{q:b.q,n:+b.n||b.q.length,roof:!!b.roof,cx:+b.cx,cz:+b.cz,sides:+b.sides||4}:null;}catch(e){BQ=null;}carried=json&&json.carried&&LABEL[json.carried.type]?{type:json.carried.type,len:+json.carried.len||1.2}:null;mode=carried?'carry':'idle';repeatType=null;target=null;rebuild();}
 };
 })();
 
@@ -8379,6 +8393,8 @@ function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCu
    front of you (on your cabin floor if you're on one). Fences turn across your view and snap end to end onto a fence within 0.9 m (and
    line up with it if nearly straight); they block you like walls. Walk up to a gate to open or close it; to a bed to sleep. "Take down
    the nearest" gives the sticks back. All saved with the game (S_.pl). */
+/* Dec 19: an unfinished cabin says how to carry on (Use lays the next log / the roof), also after a reload */
+{const bp=()=>{try{return CABINKIT.guiding()&&CABINKIT.guideNear()&&!CABINKIT.doorNear()?CABINKIT.bqPos():null;}catch(e){return null;}};inter.push({get x(){const b=bp();return b?player.x:1e9;},get z(){const b=bp();return b?player.z:1e9;},r:1,on:()=>!!bp(),label:()=>{const n=CABINKIT.bqLeft();return n?'Keep building · '+n+' log'+(n>1?'s':'')+' left':'Build the roof';},can:()=>true,act(){try{CABINKIT.guideStep();}catch(e){}}});}
 /* Dec 19: cabin doors and windows show 'Open / Close the door' and always answer Use */
 {const dn=()=>{try{return CABINKIT.doorNear();}catch(e){return null;}};inter.push({get x(){const d=dn();return d?d.x:1e9;},get z(){const d=dn();return d?d.z:1e9;},r:2.1,on:()=>!!dn(),label:()=>{const d=dn();return d?(d.open?'Close':'Open')+' the '+d.fill:'';},can:()=>true,act(){try{CABINKIT.door();}catch(e){}}});}
 /* Dec 18: a placed wood stove / iron range is a real fire: feed it sticks like a campfire, it burns 3.5x longer, glows, warms and keeps wolves off */
