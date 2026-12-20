@@ -438,3 +438,4 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Intro: muted autoplay fallback, blank poster (Android WebView grey play icon), skip after 4 s if it cannot play.
 - Dec 19 c: intro re-encoded (H.264 Main, faststart, 1.1 MB) for Android WebView (black screen in APK); intro ends if no frames after 3 s. Lush grass slope cap 1.3 -> 0.9 (smears on gorge walls). Terrain moss (groundCol wrap, ?nomoss) added but not visible in test renders yet: gorge walls likely coloured elsewhere.
 - Dec 19 d: APK intro black after first launch (sound played): video now loaded as a blob and drawn to a 2D canvas each frame.
+- Dec 19 e: new intro video (user, re-encoded Main/faststart), fills the screen centred (cover).
