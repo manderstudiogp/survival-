@@ -38,6 +38,11 @@ jobs:
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp icons/android/mipmap-$d/*.png android/app/src/main/res/mipmap-$d/; done
+      - name: Draw behind the camera cutout (Fold front screen)
+        run: |
+          f=android/app/src/main/res/values/styles.xml
+          sed -i 's#</style>#    <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>\n    </style>#' "$f"
+          grep -c windowLayoutInDisplayCutoutMode "$f"
       - name: Build the APK
         working-directory: android
         run: ./gradlew assembleDebug
