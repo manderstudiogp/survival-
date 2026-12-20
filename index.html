@@ -4248,7 +4248,8 @@ function planWalls(cx,cz){const sn=v=>Math.round(v/GRID)*GRID,odd=rot%2===1;let 
   if(plan.wallOnly){const ax=odd?'z':'x',line=sn(ax==='x'?cz:cx),a=sn((ax==='x'?cx:cz)-plan.w/2);walls=[{axis:ax,line,a,b:a+plan.w}];}
   else{const w=odd?plan.d:plan.w,d=odd?plan.w:plan.d,x0=sn(cx-w/2),z0=sn(cz-d/2),x1=x0+w,z1=z0+d;walls=[{axis:'x',line:z0,a:x0,b:x1},{axis:'x',line:z1,a:x0,b:x1},{axis:'z',line:x0,a:z0,b:z1},{axis:'z',line:x1,a:z0,b:z1}];}
   return walls;}
-function planTarget(){const p=P(),aim=aimAtY(H(p.x,p.z));let walls=planWalls(aim.x,aim.z);
+function planTarget(){const p=P();   /* Dec 19: on touch the outline sits in front of the hiker and walks with him (it drifted off to the aim point: 'Too far away') */
+  const tch=typeof isTouch!=='undefined'&&isTouch&&!document.body.classList.contains('padBuild'),fw=(plan.wallOnly?1.2:plan.d/2+1.4),aim=tch?{x:p.x+Math.sin(player.rot)*fw,z:p.z+Math.cos(player.rot)*fw}:aimAtY(H(p.x,p.z));let walls=planWalls(aim.x,aim.z);
   /* snap: if a corner or end comes near an existing wall corner/end, slide the whole outline onto it */
   const ends=[];for(const l of S.logs)if(l.k===0){ends.push(wp(l.axis,l.line,l.a,0),wp(l.axis,l.line,l.b,0));}
   let best=null,bd=1.35;for(const wl of walls)for(const t of[wl.a,wl.b]){const q=wp(wl.axis,wl.line,t,0);for(const e of ends){const d=Math.hypot(e[0]-q[0],e[2]-q[2]);if(d>0.01&&d<bd){bd=d;best=[e[0]-q[0],e[2]-q[2]];}}}
@@ -4261,7 +4262,7 @@ function planTarget(){const p=P(),aim=aimAtY(H(p.x,p.z));let walls=planWalls(aim
     ghost:{pos:[(x0+x1)/2,base+hgt/2,(z0+z1)/2],yaw:0,size:[Math.max(x1-x0,T),hgt,Math.max(z1-z0,T)]}};
   const bad=r=>{t.valid=false;t.reason=r;return t;};
   if(opts.getSticks()<cost)return bad('Not enough sticks: this needs '+cost+'.');
-  for(const wl of walls){for(let s_=wl.a;s_<=wl.b+0.01;s_+=0.6){const q=wp(wl.axis,wl.line,s_,0);if(opts.blocked&&opts.blocked(q[0],q[2]))return bad('Water, a cliff or your camp is in the way there.');}
+  for(const wl of walls){for(let s_=wl.a;s_<=wl.b+0.01;s_+=0.6){const q=wp(wl.axis,wl.line,s_,0);{const bk=opts.blocked&&opts.blocked(q[0],q[2]);if(bk)return bad(typeof bk==='string'?bk:'Water, a cliff or your camp is in the way there.');}}
     {const ov=S.logs.filter(l=>l.k===0&&l.axis===wl.axis&&near(l.line,wl.line)&&l.a<wl.b-0.05&&l.b>wl.a+0.05);if(ov.length){const a0=Math.min(...ov.map(l=>l.a)),b0=Math.max(...ov.map(l=>l.b));if(a0<=wl.a+0.05&&b0>=wl.b-0.05)wl.shared=true;else return bad('That overlaps a wall you already built. Slide it so the walls meet at the corners.');}}
     const ox=wl.axis==='x'?'z':'x';if(S.logs.some(l=>l.k===0&&l.axis===ox&&l.line>wl.a+0.05&&l.line<wl.b-0.05&&wl.line>l.a+0.05&&wl.line<l.b-0.05))return bad('Walls can\'t cross in the middle.');}
   if(Math.hypot((x0+x1)/2-p.x,(z0+z1)/2-p.z)>CFG.reach+8)return bad('Too far away. Walk closer.');
@@ -5547,7 +5548,12 @@ CABINKIT.init(scene,{
       if(roomS+roomL*5<v){left.push(it);continue;}let r=v;const a=Math.min(r,roomS);st.sticks+=a;r-=a;if(r>0){const nl=Math.ceil(r/5);st.logs+=nl;st.sticks-=nl*5-r;}}
     if(!$('ip').hidden&&typeof paintInv==='function')paintInv();return left;},
   heightAt:(x,z)=>heightAt(x,z,'rim'),
-  blocked:(x,z)=>!walkable(x,z,LIM,'rim')||inWater(x,z)||hyp(x-FIRE.x,z-FIRE.z)<1.4||(TENT&&hyp(x-TENT.x,z-TENT.z)<2)||(car&&hyp(x-car.x,z-car.z)<2.4),
+  blocked:(x,z)=>{   /* Dec 19: uneven ground, slopes and trees no longer stop a cabin; only water, a real cliff drop, or the fire / tent / car under a wall */
+    if(/[?&]oldbuildblock/.test(location.search))return !walkable(x,z,LIM,'rim')||inWater(x,z)||hyp(x-FIRE.x,z-FIRE.z)<1.4||(TENT&&hyp(x-TENT.x,z-TENT.z)<2)||(car&&hyp(x-car.x,z-car.z)<2.4);
+    if(Math.abs(x)>LIM-0.5||Math.abs(z)>LIM-0.5)return 'That runs off the edge of the map.';if(inWater(x,z))return 'A wall would stand in the water there. Move it up the bank.';
+    if(st.fuel>0&&hyp(x-FIRE.x,z-FIRE.z)<1.2)return 'A wall would go through your campfire. Slide it over a little.';if(TENT&&CAMP.state==='set'&&hyp(x-TENT.x,z-TENT.z)<1.5)return 'A wall would go through your tent. Slide it over, or pack the tent up.';
+    if(car&&hyp(x-car.x,z-car.z)<2.2)return 'The car is in the way.';
+    const h=heightAt(x,z,'rim');if(Math.abs(heightAt(x+0.6,z,'rim')-h)>1.3||Math.abs(heightAt(x,z+0.6,'rim')-h)>1.3)return 'A wall would hang off a cliff there.';return false;},
   clear:(x,z,r)=>clearArea(x,z,r),
   getPlayer:()=>({x:player.x,y:player.y,z:player.z,facing:player.rot}),
   getAim:()=>{if(!kitMouse)return null;kitRay.setFromCamera(kitMouse,camera);return{o:kitRay.ray.origin,d:kitRay.ray.direction};},
@@ -8383,7 +8389,8 @@ const PLACE=(()=>{
       let best=null,bd=0.9;const ends=it=>{if(DEF[it.k][2]==='furn')return [];const[Lq]=len(HKITS.buildkit.A,it.k),c=Math.cos(it.rot),s=Math.sin(it.rot);return DEF[it.k][2]==='post'?[[it.x,it.z,it]]:[[it.x-c*Lq/2,it.z+s*Lq/2,it],[it.x+c*Lq/2,it.z-s*Lq/2,it]];};
       for(const it of list)for(const e of ends(it))for(const sg of(d[2]==='post'?[0]:[-1,1])){const c=Math.cos(rot),s=Math.sin(rot),mx=x+c*sg*L/2,mz=z-s*sg*L/2,dd2=hyp(mx-e[0],mz-e[1]);if(dd2<bd){bd=dd2;best=[e,sg];}}
       if(best){const[e,sg]=best;let dr=((e[2].rot-rot)%Math.PI+Math.PI*1.5)%Math.PI-Math.PI/2;if(Math.abs(dr)<0.44&&DEF[e[2].k][2]!=='post')rot+=dr;const c=Math.cos(rot),s=Math.sin(rot);x=e[0]-c*sg*L/2;z=e[1]+s*sg*L/2;}}
-    if(inWater(x,z)||!walkable(x,z,LIM,'rim'))return no('Not here: find dry, open ground.');
+    if(inWater(x,z))return no('Not in the water: find dry ground.');if(Math.abs(x)>LIM-0.5||Math.abs(z)>LIM-0.5)return no('Too close to the edge of the map.');
+    {const h_=heightAt(x,z,'rim');if(Math.abs(heightAt(x+0.5,z,'rim')-h_)>1.1||Math.abs(heightAt(x,z+0.5,'rim')-h_)>1.1)return no('Too steep here: find a flatter spot.');}   /* Dec 19: slopes and rough ground are fine, only real drops stop it */
     if(d[2]==='furn'&&(blocked(x,z,Math.max(0.15,(d[3]||0.2)*0.6),'rim')||hyp(x-player.x,z-player.z)<0.4))return no('No room for the '+d[0].toLowerCase()+' there.');
     let y=ground(x,z);if(d[2]!=='furn'){const c=Math.cos(rot),s=Math.sin(rot);y=Math.min(y,ground(x-c*L/2,z+s*L/2),ground(x+c*L/2,z-s*L/2))-0.04;}
     if(T)return {ok:true,x,z,y,rot};
