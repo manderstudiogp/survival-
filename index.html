@@ -1996,6 +1996,10 @@ waterMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);
     if(uWN>0.5){float fr=pow(1.0-max(0.0,dot(normalize(-vViewPosition),normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz))),3.0);k=min(1.0,k*mix(0.75,1.6,fr));
       gl_FragColor.rgb*=1.0+(wn.x+wn.y)*0.05;}
     gl_FragColor.rgb=mix(gl_FragColor.rgb,rc*vec3(0.86,0.95,1.0)+gl_FragColor.rgb*0.1,k);
+    /* Dec 20: ponds away from the mirror plane got no reflection (flat milky grey): darker, clearer body with a soft sky sheen toward the horizon and rippled glints */
+    if(uWN>0.5&&vS<=-5.0){float off=smoothstep(0.06,0.22,abs(vWY-waterY));float fr2=pow(1.0-max(0.0,dot(normalize(-vViewPosition),normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz))),2.5);
+      vec3 sky=mix(vec3(0.50,0.64,0.70),vec3(0.80,0.86,0.84),fr2)*mix(1.0,0.22,uNt);float rip=clamp((wn.x+wn.y)*0.5+0.5,0.0,1.0);
+      vec3 body=gl_FragColor.rgb*vec3(0.62,0.74,0.76);gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(body,sky*(0.9+0.2*rip),0.25+0.6*fr2),off);}
     { vec3 hi=vec3(0.72,0.84,0.82);float lum=max(0.3,dot(gl_FragColor.rgb,vec3(0.33))),fo=clamp(vFoam,0.0,1.0),nr=clamp(vNear,0.0,1.0);
       float wob=sin(vXZ.x*1.7+vXZ.y*1.3)*0.9+sin(vXZ.x*0.6-vXZ.y*2.1)*0.6;
       if(vS>-5.0){
@@ -6057,6 +6061,14 @@ const bushes=BUSH_POS.map(([x,z])=>{const ry=rng()*6;
   const be=new Merger();for(let k=0;k<8;k++){const a=rng()*6.28,h=rr(0.2,0.6);be.add(G.ico,P.rust,M(Math.cos(a)*0.5,h,Math.sin(a)*0.46,0,0.075));}
   const berries=new THREE.Mesh(be.build(),matV);berries.position.set(x,gh(x,z),z);scene.add(berries);
   colliders.push({x,z,r:0.5});return {x,z,berries,bm,has:true,timer:0};});
+/* Dec 20: berry bushes planted at runtime (birdhouse patches); they regrow faster than wild ones */
+function makeBerryBush(x,z,regrow){const ry=Math.random()*6,y=heightAt(x,z,'rim');
+  const b=new Merger();b.add(G.ico,P.fern,M(0,0.35,0,ry,0.6,0.45,0.6));b.add(G.ico,P.pine,M(0.3,0.25,-0.2,ry,0.38));const bm=new THREE.Mesh(b.build(),matV);bm.castShadow=bm.receiveShadow=true;bm.position.set(x,y,z);scene.add(bm);
+  const be=new Merger();for(let k=0;k<8;k++){const a=Math.random()*6.28,h=0.2+Math.random()*0.4;be.add(G.ico,P.rust,M(Math.cos(a)*0.5,h,Math.sin(a)*0.46,0,0.075));}const berries=new THREE.Mesh(be.build(),matV);berries.position.set(x,y,z);scene.add(berries);
+  const o={x,z,berries,bm,has:true,timer:0,regrow:regrow||60,dead:false};bushes.push(o);
+  inter.push({get x(){return o.dead?1e9:o.x},z,lv:'rim',r:1.6,on:()=>!o.dead,label:()=>o.has?'Forage berries':'Berries regrowing…',can:()=>o.has,
+    act(){o.has=false;o.berries.visible=false;o.timer=o.regrow;st.hunger=Math.min(100,st.hunger+30);st.berries=Math.min(CAP.berries,st.berries+1);st.fiber=Math.min(CAP.fiber||60,(st.fiber||0)+1);toast('Sweet berries from the birdhouse patch.',1.8);}});
+  o.kill=()=>{o.dead=true;scene.remove(o.bm);scene.remove(o.berries);};return o;}
 const stickGeo=(()=>{const m=new Merger();m.add(G.cyl5,P.earth,M(0,0.05,0,0,0.045,0.8,0.045,0,Math.PI/2));m.add(G.cyl5,P.earth,M(0.15,0.07,0.1,0.8,0.03,0.3,0.03,0,Math.PI/2));return m.build();})();
 const bundleGeo=(()=>{const m=new Merger();for(let k=0;k<6;k++){const a=(k/6)*6.28;m.add(G.cyl5,P.earth,M(Math.cos(a)*0.07,0.08+Math.sin(a)*0.06,0,rr(-.15,.15),0.04,0.95,0.04,0,Math.PI/2));}
   for(const o of[-0.22,0.22])m.add(G.cyl6,P.tent,M(o,0.08,0,0,0.13,0.035,0.13,0,Math.PI/2));return m.build();})();
@@ -8435,18 +8447,22 @@ const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
 function nightAmt(){try{return SKY.U.uNight.value||0;}catch(e){return 0;}}
 const BRDECKS={"bridge_stonefoot":{"L":6.78,"x0":-3.39,"p":[1.7,1.7,1.69,1.69,1.69,1.69,1.69,1.69,1.67,1.66,1.65,1.65,1.65,1.65,1.66,1.67,1.67,1.68,1.68,1.68,1.65,1.65,1.65,1.65,1.67,1.67,1.68,1.68]},"bridge_boulder":{"L":7.56,"x0":-3.78,"p":[0.92,0.93,0.93,0.93,1.25,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.37,1.36,1.36,1.36,1.36,1.36,1.36,1.36,1.36,0.63,0.63,0.61,0.59]},"bridge_trestle":{"L":6.99,"x0":-3.5,"p":[1.46,1.46,1.46,1.46,1.45,1.45,1.44,1.44,1.44,1.44,1.44,1.43,1.43,1.43,1.42,1.42,1.41,1.38,1.38,1.38,1.38,1.39,1.4,1.4,1.4,1.4,1.4,1.4]},"bridge_arched":{"L":7.33,"x0":-3.67,"p":[0.6,0.6,0.59,0.59,0.59,0.9,1.1,1.26,1.3,1.39,1.44,1.45,1.45,1.45,1.45,1.45,1.43,1.43,1.4,1.39,1.3,1.2,1.2,0.98,0.78,0.58,0.38,0.3,0.3,0.3]},"bridge_rope":{"L":7.52,"x0":-3.76,"p":[0.48,0.49,0.5,0.5,0.79,0.79,0.79,0.75,0.7,0.7,0.67,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.6,0.7,0.7,0.77,0.77,0.77,0.75,0.45,0.45,0.45,0.45]},"bridge_ropelong":{"L":7.8,"x0":-3.9,"p":[1.1,1.09,1.08,1.08,1.05,1.0,1.0,0.9,0.9,0.9,0.89,0.88,0.88,0.88,0.83,0.8,0.8,0.8,0.79,0.79,0.79,0.79,0.79,0.9,0.9,0.9,0.9,0.89,0.89,0.89,0.89,0.89]},"bridge_stonelog":{"L":8.31,"x0":-4.15,"p":[0.87,0.92,0.96,0.96,1.32,1.33,1.49,1.49,1.49,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.48,1.09,1.09,0.67,0.67,0.67]},"bridge_covered":{"L":6.33,"x0":-3.16,"p":[0.38,0.38,0.38,0.72,0.72,0.72,0.72,0.72,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.28,0.28,0.28]},"bridge_stonearch":{"L":5.9,"x0":-2.95,"p":[0.69,0.88,1.08,1.19,1.19,1.5,1.6,1.7,1.8,1.8,1.82,1.83,1.83,1.83,1.8,1.8,1.68,1.6,1.59,1.2,1.2,1.07,0.84,0.6]},"bridge_slab":{"L":7.57,"x0":-3.78,"p":[0.99,1.0,1.0,1.2,1.2,1.3,1.3,1.3,1.44,1.44,1.45,1.45,1.45,1.41,1.4,1.39,1.39,1.39,1.39,1.39,1.37,1.37,1.34,1.34,1.19,1.19,1.15,0.8,0.8,0.8,0.8]},"bridge_roperail":{"L":7.54,"x0":-3.77,"p":[0.99,0.99,0.99,0.99,1.2,1.2,1.2,1.24,1.25,1.25,1.25,1.24,1.24,1.24,1.24,1.24,1.24,1.24,1.23,1.23,1.22,1.22,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.09,0.99]},"bridge_plank":{"L":6.48,"x0":-3.24,"p":[1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.2,1.19,1.19,1.19,1.18,1.17,1.13,1.13,1.13,1.13,1.13,1.13,1.15,1.1]}};
 let inWaterRaw=null;
+/* Dec 20 b: bridges were car-sized; footbridge scale (?bigbridges: old) */
+const BRK=/[?&]bigbridges/.test(location.search)?1:0.55;
+function bridgeScale(A_){if(!A_||A_.__s)return;A_.__s=1;for(const k in A_){if(k.startsWith('bridge_')&&A_[k]&&A_[k].scale){A_[k].scale(BRK,BRK,BRK);A_[k].computeBoundingBox&&A_[k].computeBoundingBox();A_[k].computeBoundingSphere&&A_[k].computeBoundingSphere();}}
+  for(const k in BRDECKS){const d=BRDECKS[k];d.L*=BRK;d.x0*=BRK;d.p=d.p.map(v=>v*BRK);d.st=0.25*BRK;}}
 function bridgeDeck(x,z){const L_=typeof PLACE!=='undefined'&&PLACE.list;if(!L_)return null;for(const it of L_){if(it.gone||!BRDECKS[it.k])continue;const pr=BRDECKS[it.k],dx=x-it.x,dz=z-it.z;if(Math.abs(dx)>pr.L&&Math.abs(dz)>pr.L)continue;const c=Math.cos(it.rot),s=Math.sin(it.rot),lx=dx*c-dz*s,lz=dx*s+dz*c;
-  if(Math.abs(lz)>0.95||Math.abs(lx)>pr.L/2+0.05)continue;const i=Math.max(0,Math.min(pr.p.length-1,Math.round((lx-pr.x0)/0.25)));return {y:it.y+pr.p[i],e:pr.L/2-Math.abs(lx)};}return null;}
-{const _h=heightAt;heightAt=(x,z,lv)=>{const g=_h(x,z,lv);if(lv==='low')return g;const b=bridgeDeck(x,z);if(!b)return g;const yd=g+(b.y-g)*Math.min(1,Math.max(0,b.e)/1.0);return yd>g?yd:g;};
+  if(Math.abs(lz)>0.95*BRK||Math.abs(lx)>pr.L/2+0.05)continue;const i=Math.max(0,Math.min(pr.p.length-1,Math.round((lx-pr.x0)/(pr.st||0.25))));return {y:it.y+pr.p[i],e:pr.L/2-Math.abs(lx)};}return null;}
+{const _h=heightAt;heightAt=(x,z,lv)=>{const g=_h(x,z,lv);if(lv==='low'||window.__noDeck)return g;const b=bridgeDeck(x,z);if(!b)return g;const yd=g+(b.y-g)*Math.min(1,Math.max(0,b.e)/0.6);return yd>g?yd:g;};
  inWaterRaw=inWater;const _w=inWater;inWater=(x,z)=>{const b=bridgeDeck(x,z);if(b&&b.e>0.4&&b.y>_h(x,z,'rim')+0.15)return false;return _w(x,z);};}
 /* glowing bulbs, lanterns and the cooking fire on camp pieces: soft additive points, bright at night */
 const GLOWS=(()=>{const L=[],cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,190,1)');gr.addColorStop(0.35,'rgba(255,190,110,.55)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new THREE.CanvasTexture(cv);
   const SPOT={camp_lights:[[-1.35,2.2],[-0.8,2.02],[-0.27,1.95],[0.27,1.95],[0.8,2.02],[1.35,2.2],[-1.62,1.7,1.6],[1.62,1.7,1.6]],camp_potfire:[[0,0.3,2.2,1]],camp_swing:[[1.15,1.85,1.4]],camp_chairs:[[0.05,0.85,1.2]]};
   function add(it){const sp=SPOT[it.k];if(!sp)return;const pos=[],c=Math.cos(it.rot),s=Math.sin(it.rot);for(const q of sp){pos.push(it.x+q[0]*c,it.y+q[1],it.z-q[0]*s);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.PointsMaterial({map:tx,size:(sp[0][2]||1)*0.9,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:it.k==='camp_potfire'?0xff8a3c:0xffd59a,fog:false,toneMapped:false});m.userData.noSnow=true;
-    const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);L.push({it,pts,m,fire:!!sp[0][3]});}
+    const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);L.push({it,pts,m,fire:!!sp[0][3],base:m.size*1.6});}
   function tick(){const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0;for(let i=L.length-1;i>=0;i--){const g_=L[i];if(g_.it.gone){scene.remove(g_.pts);L.splice(i,1);continue;}
-    g_.m.opacity=g_.fire?0.75+0.25*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(1,0.08+1.1*nt);}}
+    g_.m.opacity=g_.fire?0.75+0.25*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(1,0.12+1.6*nt);g_.m.size=g_.base*(0.8+0.6*Math.min(1,nt*1.5));}}
   return {add,tick};})();
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
@@ -8541,7 +8557,7 @@ const PLACE=(()=>{
         const P=sg.attributes.position,mx=(bb.min.x+bb.max.x)/2;let hi=0,lo=0,nh=0,nl=0;for(let i=0;i<P.count;i++){if(P.getX(i)>mx){hi+=P.getY(i);nh++;}else{lo+=P.getY(i);nl++;}}
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
-  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',()=>{ready++;flush();});kitGet('bridgekit',()=>{ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
+  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',()=>{ready++;flush();});kitGet('bridgekit',A_=>{bridgeScale(A_);ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
   function gBare(x,z){return (WORLD_&&WORLD_.gridH)?WORLD_.gridH(x,z):ground(x,z);}
@@ -8574,10 +8590,21 @@ const BIRDS=(()=>{if(/[?&]nobirds/.test(location.search))return null;const L=[],
       out.push({p:new THREE.Vector3(q.x,q.y+top,q.z)});}
     return out;}
   function far(c,h){const a=Math.random()*6.28,r=38+Math.random()*14;return new THREE.Vector3(c.x+Math.cos(a)*r,c.y+h+Math.random()*6,c.z+Math.sin(a)*r);}
-  function tick(dt){if(!A||!baseMat)return;const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0,day=nt<0.45&&!((W.I||0)>0.6);
+  /* each birdhouse keeps a berry patch beside it: 6 bushes, 2 in winter or snow */
+  const PATCH={};function patches(){const live=new Set();for(const it of PLACE.list){if(it.k!=='camp_birdhouse'||it.gone)continue;const key=it.x.toFixed(1)+','+it.z.toFixed(1);live.add(key);if(PATCH[key])continue;
+      const cold=(st.snow||0)>0.25||(typeof winter==='function'&&winter(st.day)),n=cold?2:6,out=[];let tries=0;
+      while(out.length<n&&tries++<60){const a=Math.random()*6.28,r=2.2+Math.random()*3.2,x=it.x+Math.cos(a)*r,z=it.z+Math.sin(a)*r;if(inWater(x,z)||out.some(o=>hyp(o.x-x,o.z-z)<1.3)||(typeof blocked==='function'&&blocked(x,z,0.5,'rim')))continue;out.push(makeBerryBush(x,z,25));}
+      PATCH[key]=out;}
+    for(const k in PATCH)if(!live.has(k)){PATCH[k].forEach(o=>o.kill());delete PATCH[k];}}
+  let wildT=6;function wildSpot(){const cand=PLACE.list.filter(q=>!q.gone&&!q.world&&hyp(q.x-player.x,q.z-player.z)<20);
+    if(cand.length&&Math.random()<0.4){const q=cand[Math.floor(Math.random()*cand.length)];let top=0.9;try{const g=HKITS[q.k.startsWith('camp_')?'campkit':PLACE.DEF[q.k][2]==='furn'?'furnkit':'buildkit'].A[q.k];g.computeBoundingBox();top=g.boundingBox.max.y;}catch(e){}return {p:new THREE.Vector3(q.x,q.y+top,q.z)};}
+    for(let i=0;i<10;i++){const a=Math.random()*6.28,r=6+Math.random()*12,x=player.x+Math.cos(a)*r,z=player.z+Math.sin(a)*r;if(!inWater(x,z))return {p:new THREE.Vector3(x,heightAt(x,z,'rim'),z),ground:true};}return null;}
+  function tick(dt){try{patches();}catch(e){}if(!A||!baseMat)return;const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0,day=nt<0.45&&!((W.I||0)>0.6);
     /* flyovers */
-    nextFly-=dt;if(day&&nextFly<0){nextFly=20+Math.random()*40;const a=Math.random()*6.28,n=1+Math.floor(Math.random()*3),h=player.y+9+Math.random()*8;
+    nextFly-=dt;if(day&&nextFly<0){nextFly=12+Math.random()*25;const a=Math.random()*6.28,n=1+Math.floor(Math.random()*3),h=player.y+9+Math.random()*8;
       for(let i=0;i<n;i++){const off=new THREE.Vector3((Math.random()-.5)*3,(Math.random()-.5)*2,(Math.random()-.5)*3);const from=new THREE.Vector3(player.x+Math.cos(a)*45,h,player.z+Math.sin(a)*45).add(off),to=new THREE.Vector3(player.x-Math.cos(a)*45,h+2,player.z-Math.sin(a)*45).add(off);const b=spawn(from,to,null);if(b)b.pass=true;}}
+    /* wild birds anywhere: a few land on open ground and on your camp pieces near you */
+    wildT-=dt;if(day&&wildT<0){wildT=6+Math.random()*12;if(L.filter(b=>b.home==='wild').length<4){const q=wildSpot();if(q){const b=spawn(far(q.p,10),q.p,q);if(b)b.home='wild';}}}
     /* birdhouse visitors */
     for(const it of PLACE.list){if(it.k!=='camp_birdhouse'||it.gone)continue;if(hyp(it.x-player.x,it.z-player.z)>90)continue;const key=it.x.toFixed(1)+','+it.z.toFixed(1),vis=L.filter(b=>b.home===key).length;
       spawnT[key]=(key in spawnT?spawnT[key]:2)-dt;if(day&&vis<3&&spawnT[key]<0){spawnT[key]=3+Math.random()*9;const sp=spots(it).filter(q=>!L.some(b=>b.spot&&b.spot.p.distanceTo(q.p)<0.3));if(sp.length){const hi=sp.filter(q=>!q.ground),pool=hi.length&&Math.random()<0.8?hi:sp;const q=pool[Math.floor(Math.random()*pool.length)];   /* mostly up on the house, tray and camp pieces */
@@ -8826,11 +8853,11 @@ function visuals(dt){
   if(e>=0)tmpC.copy(K.duskBg).lerp(K.dayBg,smooth(0,0.3,e));else tmpC.copy(K.duskBg).lerp(K.nightBg,smooth(0,0.25,-e));
   tmpC.multiplyScalar(L.fogBright);if(W.I>0.001){const sI=W.I;tmpC.lerp(K.snowA.copy(K.snowB).multiplyScalar(0.42+0.5*day),0.6*sI);}scene.background.copy(tmpC);U.fogColor.value.copy(tmpC);
   // one sun/moon light
-  if(e>=0){dir.set(Math.cos(a)*0.8,(e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.92*L.sun*smooth(0,0.22,e);sun.color.copy(K.sunDusk).lerp(K.sunNoon,smooth(0,0.45,e));}
+  if(e>=0){dir.set(Math.cos(a)*0.8,(e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.92*L.sun*smooth(0,0.22,e)*(/[?&]oldnoon/.test(location.search)?1:1-0.22*smooth(0.3,0.85,e));   /* Dec 20: midday highlights were blown out; dawn/dusk untouched */sun.color.copy(K.sunDusk).lerp(K.sunNoon,smooth(0,0.45,e));}
   else{dir.set(-Math.cos(a)*0.8,(-e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.34*L.sun*smooth(0,0.22,-e);sun.color.copy(K.moon);}
   dir.normalize();sun.position.set(player.x+dir.x*30,player.y+dir.y*30,player.z+dir.z*30);sun.target.position.set(player.x,player.y,player.z);
   sun.intensity*=1-0.7*W.I;
-  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I);sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
+  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I)*(1-0.08*smooth(0.3,0.85,Math.max(0,e)));sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
@@ -10436,7 +10463,8 @@ const GR=(()=>{
   const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
-  const build=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
+  const build=(ci,cj)=>{window.__noDeck=true;try{return build_(ci,cj);}finally{window.__noDeck=false;}};   /* Dec 20: grass ignores bridge decks (it grew in mid-air) */
+const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
@@ -10446,7 +10474,7 @@ const GR=(()=>{
       /* Dec 19: hide hard seams. Grass grows full and tall where ground meets something: water (bank), the foot of a rock wall or gorge side (foot),
          a cliff lip (lip) and around rocks, cabins and structures (skirt). ?barebanks: old behaviour */
       let bank=false,foot=false;let onRiv=false;try{const rv=WORLD_&&WORLD_.riverAt?WORLD_.riverAt(x,z):null;onRiv=!!(rv&&!rv.pond&&rv.dd<3.5);}catch(_){}   /* rivers and gorges only: ponds and valley pools stay as they are */
-      if(!BAREB){if(onRiv)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]]){for(const rr_ of[1.1,2.3]){const wa=waterAt(x+dx*rr_,z+dz*rr_);if(wa!==null&&h>wa-0.2&&h<wa+3.5){bank=true;break;}}if(bank)break;}
+      if(!BAREB){if(onRiv)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]]){for(const rr_ of[1.1,2.3]){const wa=waterAt(x+dx*rr_,z+dz*rr_);if(wa!==null&&h>wa+0.12&&h<wa+3.5){bank=true;break;}}if(bank)break;}
         if(GMORE)for(const[dx,dz]of[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])if(heightAt(x+dx,z+dz,'rim')-h>1.0){foot=true;break;}}
       const lush=bank||foot||skirt;
       const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=lush?0.9:GMORE?0.62:0.8;if(sl>slM)continue;

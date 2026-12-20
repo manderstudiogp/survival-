@@ -467,3 +467,9 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Dec 20 b: FIX fence placing froze camera/taps: fence snap ends() measured every placed item in buildkit; bridges threw every frame. Now only fence/gate/post.
 - nightAmt() defined (SKY.U.uNight); it never existed, so night-only features (string lights, low fog night boost) never switched on.
 - BIRDS (models/birdkit.glb: sparrow, robin, blue jay, 1800 tris, wingspan 0.55 m): shader wing flap and fold on landing, daytime flyovers every 20-60 s, each birdhouse draws up to 3 visitors that land on its roof/tray, nearby camp pieces/fences/furniture (80%) or hop on the ground, stay 8-30 s, startle within 2.4 m. ?nobirds.
+
+## Dec 20 c — playtest fixes
+- Midday sun −22% (hemi −8%) (?oldnoon). Bridges scaled 0.55 (?bigbridges). String lights glow brighter as it darkens.
+- Grass: no bank grass at/below waterline (+0.12 m); grass builder ignores bridge decks (__noDeck) — fixes floating grass sheets.
+- Small ponds off the mirror plane: darker body + fake sky sheen/fresnel + ripple glints.
+- Birdhouse berry patch: 6 bushes (2 in winter/snow), 25 s regrow (makeBerryBush, BIRDS PATCH). Wild birds (≤4) land near player in daytime on ground or placed pieces; flyovers more often.
