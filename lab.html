@@ -8519,6 +8519,28 @@ const RING=(()=>{const L=[],SC=0.38;const loc=(it,lx,lz)=>{const c=Math.cos(it.r
         act(){player.seat={sx,sz,face:Math.atan2(cx-sx,cz-sz)};player.pose='sit';player.sitOnLog=true;player.chopTree=null;try{cancelFish();}catch(e){}}});}}
   function tick(dt){for(let i=L.length-1;i>=0;i--){const r=L[i],f=r.f;if(r.it.gone){scene.remove(f.fl);L.splice(i,1);continue;}f.fuel=Math.max(0,f.fuel-dt/(CYCLE*2));f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
   return {add,tick,L,SC,save:()=>L.map(r=>+r.f.fuel.toFixed(3))};})();
+/* ---------- Dec 21 g: FARM (farmkit). A berry bush ripens once a day, a beehive fills with honey every 2 days, counted from when you placed
+   or last picked it (it.hv = day + time, saved with the piece). A few bees circle the hive in daytime. ---------- */
+const FARM=(()=>{const L=[],now=()=>st.day+st.t;const bm=new THREE.PointsMaterial({color:0x2e2212,size:0.035,sizeAttenuation:true});bm.userData.noSnow=true;
+  function add(it,hv){const bee=it.k==='farm_beehive',need=bee?2:1,K=HKITS.farmkit;it.hv=isFinite(hv)&&hv!==null&&hv!==undefined?+hv:now();const f={it,bee,need};
+    const left=()=>Math.max(0,need-(now()-it.hv));f.ready=()=>left()<=0;
+    if(bee){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(21),3));f.pts=new THREE.Points(g,bm);f.pts.frustumCulled=false;f.pts.visible=false;scene.add(f.pts);}
+    else{f.ber=new THREE.Mesh(K.A.farm_berries,kitMatOf('farmkit',K.M));f.ber.castShadow=true;f.ber.visible=f.ready();it.o.add(f.ber);}
+    const when=()=>{const d=left();return d>=1?d.toFixed(1)+' days':Math.max(1,Math.round(d*24))+' h';};
+    inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},lv:'rim',r:1.5,on:()=>!it.gone&&Math.abs(player.y-it.y)<1.5,
+      label:()=>f.ready()?(bee?'Collect honey':'Pick berries'):(bee?'Bees at work · honey in ':'Berries ripen in ')+when(),can:()=>f.ready(),
+      act(){if(!f.ready())return;it.hv=now();if(f.ber)f.ber.visible=false;
+        if(bee){st.hunger=Math.min(100,st.hunger+45);st.energy=Math.min(100,st.energy+25);toast('Warm honey, straight from the comb. The bees need two days to fill it again.',3);}
+        else{st.hunger=Math.min(100,st.hunger+30);st.berries=Math.min(CAP.berries,st.berries+1);toast('Sweet berries from your own bush. More tomorrow.',2.4);}
+        try{saveNow();}catch(e){}}});
+    L.push(f);}
+  let t=0;function tick(dt){t+=dt;for(let i=L.length-1;i>=0;i--){const f=L[i],it=f.it;if(it.gone){if(f.pts){scene.remove(f.pts);f.pts.geometry.dispose();}L.splice(i,1);continue;}
+    if(f.ber){f.ber.visible=f.ready();continue;}
+    const on=nightAmt()<0.4&&(st.snow||0)<0.3&&!((W.I||0)>0.5)&&hyp(it.x-player.x,it.z-player.z)<22;f.pts.visible=on;if(!on)continue;
+    const p=f.pts.geometry.attributes.position,c=Math.cos(it.rot),s=Math.sin(it.rot);for(let k=0;k<7;k++){const a=t*(1.1+k*0.23)+k*2.1,r=0.35+0.28*Math.sin(t*0.7+k*1.9)+0.05*k;   /* loops in front of the landing board */
+      const lx=Math.cos(a)*r,lz=0.5+Math.sin(a)*r*0.7;p.setXYZ(k,it.x+lx*c+lz*s,it.y+0.55+0.22*Math.sin(t*2.3+k*1.3)+0.04*k,it.z-lx*s+lz*c);}
+    p.needsUpdate=true;}}
+  return {add,tick,L};})();
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
     fence_wire:['Wire fence',6,'fence'],gate:['Gate',12,'gate'],fence_post:['Fence post',2,'post'],
@@ -8527,12 +8549,13 @@ const PLACE=(()=>{
     workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55],bear_rug:['Bear rug',8,'furn',0],rug_oval:['Braided oval rug',8,'furn',0],rug_round:['Braided round rug',8,'furn',0],rug_woven:['Woven rug',8,'furn',0],
     /* Dec 20: camp set (campkit) and bridges (bridgekit) */
     camp_swing:['Swinging bench',20,'furn',0.9],camp_firering:['Fire ring and seats',20,'furn',0.3],camp_logshed:['Log storage shed',20,'furn',1.1],camp_chairs:['Chairs and stump table',20,'furn',0.8],camp_lights:['String lights',20,'furn',0],camp_potfire:['Cooking pot over a fire',20,'furn',0.5],camp_barrel:['Storage barrel',20,'furn',0.45],camp_birdhouse:['Birdhouse',20,'furn',0.25],
+    farm_beehive:['Beehive',20,'furn',0.35],farm_berrybush:['Berry bush',10,'furn',0.45],   /* Dec 21 g: farm */
     bridge_plank:['Plank bridge',100,'bridge',0],bridge_trestle:['Trestle bridge',100,'bridge',0],bridge_arched:['Arched rail bridge',100,'bridge',0],bridge_stonearch:['Stone arch bridge',100,'bridge',0],bridge_rope:['Rope bridge',100,'bridge',0],bridge_ropelong:['Long rope bridge',100,'bridge',0],bridge_roperail:['Rope-rail plank bridge',100,'bridge',0],bridge_boulder:['Boulder rope bridge',100,'bridge',0],bridge_stonelog:['Stone and log bridge',100,'bridge',0],bridge_stonefoot:['Log bridge on stones',100,'bridge',0],bridge_slab:['Stone slab crossing',100,'bridge',0],bridge_covered:['Covered bridge',100,'bridge',0]};
-  const KIT=k=>k.startsWith('rug_')?'floorkit':k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
-  const list=[],pend=[];let ready=0;const NKIT=6;
+  const KIT=k=>k.startsWith('farm_')?'farmkit':k.startsWith('rug_')?'floorkit':k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
+  const list=[],pend=[];let ready=0;const NKIT=7;
   const ground=(x,z)=>{let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);y=Math.max(y,FLOORS.yAt(x,z));}catch(e){}return y;};
   const len=(A,k)=>{const g=A[k];g.computeBoundingBox();return [g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z];};
-  function make(k,x,z,y,rot,open){const A=HKITS[KIT(k)].A,M=HKITS[KIT(k)].M;if(!A||!A[k])return null;const mat=kitMatOf(KIT(k),M),d=DEF[k],it={k,x,z,y,rot,open:!!open,cols:[]};
+  function make(k,x,z,y,rot,open,hv){const A=HKITS[KIT(k)].A,M=HKITS[KIT(k)].M;if(!A||!A[k])return null;const mat=kitMatOf(KIT(k),M),d=DEF[k],it={k,x,z,y,rot,open:!!open,cols:[]};
     const[L,D]=len(A,k),c=Math.cos(rot),s=Math.sin(rot);
     if(d[2]==='gate'){/* hinged at its -x end */const piv=new THREE.Group(),o=kitLod(A,k,mat,30);o.position.x=L/2;piv.add(o);piv.position.set(x-c*L/2,y,z+s*L/2);piv.rotation.y=rot-(open?Math.PI/2:0);scene.add(piv);it.o=piv;}
     else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;}
@@ -8545,6 +8568,7 @@ const PLACE=(()=>{
     if(k==='wood_stove'||k==='iron_range')try{STOVE.add(it,y);}catch(e){console.warn('stove',e);}
     if(k==='camp_firering')try{RING.add(it);}catch(e){console.warn('ring',e);}
     if(k==='camp_lights'||k==='camp_potfire'||k==='camp_swing'||k==='camp_chairs')try{GLOWS.add(it);}catch(e){}
+    if(d[2]==='furn'&&k.startsWith('farm_'))try{FARM.add(it,hv);}catch(e){console.warn('farm',e);}
     list.push(it);return it;}
   function gate(it){it.open=!it.open;const piv=it.o;piv.rotation.y=it.rot-(it.open?Math.PI/2:0);
     for(const q of it.cols){const i=colliders.indexOf(q);if(it.open&&i>=0)colliders.splice(i,1);else if(!it.open&&i<0)colliders.push(q);}}
@@ -8616,8 +8640,8 @@ const PLACE=(()=>{
     if(!best){toast('Nothing you built is close enough to take down.',2);return;}const d=DEF[best.k];remove(best);
     const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));toast('Took down the '+d[0].toLowerCase()+'. Sticks back.',2);if(typeof saveNow==='function')saveNow();return true;}
   function load(arr){if(!Array.isArray(arr))return;for(const it of list.slice())remove(it);for(const a of arr)if(DEF[a[0]])pend.push(a);flush();}
-  function flush(){if(!ok())return;for(const a of pend.splice(0))make(a[0],a[1],a[2],a[3],a[4],a[5]);}
-  const save=()=>list.filter(it=>!it.world).map(it=>[it.k,+it.x.toFixed(2),+it.z.toFixed(2),+it.y.toFixed(2),+it.rot.toFixed(3),it.open?1:0]);
+  function flush(){if(!ok())return;for(const a of pend.splice(0))make(a[0],a[1],a[2],a[3],a[4],a[5],a[6]);}
+  const save=()=>list.filter(it=>!it.world).map(it=>[it.k,+it.x.toFixed(2),+it.z.toFixed(2),+it.y.toFixed(2),+it.rot.toFixed(3),it.open?1:0].concat(it.hv!==undefined?[+it.hv.toFixed(3)]:[]));
   /* the cabin builder's pieces from the Hi3D build parts */
   const ROOFS=['roof_shingle','roof_shake','roof_plank','roof_log','roof_tin','roof_tin_patched','roof_tin_strip','roof_tarpaper'],ROOFN={roof_shingle:'Shingles',roof_shake:'Shakes',roof_plank:'Planks',roof_log:'Split logs',roof_tin:'Tin',roof_tin_patched:'Patched tin',roof_tin_strip:'Tin strips',roof_tarpaper:'Tar paper'};
   let roofK='roof_shingle';try{const r=localStorage.getItem('plw-roof-look');if(ROOFS.includes(r))roofK=r;}catch(e){}
@@ -8633,7 +8657,7 @@ const PLACE=(()=>{
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
   kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',A_=>{if(A_&&!A_.__ringSc){A_.__ringSc=1;for(const k of['camp_firering','camp_firering_far'])if(A_[k])A_[k].scale(RING.SC,RING.SC,RING.SC);}ready++;flush();});   /* Dec 20 i: the fire ring was 3.4 m wide with 1.3 m benches */kitGet('bridgekit',A_=>{bridgeScale(A_);ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
-  kitGet('floorkit',()=>{ready++;flush();});
+  kitGet('floorkit',()=>{ready++;flush();});kitGet('farmkit',()=>{ready++;flush();});
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
   function gBare(x,z){return (WORLD_&&WORLD_.gridH)?WORLD_.gridH(x,z):ground(x,z);}
@@ -10313,7 +10337,7 @@ function packExtras(ax,az){let n=0;const take=(arr,kind)=>{for(const o of arr.sl
     CAMP.extra.push(kind==='fire'?['fire',+(o.x-ax).toFixed(2),+(o.z-az).toFixed(2),+o.fuel.toFixed(3)]:['tent',+(o.x-ax).toFixed(2),+(o.z-az).toFixed(2),+o.t.rotation.y.toFixed(3)]);
     o.gone=true;o.col.r=0;scene.remove(kind==='fire'?o.g:o.t);arr.splice(arr.indexOf(o),1);n++;}};
   take(EXTRA.fires,'fire');take(EXTRA.tents,'tent');
-  for(const it of PLACE.list.slice()){if(hyp(it.x-ax,it.z-az)>30||PLACE.DEF[it.k][2]!=='furn')continue;   /* camp essentials only: furniture and log piles, not fences */let inCab=false;try{inCab=CABINKIT.isSheltered(it.x,it.z)||it.y-heightAt(it.x,it.z,'rim')>0.3;}catch(e){}if(inCab)continue;
+  for(const it of PLACE.list.slice()){if(hyp(it.x-ax,it.z-az)>30||PLACE.DEF[it.k][2]!=='furn'||it.k.startsWith('farm_'))continue;   /* hives and bushes stay where they grow */   /* camp essentials only: furniture and log piles, not fences */let inCab=false;try{inCab=CABINKIT.isSheltered(it.x,it.z)||it.y-heightAt(it.x,it.z,'rim')>0.3;}catch(e){}if(inCab)continue;
     CAMP.extra.push(['pl',+(it.x-ax).toFixed(2),+(it.z-az).toFixed(2),+it.rot.toFixed(3),it.k]);PLACE.remove(it);n++;}
   return n;}
 const PACKN=e=>e[0]==='fire'?'Campfire':e[0]==='tent'?'Tent':(PLACE.DEF[e[4]]||['Piece'])[0];
@@ -10346,7 +10370,7 @@ function unpackExtras(ax,az){if(!CAMP.extra.length)return 0;const r0=player.rot,
 {const _cc=confirmCampPlace;confirmCampPlace=function(){const had=CAMP.extra.length;_cc();if(CAMP.state==='set'&&had){const n=unpackExtras(FIRE.x,FIRE.z);if(n)setTimeout(()=>toast('Camp pitched, and your '+n+' built piece'+(n>1?'s are':' is')+' set up around it.',3),1200);}};}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r)||ringNear(x,z,r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r)||STOVE.near(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
-function extraTick(dt){try{RING.tick(dt);}catch(e){}try{FLOORS.tick(dt);}catch(e){}const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
+function extraTick(dt){try{RING.tick(dt);}catch(e){}try{FLOORS.tick(dt);}catch(e){}try{FARM.tick(dt);}catch(e){}const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
 /* Dec 17: the fire that lights, glows and melts snow is the lit fire nearest you (the spawn fire or one you built) */
 function activeFire(){let best=null,bd=1e9;if(st.fuel>0){best={x:FIRE.x,z:FIRE.z,fuel:st.fuel};bd=hyp(player.x-FIRE.x,player.z-FIRE.z);}
   if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(f.fuel>0){const d=hyp(player.x-f.x,player.z-f.z);if(d<bd){bd=d;best={x:f.x,z:f.z,fuel:f.fuel};}}
@@ -10531,9 +10555,10 @@ const BTB={on:false,t:0,key:null};
   const FURN=['bed','wood_stove','iron_range','table_lantern','side_table','chair','stool','bear_rug','rug_oval','rug_round','rug_woven','chest','shelf','hutch','workbench','wall_rack','log_pile'].filter(k=>PD[k]).map(pl)
     .concat([['','seat','Log seat','sit by the fire',10,()=>{if(st.sticks<10){toast('A log seat needs 10 sticks.',1.6);return;}const x=player.x+Math.sin(player.rot)*1.4,z=player.z+Math.cos(player.rot)*1.4;if(blocked(x,z,0.3,'rim')){toast('No room here.',1.4);return;}st.sticks-=10;makeSeat(x,z,player.rot+Math.PI/2);toast('A new log seat.',1.4);}]]);
   /* Dec 20: camp set and bridges, with picture icons rendered from the models */
-  for(const k of Object.keys(PD))if(/^(camp_|bridge_|rug_)/.test(k))ICON[k]='<img src="models/icons/'+k+'.png" alt="" loading="lazy">';
+  for(const k of Object.keys(PD))if(/^(camp_|bridge_|rug_|farm_)/.test(k))ICON[k]='<img src="models/icons/'+k+'.png" alt="" loading="lazy">';
   const CDESC={camp_swing:'sit and swing',camp_firering:'stone ring, two log seats',camp_logshed:'roofed log rack',camp_chairs:'two chairs, stump table',camp_lights:'glows at night',camp_potfire:'tripod and pot',camp_barrel:'storage',camp_birdhouse:'birds will visit'};
   const CAMP=['camp_firering','camp_chairs','camp_swing','camp_lights','camp_potfire','camp_logshed','camp_barrel','camp_birdhouse'].filter(k=>PD[k]).map(k=>{const q=pl(k);q[3]=CDESC[k]||q[3];return q;});
+  const FDESC={farm_beehive:'honey every 2 days',farm_berrybush:'berries once a day'},FARMP=['farm_beehive','farm_berrybush'].filter(k=>PD[k]).map(k=>{const q=pl(k);q[3]=FDESC[k];return q;});
   const BRIDGES=Object.keys(PD).filter(k=>PD[k][2]==='bridge').map(k=>{const q=pl(k);q[3]=(k==='bridge_covered'?'roofed, ':'')+'walk across, spans a stream';return q;});
   const FENCE=['fence_rail','fence_split_rail','fence_picket','fence_board','fence_wire','gate','fence_post'].filter(k=>PD[k]).map(pl);
   const PIECES=[['1','short','Short log','1.2 m',C_.logShort,()=>CABINKIT.craft('short')],['2','medium','Medium log','2.4 m',C_.logMedium,()=>CABINKIT.craft('medium')],
@@ -10549,7 +10574,7 @@ const BTB={on:false,t:0,key:null};
   const el=document.createElement('div');el.id='bm';el.hidden=true;
   el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
     '<div class="bmBody"><div class="bmMain"><h5>Pieces</h5><div class="bmGrid">'+PIECES.map((q,i)=>card(q,i,'p')).join('')+'</div>'+
-    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Camp <small>20 sticks each</small></h5><div class="bmGrid">'+CAMP.map((q,i)=>card(q,i,'c')).join('')+'</div>'+'<h5>Bridges <small>walk across · they rest on both banks</small></h5><div class="bmGrid">'+BRIDGES.map((q,i)=>card(q,i,'b')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
+    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Camp <small>20 sticks each</small></h5><div class="bmGrid">'+CAMP.map((q,i)=>card(q,i,'c')).join('')+'</div>'+'<h5>Farm <small>stays put when you pack up camp</small></h5><div class="bmGrid">'+FARMP.map((q,i)=>card(q,i,'g')).join('')+'</div>'+'<h5>Bridges <small>walk across · they rest on both banks</small></h5><div class="bmGrid">'+BRIDGES.map((q,i)=>card(q,i,'b')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
     '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Roof look</h5><div class="bmRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
     '<div class="bmFoot">Pick something, point where it goes, then click or press <kbd>E</kbd>. It stays selected after each one: keep placing, or press <kbd>Esc</kbd> to stop. While building, keys <kbd>1</kbd>–<kbd>0</kbd> switch pieces. <kbd>G</kbd> opens this menu.</div></div>';
   document.body.appendChild(el);
@@ -10571,7 +10596,7 @@ body.menuOpen #bm,body.photoMode #bm{display:none!important}
 #bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmC img{width:64px;height:44px;object-fit:contain;display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}#bm .bmRoof{display:flex;flex-wrap:wrap;gap:4px}#bm .bmRoof button{padding:5px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;font:600 12px Nunito,sans-serif;cursor:pointer}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
 #bm .bmActs button:hover{background:rgba(183,215,208,.14)}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
 #bm .bmFoot{margin-top:12px;font:600 12px/1.5 Nunito,sans-serif;opacity:.75}`;document.head.appendChild(st_);
-  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE,c:CAMP,b:BRIDGES};let downArm=0;
+  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE,c:CAMP,b:BRIDGES,g:FARMP};let downArm=0;
   const paintRoof=()=>el.querySelectorAll('[data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===PLACE.roof()));
   const paint=()=>{paintRoof();const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
     $('bmInv').innerHTML=[['Sticks',st.sticks],['Logs (5 sticks each)',st.logs],['Flint',st.flint||0],['Fiber',st.fiber||0],['Axe',st.axe?'yes':'no']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
@@ -11077,7 +11102,7 @@ function grassTick(dt){if(GR)GR.tick(dt);if(DRESS)DRESS.tick(dt);}
 /* ---------- Dec 21 g: DRESS. Small things on the ground round the player: pebbles, clods and rocks on the paths and gravel, tufts along a
    path's edge (pathkit). One instanced mesh per piece; ground cells are worked out once and cached. ?nodress: off ---------- */
 const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const CELL=6,R=isTouch?20:30,cells=new Map(),IM={},KIT={};
-  const MAXN=700,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9;const c_=new THREE.Color();
+  const MAXN=700,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9,snowy=false;const c_=new THREE.Color();
   const addKit=(name,re)=>kitGet(name,(A,M)=>{if(!A)return;for(const k in A){if(!re.test(k))continue;const m=new THREE.InstancedMesh(A[k],kitMatOf(name,M),MAXN);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=!isTouch&&/^rock/.test(k);scene.add(m);IM[k]=m;}clear();});
   addKit('pathkit',/./);
   /* what the ground is, by the same colours the ground texture uses: 1 dirt path, 2 pale gravel, 3 leaf litter (rust/birch), 0 the rest */
@@ -11108,12 +11133,16 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
   function tick(dt){if((acc-=dt)>0)return;acc=0.15;const pi=Math.floor(player.x/CELL),pj=Math.floor(player.z/CELL),K=Math.ceil(R/CELL);const want=[];
     for(let j=pj-K;j<=pj+K;j++)for(let i=pi-K;i<=pi+K;i++){const d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);if(d<R+CELL&&!cells.has(i+','+j))want.push([d,i,j]);}
     if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of want.slice(0,cells.size?3:30))cells.set(i+','+j,build(i,j));dirty=true;}
-    if(!dirty&&hyp(player.x-lx,player.z-lz)<2)return;dirty=false;lx=player.x;lz=player.z;
+    {const sn=(st.snow||0)>0.3;if(sn!==snowy){snowy=sn;dirty=true;}}if(!dirty&&hyp(player.x-lx,player.z-lz)<2)return;dirty=false;lx=player.x;lz=player.z;
     if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z)>R*2)cells.delete(k);}
     for(const k in IM)IM[k].count=0;
-    for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN)continue;const d=hyp(e[2]-player.x,e[3]-player.z);if(d>R)continue;
+    for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN||(snowy&&e[0].startsWith('flower_')))continue;const d=hyp(e[2]-player.x,e[3]-player.z);if(d>R)continue;
       if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);}   /* the last quarter grows in as you come closer */
     for(const k in IM)IM[k].instanceMatrix.needsUpdate=true;}
+  /* meadow flowers: drifts of one or two kinds on open green ground, none in snow */
+  addKit('farmkit',/^flower_/);const FK=['flower_daisy','flower_gold','flower_poppy','flower_blue','flower_lupine'];
+  extra=(x,z,h,sl,kd,r1,r2,r3,rr)=>{if(kd!==0||sl>0.45||(WORLD_&&WORLD_.snowY&&h>WORLD_.snowY(x,z)-3))return null;const p=noise(x*0.55+31,z*0.55-17)+0.35*noise(z*1.7,x*1.7);if(p<0.55||r1>0.1+0.3*Math.min(1,(p-0.55)*1.6))return null;
+    const w=Math.floor((noise(x*0.21-9,z*0.21+5)+1.5)*1.9+(r2<0.22?1:0));return [FK[((w%5)+5)%5],1.15+0.5*r3];};
   return {tick,clear,cells,IM,kind,addKit,setExtra:f=>{extra=f;clear();}};})();
 /* Dec 21 g: plank floor in every closed cabin room (covers grass, rocks and the ground texture inside): floorkit's two 1.2 m plank tiles,
    stretched a little so whole tiles fill the room, boards along the longer side. yAt: floor height, so you, rugs and furniture stand on it.
