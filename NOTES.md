@@ -572,3 +572,7 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - New post-pass shafts: the view ray is marched (12 jittered steps) through the sun's shadow map (sunVis(), #include <packing>), so beams fall through canopy gaps from any camera angle, soft-edged. Strength: a touch at clear midday, more at low sun and in haze/low fog. Uniforms shaft/warm/shOn/tShadow/shMat; ?noshafts off.
 - Warm sun on the ground: 5-tap shadow lookup at each ground pixel; sunlit ground tinted warm (1.09,1.03,0.93), shade slightly cool; fades past 25-60 m.
 - NEXT (Blender chat): waterfall + pool + outflow stream rebuild (user screenshot: blocky falling water, doesn't land in the pool, puddles overlap, stream not attached). Add to the Dec 21 e list.
+
+## Dec 21 g - building the "Dec 21 e" list
+- Blender scripts live in tools/blender/ and run anywhere: `pip install bpy` (5.3) then `python3 tools/blender/<x>.py <out>`, or paste into the Mac's Blender. No file transfer from the Mac needed.
+- 1 Grass DONE: tools/blender/grass_cards.py -> models/grass_cards.png. Four slim folded-blade clumps (light/dark half per blade), none cut off at the card edge, all 4 are meadow clumps. Same layout and mean grey as before, no game code change.
