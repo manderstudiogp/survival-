@@ -4847,7 +4847,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["artkit", "birdkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -8622,6 +8622,161 @@ const BIRDS=(()=>{if(/[?&]nobirds/.test(location.search))return null;const L=[],
         const near=hyp(m.position.x-player.x,m.position.z-player.z)<2.4&&Math.abs(m.position.y-player.y)<3;
         if(b.t>b.leaveAt||near||!day){b.mode='fly';b.spot=null;b.pass=true;b.to=far(m.position,12);b.v.set(0,2.5,0);b.t=0;}}}}
   return {tick,list:L,n:()=>L.length,loaded:()=>!!A,spots,_st:()=>spawnT};})();
+/* ---------- Dec 20 d: CATS (models/catkit.glb: 3 adults + 3 kittens, Hi3D, packed by cat_pack.py; rig joints found by
+   cat_joints.py and stored in each mesh's extras.rig). Rig per the owner's schematic: root at the hips, 4-bone spine to the chest,
+   neck, head, two ears, 8-bone tail, four 4-bone legs (shoulder/hip, elbow/knee, wrist/hock, paw). Skin weights are made here
+   (nearest bone segments, side and region rules). Poses are the schematic's 23 names; gaits are procedural; ground contact is
+   found from bone spheres each frame. Step 1: Look Lab / Visual Lab only (Cats section). ?nocats: off ---------- */
+const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
+  const NAMES={cat_tabby:'Tabby',cat_ginger:'Ginger',cat_black:'Black',kit_tabby:'Tabby kitten',kit_ginger:'Ginger kitten',kit_black:'Black kitten'};
+  const A={},RIG={};let MAT=null,ld=0;const L=[],wait=[];
+  function load(cb){if(MAT){cb();return;}wait.push(cb);if(ld)return;ld=1;
+    withGLTF(()=>mLoad('catkit',g=>{g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;RIG[o.name]=o.userData.rig;if(!MAT){const m=o.material;
+      MAT=new THREE.MeshPhongMaterial({map:m.map,shininess:4,specular:0x111111,skinning:true});if(MAT.map)MAT.map.encoding=THREE.LinearEncoding;}}});
+      for(const f of wait.splice(0))try{f();}catch(e){console.warn('cats',e);}},undefined,e=>console.warn('catkit',e)));}
+  const V3=(a)=>new THREE.Vector3(a[0],a[1],a[2]);
+  const SP=['s1','s2','s3','s4'],TL=['t0','t1','t2','t3','t4','t5','t6','t7'],LEGS=['fL','fR','rL','rR'];
+  function build(name){const r=RIG[name],H=r.H,B={},segs=[],list=[];
+    const mk=(n,p,par)=>{const b=new THREE.Bone();b.name=n;b.userData.p=p.clone();if(par){b.position.subVectors(p,par.userData.p);par.add(b);}else b.position.copy(p);B[n]=b;list.push(b);return b;};
+    const sp=r.spine.map(V3),root=mk('root',sp[0]),hips=mk('hips',sp[0],root);
+    let pr=hips;SP.forEach((n,i)=>{pr=mk(n,sp[i+1],pr);});
+    const neck=mk('neck',V3(r.neck),B.s4),head=mk('head',V3(r.head),neck),hp=V3(r.head);
+    for(const s of['L','R']){const e=V3(r['ear'+s]);mk('ear'+s,hp.clone().lerp(e,0.55),head);segs.push(['ear'+s,B['ear'+s].userData.p,e]);}
+    const tp=r.tail.map(V3);pr=hips;TL.forEach((n,i)=>{pr=mk(n,tp[Math.min(i,tp.length-1)],pr);});
+    for(const k of LEGS){const j=r[k].map(V3);pr=k[0]==='f'?B.s4:hips;for(let i=0;i<4;i++)pr=mk(k+i,j[i],pr);
+      for(let i=0;i<4;i++)segs.push([k+i,j[i],i<3?j[i+1]:j[3].clone().add(new THREE.Vector3(0,0,0.06*H))]);}
+    segs.push(['hips',sp[0],sp[1]]);for(let i=0;i<4;i++)segs.push([SP[i],sp[i+1],i<3?sp[i+2]:V3(r.neck)]);
+    segs.push(['neck',V3(r.neck),hp]);segs.push(['head',hp,V3(r.nose)]);
+    for(let i=0;i<8;i++){const a=tp[Math.min(i,tp.length-1)],b=i<tp.length-1?tp[i+1]:a.clone().add(a.clone().sub(tp[tp.length-2]).multiplyScalar(0.5));segs.push([TL[i],a,b]);}
+    /* skin weights: 4 nearest allowed segments, w = 1/d^4 */
+    const geo=A[name].clone(),P=geo.attributes.position,n=P.count,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
+    const idx={};list.forEach((b,i)=>idx[b.name]=i);const v=new THREE.Vector3(),q=new THREE.Vector3(),ab=new THREE.Vector3();
+    const t0z=tp[0].z+0.02*r.L,earY=hp.y+0.25*(V3(r.earL).y-hp.y),xs=0.012*H;
+    for(let k=0;k<n;k++){v.fromBufferAttribute(P,k);const best=[];
+      for(const [bn,a,b] of segs){const c=bn[0];
+        if((bn[0]==='f'||bn[0]==='r')&&bn.length===3){const side=bn[1]==='L'?1:-1;if(side*v.x<-xs)continue;const top=B[bn.slice(0,2)+'0'].userData.p;if(v.y>top.y+0.06*H)continue;}
+        if(c==='t'&&v.z>t0z)continue;if(c==='e'&&(v.y<earY||(bn==='earL'?v.x<-xs:v.x>xs)))continue;
+        ab.subVectors(b,a);const t=Math.max(0,Math.min(1,q.subVectors(v,a).dot(ab)/(ab.lengthSq()||1)));q.copy(a).addScaledVector(ab,t);
+        const d=v.distanceTo(q)+0.004*H;best.push([idx[bn],1/(d*d*d*d)]);}
+      best.sort((x,y)=>y[1]-x[1]);let s=0;for(let i=0;i<4&&i<best.length;i++)s+=best[i][1];
+      for(let i=0;i<4;i++){const e=best[i];si[k*4+i]=e?e[0]:0;sw[k*4+i]=e?e[1]/s:0;}}
+    geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));
+    const sm=new THREE.SkinnedMesh(geo,MAT);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;sm.add(root);sm.updateMatrixWorld(true);sm.bind(new THREE.Skeleton(list));
+    return {sm,B,H,Lm:r.L,name};}
+  /* ---------- poses (radians; +x on a leg swings the paw back, +x on the tail lifts it, +x on the head nods it down) ---------- */
+  const SIT={root:[-0.5],s:[-0.04,-0.04,-0.04,-0.04],neck:[0.15],head:[0.3],fL:[0.5,0,0,0],fR:[0.5,0,0,0],rL:[-1.25,3.0,-2.6,0.3],rR:[-1.25,3.0,-2.6,0.3],tail:[-0.1,1.4]};
+  const ext=(b,o)=>Object.assign({},b,o);
+  const POSES={
+    idle_stand:{label:'Idle stand',tail:[0.2,0.15]},
+    stand:{label:'Stand',tail:[0.1,0]},
+    alert_stand:{label:'Alert stand',neck:[-0.25],head:[-0.1],tail:[0.9,0],ears:[0.25,0]},
+    idle_sit:ext(SIT,{label:'Idle sit',head:[0.38,0.35]}),
+    sit:ext(SIT,{label:'Sit'}),
+    alert_sit:ext(SIT,{label:'Alert sit',neck:[0.05],head:[0.3],ears:[0.25,0],tail:[-0.3,0.9]}),
+    perch:ext(SIT,{label:'Perch (rock sit)',tail:[-1.2,0.2],head:[0.5,-0.2]}),
+    loaf:{label:'Loaf (resting)',fL:[-0.3,1.9,0.25,0],fR:[-0.3,1.9,0.25,0],rL:[-1.35,2.7,-1.4,0],rR:[-1.35,2.7,-1.4,0],head:[0.1],tail:[-0.1,1.3]},
+    sleep:{label:'Sleep (curled)',root:[0,0,1.5],sy:0.28,neck:[0,0.45],head:[0.15,0.35],fL:[-0.7,1.2,0,0],fR:[-0.7,1.2,0,0],rL:[-0.9,1.3,-0.4,0],rR:[-0.9,1.3,-0.4,0],tail:[0,1.6],ears:[-0.35,0]},
+    groom:ext(SIT,{label:'Groom (paw)',head:[0.75,0.45],fR:[-1.1,-1.3,0.6,0]}),
+    stretch:{label:'Stretch',root:[0.42],fL:[-1.35,0.2,0.4,0],fR:[-1.35,0.2,0.4,0],rL:[-0.42,0,0,0],rR:[-0.42,0,0,0],neck:[-0.3],head:[-0.45],tail:[1.0,0]},
+    reach:ext(SIT,{label:'Reach / play',fR:[-2.1,0.5,0.6,0],neck:[0],head:[-0.15],tail:[0.1,0.4]}),
+    swipe:ext(SIT,{label:'Play (swipe)',root:[-0.85],fL:[-0.6,-0.4,0.3,0],fR:[-1.6,0.4,0.4,0],neck:[0.1],head:[0.1],rL:[-0.6,1.7,-1.1,0.3],rR:[-0.6,1.7,-1.1,0.3],tail:[-0.4,0.6]}),
+    hiss:{label:'Hiss / startled',s:[-0.45,-0.3,0.3,0.45],neck:[0.35],head:[-0.35],ears:[-1.0,0.3],tail:[1.4,0],tailCurl:0.25,fL:[-0.05,0,0,0],fR:[-0.05,0,0,0],puff:1.12},
+    roll:{label:'Kitten (play / roll)',root:[0,0,3.0],fL:[-0.9,-0.9,0.4,0],fR:[-0.5,-1.2,0.4,0],rL:[-0.9,1.0,-0.5,0],rR:[-0.6,1.2,-0.5,0],head:[-0.3,0.3],tail:[0,0.9]},
+    /* gaits (looping) */
+    walk:{label:'Walk',gait:'walk',spd:0.45,tail:[0.15,0]},
+    idle_walk:{label:'Idle walk',gait:'walk',spd:0.3,tail:[0,0],head:[0.15]},
+    alert_walk:{label:'Alert walk (tail up)',gait:'walk',spd:0.45,tail:[1.4,0],tailCurl:0.35,neck:[-0.2],ears:[0.2,0]},
+    log:{label:'Log traverse',gait:'walk',spd:0.3,narrow:1,head:[0.35],tail:[0.1,0]},
+    stalk:{label:'Low stalk',gait:'walk',spd:0.2,fL:[0.55,-1.1,0.55,0],fR:[0.55,-1.1,0.55,0],rL:[-0.75,1.45,-0.7,0],rR:[-0.75,1.45,-0.7,0],neck:[0.35],head:[-0.35],tail:[-0.05,0],ears:[-0.3,0]},
+    trot:{label:'Trot / canter',gait:'trot',spd:1.1,tail:[0.25,0]},
+    run:{label:'Run / sprint',gait:'run',spd:2.6,tail:[0.35,0],ears:[-0.3,0],neck:[0.1]}};
+  const KEYS=Object.keys(POSES);
+  const EM={curious:['?','#f2c94c'],scared:['!','#eb5757'],mad:['#','#d0482f'],sleepy:['z','#8fb3ff'],happy:['\u2665','#f28cb1'],fish:['~','#6fcfe0']};
+  const emTex={};function emote(k){if(emTex[k])return emTex[k];const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+    x.fillStyle='rgba(255,255,255,.92)';x.beginPath();x.arc(32,28,24,0,7);x.fill();x.beginPath();x.moveTo(24,48);x.lineTo(32,60);x.lineTo(38,48);x.fill();
+    x.fillStyle=EM[k][1];x.font='bold 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(EM[k][0],32,30);
+    const t=new THREE.CanvasTexture(c);return emTex[k]=t;}
+  /* ---------- a cat ---------- */
+  function spawn(name,x,z,yaw,pose){const c={name,x,z,yaw:yaw||0,pose:pose||'idle_stand',from:null,blend:1,t:Math.random()*9,ph:0,g:new THREE.Group(),ok:false,em:null,emT:0,path:null,bones:null};
+    c.g.position.set(x,heightAt(x,z,'rim'),z);scene.add(c.g);L.push(c);
+    load(()=>{if(!c.g.parent)return;const R=build(name);Object.assign(c,R);c.g.add(c.sm);c.ok=true;});return c;}
+  function remove(c){scene.remove(c.g);const i=L.indexOf(c);if(i>=0)L.splice(i,1);}
+  function setPose(c,k,now){if(!POSES[k]||c.pose===k)return;c.prev=c.ok&&!now?snap(c):null;c.pose=k;c.blend=c.ok&&!now?0:1;}
+  const tmp=new THREE.Vector3();
+  /* target rotations for all bones from a pose (+ gait / idle motion), as {bone:[x,y,z]} */
+  function target(c,P,t){const o={},add=(b,r)=>{const a=o[b]||(o[b]=[0,0,0]);for(let i=0;i<3;i++)a[i]+=(r&&r[i])||0;};
+    if(P.root)add('root',P.root);if(P.s)SP.forEach((b,i)=>add(b,[P.s[i],P.s[i]&&0]));
+    if(P.sy)SP.forEach(b=>add(b,[0,P.sy,0]));
+    if(P.neck)add('neck',P.neck);if(P.head)add('head',P.head);
+    for(const s of['L','R']){const e=P.ears||[0,0];add('ear'+s,[e[0],0,(s==='L'?-1:1)*e[1]]);}
+    const tl=P.tail||[0,0],cu=P.tailCurl||0;TL.forEach((b,i)=>add(b,[i===0?tl[0]:cu*(i/7)-(i<3?0.08:0),tl[1]/8,0]));
+    for(const k of LEGS){const a=P[k]||[0,0,0,0];for(let i=0;i<4;i++)add(k+i,[a[i]||0,0,0]);if(P.narrow)add(k+'0',[0,0,(k[1]==='L'?-1:1)*0.12]);}
+    /* idle life: breathing, tail sway, ear flicks */
+    const br=Math.sin(t*(P===POSES.sleep?1.6:2.6));add('s2',[0.015*br]);add('s3',[-0.015*br]);
+    TL.forEach((b,i)=>add(b,[0,0.06*Math.sin(t*1.3-i*0.5)*(P.gait?0.5:1),0]));
+    if(c.flick>0){add(c.flickE,[-0.5,0,0]);}
+    const J=c.adj||LAB_.adj;if(J)for(const g in J){const v=J[g];if(!v)continue;   /* lab pose editor offsets */
+      if(g==='spX')SP.forEach(b=>add(b,[v/4]));else if(g==='spY')SP.forEach(b=>add(b,[0,v/4]));else if(g==='earX'){add('earL',[v]);add('earR',[v]);}
+      else if(g==='tlX')add('t0',[v]);else if(g==='tlY')TL.forEach(b=>add(b,[0,v/8]));else if(g==='tlC')TL.forEach((b,i)=>add(b,[v*i/7]));
+      else{const m=g.match(/^(\w+?)([XYZ])$/);if(m)add(m[1],[m[2]==='X'?v:0,m[2]==='Y'?v:0,m[2]==='Z'?v:0]);}}
+    if(P.gait){const ph=c.ph,leg=(k,p,A,flex)=>{const u=Math.sin(2*Math.PI*(ph+p)),cs=Math.cos(2*Math.PI*(ph+p));   /* swing (paw moving forward) gets the lift */
+        if(k[0]==='f'){const sw=Math.max(0,-cs);add(k+'0',[A*u]);add(k+'1',[0.3*flex*sw]);add(k+'2',[1.2*flex*sw]);}else{const sw=Math.max(0,cs);add(k+'0',[-A*u]);add(k+'1',[0.6*flex*sw]);add(k+'2',[-0.9*flex*sw]);}};
+      if(P.gait==='walk'){leg('rL',0,0.38,0.55);leg('fL',0.25,0.38,0.55);leg('rR',0.5,0.38,0.55);leg('fR',0.75,0.38,0.55);add('s2',[0,0.06*Math.sin(2*Math.PI*ph),0]);add('head',[0,-0.04*Math.sin(2*Math.PI*ph),0]);}
+      else if(P.gait==='trot'){leg('fL',0,0.5,0.7);leg('rR',0,0.5,0.7);leg('fR',0.5,0.5,0.7);leg('rL',0.5,0.5,0.7);}
+      else{leg('rL',0,0.85,0.9);leg('rR',0.08,0.85,0.9);leg('fL',0.5,0.9,1.0);leg('fR',0.58,0.9,1.0);const f=Math.sin(2*Math.PI*(ph+0.25));SP.forEach(b=>add(b,[0.09*f]));add('neck',[-0.08*f]);add('head',[0.06*f]);}}
+    return o;}
+  function snap(c){const o={};for(const n in c.B){const r=c.B[n].rotation;o[n]=[r.x,r.y,r.z];}return o;}
+  const CONT=[['fL3',0.025],['fR3',0.025],['rL3',0.025],['rR3',0.025],['fL2',0.04],['fR2',0.04],['rL2',0.05],['rR2',0.05],['hips',0.3],['s2',0.32],['s4',0.3],['head',0.2],['t2',0.05],['t5',0.04],['neck',0.2]];
+  function tick(dt){for(const c of L){if(!c.ok)continue;c.t+=dt;const P=POSES[c.pose];
+      if(c.flick>0)c.flick-=dt;else if(Math.random()<dt*0.12){c.flick=0.18;c.flickE=Math.random()<0.5?'earL':'earR';}
+      const SPD=LAB_.spd||1;if(P.gait){const stride=c.Lm*(P.gait==='run'?1.6:P.gait==='trot'?0.95:0.7)*(c.sc||1);c.ph=(c.ph+dt*SPD*P.spd/stride)%1;
+        if(c.path){c.pa=(c.pa||0)+dt*SPD*P.spd/c.path.r;const a=c.pa;c.x=c.path.x+Math.cos(a)*c.path.r;c.z=c.path.z+Math.sin(a)*c.path.r;c.yaw=-a;}}
+      const T=target(c,P,c.t);c.blend=Math.min(1,c.blend+dt*2.5);const k=c.blend*c.blend*(3-2*c.blend);
+      for(const n in c.B){const b=c.B[n],t=T[n]||[0,0,0],f=c.prev&&c.prev[n]||[0,0,0];b.rotation.set(f[0]+(t[0]-f[0])*k,f[1]+(t[1]-f[1])*k,f[2]+(t[2]-f[2])*k);}
+      if(c.blend>=1)c.prev=null;
+      const pf=P.puff||1;c.B.s2.scale.setScalar(1+(pf-1)*k);c.B.s3.scale.setScalar(1+(pf-1)*k);
+      c.g.position.set(c.x,heightAt(c.x,c.z,'rim'),c.z);c.g.rotation.y=c.yaw;c.sm.position.y=0;c.g.updateMatrixWorld(true);
+      let mn=1e9;for(const [bn,r] of CONT){c.B[bn].getWorldPosition(tmp);mn=Math.min(mn,tmp.y-c.g.position.y-r*c.H);}
+      c.sm.position.y=-mn;
+      if(c.em){c.emT-=dt;c.B.head.getWorldPosition(tmp);c.em.position.set(tmp.x,tmp.y+c.H*0.9,tmp.z);c.em.material.opacity=Math.min(1,c.emT);if(c.emT<=0){scene.remove(c.em);c.em=null;}}
+      if(c.helper)c.helper.updateMatrixWorld(true);}}
+  function say(c,k,s){if(!EM[k])return;if(c.em)scene.remove(c.em);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emote(k),transparent:true,depthTest:false}));
+    sp.scale.setScalar(0.22);sp.renderOrder=9;scene.add(sp);c.em=sp;c.emT=s||3;}
+  /* ---------- lab: Cats section (Look Lab / Visual Lab) ---------- */
+  const LAB_={c:null,all:[],adj:{},spd:1};
+  function labSpot(){const dx=camera.position.x-player.x,dz=camera.position.z-player.z,d=Math.hypot(dx,dz)||1;return {x:player.x+dx/d*1.6,z:player.z+dz/d*1.6,yaw:Math.atan2(dx,dz)+Math.PI/2};}
+  function labPick(name){for(const c of LAB_.all)remove(c);LAB_.all=[];const pose=LAB_.c?LAB_.c.pose:'idle_stand';if(LAB_.c)remove(LAB_.c);const s=labSpot();LAB_.c=spawn(name,s.x,s.z,s.yaw,pose);labPath();try{localStorage.setItem('plw-lab-cat',name);}catch(e){}}
+  function labPath(){const c=LAB_.c;if(!c)return;const P=POSES[c.pose];c.path=P.gait&&LAB_.move?{x:c.x,z:c.z,r:P.gait==='run'?2.4:1.3}:null;}
+  function labUI(){const el=document.getElementById('labCat');if(!el)return setTimeout(labUI,800);
+    el.innerHTML=Object.keys(NAMES).map(n=>`<button data-cat="${n}">${NAMES[n]}</button>`).join('')+'<button data-cat="*">Line up all</button><button data-cat="-">Remove</button>';
+    el.onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;const n=b.dataset.cat;
+      if(n==='-'){if(LAB_.c)remove(LAB_.c);LAB_.c=null;for(const c of LAB_.all)remove(c);LAB_.all=[];return;}
+      if(n==='*'){if(LAB_.c)remove(LAB_.c);LAB_.c=null;for(const c of LAB_.all)remove(c);const s=labSpot(),px=Math.cos(s.yaw),pz=-Math.sin(s.yaw);
+        LAB_.all=Object.keys(NAMES).map((k,i)=>spawn(k,s.x+px*(i-2.5)*0.55,s.z+pz*(i-2.5)*0.55,s.yaw,$('labCatP').value));return;}
+      labPick(n);};
+    const ps=$('labCatP');ps.innerHTML=KEYS.map(k=>`<option value="${k}">${POSES[k].label}${POSES[k].gait?' ↻':''}</option>`).join('');
+    ps.onchange=()=>{for(const c of[LAB_.c,...LAB_.all])if(c)setPose(c,ps.value);labPath();};
+    const nx=d=>{const i=(KEYS.indexOf(ps.value)+d+KEYS.length)%KEYS.length;ps.value=KEYS[i];ps.onchange();};$('labCatPv').onclick=()=>nx(-1);$('labCatNx').onclick=()=>nx(1);
+    $('labCatMv').onclick=e=>{LAB_.move=!LAB_.move;e.target.textContent='Walk around: '+(LAB_.move?'On':'Off');labPath();};
+    $('labCatBn').onclick=e=>{const on=!(LAB_.c&&LAB_.c.helper);for(const c of[LAB_.c,...LAB_.all]){if(!c||!c.ok)continue;if(c.helper){scene.remove(c.helper);c.helper=null;}
+      if(on){c.helper=new THREE.SkeletonHelper(c.sm);c.helper.material.depthTest=false;c.helper.material.linewidth=2;scene.add(c.helper);}}e.target.textContent='Bones: '+(on?'On':'Off');};
+    /* pose editor: offsets on top of the playing pose, for every joint group */
+    const ED=[['rootX','Body pitch'],['rootZ','Body roll'],['rootY','Body turn'],['spX','Spine arch'],['spY','Spine bend'],['neckX','Neck nod'],['neckY','Neck turn'],
+      ['headX','Head nod'],['headY','Head turn'],['headZ','Head tilt'],['earX','Ears fwd/back'],['tlX','Tail lift'],['tlY','Tail side'],['tlC','Tail curl'],
+      ...['fL','fR','rL','rR'].flatMap(k=>{const n={fL:'Front L',fR:'Front R',rL:'Hind L',rR:'Hind R'}[k];return [[k+'0X',n+' shoulder/hip'],[k+'1X',n+' elbow/knee'],[k+'2X',n+' wrist/hock'],[k+'3X',n+' paw'],[k+'0Z',n+' splay']];})];
+    const box=$('labCatEd');box.innerHTML=`<label style="display:block;font-size:11px">Gait speed <span id="labCatSv">1.00</span>x<input id="labCatSp" type="range" min="0" max="3" step="0.05" value="1" style="width:100%"></label>`+
+      ED.map(([k,n])=>`<label style="display:block;font-size:11px">${n} <span data-v="${k}">0.00</span><input data-ed="${k}" type="range" min="-3" max="3" step="0.02" value="0" style="width:100%"></label>`).join('');
+    box.oninput=e=>{const t=e.target;if(t.id==='labCatSp'){LAB_.spd=+t.value;$('labCatSv').textContent=(+t.value).toFixed(2);return;}const k=t.dataset.ed;if(!k)return;LAB_.adj[k]=+t.value;box.querySelector('[data-v="'+k+'"]').textContent=(+t.value).toFixed(2);};
+    $('labCatRs').onclick=()=>{LAB_.adj={};box.querySelectorAll('[data-ed]').forEach(i=>{i.value=0;box.querySelector('[data-v="'+i.dataset.ed+'"]').textContent='0.00';});};
+    $('labCatCp').onclick=()=>{const o={pose:$('labCatP').value,cat:LAB_.c&&LAB_.c.name,offsets:Object.fromEntries(Object.entries(LAB_.adj).filter(([k,v])=>v))};const t=JSON.stringify(o);
+      try{navigator.clipboard.writeText(t);}catch(e){}$('labCatOut').textContent=t;};
+    $('labCatEdT').onclick=e=>{box.hidden=!box.hidden;e.target.textContent=(box.hidden?'Show':'Hide')+' pose editor';};
+    $('labCatE').innerHTML=Object.keys(EM).map(k=>`<button data-em="${k}">${k}</button>`).join('');
+    $('labCatE').onclick=e=>{const k=e.target.dataset.em;if(k)for(const c of[LAB_.c,...LAB_.all])if(c&&c.ok)say(c,k,3);};}
+  if(typeof LAB!=='undefined'&&(LAB||DEV))setTimeout(labUI,600);
+  return {tick,spawn,remove,setPose,say,list:L,POSES,NAMES,lab:LAB_,labPick};})();
+window.CATS=CATS;
+
 
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
@@ -9890,7 +10045,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -10603,6 +10758,10 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   setTimeout(()=>{const el=document.getElementById('labCh');if(!el)return;const N=['Old hiker','Blue beanie','Yellow poles','Ranger hat','Bearded','Map reader','Old ranger','Box carrier','Pink beanie','Rope hiker','Red jacket'];el.innerHTML='<button data-ch="10">Lumberjack</button>'+N.map((n,i)=>'<button data-ch="'+(i-1)+'">'+n+'</button>').join('');el.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(b&&typeof setChar==='function')setChar(+b.dataset.ch);});},500);
   const box=document.createElement('div');box.id='labP';box.innerHTML=`<button id="labX" aria-label="Close lab panel">×</button><b>${SHOW?'Look Lab':'Visual Lab'}</b> · <span id="labNow"></span>
     <h5>Character</h5><div class="r" id="labCh"></div>
+    <h5>Cats</h5><div class="r" id="labCat"></div><div class="r"><button id="labCatPv" aria-label="Previous pose">◀</button><select id="labCatP"></select><button id="labCatNx" aria-label="Next pose">▶</button></div>
+    <div class="r"><button id="labCatMv">Walk around: Off</button><button id="labCatBn">Bones: Off</button><button id="labCatEdT">Show pose editor</button></div>
+    <div class="r" id="labCatE"></div><div id="labCatEd" hidden style="max-height:240px;overflow-y:auto"></div>
+    <div class="r"><button id="labCatRs">Reset pose editor</button><button id="labCatCp">Copy pose</button></div><div id="labCatOut" style="font:10px ui-monospace,monospace;word-break:break-all;opacity:.8"></div>
     <h5>Time of day</h5><input id="labT" type="range" min="0" max="1000" step="1"><div class="r" id="labTB"></div>
     <h5>Weather</h5><div class="r" id="labW"></div>
     <h5>Snow on the ground</h5><div class="r" id="labSn"></div>
