@@ -550,3 +550,10 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Packed camp pieces (string lights etc.) are put back with the same nudge as fires/tents: never inside or within 0.6 m of a cabin room, and wait for the kit instead of being dropped. Anything with no room stays under Camp in your pack (toast says so). Cause of the moved/missing lights.
 - Cats: CABINKIT.rooms() gives doors and windows. Cats go in through an open door, or up onto an open window sill and down inside (route/pathStep); never through walls. Window sills are perches (often early morning and clear nights); beds inside at night. Leaving a room uses the way out; shut in, they loaf until you open up.
 - Cats: 'show' mode. Sit by the fire and a cat (tame or trust>15) comes to entertain: rolls, plays, hops, zooms round you, stretches, grooms, drinks at the water, goes fishing. Tested headless: show + cuddle alternate.
+
+## Dec 21 d - fog light (user approved: "push the light for the fog")
+- LOWFOG puffs scatter light: forward scatter toward the sun/moon (thin edges glow most), up to 4 nearest lit fires light the mist amber (falloff ~1/(1+0.11 d^2), stronger looking toward the fire). Capped so it can't blow out.
+- Mood: lit puff colour tints gold at dawn, rose-amber at dusk, blue-grey in storms.
+- RAYS: 14 soft additive beam quads round the player, slanting from the low sun (or a clear moon at night) through the fog; strongest at dawn/dusk and looking toward the light; trees cut them (depth tested); hidden indoors. One draw call. Plus an amber glow dome sprite per lit fire, scaled by fog.
+- ?nofoglight turns all of it off. LOWFOG.FL().on / .k in the console. Alpine only (Gorge has no low fog).
+- Headless: dawn toward the sun reads as warm light through the fog bank between trees; night fire glow OK. Beams are subtle in renders; judge on device.

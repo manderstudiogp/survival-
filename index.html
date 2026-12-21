@@ -10726,23 +10726,29 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
         pos.push(x,heightAt(x,z,'rim'),z);aS.push((2.2+rnd()*2.6)*P.size,rnd(),rnd(),rnd());aP.push(ph,R,cx,cz);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));g.setAttribute('aP',new THREE.Float32BufferAttribute(aP,4));
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
-    if(!u){u={tPuff:{value:PUFF},uLit:{value:new THREE.Color(1,1,1)},uShad:{value:new THREE.Color(.5,.55,.62)},uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},uIn:{value:0},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:0}};}   /* own soft falloff (the spray atlas read almost empty here) */
+    if(!u){u={tPuff:{value:PUFF},uLit:{value:new THREE.Color(1,1,1)},uShad:{value:new THREE.Color(.5,.55,.62)},uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},uIn:{value:0},uSunD:{value:new THREE.Vector3(0,1,0)},uSunC:{value:new THREE.Color(0,0,0)},uMoonD:{value:new THREE.Vector3(0,1,0)},uMoonC:{value:new THREE.Color(0,0,0)},uFire:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,-999,0,0))},uFireC:{value:new THREE.Color(1,0.55,0.22)},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:0}};}   /* own soft falloff (the spray atlas read almost empty here) */
     const m=new THREE.ShaderMaterial({defines:OLD?{}:{PUFFS:1},uniforms:u,transparent:true,depthWrite:false,fog:false,
-      vertexShader:`uniform float uT,uScale,uThick;attribute vec4 aS,aP;varying float vA,vR,vF;
+      vertexShader:`uniform float uT,uScale,uThick;attribute vec4 aS,aP;varying float vA,vR,vF;varying vec3 vW;
         void main(){float s=aS.x,a=aS.z*6.2832+uT*(0.012+0.02*aS.y);
           vec3 p=position+vec3(cos(a)*1.6*s*0.4+sin(uT*0.031+aS.w*9.)*1.2,(0.15+0.75*aS.w)*uThick*0.55,sin(a)*1.6*s*0.4);
 #ifdef PUFFS
           p.y=position.y+s*1.9*0.36+aS.w*uThick*0.3;   /* puff's flat base on the ground, a few stacked a little higher */
 #endif
           float life=0.3+0.7*smoothstep(0.1,0.6,0.5+0.5*sin(uT*0.018+aP.x*6.2832));
-          vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;
+          vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;vW=(modelMatrix*vec4(p,1.)).xyz;
           gl_PointSize=min(700.,uScale*s*1.9/max(0.5,vR));vA=life*(0.55+0.45*aS.y);vF=fract(aS.y*7.3+aS.w*3.1);}`,
-      fragmentShader:`uniform vec3 uCol,uLit,uShad;uniform float uI,uDist,uSA,uFogD,uIn;uniform sampler2D tSpray,tPuff;varying float vA,vR,vF;
+      fragmentShader:`uniform vec3 uCol,uLit,uShad,uSunD,uSunC,uMoonD,uMoonC,uFireC;uniform vec4 uFire[4];uniform float uI,uDist,uSA,uFogD,uIn;uniform sampler2D tSpray,tPuff;varying float vA,vR,vF;varying vec3 vW;
         void main(){
 #ifdef PUFFS
           float f=floor(vF*16.);vec2 cell=vec2(mod(f,4.),floor(f/4.));vec4 t=texture2D(tPuff,(cell+vec2(gl_PointCoord.x,1.-gl_PointCoord.y))/4.);
           float nr=smoothstep(2.5-1.7*uIn,10.0-6.5*uIn,vR),fr=1.-smoothstep(uDist*0.7,uDist,vR),pa=t.a*vA*uI*0.95*nr*fr;if(pa<0.004)discard;
-          vec3 pc=mix(uShad,uLit,smoothstep(0.04,0.6,t.r));gl_FragColor=vec4(pc,min(0.92,pa));return;
+          vec3 pc=mix(uShad,uLit,smoothstep(0.04,0.6,t.r));
+          /* Dec 21: light scattering. Looking toward the sun/moon the thin puff edges glow (forward scatter); fires light the mist around them amber */
+          vec3 V=normalize(vW-cameraPosition);float ms=max(dot(V,uSunD),0.),mm=max(dot(V,uMoonD),0.),edge=1.-t.a*0.45;
+          vec3 sc=(uSunC*(pow(ms,5.)*0.5+pow(ms,26.)*0.9)+uMoonC*(pow(mm,6.)*0.5+pow(mm,30.)))*edge;
+          float fg=0.;for(int i=0;i<4;i++){vec4 F=uFire[i];if(F.w>0.){vec3 dv=vW-F.xyz;float d2=dot(dv,dv),vf=max(dot(V,normalize(F.xyz-cameraPosition)),0.);fg+=F.w*(1.5/(1.+d2*0.11))*(0.55+0.9*pow(vf,6.));}}
+          pc=min(pc+sc+uFireC*fg*edge,vec3(1.15));pa*=1.+0.3*min(1.,dot(sc,vec3(0.33))+fg*0.25);
+          gl_FragColor=vec4(pc,min(0.94,pa));return;
 #endif
 vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
           if(uSA>0.5){float f=floor(vF*16.0);vec2 cell=vec2(mod(f,4.0),floor(f/4.0));sh=texture2D(tSpray,(cell+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/4.0).r*(1.-d)*0.9+(1.-d)*(1.-d)*0.25;}
@@ -10759,7 +10765,22 @@ vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
     const tgt=strength();u.uI.value+=(tgt-u.uI.value)*Math.min(1,dt*0.25);pts.visible=u.uI.value>0.01;
     const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.12*day).multiplyScalar(0.62+0.4*day).addScalar(0.05);
     /* puffs: lit tops take the fog colour warmed a touch by the sun (never brighter than the sky haze, so no glow); undersides a cooler, darker grey; all darken at night */
-    u.uLit.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.18*day).multiplyScalar(0.42+0.6*day);u.uShad.value.copy(U_FOG()).multiplyScalar(0.3+0.32*day).lerp(new THREE.Color(0.32,0.38,0.5),0.18*(0.4+0.6*day));}
+    u.uLit.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.18*day).multiplyScalar(0.42+0.6*day);u.uShad.value.copy(U_FOG()).multiplyScalar(0.3+0.32*day).lerp(new THREE.Color(0.32,0.38,0.5),0.18*(0.4+0.6*day));
+    try{LIGHT_(dt,day);}catch(e){}}
+  /* Dec 21: fog light. Mood tint (gold dawn, rose dusk, blue-grey storms), sun/moon forward scatter, fire glow. ?nofoglight: off */
+  const FL_OFF=/[?&]nofoglight/.test(location.search),_c=new THREE.Color(),_v=new THREE.Vector3();let FL={on:!FL_OFF,k:1};
+  function litFires(){const F=[];try{const set=typeof CAMP!=='undefined'&&CAMP.state==='set';if(set&&FIRE.x<9000&&st.fuel>0)F.push([FIRE.x,FIRE.z,1]);
+      if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone&&f.fuel>0)F.push([f.x,f.z,1]);if(typeof RING!=='undefined')for(const q of RING.L)if(!q.it.gone&&q.f.fuel>0)F.push([q.f.x,q.f.z,0.8]);}catch(e){}
+    const cx=camera.position.x,cz=camera.position.z;return F.map(f=>[...f,Math.hypot(f[0]-cx,f[1]-cz)]).filter(f=>f[3]<70).sort((a,b)=>a[3]-b[3]).slice(0,4);}
+  function LIGHT_(dt,day){const K=SKY.U,I=W.I||0,nt=K.uNight.value||0,dusk=K.uDusk.value||0,am=st.t<0.25;
+    /* mood */
+    if(FL.on){_c.setRGB(1,1,1).lerp(new THREE.Color(1.12,am?0.9:0.74,am?0.62:0.6),0.45*dusk);u.uLit.value.multiply(_c);
+      _c.setRGB(0.5,0.58,0.72);u.uLit.value.lerp(_c,0.3*I);u.uShad.value.lerp(_c.multiplyScalar(0.55),0.25*I);}
+    const k=FL.on?FL.k:0,sy=K.uSun.value.y;
+    u.uSunD.value.copy(K.uSun.value);u.uSunC.value.copy(K.uSunCol.value).multiplyScalar(k*0.55*day*(1-I*0.8)*THREE.MathUtils.smoothstep(sy,-0.04,0.06)*(1+0.8*dusk));
+    u.uMoonD.value.copy(K.uMoon.value);u.uMoonC.value.setRGB(0.34,0.42,0.62).multiplyScalar(k*0.6*nt*(1-I*0.9));
+    const L=litFires(),fb=typeof fireBal!=='undefined'?fireBal:1;for(let i=0;i<4;i++){const f=L[i],q=u.uFire.value[i];if(f){q.set(f[0],heightAt(f[0],f[1],'rim')+0.7,f[1],k*f[2]*fb*(0.35+0.65*nt));}else q.w=0;}
+    try{RAYS.tick(dt,u.uI.value,day,nt,dusk,I,L,k);}catch(e){}}
   /* test panel (Look Lab / dev only) */
   if(LAB||DEV){const b=document.createElement('button');b.id='lowfogBtn';b.textContent='Low fog';b.className='mini';b.style.cssText='position:fixed;left:12px;bottom:58px;z-index:40';document.body.appendChild(b);
     const pn=document.createElement('div');pn.id='lowfogP';pn.className='tag';pn.hidden=true;pn.style.cssText='position:fixed;left:12px;bottom:100px;z-index:41;width:min(300px,90vw);padding:12px 14px;font:600 13px Nunito,sans-serif';document.body.appendChild(pn);
@@ -10772,7 +10793,37 @@ vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
       pn.querySelector('#lfClear').onclick=()=>{try{W.on=false;W.I=0;}catch(e){}};
       pn.querySelector('#lfReset').onclick=()=>{Object.assign(P,D);save();build();paint();};};
     b.onclick=()=>{pn.hidden=!pn.hidden;if(!pn.hidden)paint();};setInterval(()=>{const o=document.getElementById('lfNow');if(o&&!pn.hidden)o.textContent=u.uI.value.toFixed(2)+' (target '+strength().toFixed(2)+')';},500);}
-  return {P,tick,build,strength,u:()=>u,pts:()=>pts};})();
+  return {P,tick,build,strength,u:()=>u,pts:()=>pts,FL:()=>FL};})();
+/* Dec 21: light rays. Soft beams slanting down from the low sun (or a clear moon) through trees when there's fog/mist, strongest at dawn and dusk
+   and when you look toward the light; trees cut them (depth tested). Plus an amber glow dome round each lit fire in the fog. Additive, cheap: one draw. */
+const RAYS=(()=>{if(!LOWFOG)return null;const N=14,pos=new Float32Array(N*4*3),aQ=new Float32Array(N*4*4),aS=new Float32Array(N*4*4),idx=[];
+  for(let i=0;i<N;i++){const a=Math.random()*6.2832,r=5+Math.random()*24,w=0.6+Math.random()*1.6,sd=Math.random();
+    for(let j=0;j<4;j++){const v=i*4+j;aQ.set([j&1?1:-1,j>>1,0,0],v*4);aS.set([Math.cos(a)*r,Math.sin(a)*r,w,sd],v*4);}idx.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aQ',new THREE.BufferAttribute(aQ,4));g.setAttribute('aS',new THREE.BufferAttribute(aS,4));g.setIndex(idx);
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
+  const u={uO:{value:new THREE.Vector3()},uD:{value:new THREE.Vector3(0,1,0)},uC:{value:new THREE.Color(0,0,0)},uT:{value:0},uLen:{value:26}};
+  const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,
+    vertexShader:`uniform vec3 uO,uD;uniform float uLen,uT;attribute vec4 aQ,aS;varying vec2 vQ;varying float vS,vV,vN;
+      void main(){vec3 B=uO+vec3(aS.x+sin(uT*0.05+aS.w*9.)*1.5,-0.5,aS.y+cos(uT*0.04+aS.w*7.)*1.5);vec3 ax=normalize(uD);
+        vec3 P=B+ax*aQ.y*uLen;vec3 toC=normalize(cameraPosition-P);vec3 sd=normalize(cross(ax,toC));P+=sd*aQ.x*aS.z*(0.7+0.9*aQ.y);
+        vQ=aQ.xy;vS=aS.w;vec3 V=normalize(P-cameraPosition);vV=max(dot(V,ax),0.);vN=length(P-cameraPosition);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
+    fragmentShader:`uniform vec3 uC;uniform float uT;varying vec2 vQ;varying float vS,vV,vN;
+      void main(){float x=1.-vQ.x*vQ.x;float a=x*x*smoothstep(0.,0.3,vQ.y)*(1.-smoothstep(0.55,1.,vQ.y));
+        a*=0.55+0.45*sin(uT*(0.15+0.2*vS)+vS*40.);a*=0.3+0.7*pow(vV,3.);a*=smoothstep(3.,9.,vN);
+        gl_FragColor=vec4(uC*a,1.);}`});
+  const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
+  /* fire glow domes */
+  const cv=document.createElement('canvas');cv.width=cv.height=64;{const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);}
+  const GT=new THREE.CanvasTexture(cv),domes=[0,1,2,3].map(()=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,color:0xff8a3a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.visible=false;scene.add(sp);return sp;});
+  function tick(dt,fogI,day,nt,dusk,I,L,k){u.uT.value+=dt;const K=SKY.U,sy=K.uSun.value.y,my=K.uMoon.value.y,f=Math.min(1,fogI*0.9+0.12*dusk);
+    u.uO.value.set(player.x,heightAt(player.x,player.z,player.level||'rim'),player.z);
+    const sunK=day*(1-I*0.85)*THREE.MathUtils.smoothstep(sy,-0.02,0.08)*(0.3+0.7*(1-THREE.MathUtils.smoothstep(sy,0.2,0.75))),moonK=nt*(1-I)*THREE.MathUtils.smoothstep(my,0.08,0.3)*0.35;
+    if(sunK>=moonK){u.uD.value.copy(K.uSun.value);u.uC.value.copy(K.uSunCol.value).multiplyScalar(0.24*sunK*f*k);}else{u.uD.value.copy(K.uMoon.value);u.uC.value.setRGB(0.5,0.6,0.85).multiplyScalar(0.14*moonK*f*k);}
+    if(u.uD.value.y<0.15){u.uD.value.y=0.15;u.uD.value.normalize();}
+    mesh.visible=k>0&&(u.uC.value.r+u.uC.value.g)>0.004&&!(typeof IND!=='undefined'&&IND.k>0.6);
+    const fb=typeof fireBal!=='undefined'?fireBal:1;for(let i=0;i<4;i++){const d=domes[i],q=L[i];if(!q||k<=0){d.visible=false;continue;}
+      const op=Math.min(0.35,(0.08+0.5*fogI)*(0.25+0.75*nt)*q[2]*fb*0.45);d.visible=op>0.01;d.position.set(q[0],heightAt(q[0],q[1],'rim')+0.9,q[1]);const sc=4.5+4*fogI;d.scale.set(sc,sc*0.8,1);d.material.opacity=op;}}
+  return {tick,u,mesh};})();
 function mistTick(dt){try{LOWFOG&&LOWFOG.tick(dt);}catch(e){}if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
   if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
