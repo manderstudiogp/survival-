@@ -589,3 +589,6 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Water: ribbon(): one sheet, 8 strips across, edges found by marching to the real bank then smoothed. Above: spring pool -> channel -> full lip width. Below: basin -> gorge -> ends where the R stream strip starts (u -21).
 - Curtain falls (block before the old FALLS one): 3 sheets per gorge built to its own drop, streaks laid out by falling time, two lip rocks (LIPR) part the sheet, churning mound at the landing. Blending leaves the frame's alpha alone (alpha = glow for the post pass).
 
+## Dec 21 i - pause menu
+- Bug: Esc / H / help brought #intro back, whose card is display:none after ?autostart -> stuck on "Loading the trail". openHelp() now opens PAUSE's guide page; the title screen never returns once the game runs.
+- PAUSE (by the save code): Esc, pad B, or "Save & exit" in the M menu header (phones). Resume, Save game, Settings, How to play, Save and exit. Exit only leaves once the save can be read back from storage, else warns and asks again. Goes to intro.html?menu (index.html in the APK), which skips the video. While open no key reaches the game. No exit in the Look Lab build.

@@ -35,7 +35,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:0}dt{font-weigh
 <div class="ft"><button id="start">Start hiking</button></div></div></div><div id="skip" hidden>Tap to skip</div>
 <script>
 (function(){const v=document.getElementById('v'),tap=document.getElementById('tap'),skip=document.getElementById('skip');let done=false,playing=false;
-const q=location.search.replace(/^\?/,''),GO='index.html'+'?nointro'+(q?'&'+q:'')+location.hash;
+const q=location.search.replace(/^\?/,'').split('&').filter(x=>x&&x!=='menu').join('&'),GO='index.html'+'?nointro'+(q?'&'+q:'')+location.hash;
 let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}
 function end(){if(done)return;done=true;try{v.pause();}catch(e){}v.style.display='none';tap.hidden=true;skip.hidden=true;menu();}
 function menu(){const m=document.getElementById('menu');m.classList.add('on');
@@ -63,5 +63,5 @@ v.addEventListener('ended',end);
 /* ends at 8 s, before the fade to black, on the frame the title menu uses as its background (audio/intro_end.jpg) */
 v.addEventListener('timeupdate',()=>{if(v.currentTime>=8.0)end();});v.addEventListener('error',end);
 setTimeout(()=>{if(!playing&&!done)tap.hidden=false;},1500);setTimeout(()=>{if(!playing&&!done)end();},6000);setTimeout(end,15000);
-go();})();
+if(/[?&]menu\b/.test(location.search))end();else go();})();   /* ?menu: back from Save and exit, straight to the title menu */
 </script></body></html>

@@ -8331,7 +8331,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(e.code==='Escape'&&owlCam.on){setOwlCam(false);return;}
   if(e.code==='KeyB'&&DEV){toggleWP();return;}
   if(KM[e.code]&&owlCam.on)setOwlCam(false);
-  if(e.code==='Escape'||e.code==='KeyH')openHelp();});
+  if(e.code==='Escape'){if(!e.repeat)PAUSE.open();return;}if(e.code==='KeyH')openHelp();});
 addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=false;if(e.code==='KeyE'||e.code==='Space')keys.reel=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 {
@@ -9193,7 +9193,9 @@ var titleT=0;const TITLEBG=!DEV&&!LAB;
 if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>setTimeout(()=>{try{$('startBtn').click();}catch(e){}},150));   /* Dec 19: Start was pressed on the light intro page */
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
   toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
-function openHelp(){if(st.busy)return;st.playing=false;$('intro').classList.remove('hide');$('startBtn').textContent='Back to the trail';$('startBtn').focus();}
+/* Dec 21 i: help used to bring the title screen back, whose card is hidden when the game was started from intro.html: Esc left you on the loading
+   text for good. Esc now opens the pause menu, help its guide page; the title screen never returns once the game runs. */
+function openHelp(){if(st.started)PAUSE.open('guide');}
 $('startBtn').addEventListener('click',start);
 /* Dec 19 b: title menu layout. Title + dev login on top, the guide and options scroll in the middle (soft fades top and bottom),
    Start hiking sits on its own at the bottom. See-through dark glass over the intro frame; the menu covers the HUD. */
@@ -10539,6 +10541,42 @@ try{if(sessionStorage.getItem('plw-fresh')){sessionStorage.removeItem('plw-fresh
   if(!seen){const _s2=start;start=function(){const first=!st.started;_s2();if(first)setTimeout(show,900);};$('startBtn').removeEventListener('click',_s2);$('startBtn').addEventListener('click',start);}}
 setInterval(()=>{if(st.playing)saveNow();},15000);
 addEventListener('visibilitychange',()=>{if(document.hidden)saveNow();});addEventListener('pagehide',saveNow);addEventListener('beforeunload',saveNow);
+/* ---------- Dec 21 i: PAUSE. Esc (or B on a pad, or Save & exit in the M menu) stops the game: resume, save, settings, guide, save and exit to the
+   title page. Leaving waits for a save that really landed in storage; if it can't, it says so and asks again. ---------- */
+const PAUSE=(()=>{let on=false,arm=0;const el=document.createElement('div');el.id='pauseM';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Paused');
+  const css=document.createElement('style');css.textContent=`#pauseM{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(5,9,8,.62);touch-action:manipulation}#pauseM[hidden]{display:none}
+#pauseM .pz{width:min(380px,100%);max-height:100%;overflow:auto;background:rgba(12,20,18,.96);border:1px solid rgba(183,215,208,.28);border-radius:16px;padding:20px;color:#E8EEEC;font:600 15px/1.45 Nunito,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.5)}#pauseM.wide .pz{width:min(620px,100%)}
+#pauseM h2{margin:0 0 2px;font:34px/1.1 'Iceland',sans-serif;letter-spacing:3px;color:#B7D7D0}#pauseM .ps{min-height:22px;margin:0 0 12px;color:#c7d3cf}#pauseM .ps.bad{color:#ffb199}
+#pauseM button{display:block;width:100%;min-height:48px;margin:8px 0 0;border-radius:11px;border:1px solid rgba(183,215,208,.28);background:rgba(183,215,208,.09);color:#E8EEEC;font:700 16px Nunito,sans-serif;cursor:pointer}
+#pauseM button:hover{background:rgba(183,215,208,.18)}#pauseM button:focus-visible,#pauseM button.f{outline:2px solid #DB9F44;outline-offset:2px}#pauseM button.main{background:#B7D7D0;color:#0b1412;border-color:#B7D7D0}
+#pauseM dl{margin:6px 0 4px;display:grid;grid-template-columns:auto 1fr;gap:7px 14px}#pauseM dt{color:#DB9F44}#pauseM dd{margin:0;font-weight:500}
+@media(max-height:460px){#pauseM .pz{padding:12px 16px}#pauseM .mn{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pauseM .mn button{margin:0;min-height:44px}#pauseM h2{font-size:26px}}`;document.head.appendChild(css);document.body.appendChild(el);
+  const LABP=!!window.PLW_LAB_BUILD,canSave=()=>SAVE.on&&!SAVE.off&&!netGuest(),stamp=()=>{try{return (JSON.parse(localStorage.getItem(SAVE.key)||'null')||{}).at||0;}catch(e){return 0;}};
+  /* true only when the new save can be read back */
+  const save=()=>{const t0=Date.now();saveNow();return stamp()>=t0;};
+  const say=(t,bad)=>{const p=el.querySelector('.ps');if(p){p.textContent=t;p.classList.toggle('bad',!!bad);}};
+  const status=()=>netGuest()?'You are a guest: the host keeps this world.':!SAVE.on?'This map has no saved game.':'Game '+SLOT+' · day '+st.day+(NETKIT.inSession()?' · others keep playing':'');
+  function main(){el.classList.remove('wide');el.innerHTML='<div class="pz"><h2>PAUSED</h2><p class="ps" role="status"></p><div class="mn"><button class="main" data-p="go">Resume</button>'+(canSave()?'<button data-p="save">Save game</button>':'')+'<button data-p="set">Settings</button><button data-p="guide">How to play</button>'+(LABP?'':'<button data-p="exit">'+(canSave()?'Save and exit':'Exit to title')+'</button>')+'</div></div>';say(status());focus(0);}
+  function guide(){el.classList.add('wide');const G=isTouch?[['Move','Drag the joystick. Hold Run to run.'],['Camera','Drag the scene to turn, pinch to zoom.'],['Use','Tap Use near things: sticks, trees, berries, the fire, doors.'],['Build','The hammer in the right-side menu.'],['Fishing','Tap the pole, face water and cast. Hold Use to reel in.'],['Pause','Menu, then Save & exit.']]
+      :[['Move','WASD or arrow keys. Hold Shift to run.'],['Camera','Drag to turn, scroll to zoom. Q / R turn, - / = zoom.'],['Use','E near things: sticks, trees, berries, the fire, doors.'],['Build','G opens the Build menu.'],['Fishing','2 or F holds the rod. Face water, E casts, hold E to reel in.'],['Rest','X sits, Z lies down.'],['Menus','M menu, I inventory, H this guide, Esc pause.']];
+    G.push(['Hunger','Berries from the red-dotted bushes, fish, honey.'],['Warmth','Nights and winter are cold. Stay by a lit fire or inside.'],['Energy','Sit, lie down or sleep to recover.'],['Wildlife','Wolves circle; never step inside a bear\'s red ring. Pass out and you keep only 20 sticks.']);
+    el.innerHTML='<div class="pz"><h2>HOW TO PLAY</h2><dl>'+G.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl><button class="main" data-p="go">Back to the trail</button><button data-p="main">Pause menu</button></div>';focus(0);el.firstChild.scrollTop=0;}
+  const btns=()=>[...el.querySelectorAll('button')];let fi=0;function focus(i){const b=btns();fi=(i+b.length)%b.length;b.forEach((q,k)=>q.classList.toggle('f',k===fi&&!isTouch));if(b[fi])b[fi].focus({preventScroll:!isTouch&&fi===0});}
+  function open(view){if(on||st.busy||!st.started)return false;if(document.body.classList.contains('menuOpen'))setMenu(false);try{dockClose();}catch(e){}on=true;arm=0;st.playing=false;for(const k in keys)keys[k]=false;el.hidden=false;view==='guide'?guide():main();return true;}
+  function close(){if(!on)return;on=false;el.hidden=true;for(const k in keys)keys[k]=false;st.playing=true;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}
+  function exit(){if(canSave()&&!save()&&performance.now()-arm>6000){arm=performance.now();say('Could not save on this device (storage full or blocked). Press again to exit without saving.',true);return;}
+    say('Leaving…');const q=location.search.replace(/^\?/,'').split('&').filter(x=>x&&!/^(nointro|autostart|menu)\b/.test(x)).concat('menu').join('&'),apk=/game\.html$/.test(location.pathname);
+    setTimeout(()=>location.replace((apk?'index.html':'intro.html')+'?'+q+(HASHP.code?'':location.hash)),60);}   /* in the app the title page is index.html and the game game.html */
+  const act=k=>{if(k==='go')close();else if(k==='save'){const ok=save();say(ok?'Saved · day '+st.day:'Could not save on this device (storage full or blocked).',!ok);}else if(k==='set'){close();gmCur='set';setMenu(true);}else if(k==='guide')guide();else if(k==='main')main();else if(k==='exit')exit();};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)act(b.dataset.p);});
+  for(const t of['pointerdown','pointermove','wheel','touchstart','touchmove'])el.addEventListener(t,e=>e.stopPropagation(),{passive:true});
+  /* while paused no key reaches the game. Arrows / WASD / D-pad move, Enter / E / A choose, Esc / B resume */
+  addEventListener('keydown',e=>{if(!on)return;e.stopImmediatePropagation();const c=e.code;if(c==='Tab'||/^F\d+$/.test(c)||e.ctrlKey||e.metaKey)return;e.preventDefault();if(e.repeat&&!/^Arrow/.test(c))return;
+    if(c==='Escape')close();else if(['ArrowUp','KeyW','Digit2','ArrowLeft'].includes(c))focus(fi-1);else if(['ArrowDown','KeyS','KeyF','ArrowRight'].includes(c))focus(fi+1);
+    else if(['Enter','Space','KeyE'].includes(c)){const b=btns(),q=b.includes(document.activeElement)?document.activeElement:b[fi];if(q)q.click();}},true);
+  /* phones and the M menu: a button that is there on every tab */
+  {const b=document.createElement('button');b.id='gmPause';b.textContent='Save & exit';b.style.cssText='flex:none;margin:8px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(183,215,208,.4);background:rgba(183,215,208,.12);color:#E8EEEC;font:700 14px Nunito,sans-serif;cursor:pointer;white-space:nowrap';b.addEventListener('click',()=>open());$('gmX').parentNode.insertBefore(b,$('gmX'));}
+  return {open,close,save,get on(){return on;}};})();
 {let arm=0;$('newGame').addEventListener('click',()=>{const b=$('newGame');if(performance.now()-arm>4000){arm=performance.now();b.textContent='Tap again to start over';setTimeout(()=>{b.textContent='New game';},4000);return;}
   SAVE.off=true;try{localStorage.removeItem(SAVE.key);}catch(e){}location.reload();});}
 
