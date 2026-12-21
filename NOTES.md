@@ -582,3 +582,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - 5 Farm DONE: farmkit.glb. Build > Farm: Beehive (20 sticks, honey every 2 days: +45 food, +25 energy, eaten on the spot; bees circle by day), Berry bush (10 sticks, once a day: +30 food, +1 berry). FARM module; timer it.hv = day+time, 7th field of the PLACE save row, starts when placed. They stay put when camp is packed. Meadow flowers (5 kinds) grow in drifts through DRESS extra(), hidden in snow.
 - Testing tip: headless is much faster with the page kept open, renderer.render stubbed out for sim steps, and only shot frames drawn. Do not run Blender and Chrome at once (memory).
 - Known: tall wild plants already standing where a cabin goes can still poke through the floor.
+
+## Dec 21 h - gorge water rebuilt (?simfall = the old simulated fall and pieces)
+- Causes: sim fall = 3 thin strands squeezed to fit; feeding river strip 1.9 m wide at a 4.9 m lip; boulders ringed the landing; a 2 m hump of ground at u -8..-21 dammed the gorge so the outside stream was cut off; a "spring pool" disc was drawn on top of each outflow; foam disc wider than the pool.
+- NEWFALL. Terrain: basin (POOLR 3.5 at poolU) + channel through the mouth (chW/chD) cut into GH right before WK. OLDG/GH0/WK0: trails, buildings, trees, plants and kits are still placed on the ground as it was (WORLD_.old(1/0)), so the seeded world does not move (checked: only trees standing in the new water are gone); WORLD_.cut(x,z,m) drops what stood in the water. Any new edit to GH before the ground mesh must also go to GH0.
+- Water: ribbon(): one sheet, 8 strips across, edges found by marching to the real bank then smoothed. Above: spring pool -> channel -> full lip width. Below: basin -> gorge -> ends where the R stream strip starts (u -21).
+- Curtain falls (block before the old FALLS one): 3 sheets per gorge built to its own drop, streaks laid out by falling time, two lip rocks (LIPR) part the sheet, churning mound at the landing. Blending leaves the frame's alpha alone (alpha = glow for the post pass).
+
