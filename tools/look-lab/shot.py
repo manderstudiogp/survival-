@@ -2,7 +2,7 @@
 Setup once: git clone --depth 1 --branch r128 --filter=blob:none --sparse https://github.com/mrdoob/three.js.git /home/claude/threejs && (cd /home/claude/threejs && git sparse-checkout set build examples/js/loaders)
 Env: SEED=n alpine layout seed, SW/SH size (640x360), PRESET look, WU=commit, MOBILE=1 touch tablet, MODELS_OFF=1, NODEV=1 normal player, NOCLICK=1 (lab auto-start)
 usage: python3 shot.py <hash> <out_prefix> <steps.json>
-steps.json: [{"js": "...", "wait": 1.5, "shot": "name"}, ...]  (shot optional)
+steps.json: [{"js": "...", "wait": 1.5, "shot": "name"}, ...]  (shot optional; "save": "name" writes a returned data: URL as <out>_name.jpg)
 """
 import http.server, json, os, re, socketserver, sys, threading, time
 from playwright.sync_api import sync_playwright
@@ -50,13 +50,16 @@ def main():
         p.goto(base + hsh, wait_until=os.environ.get('WU','load'), timeout=180000)
         p.wait_for_function('typeof window.__E==="function"', timeout=180000)
         p.evaluate("()=>{const i=document.getElementById('rwIntro');if(i)i.remove();const b=document.getElementById('startBtn');if(b)b.click();}")
-        time.sleep(3)
+        p.wait_for_timeout(3000)
         for s in steps:
             if s.get('js'):
                 try: r = p.evaluate('s=>{const v=window.__E(s);try{return JSON.stringify(v)}catch(e){return String(v)}}', s['js'])
                 except Exception as e: r = 'ERR ' + str(e)[:300]
                 if s.get('print'): print('>>', str(r)[:2000])
-            time.sleep(s.get('wait', 0.5))
+                if s.get('save'):   # the step returned a data: URL (e.g. renderer.domElement.toDataURL()); write it as an image
+                    import base64; d = json.loads(r) if r.startswith('"') else r
+                    open(f"{out}_{s['save']}.jpg", 'wb').write(base64.b64decode(d.split(',', 1)[1]))
+            p.wait_for_timeout(int(1000 * s.get('wait', 0.5)))
             if s.get('shot'): p.screenshot(path=f"{out}_{s['shot']}.png")
         print('errors:', errs[:8])
         br.close()

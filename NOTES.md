@@ -473,3 +473,12 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Grass: no bank grass at/below waterline (+0.12 m); grass builder ignores bridge decks (__noDeck) — fixes floating grass sheets.
 - Small ponds off the mirror plane: darker body + fake sky sheen/fresnel + ripple glints.
 - Birdhouse berry patch: 6 bushes (2 in winter/snow), 25 s regrow (makeBerryBush, BIRDS PATCH). Wild birds (≤4) land near player in daytime on ground or placed pieces; flyovers more often.
+
+## Dec 20 d — cats, step 1 (rig + Look Lab)
+- models/catkit.glb (3 MB): cat_tabby, cat_ginger, cat_black (0.36 m tall), kit_tabby, kit_ginger, kit_black (0.22 m), from the user's Hi3D GLBs (2M tris, 8K tex each). `tools/cat_pack.py` (pymeshlab texture-preserving decimation -> 6-14k tris, smooth normals, 3x2 atlas of 1024 tiles embedded) then `tools/cat_joints.py` (joints found on the mesh: legs from the lowest verts, head ring, tail by mesh geodesic from its tip, ears; written to each node's extras.rig). Sources not in git (user uploads 20261220_16xxxx/17xxxx).
+- CATS module (after BIRDS; ?nocats): rig per the user's schematic: root/hips, 4 spine, neck, head, 2 ears, 8 tail, 4 legs x 4 (shoulder/hip, elbow/knee, wrist/hock, paw). Weights built in JS on load (nearest 4 bone segments, 1/d^4, side/region rules) ~2-10 s per cat on a slow GPU-less machine. Ground contact = lowest of bone spheres each frame.
+- Poses (schematic names): idle stand, stand, alert stand, idle sit, sit, alert sit, perch, loaf, sleep (curled), groom, stretch, reach/play, play swipe, hiss (puffed, arched, ears back), kitten roll; gaits walk, idle walk, alert walk (tail up), log traverse, low stalk, trot, run. Idle life: breathing, tail sway, ear flicks. Emote bubbles: curious ?, scared !, mad #, sleepy z, happy heart, fish ~ (CATS.say).
+- Look Lab / Visual Lab "Cats" section: pick any cat or "Line up all", pose list (◀ ▶), Walk around (gaits on a circle), Bones (skeleton), emotes, pose editor (sliders for every joint group on top of the playing pose + gait speed), Copy pose (JSON for me to bake in).
+- No behaviour yet (step 2: camp life on #gorge). Nothing spawns for players.
+- Sit family is rough (auto weights; body fairly upright). Tune with the pose editor and send Copy pose output.
+- shot.py: waits now use page.wait_for_timeout (time.sleep froze Playwright's routing, so models never loaded during a wait); a step can return a data: URL with "save": name.
