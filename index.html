@@ -1492,10 +1492,12 @@ const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value
   mist:{value:0},mistBase:{value:MIST_BASE},mistFalloff:{value:1},mistNoise:{value:0},exposure:{value:1},contrast:{value:1},saturation:{value:1},split:{value:0},
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
   lp:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lc:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lr:{value:[3.5,4,2.4,0.55,2.6]},
-  rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
+  tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
 window.__postU=U;const postMat=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,defines:{RAYN:isTouch?16:28},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
+#include <packing>
+uniform sampler2D tShadow;uniform mat4 shMat;uniform float shOn,shaft,warm;uniform vec3 sunW,sunC;
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
 uniform vec3 fogColor;uniform float fogDensity;uniform float fogStart;uniform float mist;uniform float mistFalloff;uniform float mistNoise;uniform float mistBase;
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
@@ -1503,6 +1505,9 @@ uniform vec3 lp[5];uniform vec3 lc[5];uniform float lr[5];uniform float skyOn;un
 varying vec2 vUv;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+/* Dec 21: sun visibility at a world point from the sun's shadow map (1 lit, 0 shadowed); outside the map counts as lit, faded in */
+float sunVis(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c.xy-0.5)*2.;w=1.-smoothstep(0.62,0.97,max(e.x,e.y));
+  if(w<=0.||c.z>1.)return 1.;float dz=unpackRGBAToDepth(texture2D(tShadow,c.xy));return mix(1.,step(c.z-0.003,dz),w);}
 void main(){
   vec3 col=texture2D(tColor,vUv).rgb;
   if(bloom>0.001){vec3 b=vec3(0.);float a0=h21(vUv*res)*6.2831;float asp=res.y/res.x;
@@ -1524,9 +1529,19 @@ void main(){
      them the sun pops through warm: pools of light moving over meadows and down between the trees */
   if(cloudK>0.001&&d<0.99999){vec2 cp=wp.xz*0.022+cloudOff;float c=vn(cp)*.58+vn(cp*2.3+5.1)*.3+vn(cp*5.3-2.7)*.12;
     float sh=smoothstep(1.-cloudCov-.07,1.-cloudCov+.11,c);col*=mix(vec3(1.),mix(vec3(1.06,1.04,1.),vec3(.70,.74,.82),sh),cloudK);}
+  /* Dec 21: sunlight on the ground reads warm and inviting, shade a touch cooler; 5-tap soft lookup so patch edges stay smooth */
+  float wv=0.;if(warm>0.001&&shOn>0.5&&d<0.99999){float w_,v=0.;vec3 t1=normalize(cross(sunW,vec3(0.,1.,0.))+1e-4),t2=cross(sunW,t1);
+    v+=sunVis(wp,w_)*0.36;v+=sunVis(wp+t1*0.22,w_)*0.16;v+=sunVis(wp-t1*0.22,w_)*0.16;v+=sunVis(wp+t2*0.22,w_)*0.16;v+=sunVis(wp-t2*0.22,w_)*0.16;wv=v;
+    float wk=warm*(1.-smoothstep(25.,60.,dist));col*=mix(vec3(0.95,0.97,1.03),vec3(1.09,1.03,0.93),v)*wk+vec3(1.-wk);}
   col*=exposure;
   float em=1.-texture2D(tColor,vUv).a;   /* glowing water marks itself in alpha so it shines through the fog */
   col=mix(col,fogColor*fogExpo,fog*(1.-0.85*em))+glow*(0.25+fog)*fogExpo;
+  /* Dec 21: light shafts. March the view ray through the sun's shadow map: air the sun reaches glows, air in tree/rock shadow doesn't, so beams fall
+     through gaps in the canopy (any camera angle, soft-edged, jittered). Strongest in haze and at low sun; a light touch at clear midday */
+  if(shaft>0.001&&shOn>0.5){vec3 co=camWorld[3].xyz,rd=wp-co;float L=min(length(rd),55.);rd=normalize(rd);float j=h21(vUv*res+time),acc=0.,wsum=0.;
+    for(int i=0;i<12;i++){float t=(float(i)+j)/12.;t=t*t;vec3 q=co+rd*(4.+t*(L-4.));float w_,v=sunVis(q,w_);float hw=w_*exp(-max(q.y-wp.y,0.)*0.06);acc+=v*hw;wsum+=hw;}
+    float lit=acc/max(wsum,1e-3),ph=0.2+0.8*pow(max(dot(rd,sunW),0.),3.);
+    col+=sunC*(lit-0.55)*shaft*ph*min(1.,wsum/5.)*fogExpo;}
   /* light rays: march toward the sun through the depth buffer; open sky lets light through, land and rock block it */
   /* cinematic shafts (light scattering in haze): march from the pixel to the sun; only open sky close to the sun's disc is a
      light source, so every tree, rock and cliff edge in front of the sun cuts a long clean shadow streak; the scene stays sharp */
@@ -2683,7 +2698,9 @@ const FX=mkFire(flame);
 /* ---------- lights ---------- */
 const hemi=new THREE.HemisphereLight(0xf2f0e4,0x8b7d5c,0.58);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff2df,0.9);sun.castShadow=true;
-const SH=isTouch?14:18;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:1,far:80});
+/* Dec 21: shadows fade out softly toward the shadow area's edge (was a hard-edged lit/shadowed region that slid over the ground with you and the sun) */
+try{THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(float getShadow\([\s\S]*?)return shadow;/,'$1{vec2 e_=abs(shadowCoord.xy-0.5)*2.;shadow=mix(shadow,1.,smoothstep(0.62,0.97,max(e_.x,e_.y)));}\n\t\treturn shadow;');}catch(e){}
+const SH=isTouch?19:24;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:1,far:80});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
 const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
@@ -10169,6 +10186,11 @@ const NG=(()=>{
       _v.copy(S.uSun.value).multiplyScalar(90).add(camera.position).project(camera);const ux=_v.x*0.5+0.5,uy=_v.y*0.5+0.5;
       U.sunUV.value.set(ux,uy);ry*=1-smooth(0.48,0.85,Math.max(Math.abs(ux-0.5),Math.abs(uy-0.5)));U.rayC.value.copy(S.uSunCol.value).multiplyScalar(0.8);}
     U.rays.value=ry;o.rays=ry;
+    /* Dec 21: shadow-map shafts + warm sun on the ground. ?noshafts: off */
+    {const on=!/[?&]noshafts/.test(location.search)&&!LITE&&sun.castShadow&&sun.shadow.map&&e>-0.02;U.shOn.value=on?1:0;
+     if(on){U.tShadow.value=sun.shadow.map.texture;U.shMat.value.copy(sun.shadow.matrix);U.sunW.value.copy(S.uSun.value);U.sunC.value.copy(S.uSunCol.value);{const c=U.sunC.value,m=Math.max(c.r,c.g,c.b,1);c.multiplyScalar(1/m);}
+       const low=1-smooth(0.25,0.7,e),fd=U.fogDensity.value,hz=Math.min(1,smooth(0.008,0.07,fd)+(typeof LOWFOG!=="undefined"&&LOWFOG?LOWFOG.u().uI.value*0.5:0));
+       U.shaft.value=smooth(-0.02,0.08,e)*(1-smooth(0.15,0.55,I))*(0.06+0.13*low+0.2*hz*(0.5+0.5*low));U.warm.value=smooth(0.0,0.15,e)*(1-smooth(0.2,0.6,I))*0.9;}}
     /* the sea: a cast line flares where the bobber lands, then pulses while it waits */
     if(typeof fish!=='undefined'&&typeof bobber!=='undefined'){if(fish.state!==fs){if(fs==='cast'&&fish.state!=='idle')pushD(bobber.position.x,bobber.position.z,1.4);fs=fish.state;ft=0;}
       if(fs!=='idle'&&fs!=='cast'&&bobber.visible&&(ft-=dt)<=0){ft=1.3;pushD(bobber.position.x,bobber.position.z,0.45);}}
@@ -10820,7 +10842,7 @@ const RAYS=(()=>{if(!LOWFOG)return null;const N=14,pos=new Float32Array(N*4*3),a
     const sunK=day*(1-I*0.85)*THREE.MathUtils.smoothstep(sy,-0.02,0.08)*(0.3+0.7*(1-THREE.MathUtils.smoothstep(sy,0.2,0.75))),moonK=nt*(1-I)*THREE.MathUtils.smoothstep(my,0.08,0.3)*0.35;
     if(sunK>=moonK){u.uD.value.copy(K.uSun.value);u.uC.value.copy(K.uSunCol.value).multiplyScalar(0.24*sunK*f*k);}else{u.uD.value.copy(K.uMoon.value);u.uC.value.setRGB(0.5,0.6,0.85).multiplyScalar(0.14*moonK*f*k);}
     if(u.uD.value.y<0.15){u.uD.value.y=0.15;u.uD.value.normalize();}
-    mesh.visible=k>0&&(u.uC.value.r+u.uC.value.g)>0.004&&!(typeof IND!=='undefined'&&IND.k>0.6);
+    mesh.visible=false;   /* Dec 21: replaced by shadow-map shafts in the post pass (the cards cut hard lines into water and ground) */
     const fb=typeof fireBal!=='undefined'?fireBal:1;for(let i=0;i<4;i++){const d=domes[i],q=L[i];if(!q||k<=0){d.visible=false;continue;}
       const op=Math.min(0.35,(0.08+0.5*fogI)*(0.25+0.75*nt)*q[2]*fb*0.45);d.visible=op>0.01;d.position.set(q[0],heightAt(q[0],q[1],'rim')+0.9,q[1]);const sc=4.5+4*fogI;d.scale.set(sc,sc*0.8,1);d.material.opacity=op;}}
   return {tick,u,mesh};})();

@@ -565,3 +565,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 3. Floors: floorkit.glb (plank tile, rugs) to replace FLOORS placeholder boxes (CABINKIT.rooms()).
 4. Fog: re-render models/fog_puffs.png (4x4 atlas of 128 px, R = lit amount, A = coverage) as Blender volume puffs + a wisp row.
 5. Farm: farmkit.glb (beehive, berry bush with/without berries, flowers). Buildable in PLACE; berries 1/day, honey every 2 days; flowers scattered in meadows.
+
+## Dec 21 f - lighting (user video: hard light bands on the lake, hard-edged lit area sliding over the ground)
+- Cause 1: the RAYS beam cards (Dec 21 d) cut straight hard lines into water/ground. Cards off (mesh.visible=false); fire glow domes kept.
+- Cause 2: sun shadows only exist inside the shadow frustum round the player, so its border was a hard lit/shadow edge moving with you and the sun. shadowmap_pars_fragment patched: shadow fades to lit over the last ~35% of the frustum; frustum 14->19 m (touch), 18->24 (desktop).
+- New post-pass shafts: the view ray is marched (12 jittered steps) through the sun's shadow map (sunVis(), #include <packing>), so beams fall through canopy gaps from any camera angle, soft-edged. Strength: a touch at clear midday, more at low sun and in haze/low fog. Uniforms shaft/warm/shOn/tShadow/shMat; ?noshafts off.
+- Warm sun on the ground: 5-tap shadow lookup at each ground pixel; sunlit ground tinted warm (1.09,1.03,0.93), shade slightly cool; fades past 25-60 m.
+- NEXT (Blender chat): waterfall + pool + outflow stream rebuild (user screenshot: blocky falling water, doesn't land in the pool, puddles overlap, stream not attached). Add to the Dec 21 e list.
