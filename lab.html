@@ -4867,7 +4867,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -7194,7 +7194,7 @@ const HKITS={};
 function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q:[]};packLoad(name,(A,M)=>{k.A=A;k.M=M;for(const f of k.q.splice(0))try{f(A,M);}catch(e){console.warn(name,e);}});}
   if(k.A)cb(k.A,k.M);else k.q.push(cb);}
 const KITMAT={};
-function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
+function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(/^(path|floor|farm)kit$/.test(name)){const m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0,side:THREE.DoubleSide});if(name==='floorkit')m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));};m.customProgramCacheKey=()=>'vckit';   /* leaves and blades are lit the same from both sides */return KITMAT[name]=m;}   /* Dec 21 g: small kits made in Blender (tools/blender), colours in the vertices */if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
   const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit')mat.userData.noSnow=true;   /* Dec 18: furniture keeps its painted wood, no white snow coat */
   return KITMAT[name]=mat;}
 function kitLod(A,nm,mat,far){const L=new THREE.LOD(),a=new THREE.Mesh(A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
@@ -11072,7 +11072,48 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
     u.uBG.value.set(NEWG?'#46592a':GS.bg);u.uTG.value.set(NEWG?'#93a84e':GS.tg);   /* ?newgrass: green, not wheat */u.uBD.value.set(GS.bd);u.uTD.value.set(GS.td);u.uBright.value=0.55+GS.bright*0.9;u.uTrans.value=GS.trans*1.6;
     _sd.copy(sun.position).sub(sun.target.position).normalize();u.uSunDir.value.copy(_sd);u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);};
   return {tick,clear,cells,u,mat,setLife:v=>{life=v;}};})();
-function grassTick(dt){if(GR)GR.tick(dt);}
+function grassTick(dt){if(GR)GR.tick(dt);if(DRESS)DRESS.tick(dt);}
+/* ---------- Dec 21 g: DRESS. Small things on the ground round the player: pebbles, clods and rocks on the paths and gravel, tufts along a
+   path's edge (pathkit). One instanced mesh per piece; ground cells are worked out once and cached. ?nodress: off ---------- */
+const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const CELL=6,R=isTouch?20:30,cells=new Map(),IM={},KIT={};
+  const MAXN=700,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9;const c_=new THREE.Color();
+  const addKit=(name,re)=>kitGet(name,(A,M)=>{if(!A)return;for(const k in A){if(!re.test(k))continue;const m=new THREE.InstancedMesh(A[k],kitMatOf(name,M),MAXN);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=!isTouch&&/^rock/.test(k);scene.add(m);IM[k]=m;}clear();});
+  addKit('pathkit',/./);
+  /* what the ground is, by the same colours the ground texture uses: 1 dirt path, 2 pale gravel, 3 leaf litter (rust/birch), 0 the rest */
+  const kind=(x,z,h,sl)=>{c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));if(c_.r-c_.g>0.1&&c_.r<0.6)return 1;if(c_.r-c_.g>0.18)return 3;if(c_.r>0.8&&c_.g>0.68)return 2;return Math.max(c_.r,c_.g,c_.b)-Math.min(c_.r,c_.g,c_.b)<0.07?4:0;};
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),q2=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),nn=new THREE.Vector3(),ps=new THREE.Vector3(),sc=new THREE.Vector3();
+  function build(ci,cj){const x0=ci*CELL,z0=cj*CELL,out=[];let s=(ci*73856093^cj*19349663)>>>0;const rr=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+    let zones=[];try{zones=CABINKIT.regrowZones();}catch(e){}
+    const cols=colliders.filter(c=>c.r>0&&c.x>x0-c.r-1&&c.x<x0+CELL+c.r+1&&c.z>z0-c.r-1&&c.z<z0+CELL+c.r+1);
+    const N=Math.round(CELL*CELL*(isTouch?1.3:2));
+    for(let i=0;i<N;i++){const x=x0+rr()*CELL,z=z0+rr()*CELL,r1=rr(),r2=rr(),r3=rr(),r4=rr();
+      const h=heightAt(x,z,'rim');if(!isFinite(h))continue;const wa=waterAt(x,z);if(wa!==null&&h<wa+0.05)continue;
+      if(WORLD_&&WORLD_.inBld&&WORLD_.inBld(x,z,0))continue;if(zones.some(k=>x>k.x0+2.4&&x<k.x1-2.4&&z>k.z0+2.4&&z<k.z1-2.4))continue;
+      if(hyp(x-FIRE.x,z-FIRE.z)<1.5||hyp(x-TENT.x,z-TENT.z)<1.8||cols.some(c=>hyp(x-c.x,z-c.z)<c.r+0.05))continue;
+      const gx=(heightAt(x+0.35,z,'rim')-heightAt(x-0.35,z,'rim'))/0.7,gz=(heightAt(x,z+0.35,'rim')-heightAt(x,z-0.35,'rim'))/0.7,sl=hyp(gx,gz);if(sl>0.7)continue;
+      const kd=kind(x,z,h,sl);let k=null,g=0.8+0.5*r3,flat=true;
+      if(kd===1||kd===2){   /* on a path: busier toward its edges, tufts where it meets the grass */
+        let edge=0;for(const[dx,dz]of[[0.7,0],[-0.7,0],[0,0.7],[0,-0.7]])if(kind(x+dx,z+dz,h,sl)===0)edge++;
+        if(edge&&r1<0.5){k='tuft_'+Math.floor(r2*3);flat=false;g*=1.05;}
+        else if(r1<(edge?0.8:0.5)){g*=1.15;k=(kd===1&&r2<0.42)?'clods_'+(r2<0.21?0:1):'pebbles_'+Math.floor(r4*3);}
+        else if(r1>(edge?0.88:0.96)){k='rock_'+Math.floor(r2*3);g*=edge?1.05:0.7;}}
+      else if(kd===4&&r1<0.12)k='pebbles_'+Math.floor(r4*3);
+      if(!k&&extra)k=extra(x,z,h,sl,kd,r1,r2,r3,rr);if(!k)continue;if(Array.isArray(k)){g=k[1];k=k[0];flat=false;}
+      q.setFromAxisAngle(up,r4*6.283+r1*9);if(flat){nn.set(-gx,1,-gz).normalize();q2.setFromUnitVectors(up,nn);q.premultiply(q2);}
+      out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z]);}
+    return out;}
+  let extra=null;
+  function clear(){cells.clear();dirty=true;}
+  function tick(dt){if((acc-=dt)>0)return;acc=0.15;const pi=Math.floor(player.x/CELL),pj=Math.floor(player.z/CELL),K=Math.ceil(R/CELL);const want=[];
+    for(let j=pj-K;j<=pj+K;j++)for(let i=pi-K;i<=pi+K;i++){const d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);if(d<R+CELL&&!cells.has(i+','+j))want.push([d,i,j]);}
+    if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of want.slice(0,cells.size?3:30))cells.set(i+','+j,build(i,j));dirty=true;}
+    if(!dirty&&hyp(player.x-lx,player.z-lz)<2)return;dirty=false;lx=player.x;lz=player.z;
+    if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z)>R*2)cells.delete(k);}
+    for(const k in IM)IM[k].count=0;
+    for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN)continue;const d=hyp(e[2]-player.x,e[3]-player.z);if(d>R)continue;
+      if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);}   /* the last quarter grows in as you come closer */
+    for(const k in IM)IM[k].instanceMatrix.needsUpdate=true;}
+  return {tick,clear,cells,IM,kind,addKit,setExtra:f=>{extra=f;clear();}};})();
 /* Dec 21: placeholder plank floor in every closed cabin room (covers grass, rocks and the ground texture inside) until the real floor assets come. ?nofloor: off */
 const FLOORS=(()=>{const OFF=/[?&]nofloor/.test(location.search);let sig='',g=null,mat=null,t=0;
   function mkMat(){const cv=document.createElement('canvas');cv.width=64;cv.height=256;const x=cv.getContext('2d');
