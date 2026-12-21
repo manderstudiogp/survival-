@@ -487,3 +487,15 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - CATS: SC=1.25 on every cat (group scale; ground contact and emote height account for it). Kittens 0.275 m, adults 0.45 m tall.
 - Camera: closest zoom 9 (was 17; CAMLIM.camDist; ?oldzoom = old). All maps, players too. Headless shots at 9 were blurry, but so was the default view in the same slow run, so the depth of field at close zoom is unverified; check on a device.
 - Cats are still lab-only (no behaviour). Main-map rollout waits for step 2 (camp life) on #gorge.
+
+## Dec 20 f/g — camp cats live in the game (all maps; ?nocats off)
+- Skin weights baked into models/catkit.glb (`tools/cat_skin.py`, JOINTS_0/WEIGHTS_0, same rule as the JS fallback): cats spawn instantly.
+- CATS life (in the CATS module): after ~2.5-4 min with you at camp (fire lit + tent, within 30 m of the fire) one cat walks in from the camp edge, lost and hungry. Modes: arrive, wander, sniff (berry bushes: curious emote = food hint), nap by the fire (loaf -> sleep -> stretch), sit/idle sit/groom/loaf, play (bugs: reach/swipe), roll, zoomies (happy + fed), fish (nearest shore within 24 m of the fire: alert sit ears up, stalk, swipe; 55% catch -> fish emote, eats), bird (stalk a perched bird, leap at it; it flies; 20% catch), perch (jumps onto the tent ridge, log seats, beds; loaf/sleep up there), cuddle (tame: lies beside you when you sit/lie by the fire, +warmth), flee (wolves 7 m, bears 11 m, a hiker running past a shy cat), hiss (walking right up to a shy cat, 20 s cooldown).
+- Meters: hunger (fed by fishing/birds/your fish), comfort (fire, near fire, night without fire, scares), happiness (from comfort), trust (grows with you nearby and calm; a fish +20). Full trust + happy = tame (toast), never leaves; Use: bring along / stay at camp. A shy cat slips away when camp is cold and dark, returns when the fire is lit. Wolf contact can kill a cat.
+- Bonus: CATS.k() = 1 - 0.3 x happy x (0.5+0.5 trust) for the best adult near you (14 m) or following: hunger and energy drain multiplied.
+- Family: 7 days after the first cat arrived (and tame, happy > 70) a second adult arrives; a day later, if both > 60 happy, 2-3 kittens near the tent (follow mom, play together, nap with her). If the pair isn't happy after 4 days the second cat moves on.
+- Saved with the game (S_.cats); restored via window.__catsSave.
+- Cats push the grass flat around them (GR pushers) so they show on Alpine's tall grass.
+- Lab: "Camp cats (live)" row: Cat arrives now, Full trust, Skip a week, Kittens now, Meters x10, Clear; live meters readout.
+- Tested headless by stepping CATS.tick (game clock is too slow there): every mode reached, tame, follow (~0.9 m), second cat + kittens, save. Not seen on a device yet.
+- Not done: swimming, cabin roofs, cats inside cabins except beds, multiplayer sync.
