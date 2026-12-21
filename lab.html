@@ -1503,11 +1503,12 @@ const PERF={auto:true,ema:16.7,acc:0,good:0,need:6,refl2:false,sh2:false,min:0,l
 /* desktop WebGL2: 4x multisampling on the main scene target, so tree and object edges are smooth instead of stair-stepped (FXAA alone left them jagged) */
 const rt=renderer.capabilities.isWebGL2&&!/[?&]nomsaa/.test(location.search)&&!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),{samples:4}):new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
 rt.depthTexture=new THREE.DepthTexture();rt.depthTexture.type=renderer.capabilities.isWebGL2?THREE.FloatType:THREE.UnsignedIntType;
+const NFIRE=isTouch?3:5,NLP=4+NFIRE;   /* fire lights at once; glow slots = 4 other lights + the fires */
 const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value:rt.depthTexture},projInv:{value:camera.projectionMatrixInverse},camWorld:{value:camera.matrixWorld},
   res:{value:new THREE.Vector2(2,2)},time:{value:0},fogColor:{value:new THREE.Color(P.river)},fogDensity:{value:0},fogStart:{value:0},
   mist:{value:0},mistBase:{value:MIST_BASE},mistFalloff:{value:1},mistNoise:{value:0},exposure:{value:1},contrast:{value:1},saturation:{value:1},split:{value:0},
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
-  lp:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lc:{value:[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()]},lr:{value:[3.5,4,2.4,0.55,2.6]},
+  lp:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lc:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lr:{value:[3.3,4,2.4,0.55,2.6,3.3,3.3,3.3,3.3].slice(0,NLP)},   /* 0 and 5.. are fires (FIREL) */
   tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
 window.__postU=U;const postMat=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,defines:{RAYN:isTouch?16:28},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -1517,7 +1518,7 @@ uniform sampler2D tShadow;uniform mat4 shMat;uniform float shOn,shaft,warm;unifo
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
 uniform vec3 fogColor;uniform float fogDensity;uniform float fogStart;uniform float mist;uniform float mistFalloff;uniform float mistNoise;uniform float mistBase;
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
-uniform vec3 lp[5];uniform vec3 lc[5];uniform float lr[5];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
+uniform vec3 lp[${NLP}];uniform vec3 lc[${NLP}];uniform float lr[${NLP}];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
 varying vec2 vUv;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
@@ -1540,7 +1541,7 @@ void main(){
   float fog=d>0.99999?1.-skyOn:clamp(1.-(1.-fD)*(1.-fH),0.,1.);
   if(hzFix>0.01&&d>0.99999){float hy=normalize(wp-camWorld[3].xyz).y;fog=max(fog,1.-smoothstep(-0.01,0.02+0.12*hzFix,hy));}  /* open sea: the sky melts into the fog at the horizon */
   vec3 glow=vec3(0.);
-  for(int i=0;i<5;i++){vec3 dv=wp-lp[i];glow+=lc[i]*exp(-dot(dv,dv)/(lr[i]*lr[i]));}
+  for(int i=0;i<${NLP};i++){vec3 dv=wp-lp[i];glow+=lc[i]*exp(-dot(dv,dv)/(lr[i]*lr[i]));}
   /* cloud shadows: soft cloud shapes (40-90 m across) drift over the land; under one the scene sits in cool shade, between
      them the sun pops through warm: pools of light moving over meadows and down between the trees */
   if(cloudK>0.001&&d<0.99999){vec2 cp=wp.xz*0.022+cloudOff;float c=vn(cp)*.58+vn(cp*2.3+5.1)*.3+vn(cp*5.3-2.7)*.12;
@@ -2703,7 +2704,7 @@ function mkFire(flame){const tongues=new THREE.Group();flame.add(tongues);
     const n=g.toNonIndexed();n.computeVertexNormals();return n;};
   const geos=[tongueGeo(0.25),tongueGeo(-0.3),tongueGeo(0.12)];
   const mk=(c,o,add)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});m.userData.noSnow=true;return m;};
-  const mats=[mk(0xD9481A,0.78),mk(0xF2902A,0.82),mk(0xFFD57A,0.62,true)];
+  const mats=[mk(0xD9481A,0.78),mk(0xF2902A,0.82),mk(0xFFD57A,0.46,true)];
   const L_=[];/* [layer, angle, radius, height, width] */
   [[0,0.0,0.12,0.95,0.17],[0,2.1,0.13,0.8,0.15],[0,4.2,0.12,0.88,0.16],[0,1.0,0.06,1.15,0.14],[1,0.6,0.08,0.75,0.12],[1,2.8,0.09,0.68,0.11],[1,4.9,0.07,0.82,0.12],[2,0.2,0.03,0.52,0.08],[2,3.3,0.04,0.45,0.07]].forEach(([l,a,r,h,w],i)=>{
     const me=new THREE.Mesh(geos[i%3],mats[l]);me.position.set(Math.cos(a)*r,0.06,Math.sin(a)*r);me.rotation.y=a*1.7;w*=1.45;h*=1.1;me.scale.set(w,h,w);me.renderOrder=10+l;tongues.add(me);
@@ -2739,6 +2740,29 @@ const SH=isTouch?19:24;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
 const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
+/* Dec 21 j: every lit fire has its own steady light. There was one light for the whole game that jumped to the fire nearest you, so fires changed
+   as you walked; and night exposure multiplied it (up to 4.6x a surface's own colour), which burnt out chairs and logs. Now: a fixed pool of
+   lights (a changing count would rebuild every shader), one per fire; fires within 3 m share one. How bright a fire looks is set as the final
+   on-screen level, so the exposure can't push it further, and fires close together share the level instead of adding up. None of it depends on
+   where you stand, except with more fires than lights: then the farthest fade out. */
+const FIREL=(()=>{const LT=[fireLight],S=[];for(let i=1;i<NFIRE;i++){const l=new THREE.PointLight(0xff9a45,0,14,1.6);l.position.set(0,-50,0);scene.add(l);LT.push(l);}
+  for(const l of LT){l.distance=15;l.decay=1.9;S.push({src:null,k:0,x:0,y:0,z:0,c:1,f:1});}
+  function sources(){const F=[];if(st.fuel>0&&CAMP.state==='set')F.push({o:FIRE,x:FIRE.x,z:FIRE.z,f:st.fuel});
+    if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone&&f.fuel>0)F.push({o:f,x:f.x,z:f.z,f:f.fuel});
+    for(const q of ringList())if(!q.it.gone&&q.f.fuel>0)F.push({o:q.f,x:q.f.x,z:q.f.z,f:q.f.fuel});
+    const G=[];for(const f of F){const g=G.find(g=>hyp(g.x/g.n-f.x,g.z/g.n-f.z)<3);if(g){g.x+=f.x;g.z+=f.z;g.n++;g.f=Math.max(g.f,f.f);}else G.push({o:f.o,x:f.x,z:f.z,n:1,f:f.f});}
+    for(const g of G){g.x/=g.n;g.z/=g.n;}
+    /* fires linked by gaps under 9 m are one area: the same strength for every fire in it */for(const g of G)if(!g.a){const A=[g];g.a=1;for(let i=0;i<A.length;i++)for(const h of G)if(!h.a&&hyp(h.x-A[i].x,h.z-A[i].z)<9){h.a=1;A.push(h);}for(const h of A)h.c=0.66/(1+0.03*(A.length-1));}
+    return G;}
+  function tick(dt,night,ex){let G=[];try{G=sources();}catch(e){}
+    if(G.length>NFIRE){for(const g of G)g.d=hyp(g.x-player.x,g.z-player.z)-(S.some(s=>s.src===g.o)?3:0);G.sort((a,b)=>a.d-b.d);G.length=NFIRE;}
+    for(const s_ of S){const g=G.find(g=>g.o===s_.src);if(g){g.used=1;Object.assign(s_,{x:g.x,z:g.z,c:s_.k<0.02?g.c:s_.c+(g.c-s_.c)*Math.min(1,dt*2),f:g.f});s_.k=Math.min(1,s_.k+dt*1.6);}else{s_.k=Math.max(0,s_.k-dt*1.6);if(s_.k<=0)s_.src=null;}}
+    for(const g of G)if(!g.used){const s_=S.find(q=>!q.src);if(s_)Object.assign(s_,{src:g.o,x:g.x,z:g.z,c:g.c,f:g.f,k:0});}
+    const lvl=L.fire*(0.55+1.35*night)*(1+0.2*W.I);   /* final brightness on a surface right beside the fire, times its own colour */
+    S.forEach((s_,i)=>{const l=LT[i];l.visible=true;const j=i?4+i:0,on=s_.src&&s_.k>0;if(!on){l.intensity=0;U.lc.value[j].set(0,0,0);return;}
+      const y=gh(s_.x,s_.z),fl=0.95+0.05*Math.sin(T*11+i*2.1)*Math.sin(T*4.3+i),v=lvl*s_.c*s_.k*fl*(0.8+0.2*Math.min(1,s_.f*3));l.position.set(s_.x,y+1.35,s_.z);l.intensity=v/Math.max(0.3,ex);
+      U.lp.value[j].set(s_.x,y+0.9,s_.z);U.lc.value[j].set(1,0.5,0.18).multiplyScalar(v*0.11*L.glow*(1+0.6*W.I));});}
+  return {tick,S,LT,sources};})();
 const truckLight=new THREE.SpotLight(0xffd99a,0,70,0.58,1.0,1.25);   /* Dec 17 h: fully soft edge (penumbra 1), wider and longer reach, gentler falloff */if(car){truckLight.position.set(0,0.9,2.1);truckLight.target.position.set(0,-1.2,20);car.g.add(truckLight,truckLight.target);}scene.add(truckLight,truckLight.target);
 
 /* ---------- player (papercraft hiker) ---------- */
@@ -7861,7 +7885,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
      PROPS.glowTick=dt=>{T0+=dt;if((rt-=dt)<=0){rt=0.5;for(let i=0;i<L.length;i++){const sp=L[i],on=!sp.taken&&(sp.x-player.x)**2+(sp.z-player.z)**2<900;if(!sp.gw&&sp.o){sp.o.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(sp.o);sp.gw=bx.isEmpty()?[sp.x,sp.y+0.18,sp.z]:[(bx.min.x+bx.max.x)/2,(bx.min.y+bx.max.y)/2,(bx.min.z+bx.max.z)/2];}const g_=sp.gw||[sp.x,sp.y+0.18,sp.z];pos[i*3]=g_[0];pos[i*3+1]=on?g_[1]:-999;pos[i*3+2]=g_[2];}geo.attributes.position.needsUpdate=true;}
        pm.opacity=0.55+0.25*Math.sin(T0*2.4)+0.2*(window.NIGHTK||0);
        let best=null,bd=144;for(const l of lamps){const d=(l.x-player.x)**2+(l.z-player.z)**2;const inn=l.b.isIn&&l.b.isIn();if(inn){best=l;break;}if(d<bd){bd=d;best=l;}}
-       const want=best?(0.55+1.1*(window.NIGHTK||0))*(best.b.isIn&&best.b.isIn()?1:0.6):0;if(best&&lt.userData.at!==best){lt.position.set(best.x,best.y,best.z);lt.userData.at=best;}
+       const want=best?(0.55+0.4*(window.NIGHTK||0))*(best.b.isIn&&best.b.isIn()?1:0.6)/Math.max(0.5,U.exposure.value):0;if(best&&lt.userData.at!==best){lt.position.set(best.x,best.y,best.z);lt.userData.at=best;}
        lt.intensity+=(want-lt.intensity)*Math.min(1,dt*3);};}
     /* Dec 17: a paper trail of supplies along the ring road shoulders and the lake shores (seeded, saved when taken) */
     {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_tins','canned_food'],cand=[];
@@ -8500,7 +8524,7 @@ const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
       can:()=>st.sticks>0&&s.fuel<1,act(){const k=n();if(k<=0)return;st.sticks-=k;const was=s.fuel<=0;s.fuel=Math.min(1,s.fuel+k/FIRE_CAP);toast(was?'The stove catches. It burns about 3.5× longer than a campfire.':'Stove fed.',2.4);try{saveNow();}catch(e){}}});
     return s;}
   function tick(dt){const t=performance.now()/1000;for(let i=L.length-1;i>=0;i--){const s=L[i];if(s.it.gone){scene.remove(s.m);scene.remove(s.pl);L.splice(i,1);continue;}
-    s.fuel=Math.max(0,s.fuel-dt/(CYCLE/5*FIRE_CAP)/LONG);const lit=s.fuel>0;s.m.visible=lit;s.pl.intensity=lit?(1.1+0.6*Math.min(1,s.fuel*3))*(0.85+0.15*Math.sin(t*9.3+i)*Math.sin(t*5.1)):0;s.m.scale.setScalar(lit?0.85+0.2*Math.sin(t*11+i):1);}}
+    s.fuel=Math.max(0,s.fuel-dt/(CYCLE/5*FIRE_CAP)/LONG);const lit=s.fuel>0;s.m.visible=lit;s.pl.intensity=lit?(0.75+0.2*Math.min(1,s.fuel*3))*(0.95+0.05*Math.sin(t*9.3+i)*Math.sin(t*5.1))/Math.max(0.5,U.exposure.value):0;s.m.scale.setScalar(lit?0.85+0.2*Math.sin(t*11+i):1);}}
   const near=(x,z,r)=>L.some(s=>s.fuel>0&&!s.it.gone&&hyp(x-s.x,z-s.z)<r);
   function nearest(){let b=null,bd=1e9;for(const s of L)if(s.fuel>0&&!s.it.gone){const d=hyp(player.x-s.x,player.z-s.z);if(d<bd){bd=d;b=s;}}return b?{x:b.x,z:b.z,fuel:b.fuel,d:bd}:null;}
   return {add,tick,near,nearest,list:L};})();
@@ -8528,9 +8552,9 @@ const GLOWS=(()=>{const L=[],STREAKS=[],scv=document.createElement('canvas');scv
     const P3=[];for(let i=0;i<pos.length;i+=3)P3.push(new THREE.Vector3(pos[i],pos[i+1],pos[i+2]));
     let wy=null,bd=1e9;for(let a=0;a<6.283;a+=0.5)for(let d=0.5;d<=12;d+=0.75){const x=it.x+Math.cos(a)*d,z=it.z+Math.sin(a)*d;const w=typeof waterAt==='function'?waterAt(x,z):null;if(w!==null&&d<bd){bd=d;wy=w;}}
     const sk=[];if(wy!==null)for(const q of P3){const s_=new THREE.Sprite(new THREE.SpriteMaterial({map:stx,color:fire?0xd9782f:0xe0a95c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));s_.visible=false;s_.renderOrder=4;scene.add(s_);sk.push(s_);STREAKS.push(s_);}
-    L.push({it,pts,m,fire,base:m.size*(fire?1.05:0.36),P3,wy,sk});}
+    L.push({it,pts,m,fire,base:m.size*(fire?0.5:0.34),P3,wy,sk});}
   function tick(){const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0;for(let i=L.length-1;i>=0;i--){const g_=L[i];if(g_.it.gone){scene.remove(g_.pts);L.splice(i,1);continue;}
-    g_.m.opacity=g_.fire?0.7+0.2*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(0.85,0.08+1.1*nt);g_.m.size=g_.base*(0.85+0.35*Math.min(1,nt*1.5));
+    g_.m.opacity=g_.fire?(0.9+0.1*Math.sin(t*9+i)*Math.sin(t*5.3))*fireBal:Math.min(0.62,0.08+0.8*nt);g_.m.size=g_.base*(0.85+0.35*Math.min(1,nt*1.5));
     /* streaks: where the camera's ray to the light's mirror image meets the water, a tall soft shimmer (artistic, brighter than the mirror) */
     const C=camera.position,vis=g_.wy!==null&&(g_.fire||nt>0.08)&&C.y>g_.wy+0.3&&hyp(C.x-g_.it.x,C.z-g_.it.z)<70;
     for(let k=0;k<g_.sk.length;k++){const s_=g_.sk[k];s_.visible=false;if(!vis)continue;const q=g_.P3[k],my=2*g_.wy-q.y,tt=(C.y-g_.wy)/(C.y-my);if(!(tt>0&&tt<1))continue;
@@ -9382,25 +9406,21 @@ function visuals(dt){
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
-  {const AF=activeFire();fireLight.position.set(AF.x,gh(AF.x,AF.z)+1.1,AF.z);U.lp.value[0].set(AF.x,gh(AF.x,AF.z)+0.9,AF.z);
-  fireLight.intensity=L.fire*(AF.fuel>0?1:0)*(0.9+2.0*night)*(0.55+0.45*Math.min(1,AF.fuel*1.6))*(0.88+0.12*Math.sin(T*11)*Math.sin(T*4.3));}
-  const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.6*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
-  player.flash.intensity=1.8*smooth(0.3,0.8,night)*L.flash;
+  const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.0*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
+  player.flash.intensity=1.2*smooth(0.3,0.8,night)*L.flash;
   // post uniforms
   {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   {const ok=owlCam.k;if(ok>0.001){U.fogDensity.value*=1-0.65*ok;U.fogStart.value=U.fogStart.value*(1-ok)+2*ok;U.mist.value*=1-0.6*ok;}}
   {const hc=hemi.color,sc=sun.color,E=hemi.intensity*(hc.r+hc.g+hc.b)/3+sun.intensity*(sc.r+sc.g+sc.b)/3*0.6;
    const goal=clamp(Math.pow(0.85/Math.max(E,0.05),L.autoExp),0.8,2.4);expoCur+=(goal-expoCur)*Math.min(1,dt*1.5);
-   const damp=1/Math.sqrt(expoCur);fireLight.intensity*=damp;truckLight.intensity*=damp;player.flash.intensity*=damp;}
+   const damp=1/Math.sqrt(expoCur);truckLight.intensity*=damp;player.flash.intensity*=damp;}
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
-  U.exposure.value=L.exposure*wxExp*expoCur;
+  U.exposure.value=L.exposure*wxExp*expoCur;FIREL.tick(dt,night,U.exposure.value);
   /* Dec 21: fire balance: flames keep their colour, but only ~a third of the extra exposure reaches them (storms still glow hot) */
-  {const ex=L.exposure*wxExp*expoCur,st_=Math.max(W.kind==='rain'||W.kind==='snow'?W.I:0,0),k=clamp(Math.pow(1/Math.max(ex,0.3),0.68)*0.92,0.42,1);fireBal=k+(1-k)*st_*0.7;for(const[m,c]of(window.FIREM_||[]))m.color.copy(c).multiplyScalar(fireBal);}U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
+  {const ex=L.exposure*wxExp*expoCur,st_=Math.max(W.kind==='rain'||W.kind==='snow'?W.I:0,0),k=clamp(Math.pow(1/Math.max(ex,0.3),0.85)*0.88,0.34,0.9);fireBal=k+(1-k)*st_*0.3;for(const[m,c]of(window.FIREM_||[]))m.color.copy(c).multiplyScalar(fireBal);}U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
   UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.55*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
   UT.focusZ.value=window.DRONE&&DRONE.on?Math.max(10,(camera.position.y-heightAt(camera.position.x,camera.position.z,'rim'))*1.25):window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.4:1));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
-  fireLight.intensity*=1+0.9*W.I;
-  U.lc.value[0].set(1,0.5,0.18).multiplyScalar(fireLight.intensity*0.11*L.glow*(1+1.4*W.I));
   if(car)U.lp.value[1].set(car.x+Math.sin(car.rot)*5,0.7,car.z+Math.cos(car.rot)*5);U.lc.value[1].set(1,0.78,0.45).multiplyScalar(truckLight.intensity*0.09*L.glow);
   U.lp.value[2].set(player.x+Math.sin(player.rot)*2.4,player.y+0.7,player.z+Math.cos(player.rot)*2.4);U.lc.value[2].set(1,0.88,0.62).multiplyScalar(player.flash.intensity*0.08*L.glow);
   // water ripple + glints + fireflies
@@ -10939,7 +10959,7 @@ vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
   /* Dec 21: fog light. Mood tint (gold dawn, rose dusk, blue-grey storms), sun/moon forward scatter, fire glow. ?nofoglight: off */
   const FL_OFF=/[?&]nofoglight/.test(location.search),_c=new THREE.Color(),_v=new THREE.Vector3();let FL={on:!FL_OFF,k:1};
   function litFires(){const F=[];try{const set=typeof CAMP!=='undefined'&&CAMP.state==='set';if(set&&FIRE.x<9000&&st.fuel>0)F.push([FIRE.x,FIRE.z,1]);
-      if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone&&f.fuel>0)F.push([f.x,f.z,1]);if(typeof RING!=='undefined')for(const q of RING.L)if(!q.it.gone&&q.f.fuel>0)F.push([q.f.x,q.f.z,0.8]);}catch(e){}
+      if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone&&f.fuel>0)F.push([f.x,f.z,1]);if(typeof RING!=='undefined')for(const q of RING.L)if(!q.it.gone&&q.f.fuel>0)F.push([q.f.x,q.f.z,1]);}catch(e){}for(const f of F){let m=1;for(const h of F)if(h!==f)m+=1-Math.min(1,Math.hypot(h[0]-f[0],h[1]-f[1])/10);f[2]=0.75/m;}
     const cx=camera.position.x,cz=camera.position.z;return F.map(f=>[...f,Math.hypot(f[0]-cx,f[1]-cz)]).filter(f=>f[3]<70).sort((a,b)=>a[3]-b[3]).slice(0,4);}
   function LIGHT_(dt,day){const K=SKY.U,I=W.I||0,nt=K.uNight.value||0,dusk=K.uDusk.value||0,am=st.t<0.25;
     /* mood */

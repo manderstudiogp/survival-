@@ -592,3 +592,8 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 ## Dec 21 i - pause menu
 - Bug: Esc / H / help brought #intro back, whose card is display:none after ?autostart -> stuck on "Loading the trail". openHelp() now opens PAUSE's guide page; the title screen never returns once the game runs.
 - PAUSE (by the save code): Esc, pad B, or "Save & exit" in the M menu header (phones). Resume, Save game, Settings, How to play, Save and exit. Exit only leaves once the save can be read back from storage, else warns and asks again. Goes to intro.html?menu (index.html in the APK), which skips the video. While open no key reaches the game. No exit in the Look Lab build.
+
+## Dec 21 j - balanced fire and lamp light
+- Bug: one fireLight for the whole game sat at activeFire() (nearest fire to the player), so fires swapped brightness as you walked; night exposure (up to 2.4x) then pushed it to ~4.6x a surface's colour (chairs, logs, stones burnt out).
+- FIREL (after fireLight): fixed pool (5 lights, 3 touch), one per lit fire (camp, EXTRA, RING; fires within 3 m share one), independent of where the player stands. lvl = FINAL on-screen level (0.55 day .. 1.9 night, x0.66), divided by the exposure; same strength for every fire in an area (gaps < 9 m). With more fires than lights the farthest fade. Tune: lvl, the 0.66, l.distance/decay. Fog-glow slots lp/lc/lr are NLP long (0 and 5.. = fires).
+- Same final-level rule for stoves and the building lantern; flames (fireBal), flashlight 1.8->1.2, headlights 2.6->2.0, string-light bulbs, pot-fire glow and fire mist all lowered. activeFire() is only for warmth/snow melt now.
