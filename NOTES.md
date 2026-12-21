@@ -525,3 +525,9 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Placing (PLACE ghost): on-screen bar whenever a preview is up (touch + mouse): turn 15 deg left/right (locks the angle so walking to aim doesn't spin it), Place, Cancel. R/E/Esc and the pad still work.
 - Undo: PLACE.undo() pops the last piece you placed (HIST) and gives the sticks/logs back. Build panel: "Undo last" next to "Take down the nearest"; Actions menu: "Undo last build", "Take down nearest build".
 - User's floating grass shots (night cliff, climbing): the cliff-top grass skirt hanging over a lip, old grass; ?newgrass puts nothing on lips.
+
+## Dec 20 l — low fog as cloud banks (default; ?oldfog = the old soft dots)
+- User: the low fog read as a soft bright mist that glows unpleasantly; wants fluffy clouds (approved the plan).
+- models/fog_puffs.png (tools/cloud_atlas.py): 4x4 atlas of 3D puffs baked here (merged spheres, flatter base, 3D-noise eroded, lit from above by transmittance, composited front to back). R = lit (top) .. shadow (base), A = coverage.
+- LOWFOG shader (PUFFS define): each point draws one atlas puff, base on the ground (+ a little stacking by thickness), normal alpha blending; colours from the scene's fog colour: lit tops = fog colour warmed slightly by the sun x(0.42+0.6 day) (never brighter than the haze, so no glow), undersides darker and cooler x(0.3+0.32 day); near fade 2.5-10 m so it never smears the screen. Same placement (hollows, before gorges) and the same Low fog panel sliders.
+- Checked headless (dawn/day/night wide shots): puffs sit between trees, no blowout; night darker. Not seen on a device yet.

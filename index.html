@@ -10640,7 +10640,8 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
   const D={on:1,dens:0.6,size:1,dist:110,time:0.6,weather:0.35,thick:2.6,patches:isTouch?60:95};const P=Object.assign({},D);
   try{Object.assign(P,JSON.parse(localStorage.getItem('plw-lowfog1')||'{}'));}catch(e){}const save=()=>{try{localStorage.setItem('plw-lowfog1',JSON.stringify(P));}catch(e){}};
   const W_=WORLD_,WSz=W_.WS||100,rnd=(()=>{let s=1234567;return()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296;})();
-  let pts=null,u=null;
+  let pts=null,u=null;const OLD=/[?&]oldfog/.test(location.search);   /* Dec 20 l: fluffy cloud-bank puffs (models/fog_puffs.png, tools/cloud_atlas.py); ?oldfog: the soft round dots */
+  const PUFF=new THREE.TextureLoader().load('models/fog_puffs.png');PUFF.encoding=THREE.LinearEncoding;
   function build(){if(pts){scene.remove(pts);pts.geometry.dispose();}
     const cand=[];for(let i=0;i<900;i++){const x=(rnd()*2-1)*(WSz-6),z=(rnd()*2-1)*(WSz-6);if(inWater(x,z))continue;const h=heightAt(x,z,'rim');
       let avg=0;for(const[dx,dz]of[[9,0],[-9,0],[0,9],[0,-9]])avg+=heightAt(x+dx,z+dz,'rim');avg/=4;let sc=Math.max(-2,Math.min(4,avg-h))*0.6+rnd()*1.2;   /* hollows and valley floors */
@@ -10652,16 +10653,25 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
         pos.push(x,heightAt(x,z,'rim'),z);aS.push((2.2+rnd()*2.6)*P.size,rnd(),rnd(),rnd());aP.push(ph,R,cx,cz);}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(aS,4));g.setAttribute('aP',new THREE.Float32BufferAttribute(aP,4));
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);
-    if(!u){u={uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:0}};}   /* own soft falloff (the spray atlas read almost empty here) */
-    const m=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,fog:false,
+    if(!u){u={tPuff:{value:PUFF},uLit:{value:new THREE.Color(1,1,1)},uShad:{value:new THREE.Color(.5,.55,.62)},uT:{value:0},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uI:{value:0},uDist:{value:110},uThick:{value:2.6},uFogD:{value:0.04},tSpray:{value:MIST&&MIST.u.tSpray.value},uSA:{value:0}};}   /* own soft falloff (the spray atlas read almost empty here) */
+    const m=new THREE.ShaderMaterial({defines:OLD?{}:{PUFFS:1},uniforms:u,transparent:true,depthWrite:false,fog:false,
       vertexShader:`uniform float uT,uScale,uThick;attribute vec4 aS,aP;varying float vA,vR,vF;
         void main(){float s=aS.x,a=aS.z*6.2832+uT*(0.012+0.02*aS.y);
           vec3 p=position+vec3(cos(a)*1.6*s*0.4+sin(uT*0.031+aS.w*9.)*1.2,(0.15+0.75*aS.w)*uThick*0.55,sin(a)*1.6*s*0.4);
+#ifdef PUFFS
+          p.y=position.y+s*1.9*0.36+aS.w*uThick*0.3;   /* puff's flat base on the ground, a few stacked a little higher */
+#endif
           float life=0.3+0.7*smoothstep(0.1,0.6,0.5+0.5*sin(uT*0.018+aP.x*6.2832));
           vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vR=-mv.z;
           gl_PointSize=min(700.,uScale*s*1.9/max(0.5,vR));vA=life*(0.55+0.45*aS.y);vF=fract(aS.y*7.3+aS.w*3.1);}`,
-      fragmentShader:`uniform vec3 uCol;uniform float uI,uDist,uSA,uFogD;uniform sampler2D tSpray;varying float vA,vR,vF;
-        void main(){vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
+      fragmentShader:`uniform vec3 uCol,uLit,uShad;uniform float uI,uDist,uSA,uFogD;uniform sampler2D tSpray,tPuff;varying float vA,vR,vF;
+        void main(){
+#ifdef PUFFS
+          float f=floor(vF*16.);vec2 cell=vec2(mod(f,4.),floor(f/4.));vec4 t=texture2D(tPuff,(cell+vec2(gl_PointCoord.x,1.-gl_PointCoord.y))/4.);
+          float nr=smoothstep(2.5,10.0,vR),fr=1.-smoothstep(uDist*0.7,uDist,vR),pa=t.a*vA*uI*0.95*nr*fr;if(pa<0.004)discard;
+          vec3 pc=mix(uShad,uLit,smoothstep(0.04,0.6,t.r));gl_FragColor=vec4(pc,min(0.92,pa));return;
+#endif
+vec2 q=gl_PointCoord-.5;float d=dot(q,q)*4.;if(d>1.)discard;float sh;
           if(uSA>0.5){float f=floor(vF*16.0);vec2 cell=vec2(mod(f,4.0),floor(f/4.0));sh=texture2D(tSpray,(cell+vec2(gl_PointCoord.x,1.0-gl_PointCoord.y))/4.0).r*(1.-d)*0.9+(1.-d)*(1.-d)*0.25;}
           else{float e=1.-d;sh=e*e*(0.75+0.25*sin(vF*40.+q.x*9.+q.y*7.));}
           float near=smoothstep(2.5,9.0,vR),far=1.-smoothstep(uDist*0.7,uDist,vR);
@@ -10674,7 +10684,9 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
     return Math.min(1.6,k*(1+P.time*(1.3*tw+0.4*nt))*P.dens*2);}
   function tick(dt){if(!pts)return;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uDist.value=P.dist;u.uThick.value=P.thick;u.uFogD.value=U.fogDensity.value;
     const tgt=strength();u.uI.value+=(tgt-u.uI.value)*Math.min(1,dt*0.25);pts.visible=u.uI.value>0.01;
-    const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.12*day).multiplyScalar(0.62+0.4*day).addScalar(0.05);}
+    const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.12*day).multiplyScalar(0.62+0.4*day).addScalar(0.05);
+    /* puffs: lit tops take the fog colour warmed a touch by the sun (never brighter than the sky haze, so no glow); undersides a cooler, darker grey; all darken at night */
+    u.uLit.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.18*day).multiplyScalar(0.42+0.6*day);u.uShad.value.copy(U_FOG()).multiplyScalar(0.3+0.32*day).lerp(new THREE.Color(0.32,0.38,0.5),0.18*(0.4+0.6*day));}
   /* test panel (Look Lab / dev only) */
   if(LAB||DEV){const b=document.createElement('button');b.id='lowfogBtn';b.textContent='Low fog';b.className='mini';b.style.cssText='position:fixed;left:12px;bottom:58px;z-index:40';document.body.appendChild(b);
     const pn=document.createElement('div');pn.id='lowfogP';pn.className='tag';pn.hidden=true;pn.style.cssText='position:fixed;left:12px;bottom:100px;z-index:41;width:min(300px,90vw);padding:12px 14px;font:600 13px Nunito,sans-serif';document.body.appendChild(pn);
@@ -10687,7 +10699,7 @@ const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORL
       pn.querySelector('#lfClear').onclick=()=>{try{W.on=false;W.I=0;}catch(e){}};
       pn.querySelector('#lfReset').onclick=()=>{Object.assign(P,D);save();build();paint();};};
     b.onclick=()=>{pn.hidden=!pn.hidden;if(!pn.hidden)paint();};setInterval(()=>{const o=document.getElementById('lfNow');if(o&&!pn.hidden)o.textContent=u.uI.value.toFixed(2)+' (target '+strength().toFixed(2)+')';},500);}
-  return {P,tick,build,strength,u:()=>u};})();
+  return {P,tick,build,strength,u:()=>u,pts:()=>pts};})();
 function mistTick(dt){try{LOWFOG&&LOWFOG.tick(dt);}catch(e){}if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
   if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
