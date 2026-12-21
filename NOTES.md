@@ -534,3 +534,8 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 
 ## Dec 21 — new grass is the default
 - NEWG = !?oldgrass (user: push it). ?newgrass no longer needed; ?oldgrass brings back the wheat grass. Grass art is still the old clump cards (step 2: Blender blades), road dressing (step 3) and the hard green/gravel ground-texture edge still to do.
+
+## Dec 21 b — touch placing, after-place bar, livelier cats on logs
+- Placing on touch: a tap/drag on the screen only moves the preview (aimAt -> kitMouse); the Use button (untrusted KeyE) no longer places on touch; only the bar's Place does. Touch hint text. Mouse click / real E still place on desktop.
+- After placing: "Placed ✓ · Move it · Remove · Done" bar for 9 s (Move it = refund + preview the same piece again). Menu labels: "↶ Remove last placed", "Pick up nearest item" (Build and Actions).
+- Cats: arrive less starving (hunger 50); mix weighted to zoomies (sprint/canter + hops), pounce play, swats, rolls; idle stand/alert stand/stretch/alert sit added so every rigging-sheet pose shows up; tag uses alert walk (tail up). Log seats carry their axis: on a log the cat lines up with it and walks it end to end (log traverse), crouches to stalk, loafs, sits, perches. Sped-up headless run: zoom ~20%, hop/play/roll ~18%, perch on logs with log/stalk poses.
