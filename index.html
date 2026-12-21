@@ -10867,7 +10867,7 @@ const GR=(()=>{
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
   const build=(ci,cj)=>{window.__noDeck=true;try{return build_(ci,cj);}finally{window.__noDeck=false;}};   /* Dec 20: grass ignores bridge decks (it grew in mid-air) */
-const NEWG=/[?&]newgrass/.test(location.search);   /* Dec 20 j: grass grows where the ground is green (same colour rule as the ground texture), dense and even, none on paths, dirt, rock, steep ground or cliff lips */
+const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?oldgrass = the old wheat grass */   /* Dec 20 j: grass grows where the ground is green (same colour rule as the ground texture), dense and even, none on paths, dirt, rock, steep ground or cliff lips */
   const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(NEWG?(low?1.25:1.6):1)*(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);

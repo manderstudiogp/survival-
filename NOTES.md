@@ -531,3 +531,6 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - models/fog_puffs.png (tools/cloud_atlas.py): 4x4 atlas of 3D puffs baked here (merged spheres, flatter base, 3D-noise eroded, lit from above by transmittance, composited front to back). R = lit (top) .. shadow (base), A = coverage.
 - LOWFOG shader (PUFFS define): each point draws one atlas puff, base on the ground (+ a little stacking by thickness), normal alpha blending; colours from the scene's fog colour: lit tops = fog colour warmed slightly by the sun x(0.42+0.6 day) (never brighter than the haze, so no glow), undersides darker and cooler x(0.3+0.32 day); near fade 2.5-10 m so it never smears the screen. Same placement (hollows, before gorges) and the same Low fog panel sliders.
 - Checked headless (dawn/day/night wide shots): puffs sit between trees, no blowout; night darker. Not seen on a device yet.
+
+## Dec 21 — new grass is the default
+- NEWG = !?oldgrass (user: push it). ?newgrass no longer needed; ?oldgrass brings back the wheat grass. Grass art is still the old clump cards (step 2: Blender blades), road dressing (step 3) and the hard green/gravel ground-texture edge still to do.
