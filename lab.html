@@ -8629,7 +8629,7 @@ const BIRDS=(()=>{if(/[?&]nobirds/.test(location.search))return null;const L=[],
    found from bone spheres each frame. Step 1: Look Lab / Visual Lab only (Cats section). ?nocats: off ---------- */
 const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
   const NAMES={cat_tabby:'Tabby',cat_ginger:'Ginger',cat_black:'Black',kit_tabby:'Tabby kitten',kit_ginger:'Ginger kitten',kit_black:'Black kitten'};
-  const A={},RIG={};let MAT=null,ld=0;const L=[],wait=[];
+  const A={},RIG={};let MAT=null,ld=0;const L=[],wait=[];const SC=1.25;   /* Dec 20 e: cats 25% larger than the models (user) */
   function load(cb){if(MAT){cb();return;}wait.push(cb);if(ld)return;ld=1;
     withGLTF(()=>mLoad('catkit',g=>{g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;RIG[o.name]=o.userData.rig;if(!MAT){const m=o.material;
       MAT=new THREE.MeshPhongMaterial({map:m.map,shininess:4,specular:0x111111,skinning:true});if(MAT.map)MAT.map.encoding=THREE.LinearEncoding;}}});
@@ -8698,7 +8698,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     const t=new THREE.CanvasTexture(c);return emTex[k]=t;}
   /* ---------- a cat ---------- */
   function spawn(name,x,z,yaw,pose){const c={name,x,z,yaw:yaw||0,pose:pose||'idle_stand',from:null,blend:1,t:Math.random()*9,ph:0,g:new THREE.Group(),ok:false,em:null,emT:0,path:null,bones:null};
-    c.g.position.set(x,heightAt(x,z,'rim'),z);scene.add(c.g);L.push(c);
+    c.sc=SC;c.g.scale.setScalar(SC);c.g.position.set(x,heightAt(x,z,'rim'),z);scene.add(c.g);L.push(c);
     load(()=>{if(!c.g.parent)return;const R=build(name);Object.assign(c,R);c.g.add(c.sm);c.ok=true;});return c;}
   function remove(c){scene.remove(c.g);const i=L.indexOf(c);if(i>=0)L.splice(i,1);}
   function setPose(c,k,now){if(!POSES[k]||c.pose===k)return;c.prev=c.ok&&!now?snap(c):null;c.pose=k;c.blend=c.ok&&!now?0:1;}
@@ -8736,9 +8736,9 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       if(c.blend>=1)c.prev=null;
       const pf=P.puff||1;c.B.s2.scale.setScalar(1+(pf-1)*k);c.B.s3.scale.setScalar(1+(pf-1)*k);
       c.g.position.set(c.x,heightAt(c.x,c.z,'rim'),c.z);c.g.rotation.y=c.yaw;c.sm.position.y=0;c.g.updateMatrixWorld(true);
-      let mn=1e9;for(const [bn,r] of CONT){c.B[bn].getWorldPosition(tmp);mn=Math.min(mn,tmp.y-c.g.position.y-r*c.H);}
+      let mn=1e9;for(const [bn,r] of CONT){c.B[bn].getWorldPosition(tmp);mn=Math.min(mn,(tmp.y-c.g.position.y)/c.sc-r*c.H);}
       c.sm.position.y=-mn;
-      if(c.em){c.emT-=dt;c.B.head.getWorldPosition(tmp);c.em.position.set(tmp.x,tmp.y+c.H*0.9,tmp.z);c.em.material.opacity=Math.min(1,c.emT);if(c.emT<=0){scene.remove(c.em);c.em=null;}}
+      if(c.em){c.emT-=dt;c.B.head.getWorldPosition(tmp);c.em.position.set(tmp.x,tmp.y+c.H*0.9*c.sc,tmp.z);c.em.material.opacity=Math.min(1,c.emT);if(c.emT<=0){scene.remove(c.em);c.em=null;}}
       if(c.helper)c.helper.updateMatrixWorld(true);}}
   function say(c,k,s){if(!EM[k])return;if(c.em)scene.remove(c.em);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emote(k),transparent:true,depthTest:false}));
     sp.scale.setScalar(0.22);sp.renderOrder=9;scene.add(sp);c.em=sp;c.emT=s||3;}
@@ -8874,7 +8874,7 @@ const SENS={key:1,drag:1};try{const v=JSON.parse(localStorage.getItem('plw-sens'
   const setUI=h=>{document.body.classList.toggle('uiHidden',h);eye.textContent=h?'👁':'🙈';eye.title=h?'Show controls':'Hide controls';};setUI(false);
   eye.addEventListener('click',e=>{e.stopPropagation();setUI(!document.body.classList.contains('uiHidden'));});
   $('uiHideBtn').addEventListener('click',()=>{if(typeof setMenu==='function')setMenu(false);try{$('gm').classList.remove('on');}catch(e){}setUI(true);});}
-const CAMLIM={camDist:[17,54],camPitch:[38,70]};const pitchMin=d=>2;   /* tilt down almost level at every zoom (the camera is kept above the ground and water, see the follow code) */
+const CAMLIM={camDist:[/[?&]oldzoom/.test(location.search)?17:9,54],camPitch:[38,70]};   /* Dec 20 e: zoom in to 9 (was 17, ?oldzoom) */const pitchMin=d=>2;   /* tilt down almost level at every zoom (the camera is kept above the ground and water, see the follow code) */
 const wrapDeg=a=>((a+180)%360+360)%360-180;
 function camGoal(){const fl=smooth(37,54,L.camDist),cp=Math.max(L.camPitch,pitchMin(L.camDist));return {d:L.camDist*(innerWidth<innerHeight?1.25:1)*(1-0.12*fl),p:cp-(cp-Math.min(cp,11))*fl,y:L.camYaw};}
 function setCamOff(){const p=camCur.p*Math.PI/180,y=camCur.y*Math.PI/180;camOff.set(Math.sin(y)*Math.cos(p)*camCur.d,Math.sin(p)*camCur.d,Math.cos(y)*Math.cos(p)*camCur.d);}

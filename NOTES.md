@@ -482,3 +482,8 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - No behaviour yet (step 2: camp life on #gorge). Nothing spawns for players.
 - Sit family is rough (auto weights; body fairly upright). Tune with the pose editor and send Copy pose output.
 - shot.py: waits now use page.wait_for_timeout (time.sleep froze Playwright's routing, so models never loaded during a wait); a step can return a data: URL with "save": name.
+
+## Dec 20 e — cats 25% larger, closer zoom
+- CATS: SC=1.25 on every cat (group scale; ground contact and emote height account for it). Kittens 0.275 m, adults 0.45 m tall.
+- Camera: closest zoom 9 (was 17; CAMLIM.camDist; ?oldzoom = old). All maps, players too. Headless shots at 9 were blurry, but so was the default view in the same slow run, so the depth of field at close zoom is unverified; check on a device.
+- Cats are still lab-only (no behaviour). Main-map rollout waits for step 2 (camp life) on #gorge.
