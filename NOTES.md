@@ -557,3 +557,11 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - RAYS: 14 soft additive beam quads round the player, slanting from the low sun (or a clear moon at night) through the fog; strongest at dawn/dusk and looking toward the light; trees cut them (depth tested); hidden indoors. One draw call. Plus an amber glow dome sprite per lit fire, scaled by fog.
 - ?nofoglight turns all of it off. LOWFOG.FL().on / .k in the console. Alpine only (Gorge has no low fog).
 - Headless: dawn toward the sun reads as warm light through the fog bank between trees; night fire glow OK. Beams are subtle in renders; judge on device.
+
+## Dec 21 e - NEXT (Blender build list, user approved; Blender 5.3 open on the Mac, repo folder /Users/newlocal/surival- connected)
+Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into the cloud container, pack, commit from the cloud clone.
+1. Grass: models/grass_cards.png (2048x512 RGBA, 4 clumps side-on, grey luminance only; colour comes from uBG/uTG in the GR shader; vUv.x picks clump floor(aI.z*3.999)*0.25, only 2 meadow clumps used). Re-render stylized blade clumps in the same layout (grey, alpha), maybe 4 usable meadow clumps.
+2. Path dressing: pathkit.glb (pebbles, small rocks, dirt clods, edge tufts) + scatter module along GR "path" pixels (r-g>0.18) and gravel; skip inside cabin rooms.
+3. Floors: floorkit.glb (plank tile, rugs) to replace FLOORS placeholder boxes (CABINKIT.rooms()).
+4. Fog: re-render models/fog_puffs.png (4x4 atlas of 128 px, R = lit amount, A = coverage) as Blender volume puffs + a wisp row.
+5. Farm: farmkit.glb (beehive, berry bush with/without berries, flowers). Buildable in PLACE; berries 1/day, honey every 2 days; flowers scattered in meadows.
