@@ -4567,6 +4567,7 @@ return{
   drop,interact,
   busy:()=>mode!=='idle',ghostPos:()=>GHP,guideStep,guideNear,guiding:()=>!!BQ,openWall,bqLeft:()=>BQ?BQ.q.length:0,bqPos:()=>BQ?{x:BQ.cx,z:BQ.cz,roof:BQ.roof}:null,door,doorNear:()=>{const o=doorNear();return o?{x:wp(o.axis,o.line,o.c,0)[0],z:wp(o.axis,o.line,o.c,0)[2],fill:o.fill,open:!!o.open}:null;},
   colliders:()=>boxes,
+  inOpenDoor(x,z){for(const o of S.openings){if(o.kind!=='door'||(o.fill&&!o.open))continue;const c=wp(o.axis,o.line,o.c,0),al=o.axis==='x'?x-c[0]:z-c[2],ac=o.axis==='x'?z-c[2]:x-c[0];if(Math.abs(al)<o.w/2-0.04&&Math.abs(ac)<0.75)return true;}return false;},
   blocksRegrow(x,z){const m=CFG.regrowMargin;return cabins.some(c=>c.closed&&x>c.foot[0]-m&&x<c.foot[1]+m&&z>c.foot[2]-m&&z<c.foot[3]+m);},
   regrowZones(){const m=CFG.regrowMargin;return cabins.filter(c=>c.closed).map(c=>({x0:c.foot[0]-m,x1:c.foot[1]+m,z0:c.foot[2]-m,z1:c.foot[3]+m}));},
   isSheltered(x,z){return cabins.some(c=>c.sheltered&&x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1);},
@@ -6073,7 +6074,8 @@ function makeBerryBush(x,z,regrow){const ry=Math.random()*6,y=heightAt(x,z,'rim'
 const stickGeo=(()=>{const m=new Merger();m.add(G.cyl5,P.earth,M(0,0.05,0,0,0.045,0.8,0.045,0,Math.PI/2));m.add(G.cyl5,P.earth,M(0.15,0.07,0.1,0.8,0.03,0.3,0.03,0,Math.PI/2));return m.build();})();
 const bundleGeo=(()=>{const m=new Merger();for(let k=0;k<6;k++){const a=(k/6)*6.28;m.add(G.cyl5,P.earth,M(Math.cos(a)*0.07,0.08+Math.sin(a)*0.06,0,rr(-.15,.15),0.04,0.95,0.04,0,Math.PI/2));}
   for(const o of[-0.22,0.22])m.add(G.cyl6,P.tent,M(o,0.08,0,0,0.13,0.035,0.13,0,Math.PI/2));return m.build();})();
-function cabinHit(x,z,r,y){for(const b of CABINKIT.colliders()){if(b.y0>y+1.4||b.y1<y+0.1)continue;const cx=Math.max(b.x0,Math.min(b.x1,x)),cz=Math.max(b.z0,Math.min(b.z1,z));if((cx-x)*(cx-x)+(cz-z)*(cz-z)<r*r)return true;}return false;}
+function cabinHit(x,z,r,y){if(CABINKIT.inOpenDoor&&CABINKIT.inOpenDoor(x,z))return false;   /* Dec 20 i: an open (or empty) doorway is always walkable */
+  for(const b of CABINKIT.colliders()){if(b.y0>y+1.4||b.y1<y+0.3)continue;   /* a sill log under 0.3 m: step over it */const cx=Math.max(b.x0,Math.min(b.x1,x)),cz=Math.max(b.z0,Math.min(b.z1,z));if((cx-x)*(cx-x)+(cz-z)*(cz-z)<r*r)return true;}return false;}
 /* the hiker's moves over rocks, logs and ledges (Look Lab, CLIMBOVER). The rise just ahead decides:
    up to MOVES.STEP a step, up to MOVES.SCRAMBLE a scramble (slower, hands down), up to MOVES.HAND a hand-climb (he stops, reaches
    up and hauls himself over), above that a wall; drops down to MOVES.HOP are hopped. Blocked straight on, he slides along the face. */
@@ -8457,14 +8459,39 @@ function bridgeDeck(x,z){const L_=typeof PLACE!=='undefined'&&PLACE.list;if(!L_)
 {const _h=heightAt;heightAt=(x,z,lv)=>{const g=_h(x,z,lv);if(lv==='low'||window.__noDeck)return g;const b=bridgeDeck(x,z);if(!b)return g;const yd=g+(b.y-g)*Math.min(1,Math.max(0,b.e)/0.6);return yd>g?yd:g;};
  inWaterRaw=inWater;const _w=inWater;inWater=(x,z)=>{const b=bridgeDeck(x,z);if(b&&b.e>0.4&&b.y>_h(x,z,'rim')+0.15)return false;return _w(x,z);};}
 /* glowing bulbs, lanterns and the cooking fire on camp pieces: soft additive points, bright at night */
-const GLOWS=(()=>{const L=[],cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,190,1)');gr.addColorStop(0.35,'rgba(255,190,110,.55)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new THREE.CanvasTexture(cv);
+const GLOWS=(()=>{const L=[],STREAKS=[],scv=document.createElement('canvas');scv.width=32;scv.height=128;{const g2=scv.getContext('2d'),gy=g2.createLinearGradient(0,0,0,128);gy.addColorStop(0,'rgba(255,255,255,0)');gy.addColorStop(0.3,'rgba(255,255,255,.9)');gy.addColorStop(0.55,'rgba(255,255,255,.5)');gy.addColorStop(1,'rgba(255,255,255,0)');g2.fillStyle=gy;g2.fillRect(0,0,32,128);g2.globalCompositeOperation='destination-in';const gx=g2.createLinearGradient(0,0,32,0);gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(0.5,'rgba(0,0,0,1)');gx.addColorStop(1,'rgba(0,0,0,0)');g2.fillStyle=gx;g2.fillRect(0,0,32,128);}const stx=new THREE.CanvasTexture(scv);const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,190,1)');gr.addColorStop(0.35,'rgba(255,190,110,.55)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new THREE.CanvasTexture(cv);
   const SPOT={camp_lights:[[-1.35,2.2],[-0.8,2.02],[-0.27,1.95],[0.27,1.95],[0.8,2.02],[1.35,2.2],[-1.62,1.7,1.6],[1.62,1.7,1.6]],camp_potfire:[[0,0.3,2.2,1]],camp_swing:[[1.15,1.85,1.4]],camp_chairs:[[0.05,0.85,1.2]]};
   function add(it){const sp=SPOT[it.k];if(!sp)return;const pos=[],c=Math.cos(it.rot),s=Math.sin(it.rot);for(const q of sp){pos.push(it.x+q[0]*c,it.y+q[1],it.z-q[0]*s);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.PointsMaterial({map:tx,size:(sp[0][2]||1)*0.9,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:it.k==='camp_potfire'?0xff8a3c:0xffd59a,fog:false,toneMapped:false});m.userData.noSnow=true;
-    const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);L.push({it,pts,m,fire:!!sp[0][3],base:m.size*1.6});}
+    const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);const fire=!!sp[0][3];
+    /* Dec 20 i (user: too bright, blown-out bands): small soft bulbs; each light also lays a warm streak on nearby still water */
+    const P3=[];for(let i=0;i<pos.length;i+=3)P3.push(new THREE.Vector3(pos[i],pos[i+1],pos[i+2]));
+    let wy=null,bd=1e9;for(let a=0;a<6.283;a+=0.5)for(let d=0.5;d<=12;d+=0.75){const x=it.x+Math.cos(a)*d,z=it.z+Math.sin(a)*d;const w=typeof waterAt==='function'?waterAt(x,z):null;if(w!==null&&d<bd){bd=d;wy=w;}}
+    const sk=[];if(wy!==null)for(const q of P3){const s_=new THREE.Sprite(new THREE.SpriteMaterial({map:stx,color:fire?0xff9a4a:0xffd28a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));s_.visible=false;s_.renderOrder=4;scene.add(s_);sk.push(s_);STREAKS.push(s_);}
+    L.push({it,pts,m,fire,base:m.size*(fire?1.05:0.36),P3,wy,sk});}
   function tick(){const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0;for(let i=L.length-1;i>=0;i--){const g_=L[i];if(g_.it.gone){scene.remove(g_.pts);L.splice(i,1);continue;}
-    g_.m.opacity=g_.fire?0.75+0.25*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(1,0.12+1.6*nt);g_.m.size=g_.base*(0.8+0.6*Math.min(1,nt*1.5));}}
-  return {add,tick};})();
+    g_.m.opacity=g_.fire?0.7+0.2*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(0.85,0.08+1.1*nt);g_.m.size=g_.base*(0.85+0.35*Math.min(1,nt*1.5));
+    /* streaks: where the camera's ray to the light's mirror image meets the water, a tall soft shimmer (artistic, brighter than the mirror) */
+    const C=camera.position,vis=g_.wy!==null&&(g_.fire||nt>0.08)&&C.y>g_.wy+0.3&&hyp(C.x-g_.it.x,C.z-g_.it.z)<70;
+    for(let k=0;k<g_.sk.length;k++){const s_=g_.sk[k];s_.visible=false;if(!vis)continue;const q=g_.P3[k],my=2*g_.wy-q.y,tt=(C.y-g_.wy)/(C.y-my);if(!(tt>0&&tt<1))continue;
+      const X=C.x+(q.x-C.x)*tt,Z=C.z+(q.z-C.z)*tt;if(!inWater(X,Z))continue;const w=waterAt(X,Z);if(w===null||Math.abs(w-g_.wy)>0.3)continue;
+      const h=Math.max(0.3,q.y-g_.wy),sh=0.75+0.25*Math.sin(t*2.3+k*1.7)*Math.sin(t*3.7+k);s_.position.set(X+0.04*Math.sin(t*3+k),g_.wy+0.03,Z);s_.scale.set((g_.fire?0.5:0.22)*(1+0.15*Math.sin(t*4+k)),(g_.fire?1.4:0.7)*(0.6+h*0.45),1);
+      s_.material.opacity=(g_.fire?0.55:0.75*Math.min(1,nt*1.4))*sh;s_.visible=true;}
+    if(g_.it.gone)for(const s_ of g_.sk){scene.remove(s_);STREAKS.splice(STREAKS.indexOf(s_),1);}}}
+  return {add,tick,STREAKS};})();
+function ringList(){try{return RING.L;}catch(e){return [];}}function ringNear(x,z,r){return ringList().some(q=>!q.it.gone&&q.f.fuel>0&&hyp(x-q.f.x,z-q.f.z)<r);}
+/* Dec 20 i: the Build menu's fire ring is a real campfire: 20 sticks light it (or top it up), it burns 2 days, both benches seat you */
+const RING=(()=>{const L=[],SC=0.38;const loc=(it,lx,lz)=>{const c=Math.cos(it.rot),s=Math.sin(it.rot);return [it.x+(lx*c+lz*s)*SC,it.z+(-lx*s+lz*c)*SC];};
+  function add(it){const[cx,cz]=loc(it,-0.05,0.05),fl=new THREE.Group(),fx=mkFire(fl);fl.scale.setScalar(0.5);fl.position.set(cx,it.y+0.05,cz);scene.add(fl);
+    const f={fl,fx,x:cx,z:cz,fuel:0};if(window.__ringF&&window.__ringF.length)f.fuel=+window.__ringF.shift()||0;const r={it,f};L.push(r);
+    inter.push({get x(){return it.gone?1e9:cx},z:cz,lv:'rim',r:1.4,on:()=>!it.gone,
+      label:()=>f.fuel>0.02?(f.fuel<0.5&&st.sticks>=20?'Add 20 sticks (burns 2 days)':'Fire burning · '+(f.fuel*2).toFixed(1)+' days left'):(st.sticks>=20?'Light the fire · 20 sticks':'Needs 20 sticks to light'),
+      can:()=>st.sticks>=20&&f.fuel<0.5,act(){st.sticks-=20;const was=f.fuel>0.02;f.fuel=1;toast(was?'You stack on more wood. Good for two days.':'The fire catches. It will burn for two days.',3);try{if(typeof setSpawn==='function')setSpawn(cx,cz);}catch(e){}}});
+    for(const[lx,lz]of[[-0.85,-1.0],[1.15,-0.35]]){const[sx,sz]=loc(it,lx,lz);
+      inter.push({get x(){return it.gone?1e9:sx},z:sz,lv:'rim',r:1.0,on:()=>!it.gone&&!player.pose,label:()=>'Sit on the bench',can:()=>true,
+        act(){player.seat={sx,sz,face:Math.atan2(cx-sx,cz-sz)};player.pose='sit';player.sitOnLog=true;player.chopTree=null;try{cancelFish();}catch(e){}}});}}
+  function tick(dt){for(let i=L.length-1;i>=0;i--){const r=L[i],f=r.f;if(r.it.gone){scene.remove(f.fl);L.splice(i,1);continue;}f.fuel=Math.max(0,f.fuel-dt/(CYCLE*2));f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
+  return {add,tick,L,SC,save:()=>L.map(r=>+r.f.fuel.toFixed(3))};})();
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
     fence_wire:['Wire fence',6,'fence'],gate:['Gate',12,'gate'],fence_post:['Fence post',2,'post'],
@@ -8472,7 +8499,7 @@ const PLACE=(()=>{
     chest:['Chest',12,'furn',0.42],shelf:['Shelf',12,'furn',0.45],hutch:['Hutch',20,'furn',0.5],wood_stove:['Wood stove',20,'furn',0.45],iron_range:['Iron range',20,'furn',0.55],
     workbench:['Workbench',15,'furn',0.6],wall_rack:['Tool rack',8,'furn',0],log_pile:['Log pile',10,'furn',0.55],bear_rug:['Bear rug',8,'furn',0],
     /* Dec 20: camp set (campkit) and bridges (bridgekit) */
-    camp_swing:['Swinging bench',20,'furn',0.9],camp_firering:['Fire ring and seats',20,'furn',0.9],camp_logshed:['Log storage shed',20,'furn',1.1],camp_chairs:['Chairs and stump table',20,'furn',0.8],camp_lights:['String lights',20,'furn',0],camp_potfire:['Cooking pot over a fire',20,'furn',0.5],camp_barrel:['Storage barrel',20,'furn',0.45],camp_birdhouse:['Birdhouse',20,'furn',0.25],
+    camp_swing:['Swinging bench',20,'furn',0.9],camp_firering:['Fire ring and seats',20,'furn',0.3],camp_logshed:['Log storage shed',20,'furn',1.1],camp_chairs:['Chairs and stump table',20,'furn',0.8],camp_lights:['String lights',20,'furn',0],camp_potfire:['Cooking pot over a fire',20,'furn',0.5],camp_barrel:['Storage barrel',20,'furn',0.45],camp_birdhouse:['Birdhouse',20,'furn',0.25],
     bridge_plank:['Plank bridge',100,'bridge',0],bridge_trestle:['Trestle bridge',100,'bridge',0],bridge_arched:['Arched rail bridge',100,'bridge',0],bridge_stonearch:['Stone arch bridge',100,'bridge',0],bridge_rope:['Rope bridge',100,'bridge',0],bridge_ropelong:['Long rope bridge',100,'bridge',0],bridge_roperail:['Rope-rail plank bridge',100,'bridge',0],bridge_boulder:['Boulder rope bridge',100,'bridge',0],bridge_stonelog:['Stone and log bridge',100,'bridge',0],bridge_stonefoot:['Log bridge on stones',100,'bridge',0],bridge_slab:['Stone slab crossing',100,'bridge',0],bridge_covered:['Covered bridge',100,'bridge',0]};
   const KIT=k=>k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
   const list=[],pend=[];let ready=0;
@@ -8489,6 +8516,7 @@ const PLACE=(()=>{
     if(d[2]==='gate')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.8,on:()=>!it.gone,label:()=>it.open?'Close the gate':'Open the gate',can:()=>true,act(){gate(it);}});
     if(k==='bed')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.6,on:()=>!it.gone&&Math.abs(player.y-it.y)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){rest();}});
     if(k==='wood_stove'||k==='iron_range')try{STOVE.add(it,y);}catch(e){console.warn('stove',e);}
+    if(k==='camp_firering')try{RING.add(it);}catch(e){console.warn('ring',e);}
     if(k==='camp_lights'||k==='camp_potfire'||k==='camp_swing'||k==='camp_chairs')try{GLOWS.add(it);}catch(e){}
     list.push(it);return it;}
   function gate(it){it.open=!it.open;const piv=it.o;piv.rotation.y=it.rot-(it.open?Math.PI/2:0);
@@ -8558,7 +8586,7 @@ const PLACE=(()=>{
         const P=sg.attributes.position,mx=(bb.min.x+bb.max.x)/2;let hi=0,lo=0,nh=0,nl=0;for(let i=0;i<P.count;i++){if(P.getX(i)>mx){hi+=P.getY(i);nh++;}else{lo+=P.getY(i);nl++;}}
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
-  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',()=>{ready++;flush();});kitGet('bridgekit',A_=>{bridgeScale(A_);ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
+  kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',A_=>{if(A_&&!A_.__ringSc){A_.__ringSc=1;for(const k of['camp_firering','camp_firering_far'])if(A_[k])A_[k].scale(RING.SC,RING.SC,RING.SC);}ready++;flush();});   /* Dec 20 i: the fire ring was 3.4 m wide with 1.3 m benches */kitGet('bridgekit',A_=>{bridgeScale(A_);ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
   function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
   function gBare(x,z){return (WORLD_&&WORLD_.gridH)?WORLD_.gridH(x,z):ground(x,z);}
@@ -8770,7 +8798,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
      first cat (or you, before one has come). Cold fires count too: time there counts half. */
   const HF={ok:false,x:0,z:0,lit:false,tx:0,tz:0,tm:null};
   function camps(){const F=[],T=[],set=typeof CAMP!=='undefined'&&CAMP.state==='set';
-    if(set&&FIRE.x<9000)F.push({x:FIRE.x,z:FIRE.z,lit:st.fuel>0});if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone)F.push({x:f.x,z:f.z,lit:f.fuel>0});
+    if(set&&FIRE.x<9000)F.push({x:FIRE.x,z:FIRE.z,lit:st.fuel>0});if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone)F.push({x:f.x,z:f.z,lit:f.fuel>0});if(typeof RING!=='undefined')for(const q of RING.L)if(!q.it.gone)F.push({x:q.f.x,z:q.f.z,lit:q.f.fuel>0});
     if(set&&TENT&&TENT.x<9000)T.push({x:TENT.x,z:TENT.z,m:TENTMESH});if(typeof EXTRA!=='undefined')for(const t of EXTRA.tents)if(!t.gone)T.push({x:t.x,z:t.z,m:t.t});
     const out=[];for(const f of F){let bt=null,bd=14;for(const t of T){const d=Math.hypot(t.x-f.x,t.z-f.z);if(d<bd){bd=d;bt=t;}}if(bt)out.push({x:f.x,z:f.z,lit:f.lit,tx:bt.x,tz:bt.z,tm:bt.m});}return out;}
   function homeTick(){const C=camps(),ref=W_.cats.find(c=>!c.kit&&c.mode!=='away')||player;let b=null,bd=1e9;for(const c of C){const d=Math.hypot(c.x-ref.x,c.z-ref.z);if(d<bd){bd=d;b=c;}}
@@ -9339,7 +9367,8 @@ function renderReflection(){let h=WATER_Y;const c=camera;
   const rShow=[];if(ALP&&WTREES&&!isTouch){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
       if(WTREES.meshes.includes(o)&&nr){nr.visible=true;rShow.push(nr);}else if(WTREES.far.includes(o)||WTREES.xfar.includes(o)||o===(WORLDM&&WORLDM.ground)||(WORLDM&&WORLDM.band.includes(o))){o.visible=true;rShow.push(o);}}}
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[clipPlane];
-  renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);
+  const rH2=[];try{for(const c of GR.cells.values())if(c.me.visible){c.me.visible=false;rH2.push(c.me);}}catch(e){}try{for(const o of GLOWS.STREAKS)if(o.visible){o.visible=false;rH2.push(o);}}catch(e){}   /* Dec 20 i: grass cards face the main camera, so the mirror saw them edge-on as floating streaks */
+  renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);rH2.forEach(o=>o.visible=true);
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;rShow.forEach(o=>o.visible=false);hide.forEach((o,i)=>o.visible=vis_[i]);}
 let last=performance.now(),night=0;
 /* adaptive quality: watches real frame times; when they run slow (under ~48 fps) it steps the render scale down, then
@@ -10096,12 +10125,18 @@ const NG=(()=>{
 
 
 /* ===== Actions panel (every action one tap away) + build bar ===== */
+/* Dec 20 i (user): cook and eat from the Actions menu, at any lit fire, fire ring or stove within 3.5 m */
+function cookEatFish(){if(!(st.fish>0)){toast('No fish in your pack. Catch one first.',2.5);return;}const f=activeFire();if(!(f&&f.fuel>0&&hyp(player.x-f.x,player.z-f.z)<3.5)){toast('Stand by a lit fire to cook.',2.5);return;}
+  if(st.bigfish>0){st.bigfish--;st.fish--;st.hunger=100;st.warmth=Math.min(100,st.warmth+5);toast('Lake fish grilled over the fire. You are completely full!');}
+  else{st.fish--;st.hunger=Math.min(100,st.hunger+45);st.warmth=Math.min(100,st.warmth+5);toast('Fish grilled over the fire. Smoky and delicious!');}
+  try{if(DKS.cur==='actions')DKC.actions();}catch(e){}}
 const pressKey=code=>{dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true})),80);};
 const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey('KeyX')],['lie','Lie down','Z',()=>pressKey('KeyZ')],['seat','Carry seat','C',()=>pressKey('KeyC')],
   ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */const dT=CAMP.state==='set'&&TENT?Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z)):1e9;if(dT<12){if(typeof dockClose==='function')dockClose();packCamp();return;}if(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)){pressKey('KeyP');return;}toast(CAMP.state==='set'?'Walk back to your camp to pack it ('+Math.round(dT)+' m away).':CAMP.state==='van'?'Your camp is already packed in the van.':'Your camp is already packed. You are carrying it.',3);}],['setup','Set up camp','',()=>startCampPlace()],
   ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
+  ['cook','Cook & eat a fish','',()=>cookEatFish()],
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
-const ACTI={use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
+const ACTI={cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
 DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
   $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set'&&!extraNear(player.x,player.z,3.5))b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
     b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
@@ -10201,12 +10236,13 @@ function unpackExtras(ax,az){if(!CAMP.extra.length)return 0;const r0=player.rot,
   if(!was&&n){if(CAMP.state==='van')CAMP.state='carried';toast('Packed '+n+' built piece'+(n>1?'s':'')+' into your camp kit. Pitch camp to set '+(n>1?'them':'it')+' up again.',3.2);}
   else if(was&&n)toast('Camp packed, with '+n+' thing'+(n>1?'s':'')+' you built. Find '+(n>1?'them':'it')+' in your inventory under Camp.',3.2);};}
 {const _cc=confirmCampPlace;confirmCampPlace=function(){const had=CAMP.extra.length;_cc();if(CAMP.state==='set'&&had){const n=unpackExtras(FIRE.x,FIRE.z);if(n)setTimeout(()=>toast('Camp pitched, and your '+n+' built piece'+(n>1?'s are':' is')+' set up around it.',3),1200);}};}
-const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
+const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r)||ringNear(x,z,r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r)||STOVE.near(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
-function extraTick(dt){const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
+function extraTick(dt){try{RING.tick(dt);}catch(e){}const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
 /* Dec 17: the fire that lights, glows and melts snow is the lit fire nearest you (the spawn fire or one you built) */
 function activeFire(){let best=null,bd=1e9;if(st.fuel>0){best={x:FIRE.x,z:FIRE.z,fuel:st.fuel};bd=hyp(player.x-FIRE.x,player.z-FIRE.z);}
   if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(f.fuel>0){const d=hyp(player.x-f.x,player.z-f.z);if(d<bd){bd=d;best={x:f.x,z:f.z,fuel:f.fuel};}}
+  for(const q of ringList()){const f=q.f;if(f.fuel>0&&!q.it.gone){const d=hyp(player.x-f.x,player.z-f.z);if(d<bd){bd=d;best={x:f.x,z:f.z,fuel:f.fuel};}}}
   try{const sv=STOVE.nearest();if(sv&&(!best||sv.d<bd)&&sv.d<6)best={x:sv.x,z:sv.z,fuel:sv.fuel};}catch(e){}   /* a lit stove warms you like a fire */
   return best||{x:FIRE.x,z:FIRE.z,fuel:0};}
 /* recipes */
@@ -10269,6 +10305,7 @@ function saveCollect(){
   if(PROPS.taken.size)S_.loot=[...PROPS.taken];
   if(PLACE.list.length)S_.pl=PLACE.save();
   try{if(window.CATS){const c_=CATS.save();if(c_.c.length)S_.cats=c_;}}catch(e){}
+  try{if(RING.L.length)S_.ringF=RING.save();}catch(e){}
   return S_;}
 /* WebGL context loss (Dec 16 h): a phone GPU can drop the context on a very heavy frame (the far drone view of the big map). Instead of a
    frozen black screen: save, then reload once (back where you were). */
@@ -10287,6 +10324,7 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
     if(Array.isArray(j.seats)){for(const s_ of SEATS.slice()){s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);}SEATS.length=0;CAMP.seats=[];
       for(const [x,z,yw,c] of j.seats){const s_=makeSeat(x,z,yw);if(c)CAMP.seats.push(s_);}}
     if(j.car&&car){car.x=j.car[0];car.z=j.car[1];car.rot=j.car[2];car.y=heightAt(car.x,car.z,'rim');carSync();if(j.car[3]&&car.inv)for(const k in car.inv)if(typeof j.car[3][k]==='number')car.inv[k]=j.car[3][k];}
+    if(Array.isArray(j.ringF))window.__ringF=j.ringF.slice();
     if(Array.isArray(j.pl))PLACE.load(j.pl);
     if(j.cats)window.__catsSave=j.cats;   /* CATS picks it up on its first tick */
     if(Array.isArray(j.loot)){for(const id of j.loot)PROPS.taken.add(id);if(PROPS.lootSync)PROPS.lootSync();LOOT.pack();}
@@ -10852,7 +10890,7 @@ const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663
     const yw=(LS.dir*360+camCur.y)*Math.PI/180;u.uWind.value.set(Math.cos(yw),-Math.sin(yw),GS.sway*(0.06+LS.wind*0.45)*(1+lsK*1.2));
     {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2)*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
     /* things that push the grass aside: hiker, van, animals, wolves, bears, Watchers (the 8 nearest) */
-    const P_=[[player.x,player.z,1.25,1.0+0.4*Math.min(1,(player.spd||0)/3)]];   /* Dec 18: a wider, firmer parting round the hiker */if(car)P_.push([car.x,car.z,1.9,car.occupied?1:0.6]);
+    const P_=[[player.x,player.z,1.55,1.5+0.4*Math.min(1,(player.spd||0)/3)]];   /* Dec 20 i: firmer (player was waist-deep in snowy grass) */   /* Dec 18: a wider, firmer parting round the hiker */if(car)P_.push([car.x,car.z,1.9,car.occupied?1:0.6]);
     for(const a of animals)P_.push([a.x,a.z,(a.rad||0.4)+0.5,1]);for(const w of wolves)P_.push([w.x,w.z,0.8,1]);for(const b of bears)P_.push([b.x,b.z,1.2,1]);
     for(const w of WATCHERS)if(w&&isFinite(w.x))P_.push([w.x,w.z,0.8,1]);if(window.CATS)for(const c of CATS.list)if(c.ok&&c.g.visible&&!(c.lift>0.2))P_.push([c.x,c.z,0.8,1]);   /* cats part the grass so they stay visible */
     P_.sort((a,b)=>hyp(a[0]-player.x,a[1]-player.z)-hyp(b[0]-player.x,b[1]-player.z));
