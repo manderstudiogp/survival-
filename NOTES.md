@@ -539,3 +539,14 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Placing on touch: a tap/drag on the screen only moves the preview (aimAt -> kitMouse); the Use button (untrusted KeyE) no longer places on touch; only the bar's Place does. Touch hint text. Mouse click / real E still place on desktop.
 - After placing: "Placed ✓ · Move it · Remove · Done" bar for 9 s (Move it = refund + preview the same piece again). Menu labels: "↶ Remove last placed", "Pick up nearest item" (Build and Actions).
 - Cats: arrive less starving (hunger 50); mix weighted to zoomies (sprint/canter + hops), pounce play, swats, rolls; idle stand/alert stand/stretch/alert sit added so every rigging-sheet pose shows up; tag uses alert walk (tail up). Log seats carry their axis: on a log the cat lines up with it and walks it end to end (log traverse), crouches to stalk, loafs, sits, perches. Sped-up headless run: zoom ~20%, hop/play/roll ~18%, perch on logs with log/stalk poses.
+
+## Dec 21 c
+- Placing: the ghost vanished when you turned it while the spot was blocked (the lock angle came from a missing r.rot, NaN). Now it keeps the last shown angle; red when blocked.
+- Indoors: the outside fog/mist no longer thins when you step into a cabin (removed the IND.k terms on fogDensity/fogStart/mist). Low-fog puffs fade in closer indoors (uIn) so you see them past the door and windows.
+- Fires: flames/coals are unlit colours, so night auto-exposure (up to 2.4x) blew them out. fireBal scales their colour by ~exposure^-0.68 (0.42..1); rain/snow lets them run hotter again. Core additive layer 0.9 -> 0.62. Light range unchanged.
+- FLOORS: placeholder plank floor in every closed cabin room (CABINKIT.rooms()), refreshes grass cells. ?nofloor off.
+- Animals: wolves/bears/deer step back out of cabin walls (open doorways stay passable).
+- Beds: sleeping in a bed lays you on it (lieOnBed: bbox long axis, head at the headboard; player.bed lifts you).
+- Packed camp pieces (string lights etc.) are put back with the same nudge as fires/tents: never inside or within 0.6 m of a cabin room, and wait for the kit instead of being dropped. Anything with no room stays under Camp in your pack (toast says so). Cause of the moved/missing lights.
+- Cats: CABINKIT.rooms() gives doors and windows. Cats go in through an open door, or up onto an open window sill and down inside (route/pathStep); never through walls. Window sills are perches (often early morning and clear nights); beds inside at night. Leaving a room uses the way out; shut in, they loaf until you open up.
+- Cats: 'show' mode. Sit by the fire and a cat (tame or trust>15) comes to entertain: rolls, plays, hops, zooms round you, stretches, grooms, drinks at the water, goes fishing. Tested headless: show + cuddle alternate.
