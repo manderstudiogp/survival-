@@ -513,3 +513,9 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Cabin doors: cabinHit ignores walls inside an open (or empty) doorway's gap (CABINKIT.inOpenDoor), and any log whose top is under 0.3 m (the sill left under a cut door) can be stepped over.
 - Actions menu: "Cook & eat a fish" (any lit fire / ring / stove within 3.5 m; says why if not).
 - Low fog: unchanged (user wants fluffy clouds; waiting for a reference). Joined cabins "fell apart": not reproduced yet, need a screenshot.
+
+## Dec 20 j — ?newgrass (step 1 of the grass/ground overhaul; old grass stays default)
+- User: the yellow wheat grass is random/patchy and hangs off edges; wants dense stylized green grass that follows the ground (green areas, lake/river/stream sides), moves with wind + footsteps, none on paths; later road depth with dirt/rock assets; then a Blender green-blade atlas (step 2) and road/path dressing (step 3).
+- ?newgrass in the GR cell builder: ground colour (groundCol, the palette the ground texture is chosen from) decides: bare on paths (rust, r-g>0.18), pale gravel/sand clearings (r>0.8,g>0.68) and grey rock (sat<0.07); everything else covered evenly (no noise thinning), x1.6 density (x1.25 touch); water banks (any water within 1.6 m, ground 0.12-1.5 m above it) always grow, a bit taller; nothing on slopes > 0.55 or cliff lips; height 0.12+0.5*len, small variation; colours green (#46592a base, #93a84e tips), little dry yellow.
+- Tried first: grass only where the ground is green-dominant -> almost no grass in autumn and the bare ground's vertex-colour triangles showed. Tried softening the ground texture's green/path edge in the ground shader (GD_SOFT): washed the ground out; reverted.
+- Not done: the hard straight green/gravel ground-texture edge (triangle grid) — needs a different approach; grass art is still the old 4 clump cards (step 2: new Blender atlas).

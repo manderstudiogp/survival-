@@ -10844,7 +10844,8 @@ const GR=(()=>{
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
   const build=(ci,cj)=>{window.__noDeck=true;try{return build_(ci,cj);}finally{window.__noDeck=false;}};   /* Dec 20: grass ignores bridge decks (it grew in mid-air) */
-const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
+const NEWG=/[?&]newgrass/.test(location.search);   /* Dec 20 j: grass grows where the ground is green (same colour rule as the ground texture), dense and even, none on paths, dirt, rock, steep ground or cliff lips */
+  const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663)>>>0),dpm=(NEWG?(low?1.25:1.6):1)*(1+GS.dens*24)*(low?(isTouch&&LITE?0.2:0.3):1)*(GCARD&&mat.map?(low?1.0:0.8):1),N=Math.round(CELL*CELL*dpm),eW=GMORE?0.15+GS.edge*1.1:0.15+GS.edge*3.2;
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-4-c.r&&c.x<x0+CELL+4+c.r&&c.z>z0-4-c.r&&c.z<z0+CELL+4+c.r);
     const M=[],A=[],GC=[],gc=new THREE.Color();const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
     for(let k=0;k<N;k++){const x=x0+R()*CELL,z=z0+R()*CELL,r1=R(),r2=R(),r3=R(),r4=R();
@@ -10858,14 +10859,16 @@ const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663
         if(GMORE)for(const[dx,dz]of[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]])if(heightAt(x+dx,z+dz,'rim')-h>1.0){foot=true;break;}}
       const lush=bank||foot||skirt;
       const sl=hyp(heightAt(x+0.4,z,'rim')-heightAt(x-0.4,z,'rim'),heightAt(x,z+0.4,'rim')-heightAt(x,z-0.4,'rim'))/0.8,slM=lush?0.9:GMORE?0.62:0.8;if(sl>slM)continue;
+      let gm=1;if(NEWG){gc.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));{const sat=Math.max(gc.r,gc.g,gc.b)-Math.min(gc.r,gc.g,gc.b),path=gc.r-gc.g>0.18,grav=gc.r>0.8&&gc.g>0.68,rock=sat<0.07;gm=path||grav||rock?0:1;if(!gm)for(const[dx,dz]of[[1.6,0],[-1.6,0],[0,1.6],[0,-1.6]]){const wa=waterAt(x+dx,z+dz);if(wa!==null&&h>wa+0.12&&h<wa+1.5){gm=1;bank=true;break;}}}   /* lake / pond / stream sides grow grass down to the water */   /* covers all open ground evenly; bare: paths (rust), pale gravel/sand clearings, grey rock */if(gm<0.25&&!bank)continue;if(sl>0.55&&!bank)continue;}
       e=Math.min(e,(slM-sl)*5);
       /* mountain map: thin out toward a cliff lip (the ground a step away falls a metre or more), so the grass stops before the edge
          instead of tufting along it */
       let lipF=false;if(GMORE&&!bank){const lip=h-Math.min(heightAt(x+1.4,z,'rim'),heightAt(x-1.4,z,'rim'),heightAt(x,z+1.4,'rim'),heightAt(x,z-1.4,'rim'));if(BAREB){if(lip>1.1)continue;if(lip>0.4)e=Math.min(e,(1.1-lip)*2.2);}else if(lip>0.5)lipF=true;}if(e<1.6)for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const wa=waterAt(x+dx*1.2,z+dz*1.2);if(wa!==null&&!(GMORE&&h>wa+0.6)){e=Math.min(e,0.6);break;}}if(lush||lipF)e=Math.max(e,eW*1.6);
       const n1=noise(x*0.55+3,z*0.55-7)*0.67,n2=noise(z*0.9-11,x*0.9+5)*0.67;
-      const keep=(lush||lipF)?1:smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
-      const hs=(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e))*(bank||foot?1.4:lush||lipF?1.25:1);
-      const dry=clamp(GS.dry+(n2*0.55+(r3-0.5)*0.5)*(0.35+GS.rnd),0,1);
+      if(NEWG&&lipF&&!bank)continue;
+      const keep=NEWG?(bank?1:smooth(0.25,0.7,gm)*smooth(0,eW*0.6,e)):(lush||lipF)?1:smooth(0,eW,e)*(1-GS.rnd*(GMORE?0.35:0.85)*smooth(0.05,0.6,-n1));if(r1>keep)continue;
+      const hs=NEWG?(0.12+GS.len*0.5)*(0.85+0.3*r2+0.15*n2)*(0.55+0.45*smooth(0,eW,e))*(0.75+0.25*gm)*(bank?1.3:foot||skirt?1.15:1):(0.16+GS.len*0.75)*(1+GS.rnd*((r2-0.5)*0.9+n2*0.35))*(0.55+0.45*smooth(0,eW*1.5,e))*(bank||foot?1.4:lush||lipF?1.25:1);
+      const dry=NEWG?clamp(GS.dry*0.3+(r3-0.5)*0.12+(1-gm)*0.2,0,1):clamp(GS.dry+(n2*0.55+(r3-0.5)*0.5)*(0.35+GS.rnd),0,1);
       ps.set(x,h-0.02,z);q.setFromAxisAngle(ax,r4*6.283);const ws=0.8+0.5*R();sc.set(ws,hs,ws);m4.compose(ps,q,sc);M.push(m4.clone());A.push(dry,R(),R(),0);
       gc.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));GC.push(gc.r,gc.g,gc.b);}
     const g=geo.clone(),n=M.length;g.setAttribute('aI',new THREE.InstancedBufferAttribute(new Float32Array(A),4));g.setAttribute('aG',new THREE.InstancedBufferAttribute(new Float32Array(GC),3));
@@ -10896,7 +10899,7 @@ const build_=(ci,cj)=>{const x0=ci*CELL,z0=cj*CELL,R=rr((ci*73856093^cj*19349663
     P_.sort((a,b)=>hyp(a[0]-player.x,a[1]-player.z)-hyp(b[0]-player.x,b[1]-player.z));
     for(let i=0;i<8;i++){const p=P_[i];if(p&&hyp(p[0]-player.x,p[1]-player.z)<Rr)pushV[i].set(p[0],p[1],p[2],p[3]*GS.bend);else pushV[i].set(0,0,0,0);}
     /* colours and light */
-    u.uBG.value.set(GS.bg);u.uTG.value.set(GS.tg);u.uBD.value.set(GS.bd);u.uTD.value.set(GS.td);u.uBright.value=0.55+GS.bright*0.9;u.uTrans.value=GS.trans*1.6;
+    u.uBG.value.set(NEWG?'#46592a':GS.bg);u.uTG.value.set(NEWG?'#93a84e':GS.tg);   /* ?newgrass: green, not wheat */u.uBD.value.set(GS.bd);u.uTD.value.set(GS.td);u.uBright.value=0.55+GS.bright*0.9;u.uTrans.value=GS.trans*1.6;
     _sd.copy(sun.position).sub(sun.target.position).normalize();u.uSunDir.value.copy(_sd);u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);};
   return {tick,clear,cells,u,mat,setLife:v=>{life=v;}};})();
 function grassTick(dt){if(GR)GR.tick(dt);}
