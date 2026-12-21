@@ -519,3 +519,9 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - ?newgrass in the GR cell builder: ground colour (groundCol, the palette the ground texture is chosen from) decides: bare on paths (rust, r-g>0.18), pale gravel/sand clearings (r>0.8,g>0.68) and grey rock (sat<0.07); everything else covered evenly (no noise thinning), x1.6 density (x1.25 touch); water banks (any water within 1.6 m, ground 0.12-1.5 m above it) always grow, a bit taller; nothing on slopes > 0.55 or cliff lips; height 0.12+0.5*len, small variation; colours green (#46592a base, #93a84e tips), little dry yellow.
 - Tried first: grass only where the ground is green-dominant -> almost no grass in autumn and the bare ground's vertex-colour triangles showed. Tried softening the ground texture's green/path edge in the ground shader (GD_SOFT): washed the ground out; reverted.
 - Not done: the hard straight green/gravel ground-texture edge (triangle grid) — needs a different approach; grass art is still the old 4 clump cards (step 2: new Blender atlas).
+
+## Dec 20 k — reflection streak blowout, placing bar, undo
+- Light streaks on water: near the camera they filled the screen and stacked into white blobs (user clip). Now fade out under 2.5 m and grow in over 9.5 m from the camera, ~40% smaller, opacity 0.45 (fire 0.32), warmer, dimmer colour.
+- Placing (PLACE ghost): on-screen bar whenever a preview is up (touch + mouse): turn 15 deg left/right (locks the angle so walking to aim doesn't spin it), Place, Cancel. R/E/Esc and the pad still work.
+- Undo: PLACE.undo() pops the last piece you placed (HIST) and gives the sticks/logs back. Build panel: "Undo last" next to "Take down the nearest"; Actions menu: "Undo last build", "Take down nearest build".
+- User's floating grass shots (night cliff, climbing): the cliff-top grass skirt hanging over a lip, old grass; ?newgrass puts nothing on lips.

@@ -8466,7 +8466,7 @@ const GLOWS=(()=>{const L=[],STREAKS=[],scv=document.createElement('canvas');scv
     /* Dec 20 i (user: too bright, blown-out bands): small soft bulbs; each light also lays a warm streak on nearby still water */
     const P3=[];for(let i=0;i<pos.length;i+=3)P3.push(new THREE.Vector3(pos[i],pos[i+1],pos[i+2]));
     let wy=null,bd=1e9;for(let a=0;a<6.283;a+=0.5)for(let d=0.5;d<=12;d+=0.75){const x=it.x+Math.cos(a)*d,z=it.z+Math.sin(a)*d;const w=typeof waterAt==='function'?waterAt(x,z):null;if(w!==null&&d<bd){bd=d;wy=w;}}
-    const sk=[];if(wy!==null)for(const q of P3){const s_=new THREE.Sprite(new THREE.SpriteMaterial({map:stx,color:fire?0xff9a4a:0xffd28a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));s_.visible=false;s_.renderOrder=4;scene.add(s_);sk.push(s_);STREAKS.push(s_);}
+    const sk=[];if(wy!==null)for(const q of P3){const s_=new THREE.Sprite(new THREE.SpriteMaterial({map:stx,color:fire?0xd9782f:0xe0a95c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false}));s_.visible=false;s_.renderOrder=4;scene.add(s_);sk.push(s_);STREAKS.push(s_);}
     L.push({it,pts,m,fire,base:m.size*(fire?1.05:0.36),P3,wy,sk});}
   function tick(){const t=performance.now()/1000,nt=typeof nightAmt==='function'?nightAmt():0;for(let i=L.length-1;i>=0;i--){const g_=L[i];if(g_.it.gone){scene.remove(g_.pts);L.splice(i,1);continue;}
     g_.m.opacity=g_.fire?0.7+0.2*Math.sin(t*9+i)*Math.sin(t*5.3):Math.min(0.85,0.08+1.1*nt);g_.m.size=g_.base*(0.85+0.35*Math.min(1,nt*1.5));
@@ -8474,8 +8474,9 @@ const GLOWS=(()=>{const L=[],STREAKS=[],scv=document.createElement('canvas');scv
     const C=camera.position,vis=g_.wy!==null&&(g_.fire||nt>0.08)&&C.y>g_.wy+0.3&&hyp(C.x-g_.it.x,C.z-g_.it.z)<70;
     for(let k=0;k<g_.sk.length;k++){const s_=g_.sk[k];s_.visible=false;if(!vis)continue;const q=g_.P3[k],my=2*g_.wy-q.y,tt=(C.y-g_.wy)/(C.y-my);if(!(tt>0&&tt<1))continue;
       const X=C.x+(q.x-C.x)*tt,Z=C.z+(q.z-C.z)*tt;if(!inWater(X,Z))continue;const w=waterAt(X,Z);if(w===null||Math.abs(w-g_.wy)>0.3)continue;
-      const h=Math.max(0.3,q.y-g_.wy),sh=0.75+0.25*Math.sin(t*2.3+k*1.7)*Math.sin(t*3.7+k);s_.position.set(X+0.04*Math.sin(t*3+k),g_.wy+0.03,Z);s_.scale.set((g_.fire?0.5:0.22)*(1+0.15*Math.sin(t*4+k)),(g_.fire?1.4:0.7)*(0.6+h*0.45),1);
-      s_.material.opacity=(g_.fire?0.55:0.75*Math.min(1,nt*1.4))*sh;s_.visible=true;}
+      const h=Math.max(0.3,q.y-g_.wy),sh=0.75+0.25*Math.sin(t*2.3+k*1.7)*Math.sin(t*3.7+k),dc=Math.hypot(C.x-X,C.y-g_.wy,C.z-Z),near=Math.min(1,Math.max(0,(dc-2.5)/7));   /* Dec 20 k: close to the camera the streaks filled the screen and stacked into white blobs: fade + shrink near */
+      if(near<=0.01)continue;s_.position.set(X+0.04*Math.sin(t*3+k),g_.wy+0.03,Z);s_.scale.set((g_.fire?0.4:0.18)*(1+0.15*Math.sin(t*4+k))*(0.5+0.5*near),(g_.fire?1.1:0.6)*(0.6+h*0.4)*(0.55+0.45*near),1);
+      s_.material.opacity=(g_.fire?0.32:0.45*Math.min(1,nt*1.4))*sh*near;s_.visible=true;}
     if(g_.it.gone)for(const s_ of g_.sk){scene.remove(s_);STREAKS.splice(STREAKS.indexOf(s_),1);}}}
   return {add,tick,STREAKS};})();
 function ringList(){try{return RING.L;}catch(e){return [];}}function ringNear(x,z,r){return ringList().some(q=>!q.it.gone&&q.f.fuel>0&&hyp(x-q.f.x,z-q.f.z)<r);}
@@ -8530,7 +8531,7 @@ const PLACE=(()=>{
       x=opt?opt.x:player.x+fx*(L/2+1.2);z=opt?opt.z:player.z+fz*(L/2+1.2);rot=opt?opt.rot:f-Math.PI/2;const c=Math.cos(rot),s=Math.sin(rot);
       {const E_=WORLD_&&WORLD_.WS?WORLD_.WS-2:LIM-0.5;if(Math.abs(x)>E_||Math.abs(z)>E_)return no('Too close to the edge of the map.');}
       const y=(gBare(x-c*L/2,z+s*L/2)+gBare(x+c*L/2,z-s*L/2))/2-0.25;if(T)return {ok:true,x,z,y,rot};
-      if(!free)CABINKIT_OPTS_SPEND(d[1]);make(k,x,z,y,rot,false);toast(d[0]+' placed. Walk across it.',2);if(typeof saveNow==='function')saveNow();return true;}
+      if(!free)CABINKIT_OPTS_SPEND(d[1]);HIST.push(make(k,x,z,y,rot,false));toast(d[0]+' placed. Walk across it.',2);if(typeof saveNow==='function')saveNow();return true;}
     if(d[2]==='furn'){const dd=D/2+0.75;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f+Math.PI;}
     else{const dd=d[2]==='post'?0.9:1.1;x=opt?opt.x:player.x+fx*dd;z=opt?opt.z:player.z+fz*dd;rot=opt?opt.rot:f;
       /* snap: our nearest end onto the nearest free end of a fence/gate/post within 0.9 m; line up if within 25 degrees */
@@ -8542,19 +8543,28 @@ const PLACE=(()=>{
     if(d[2]==='furn'&&(blocked(x,z,Math.max(0.15,(d[3]||0.2)*0.6),'rim')||hyp(x-player.x,z-player.z)<0.4))return no('No room for the '+d[0].toLowerCase()+' there.');
     let y=ground(x,z);if(d[2]!=='furn'){const c=Math.cos(rot),s=Math.sin(rot);y=Math.min(y,ground(x-c*L/2,z+s*L/2),ground(x+c*L/2,z-s*L/2))-0.04;}
     if(T)return {ok:true,x,z,y,rot};
-    if(!free)CABINKIT_OPTS_SPEND(d[1]);make(k,x,z,y,rot,false);toast(d[0]+' placed.'+(d[2]==='gate'?' Walk up to it to open it.':''),1.8);if(typeof saveNow==='function')saveNow();return true;}
+    if(!free)CABINKIT_OPTS_SPEND(d[1]);HIST.push(make(k,x,z,y,rot,false));toast(d[0]+' placed.'+(d[2]==='gate'?' Walk up to it to open it.':''),1.8);if(typeof saveNow==='function')saveNow();return true;}
   /* Dec 18: ghost first. Picking a fence or a piece of furniture shows a see-through preview where you aim (mouse, or the pad's crosshair;
      in front of you otherwise). Fences still snap to the nearest free end and line up within 25 deg; R / X turns 45 deg; E, A or a click
      places it; Esc or B cancels. */
-  const G={k:null,o:null,turn:0,free:false,done:null,res:null};const gMatOK=new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:0.55,depthWrite:true,depthTest:false,fog:false,toneMapped:false}),gMatNo=new THREE.MeshBasicMaterial({color:0xff5a3c,transparent:true,opacity:0.55,depthWrite:true,depthTest:false,fog:false,toneMapped:false});gMatOK.userData.noSnow=gMatNo.userData.noSnow=true;
+  const G={k:null,o:null,turn:0,free:false,done:null,res:null,lock:null};const HIST=[];   /* Dec 20 k: undo stack of pieces you placed */
+  /* on-screen placing bar (touch and mouse): turn 15 deg either way, place, cancel. Turning locks the angle so walking to aim doesn't spin it */
+  let gBar=null;function bar(on){if(on&&!gBar){gBar=document.createElement('div');gBar.id='ghBar';gBar.style.cssText='position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:8px;padding:8px;border-radius:14px;background:rgba(20,24,22,.78);backdrop-filter:blur(6px)';
+      gBar.innerHTML=['<button data-g="l" aria-label="Turn left">⟲ 15°</button>','<button data-g="r" aria-label="Turn right">15° ⟳</button>','<button data-g="ok">Place</button>','<button data-g="x">Cancel</button>'].join('');
+      gBar.querySelectorAll('button').forEach(b=>b.style.cssText='min-width:64px;min-height:48px;font:600 15px var(--g-d,sans-serif);border:0;border-radius:10px;background:#e9efe9;color:#1d2420;padding:0 12px');gBar.querySelector('[data-g=ok]').style.background='#9fd8a8';
+      const hit=e=>{const b=e.target.closest('[data-g]');if(!b)return;e.preventDefault();e.stopPropagation();const g=b.dataset.g;if(g==='l'||g==='r'){if(G.lock===null&&G.res)G.lock=G.res.rot-G.turn;G.turn+=(g==='l'?1:-1)*Math.PI/12;}else if(g==='ok')gConfirm();else{gCancel();toast('Cancelled.',1);}};
+      gBar.addEventListener('pointerdown',hit);gBar.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});document.body.appendChild(gBar);}
+    if(gBar)gBar.style.display=on?'flex':'none';}
+  function giveBack(it){const d=DEF[it.k];remove(it);const room=Math.max(0,CAP.sticks-st.sticks),a=Math.min(room,d[1]);st.sticks+=a;if(d[1]-a>0)st.logs=Math.min(CAP.logs,st.logs+Math.ceil((d[1]-a)/5));if(typeof saveNow==='function')saveNow();return d;}
+  function undo(){let it=null;while(HIST.length&&!it){const q=HIST.pop();if(q&&!q.gone&&list.includes(q))it=q;}if(!it){toast('Nothing to undo.',1.6);return false;}const d=giveBack(it);toast('Undid the '+d[0].toLowerCase()+'. Sticks back.',2);return true;}const gMatOK=new THREE.MeshBasicMaterial({color:0x7dffb0,transparent:true,opacity:0.55,depthWrite:true,depthTest:false,fog:false,toneMapped:false}),gMatNo=new THREE.MeshBasicMaterial({color:0xff5a3c,transparent:true,opacity:0.55,depthWrite:true,depthTest:false,fog:false,toneMapped:false});gMatOK.userData.noSnow=gMatNo.userData.noSnow=true;
   function place(k,free,done){if(!ok()){toast('Still unpacking the parts…',1.6);return false;}if(car&&car.occupied){toast('Get out of the van first.',2);return false;}const d=DEF[k];if(!free&&st.sticks+st.logs*5<d[1]){toast(d[0]+' needs '+d[1]+' sticks.',2);return false;}
     gCancel();const A=HKITS[KIT(k)].A;G.k=k;G.free=!!free;G.done=done||null;G.turn=0;G.o=kitLod(A,k,gMatOK,60);G.o.renderOrder=7;scene.add(G.o);
     toast((PADB&&PADB.S&&PADB.S.had)?'Right stick aims, X turns, A places, B cancels.':'Aim with the mouse. R turns, click or E places, Esc cancels.',3);return 'ghost';}
-  function gCancel(){if(G.o){scene.remove(G.o);G.o=null;}G.k=null;G.res=null;}
+  function gCancel(){if(G.o){scene.remove(G.o);G.o=null;}G.k=null;G.res=null;G.lock=null;bar(false);}
   const _gR=new THREE.Raycaster();
-  function gTick(){if(!G.k)return;const d=DEF[G.k],f=player.rot;let x=player.x+Math.sin(f)*1.6,z=player.z+Math.cos(f)*1.6;
+  function gTick(){if(!G.k)return;bar(true);const d=DEF[G.k],f=player.rot;let x=player.x+Math.sin(f)*1.6,z=player.z+Math.cos(f)*1.6;
     if(typeof kitMouse!=='undefined'&&kitMouse){_gR.setFromCamera(kitMouse,camera);const o=_gR.ray.origin,dv=_gR.ray.direction;if(dv.y<-0.05){const t=(player.y-o.y)/dv.y;let px=o.x+dv.x*t,pz=o.z+dv.z*t;const dd=hyp(px-player.x,pz-player.z);if(dd>7){px=player.x+(px-player.x)/dd*7;pz=player.z+(pz-player.z)/dd*7;}x=px;z=pz;}}
-    const base=(d[2]==='furn'?f+Math.PI:f),rot=Math.round(base/(Math.PI/4))*(Math.PI/4)+G.turn;
+    const base=G.lock!==null?G.lock:(d[2]==='furn'?f+Math.PI:f),rot=(G.lock!==null?base:Math.round(base/(Math.PI/4))*(Math.PI/4))+G.turn;
     const r=placeAt(G.k,G.free,{x,z,rot,test:true});G.res=r;const px=r.ok?r.x:x,pz=r.ok?r.z:z,pr=r.ok?r.rot:rot,py=r.ok?r.y:ground(x,z);
     if(d[2]==='gate'){const A=HKITS[KIT(G.k)].A,[Lg]=len(A,G.k);G.o.position.set(px,py,pz);}else G.o.position.set(px,py,pz);G.o.rotation.y=pr;
     G.o.traverse(m=>{if(m.isMesh){m.material=r.ok?gMatOK:gMatNo;m.renderOrder=11;}});const pu=0.45+0.17*Math.sin(performance.now()/260);gMatOK.opacity=gMatNo.opacity=pu;}
@@ -8597,7 +8607,7 @@ const PLACE=(()=>{
       if(inWaterRaw(p[0]+ax*h,p[1]+az*h)||inWaterRaw(p[0]-ax*h,p[1]-az*h)||!inWaterRaw(p[0],p[1]))continue;   /* both ends on dry banks, water under the middle */
       const rot=Math.atan2(-az,ax),y=(gBare(p[0]+ax*L/2,p[1]+az*L/2)+gBare(p[0]-ax*L/2,p[1]-az*L/2))/2-0.25;const it=make(k,p[0],p[1],y,rot,false);if(it){it.world=true;put.push(p);n++;}}}
     if(n)console.log('world bridges',n);}
-  return {DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  return {DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,undo,save,load,list,remove,putAt,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 
 /* ---------- Dec 20: BIRDS (sparrow, robin, blue jay; birdkit). The models hold one flying pose, so the wings flap in the shader (tips
    bend up and down) and fold in when a bird lands. A few birds cross the sky in daytime. Every birdhouse you place draws 2-3 visitors:
@@ -8991,13 +9001,13 @@ window.CATS=CATS;
 
 function CABINKIT_OPTS_SPEND(n){const a=Math.min(st.sticks,n);st.sticks-=a;n-=a;if(n>0){const nl=Math.ceil(n/5);st.logs-=nl;st.sticks+=nl*5-n;}}
 {const h=document.createElement('div'),K=PLACE.KEYS;
-  h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="-">Take down the nearest</button></div>'
+  h.innerHTML='<h4>Fences & furniture</h4><div class="btns" id="bPlace">'+K.map(k=>'<button data-pl="'+k+'">'+PLACE.DEF[k][0]+' · '+PLACE.DEF[k][1]+'</button>').join('')+'<button data-pl="u">Undo last</button><button data-pl="-">Take down the nearest</button></div>'
     +'<h4>Roof look</h4><div class="btns" id="bRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div>';
   $('bStat').before(h);
   const paintRoof=()=>document.querySelectorAll('#bRoof [data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===PLACE.roof()));paintRoof();
-  $('bPlace').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b||b.disabled)return;if(b.dataset.pl==='-')PLACE.takeNearest();else{toggleBP(false);PLACE.place(b.dataset.pl);}});
+  $('bPlace').addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(!b||b.disabled)return;if(b.dataset.pl==='-')PLACE.takeNearest();else if(b.dataset.pl==='u')PLACE.undo();else{toggleBP(false);PLACE.place(b.dataset.pl);}});
   $('bRoof').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;PLACE.setRoof(b.dataset.rf);paintRoof();});
-  const q0=window._qbPaint;window._qbPaint=()=>{if(q0)q0();const have=st.sticks+st.logs*5;document.querySelectorAll('#bPlace [data-pl]').forEach(b=>{if(b.dataset.pl==='-')return;b.disabled=have<PLACE.DEF[b.dataset.pl][1];b.style.opacity=b.disabled?0.45:1;});};}
+  const q0=window._qbPaint;window._qbPaint=()=>{if(q0)q0();const have=st.sticks+st.logs*5;document.querySelectorAll('#bPlace [data-pl]').forEach(b=>{if(b.dataset.pl==='-'||b.dataset.pl==='u')return;b.disabled=have<PLACE.DEF[b.dataset.pl][1];b.style.opacity=b.disabled?0.45:1;});};}
 /* ---------- cabin building kit hookup ---------- */$('onlineBtn').addEventListener('click',()=>toggleOP());$('opClose').addEventListener('click',()=>toggleOP(false));
 const toggleLP=f=>togglePanel('lp','lightBtn',f),toggleTP=f=>togglePanel('tp','timeBtn',f),toggleWP=f=>togglePanel('wp','weatherBtn',f),toggleBP=f=>{if(f===false||(f===undefined&&typeof BTB!=='undefined'&&BTB.on)){togglePanel('bp','buildBtn',false);if(f===undefined&&typeof btbToggle==='function')btbToggle(false);return;}if(typeof btbToggle==='function'){togglePanel('bp','buildBtn',false);btbToggle(true);}else togglePanel('bp','buildBtn',f);};   /* Dec 18: one Build menu for everything */
 {const C_=CABINKIT.CFG.cost,CR=[['short','Short log 1.2 m','logShort'],['medium','Medium log 2.4 m','logMedium'],['long','Long log 3.6 m','logLong'],['door','Door','door'],['shutter','Shutter','shutter'],['roofPlank','Roof panel','roofPlank'],['floorPlank','Floor plank','floorPlank']];
@@ -10134,8 +10144,10 @@ const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey(
   ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */const dT=CAMP.state==='set'&&TENT?Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z)):1e9;if(dT<12){if(typeof dockClose==='function')dockClose();packCamp();return;}if(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)){pressKey('KeyP');return;}toast(CAMP.state==='set'?'Walk back to your camp to pack it ('+Math.round(dT)+' m away).':CAMP.state==='van'?'Your camp is already packed in the van.':'Your camp is already packed. You are carrying it.',3);}],['setup','Set up camp','',()=>startCampPlace()],
   ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
   ['cook','Cook & eat a fish','',()=>cookEatFish()],
+  ['bundo','Undo last build','',()=>PLACE.undo()],
+  ['btake','Take down nearest build','',()=>PLACE.takeNearest()],
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
-const ACTI={cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
+const ACTI={bundo:'hammer',btake:'hammer',cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
 DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
   $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set'&&!extraNear(player.x,player.z,3.5))b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
     b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
