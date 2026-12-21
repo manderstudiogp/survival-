@@ -499,3 +499,8 @@ Repro of current issues: Quick build or free logs on Alpine with a pad; see scre
 - Lab: "Camp cats (live)" row: Cat arrives now, Full trust, Skip a week, Kittens now, Meters x10, Clear; live meters readout.
 - Tested headless by stepping CATS.tick (game clock is too slow there): every mode reached, tame, follow (~0.9 m), second cat + kittens, save. Not seen on a device yet.
 - Not done: swimming, cabin roofs, cats inside cabins except beds, multiplayer sync.
+
+## Dec 20 h — cats show up, curious, livelier
+- BUG (user saw no cat in days): arrival only counted time while the starter fire burned (it goes out in minutes unless fed) and ignored built fires/tents. Now a camp = any campfire (starter or EXTRA.fires) with a tent within 14 m (HF/homeTick, nearest to the first cat or you); a cold fire counts at half speed; ~45-75 s at camp (within 25 m). Look Lab runs camp life too (LIFE=true).
+- Curious character (user): modes watch (comes to ~2 m, sits/stands watching you, curious bubbles, extra trust) and tag (trails you round camp at ~2.8 m; untamed stays within 35 m of camp). Trust x2 (0.25/s, 12 m); spooks only at a sprint within 1.6 m (trust < 30), hisses only < 10 trust. Tame = follows by default.
+- Natural motion (user: robotic): speed eases in/out (c.v, gait phase follows real speed), spine/neck/tail bend into turns (c.turn), head tracks you / birds / random glances (c.lk), happy cats trot with the tail up, every jump crouches first. New 'hop' pounce play (crouch, spring 0.6-1.3 m, swat; repeat). Mix weighted to active play (zoom, hop, play, roll, watch/tag), shorter idles.

@@ -8717,6 +8717,10 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     const br=Math.sin(t*(P===POSES.sleep?1.6:2.6));add('s2',[0.015*br]);add('s3',[-0.015*br]);
     TL.forEach((b,i)=>add(b,[0,0.06*Math.sin(t*1.3-i*0.5)*(P.gait?0.5:1),0]));
     if(c.flick>0){add(c.flickE,[-0.5,0,0]);}
+    /* Dec 20 h (natural motion): bend into turns, head tracks what it looks at, tail up when a happy cat is on the move */
+    if(c.turn&&P!==POSES.sleep&&P!==POSES.roll){const tb=cl(c.turn,-3,3);SP.forEach(b=>add(b,[0,tb*0.05,0]));add('neck',[0,tb*0.12,0]);TL.forEach((b,i)=>add(b,[0,-tb*0.04*(i<4?1:0.5),0]));}
+    if(c.lk&&P!==POSES.sleep&&P!==POSES.roll){add('neck',[0,c.lk*0.45,0]);add('head',[c.lp||0,c.lk*0.55,c.lk*0.12]);}
+    if(P.gait&&c.happy>60&&c.pose!=='stalk'&&c.pose!=='run')add('t0',[0.8,0,0]),TL.forEach((b,i)=>i>3&&add(b,[-0.12,0,0]));
     const J=c.adj||LAB_.adj;if(J)for(const g in J){const v=J[g];if(!v)continue;   /* lab pose editor offsets */
       if(g==='spX')SP.forEach(b=>add(b,[v/4]));else if(g==='spY')SP.forEach(b=>add(b,[0,v/4]));else if(g==='earX'){add('earL',[v]);add('earR',[v]);}
       else if(g==='tlX')add('t0',[v]);else if(g==='tlY')TL.forEach(b=>add(b,[0,v/8]));else if(g==='tlC')TL.forEach((b,i)=>add(b,[v*i/7]));
@@ -8732,7 +8736,9 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
   function tick(dt){try{life(dt);}catch(e){console.warn('cats life',e);}
     for(const c of L){if(!c.ok)continue;const vis=!(c.life&&c.mode==='away')&&(c.follow||Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<90);c.g.visible=vis;if(!vis)continue;c.t+=dt;const P=POSES[c.pose];
       if(c.flick>0)c.flick-=dt;else if(Math.random()<dt*0.12){c.flick=0.18;c.flickE=Math.random()<0.5?'earL':'earR';}
-      const SPD=LAB_.spd||1;if(P.gait){const stride=c.Lm*(P.gait==='run'?1.6:P.gait==='trot'?0.95:0.7)*(c.sc||1);c.ph=(c.ph+dt*SPD*P.spd/stride)%1;
+      {const dy=wrapA(c.yaw-(c.pyaw===undefined?c.yaw:c.pyaw));c.pyaw=c.yaw;c.turn=(c.turn||0)+(dy/Math.max(dt,1e-3)-(c.turn||0))*Math.min(1,dt*6);
+        if(c.look){const rel=cl(wrapA(Math.atan2(c.look.x-c.x,c.look.z-c.z)-c.yaw),-1.2,1.2);c.lk=(c.lk||0)+(rel-(c.lk||0))*Math.min(1,dt*4);}else c.lk=(c.lk||0)*Math.max(0,1-dt*2);}
+      const SPD=LAB_.spd||1;if(P.gait){const stride=c.Lm*(P.gait==='run'?1.6:P.gait==='trot'?0.95:0.7)*(c.sc||1),vv=c.life&&c.v>0.03?c.v/(c.sc||1):P.spd*SPD;c.ph=(c.ph+dt*vv/stride)%1;
         if(c.path){c.pa=(c.pa||0)+dt*SPD*P.spd/c.path.r;const a=c.pa;c.x=c.path.x+Math.cos(a)*c.path.r;c.z=c.path.z+Math.sin(a)*c.path.r;c.yaw=-a;}}
       const T=target(c,P,c.t);c.blend=Math.min(1,c.blend+dt*2.5);const k=c.blend*c.blend*(3-2*c.blend);
       for(const n in c.B){const b=c.B[n],t=T[n]||[0,0,0],f=c.prev&&c.prev[n]||[0,0,0];b.rotation.set(f[0]+(t[0]-f[0])*k,f[1]+(t[1]-f[1])*k,f[2]+(t[2]-f[2])*k);}
@@ -8745,6 +8751,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       if(c.helper)c.helper.updateMatrixWorld(true);}}
   function say(c,k,s){if(!EM[k])return;if(c.em)scene.remove(c.em);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emote(k),transparent:true,depthTest:false}));
     sp.scale.setScalar(0.22);sp.renderOrder=9;scene.add(sp);c.em=sp;c.emT=s||3;}
+  let tentH=0;
   /* ---------- Dec 20 f: camp life (every map but the Look Lab showcase; ?nocats: off). One cat wanders in once your camp has a lit fire
      and a tent, and just lives there: wanders, sniffs berries and flowers (a hint where food is), naps by the fire, grooms, stretches,
      rolls, plays with bugs, stalks perched birds, sits at the nearest water with ears up and pounces for a fish. Comfort (fire, quiet,
@@ -8754,80 +8761,94 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
      Dec 20 g (user): it only turns up after you've spent a few minutes at camp, walking in from the edge, lost and hungry (fish emote);
      it feeds itself (fishing, birds); zoomies when happy; jumps up on the tent, log seats and beds to loaf or sleep; cuddles next to you
      when you sit by the fire (tame); jumps at birds. Swimming and cabin roofs: not yet. ---------- */
-  const LIFE=typeof LAB!=='undefined'&&!LAB;
-  const W_={cats:[],wait:0,need:150+Math.random()*90,born:-1,mate:-1,ff:1,init:false};
+  const LIFE=true;   /* Dec 20 h: the Look Lab too */
+  const W_={cats:[],wait:0,need:45+Math.random()*30,   /* Dec 20 h: about a minute at camp (user: always around) */born:-1,mate:-1,ff:1,init:false};
   const COATS=['cat_tabby','cat_ginger','cat_black'],KITOF={cat_tabby:'kit_tabby',cat_ginger:'kit_ginger',cat_black:'kit_black'};
   const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  const campOK=()=>typeof CAMP!=='undefined'&&CAMP.state==='set'&&FIRE.x<9000&&TENT&&TENT.x<9000;
-  const lit=()=>st.fuel>0,nm=c=>NAMES[c.name].toLowerCase();
+  /* Dec 20 h: a camp = any campfire (the starter one or one you built) with a tent within 14 m; the cats use the one nearest the
+     first cat (or you, before one has come). Cold fires count too: time there counts half. */
+  const HF={ok:false,x:0,z:0,lit:false,tx:0,tz:0,tm:null};
+  function camps(){const F=[],T=[],set=typeof CAMP!=='undefined'&&CAMP.state==='set';
+    if(set&&FIRE.x<9000)F.push({x:FIRE.x,z:FIRE.z,lit:st.fuel>0});if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(!f.gone)F.push({x:f.x,z:f.z,lit:f.fuel>0});
+    if(set&&TENT&&TENT.x<9000)T.push({x:TENT.x,z:TENT.z,m:TENTMESH});if(typeof EXTRA!=='undefined')for(const t of EXTRA.tents)if(!t.gone)T.push({x:t.x,z:t.z,m:t.t});
+    const out=[];for(const f of F){let bt=null,bd=14;for(const t of T){const d=Math.hypot(t.x-f.x,t.z-f.z);if(d<bd){bd=d;bt=t;}}if(bt)out.push({x:f.x,z:f.z,lit:f.lit,tx:bt.x,tz:bt.z,tm:bt.m});}return out;}
+  function homeTick(){const C=camps(),ref=W_.cats.find(c=>!c.kit&&c.mode!=='away')||player;let b=null,bd=1e9;for(const c of C){const d=Math.hypot(c.x-ref.x,c.z-ref.z);if(d<bd){bd=d;b=c;}}
+    HF.ok=!!b;if(b){HF.x=b.x;HF.z=b.z;HF.lit=b.lit;HF.tx=b.tx;HF.tz=b.tz;if(HF.tm!==b.tm){HF.tm=b.tm;tentH=0;}}}
+  const campOK=()=>HF.ok;
+  const lit=()=>HF.lit,nm=c=>NAMES[c.name].toLowerCase();
   const dry=(x,z)=>!inWater(x,z)&&!(typeof blocked==='function'&&blocked(x,z,0.2,'rim'));
   let shore=null,shoreAt='';
-  function findShore(){const k=FIRE.x.toFixed(0)+','+FIRE.z.toFixed(0);if(k===shoreAt)return shore;shoreAt=k;shore=null;let bd=1e9;
-    for(let a=0;a<6.283;a+=0.15){let prev=null;for(let d=1.5;d<=24;d+=0.4){const x=FIRE.x+Math.cos(a)*d,z=FIRE.z+Math.sin(a)*d;
+  function findShore(){const k=HF.x.toFixed(0)+','+HF.z.toFixed(0);if(k===shoreAt)return shore;shoreAt=k;shore=null;let bd=1e9;
+    for(let a=0;a<6.283;a+=0.15){let prev=null;for(let d=1.5;d<=24;d+=0.4){const x=HF.x+Math.cos(a)*d,z=HF.z+Math.sin(a)*d;
       if(inWater(x,z)){if(prev&&d<bd){bd=d;shore={x:prev[0],z:prev[1],wx:x,wz:z};}break;}if(!dry(x,z))break;prev=[x,z];}}
     return shore;}
-  function spot(cx,cz,r0,r1){for(let i=0;i<14;i++){const a=Math.random()*6.283,d=rnd(r0,r1),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(dry(x,z)&&Math.hypot(x-FIRE.x,z-FIRE.z)>1.3)return [x,z];}return [cx+r0,cz];}
-  function arrive(name,o){let x=FIRE.x+20,z=FIRE.z,a=0;for(let i=0;i<16;i++){a=Math.random()*6.283;x=FIRE.x+Math.cos(a)*rnd(13,16);z=FIRE.z+Math.sin(a)*rnd(13,16);if(dry(x,z))break;}
-    const c=spawn(name,x,z,a+Math.PI,'walk'),t=spot(FIRE.x,FIRE.z,2.5,4.5);
+  function spot(cx,cz,r0,r1){for(let i=0;i<14;i++){const a=Math.random()*6.283,d=rnd(r0,r1),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(dry(x,z)&&Math.hypot(x-HF.x,z-HF.z)>1.3)return [x,z];}return [cx+r0,cz];}
+  function arrive(name,o){let x=HF.x+20,z=HF.z,a=0;for(let i=0;i<16;i++){a=Math.random()*6.283;x=HF.x+Math.cos(a)*rnd(13,16);z=HF.z+Math.sin(a)*rnd(13,16);if(dry(x,z))break;}
+    const c=spawn(name,x,z,a+Math.PI,'walk'),t=spot(HF.x,HF.z,2.5,4.5);
     Object.assign(c,{life:1,kit:name.startsWith('kit'),happy:25,trust:0,comfort:45,hp:100,hunger:25,lift:0,mode:'arrive',mt:40,tx:t[0],tz:t[1],follow:false,tame:false,day:st.day,sub:0},o||{});
     W_.cats.push(c);return c;}
   /* walk toward (x,z) in a gait; true when there (or stopped by water) */
   function goTo(c,x,z,gait,dt,stopAtWater=true){const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<0.2)return true;
-    const v=POSES[gait].spd*c.sc,s_=Math.min(d,v*dt),nx=c.x+dx/d*s_,nz=c.z+dz/d*s_;
+    const vt=POSES[gait].spd*c.sc*(d<0.6?0.5+d:1);c.v=(c.v||0)+(vt-(c.v||0))*Math.min(1,dt*3);c.vT=0.15;const s_=Math.min(d,c.v*dt),nx=c.x+dx/d*s_,nz=c.z+dz/d*s_;
     if(stopAtWater&&inWater(nx,nz))return true;if(typeof blocked==='function'&&blocked(nx,nz,0.15,'rim')&&d>1){c.x+=dz/d*s_;c.z-=dx/d*s_;}   /* side-step round a collider */
     else{c.x=nx;c.z=nz;}c.yaw+=wrapA(Math.atan2(dx,dz)-c.yaw)*Math.min(1,dt*6);setPose(c,gait);return false;}
   /* things to jump on: the tent ridge, log seats, beds (placed furniture) */
-  let tentH=0;function perches(c){const o=[];if(TENT&&TENT.x<9000){if(!tentH&&TENTMESH){const b=new THREE.Box3().setFromObject(TENTMESH);tentH=Math.max(0.5,b.max.y-heightAt(TENT.x,TENT.z,'rim')-0.08);}if(tentH)o.push({x:TENT.x,z:TENT.z,h:tentH,k:'tent'});}
+  function perches(c){const o=[];if(HF.ok){if(!tentH&&HF.tm){const b=new THREE.Box3().setFromObject(HF.tm);tentH=Math.max(0.5,b.max.y-heightAt(HF.tx,HF.tz,'rim')-0.08);}if(tentH)o.push({x:HF.tx,z:HF.tz,h:tentH,k:'tent'});}
     if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,h:0.42,k:'seat'});
     if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(it.k==='bed'&&!it.gone)o.push({x:it.x,z:it.z,h:(it.y-heightAt(it.x,it.z,'rim'))+0.55,k:'bed'});
     return o.filter(p=>Math.hypot(p.x-c.x,p.z-c.z)<16);}
-  function jump(c,x,z,h,dur){c.jp={x0:c.x,z0:c.z,h0:c.lift||0,x1:x,z1:z,h1:h,t:0,d:dur||0.55};setPose(c,'run',1);}
-  function jumpTick(c,dt){const j=c.jp;j.t+=dt;const u=Math.min(1,j.t/j.d);c.x=j.x0+(j.x1-j.x0)*u;c.z=j.z0+(j.z1-j.z0)*u;c.lift=j.h0+(j.h1-j.h0)*u+Math.sin(u*Math.PI)*0.35;
+  function jump(c,x,z,h,dur){c.jp={x0:c.x,z0:c.z,h0:c.lift||0,x1:x,z1:z,h1:h,t:0,d:dur||0.55,pre:0.28};setPose(c,'stalk');c.yaw=Math.atan2(x-c.x,z-c.z);}   /* crouch, then spring */
+  function jumpTick(c,dt){const j=c.jp;if(j.pre>0){j.pre-=dt;if(j.pre<=0)setPose(c,'run',1);return false;}j.t+=dt;const u=Math.min(1,j.t/j.d);c.x=j.x0+(j.x1-j.x0)*u;c.z=j.z0+(j.z1-j.z0)*u;c.lift=j.h0+(j.h1-j.h0)*u+Math.sin(u*Math.PI)*0.35;
     if(u>=1){c.jp=null;c.lift=j.h1;setPose(c,'stand',1);}return !c.jp;}
   const face=(c,x,z,dt)=>{c.yaw+=wrapA(Math.atan2(x-c.x,z-c.z)-c.yaw)*Math.min(1,dt*4);};
   function choose(c,night){const pd=Math.hypot(player.x-c.x,player.z-c.z);
     if(c.kit){const mom=W_.cats.find(m=>!m.kit&&m.hp>0);const sib=W_.cats.find(m=>m!==c&&m.kit);
       if(mom&&(mom.mode==='nap'||night))return ['nap',rnd(20,40)];if(sib&&Math.random()<0.45)return ['kplay',rnd(4,8)];
       return pick([['wander',8],['roll',rnd(2,4)],['play',rnd(3,5)],['sit',rnd(3,6)],['sniff',8]]);}
-    const pp=player,cozy=c.tame&&((pp.sitK||0)>0.5||(pp.lieK||0)>0.5)&&Math.hypot(pp.x-FIRE.x,pp.z-FIRE.z)<8&&Math.hypot(pp.x-c.x,pp.z-c.z)<12;
+    const pp=player,cozy=c.tame&&((pp.sitK||0)>0.5||(pp.lieK||0)>0.5)&&Math.hypot(pp.x-HF.x,pp.z-HF.z)<8&&Math.hypot(pp.x-c.x,pp.z-c.z)<12;
     if(cozy&&Math.random()<0.75)return ['cuddle',rnd(30,60)];
     if(night&&lit())return Math.random()<0.6?['nap',rnd(40,90)]:Math.random()<0.5&&perches(c).length?['perch',rnd(30,60)]:['sit',rnd(6,12)];
     if(night)return Math.random()<0.5?['nap',rnd(20,40)]:['wander',12];
-    const hungry=c.hunger<40;
-    const L_=[['wander',14,3],['zoom',rnd(5,8),c.happy>55&&c.hunger>50?0.9:0],['perch',rnd(20,45),perches(c).length?0.9:0],['sniff',14,2.2],['sit',rnd(5,10),1],['idle_sit',rnd(5,10),0.8],['groom',rnd(4,8),1],['loaf',rnd(8,15),0.8],['nap',rnd(25,50),0.9],['play',rnd(3,6),c.happy>50?1:0.3],['roll',rnd(2,4),c.happy>70?0.6:0.1]];
+    const hungry=c.hunger<40,pn=Math.hypot(player.x-c.x,player.z-c.z)<22;
+    const L_=[['watch',rnd(6,12),pn?3:0],['hop',rnd(4,8),2.6],['tag',rnd(15,30),pn&&player.moving?3:pn?1:0],['wander',14,2],['zoom',rnd(5,9),c.hunger>40?2.8:0.6],['perch',rnd(20,45),perches(c).length?0.9:0],['sniff',14,2.2],['sit',rnd(3,6),0.6],['idle_sit',rnd(3,6),0.5],['groom',rnd(3,6),0.7],['loaf',rnd(6,12),0.5],['nap',rnd(25,50),0.6],['play',rnd(3,6),2],['roll',rnd(2,4),1.2]];
     if(findShore()&&Math.hypot(shore.x-c.x,shore.z-c.z)<30)L_.push(['fish',40,hungry?6:1.6]);
     if(window.BIRDS&&BIRDS.list.some(b=>b.mode==='perch'&&Math.hypot(b.to?b.to.x-c.x:99,b.to?b.to.z-c.z:99)<10))L_.push(['bird',20,hungry?3:1.5]);
     let t=0;for(const e of L_)t+=e[2];let r=Math.random()*t;for(const e of L_){r-=e[2];if(r<=0)return [e[0],e[1]];}return ['sit',6];}
   function begin(c,m,t){c.mode=m;c.mt=t;c.sub=0;c.tx=null;
-    if(m==='wander'){const h=c.kit?(W_.cats.find(q=>!q.kit)||c):{x:FIRE.x,z:FIRE.z};const p=spot(h.x,h.z,c.kit?0.6:2,c.kit?2:7);c.tx=p[0];c.tz=p[1];c.g_=Math.random()<0.5?'idle_walk':'walk';}
+    if(m==='wander'){const h=c.kit?(W_.cats.find(q=>!q.kit)||c):{x:HF.x,z:HF.z};const p=spot(h.x,h.z,c.kit?0.6:2,c.kit?2:7);c.tx=p[0];c.tz=p[1];c.g_=Math.random()<0.5?'idle_walk':'walk';}
     if(m==='sniff'){const B=(typeof bushes!=='undefined'?bushes:[]).filter(b=>!b.dead&&Math.hypot(b.x-c.x,b.z-c.z)<12);const b=B.length&&Math.random()<0.7?pick(B):null;
       const p=b?[b.x+rnd(-0.7,0.7),b.z+rnd(-0.7,0.7)]:spot(c.x,c.z,1.5,5);c.tx=p[0];c.tz=p[1];c.bush=b;}
-    if(m==='nap'){const p=spot(FIRE.x,FIRE.z,1.5,2.4);c.tx=p[0];c.tz=p[1];}
+    if(m==='nap'){const p=spot(HF.x,HF.z,1.5,2.4);c.tx=p[0];c.tz=p[1];}
     if(m==='fish'){c.tx=shore.x;c.tz=shore.z;}
     if(m==='bird'){c.bird=BIRDS.list.filter(b=>b.mode==='perch'&&b.to).sort((a,b)=>Math.hypot(a.to.x-c.x,a.to.z-c.z)-Math.hypot(b.to.x-c.x,b.to.z-c.z))[0]||null;}
     if(m==='perch'){const P_=perches(c);c.pp=P_.length?pick(P_):null;if(c.pp){const a=Math.atan2(c.x-c.pp.x,c.z-c.pp.z);c.tx=c.pp.x+Math.sin(a)*0.8;c.tz=c.pp.z+Math.cos(a)*0.8;}else c.mt=0;}
     if(m==='zoom'){const p=spot(c.x,c.z,2,6);c.tx=p[0];c.tz=p[1];say(c,'happy',1.5);}
+    if(m==='watch'||m==='tag')say(c,'curious',2);
     if(m==='play'||m==='roll'||m==='kplay')say(c,'happy',2);}
   function think(c,dt,night){const pd=Math.hypot(player.x-c.x,player.z-c.z),k=dt*W_.ff;c.mt-=dt;
     /* threats: wolves (not your own), bears; a hiker running right past a shy cat */
     let th=null,td=1e9;for(const a of animals){if(!a.g.visible||a===pet||(a.kind!=='wolf'&&a.kind!=='bear'))continue;const d=Math.hypot(a.x-c.x,a.z-c.z);if(d<td){td=d;th=a;}}
     if(th&&td<(th.kind==='bear'?11:7)){if(c.mode!=='flee'){begin(c,'flee',4);say(c,'scared',2.5);c.comfort=Math.max(0,c.comfort-15);}c.thx=th.x;c.thz=th.z;if(td<0.9)c.hp-=dt*30;}
-    else if(pd<2.2&&player.moving&&keys.runActive&&c.trust<60&&c.mode!=='flee'){begin(c,'flee',2.5);say(c,'scared',2);c.comfort-=6;c.trust=Math.max(0,c.trust-2);c.thx=player.x;c.thz=player.z;}
-    else if(pd<1.1&&player.moving&&c.trust<25&&!c.kit&&!(c.hc>0)&&c.mode!=='hiss'&&c.mode!=='flee'&&c.mode!=='arrive'){begin(c,'hiss',2);say(c,'mad',2);c.hc=20;}   /* walked right up to a shy cat */
+    else if(pd<1.6&&player.moving&&keys.runActive&&c.trust<30&&c.mode!=='flee'){begin(c,'flee',2.5);say(c,'scared',2);c.comfort-=6;c.trust=Math.max(0,c.trust-2);c.thx=player.x;c.thz=player.z;}
+    else if(pd<0.8&&player.moving&&c.trust<10&&!c.kit&&!(c.hc>0)&&c.mode!=='hiss'&&c.mode!=='flee'&&c.mode!=='arrive'){begin(c,'hiss',2);say(c,'mad',2);c.hc=20;}   /* walked right up to a shy cat */
     c.hc=(c.hc||0)-dt;
+    c.vT=(c.vT||0)-dt;if(c.vT<=0)c.v=(c.v||0)*Math.max(0,1-dt*6);
+    /* what it looks at: you when close and curious, a perched bird, or a random glance now and then */
+    if(c.gl>0)c.gl-=dt;else{c.gl=rnd(1.5,4);c.look=null;const b=window.BIRDS&&BIRDS.list.find(b=>b.to&&Math.hypot(b.to.x-c.x,b.to.z-c.z)<8);
+      if(b)c.look={x:b.to.x,z:b.to.z};else if(pd<7&&Math.random()<0.75)c.look=player;else if(Math.random()<0.5){const a=c.yaw+rnd(-1.2,1.2);c.look={x:c.x+Math.sin(a)*3,z:c.z+Math.cos(a)*3};}}
     if(c.jp){jumpTick(c,dt);return;}
     if(c.lift>0.05&&(c.mode==='flee'||c.follow)&&c.mode!=='perch'){const p=spot(c.x,c.z,0.8,1.2);jump(c,p[0],p[1],0,0.45);return;}
     /* meters */
-    let cf=lit()?0.5:night?-0.7:-0.05;if(lit()&&Math.hypot(FIRE.x-c.x,FIRE.z-c.z)<5)cf+=0.4;if(c.mode==='flee')cf-=1;if(c.follow)cf=0.3;
+    let cf=lit()?0.5:night?-0.7:-0.05;if(lit()&&Math.hypot(HF.x-c.x,HF.z-c.z)<5)cf+=0.4;if(c.mode==='flee')cf-=1;if(c.follow)cf=0.3;
     c.hunger=cl(c.hunger-0.04*k,0,100);if(c.hunger<20)cf-=0.3;if(c.hunger<25&&Math.random()<dt*0.04)say(c,'fish',2.5);   /* hungry: thinks of fish */
     c.comfort=cl(c.comfort+cf*k,0,100);c.happy=cl(c.happy+(c.comfort-50)/50*0.45*k,0,100);
-    if(pd<9&&!(player.moving&&keys.runActive)&&c.happy>40&&c.mode!=='flee')c.trust=cl(c.trust+0.12*k*(0.3+c.happy/100),0,100);
-    if(!c.tame&&!c.kit&&c.trust>=100&&c.happy>=90){c.tame=true;say(c,'happy',3);toast('The '+nm(c)+' trusts you completely. Use near it to bring it along.',4);}
+    if(pd<12&&!(player.moving&&keys.runActive)&&c.happy>30&&c.mode!=='flee')c.trust=cl(c.trust+0.25*k*(0.3+c.happy/100),0,100);
+    if(!c.tame&&!c.kit&&c.trust>=100&&c.happy>=90){c.tame=true;c.follow=true;say(c,'happy',3);toast('The '+nm(c)+' trusts you completely and tags along. Use near it to send it back to camp.',5);}
     if(c.kit&&c.trust<100){const mom=W_.cats.find(m=>!m.kit);c.trust=mom?mom.trust:c.trust;c.tame=!!(mom&&mom.tame);}
     /* a shy cat leaves when camp is cold and dark; comes back later */
     if(!c.tame&&!c.kit&&c.comfort<4&&!lit()&&c.mode!=='away'){begin(c,'away',90);toast('The '+nm(c)+' slipped off into the dark.');}
-    if(c.mode==='away'){c.g.visible=false;if(c.mt<=0&&lit()&&campOK()){const p=spot(FIRE.x,FIRE.z,14,18);c.x=p[0];c.z=p[1];c.g.visible=true;c.comfort=35;begin(c,'arrive',40);const t=spot(FIRE.x,FIRE.z,2.5,4.5);c.tx=t[0];c.tz=t[1];}return;}
+    if(c.mode==='away'){c.g.visible=false;if(c.mt<=0&&lit()&&campOK()){const p=spot(HF.x,HF.z,14,18);c.x=p[0];c.z=p[1];c.g.visible=true;c.comfort=35;begin(c,'arrive',40);const t=spot(HF.x,HF.z,2.5,4.5);c.tx=t[0];c.tz=t[1];}return;}
     /* following you */
     if(c.follow&&c.mode!=='flee'){const bx=player.x-Math.sin(player.rot||0)*1.4,bz=player.z-Math.cos(player.rot||0)*1.4,d=Math.hypot(bx-c.x,bz-c.z);
       if(d>40){c.x=bx;c.z=bz;}if(d>0.6){goTo(c,bx,bz,d>7?'run':d>3?'trot':'walk',dt,false);c.mode='follow';c.mt=1;}
@@ -8840,7 +8861,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       case 'hiss':setPose(c,'hiss');face(c,player.x,player.z,dt);break;
       case 'wander':if(goTo(c,c.tx,c.tz,c.g_||'walk',dt))c.mt=0;break;
       case 'sniff':if(c.sub===0){if(goTo(c,c.tx,c.tz,'idle_walk',dt)){c.sub=1;c.mt=rnd(3,5);if(c.bush&&c.bush.has)say(c,'curious',2.5);c.happy=Math.min(100,c.happy+2);}}else{setPose(c,'sniff');if(c.bush)face(c,c.bush.x,c.bush.z,dt);}break;
-      case 'nap':if(c.sub===0){if(goTo(c,c.tx,c.tz,'idle_walk',dt)){c.sub=1;c.st=0;}}else{c.st=(c.st||0)+dt;face(c,FIRE.x,FIRE.z,dt*0.3);setPose(c,c.st<5?'loaf':'sleep');if(c.st>5&&c.st<5+dt*1.5)say(c,'sleepy',3);c.happy=Math.min(100,c.happy+0.05*k);
+      case 'nap':if(c.sub===0){if(goTo(c,c.tx,c.tz,'idle_walk',dt)){c.sub=1;c.st=0;}}else{c.st=(c.st||0)+dt;face(c,HF.x,HF.z,dt*0.3);setPose(c,c.st<5?'loaf':'sleep');if(c.st>5&&c.st<5+dt*1.5)say(c,'sleepy',3);c.happy=Math.min(100,c.happy+0.05*k);
         if(night&&lit())c.mt=Math.max(c.mt,2);
         if(pd<2&&player.sitK>0.5)st.warmth=Math.min(100,st.warmth+dt*0.25*c.happy/100);}break;   /* a cat curled up next to you keeps you a little warmer */
       case 'fish':if(c.sub===0){if(goTo(c,c.tx,c.tz,'walk',dt)||Math.hypot(c.tx-c.x,c.tz-c.z)<0.4){c.sub=1;c.st=rnd(6,12);}}
@@ -8852,6 +8873,14 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
         if(c.sub===0){if(d>1.6)goTo(c,b.to.x,b.to.z,'stalk',dt);else{c.sub=1;b.leaveAt=0;b.t=1e9;const u=Math.min(1,1.2/d);jump(c,c.x+(b.to.x-c.x)*u,c.z+(b.to.z-c.z)*u,0,0.5);c.jp.h0=0;}}   /* leap at it; it takes off */
         else{const got=Math.random()<0.2;say(c,got?'happy':'curious',2);c.happy=Math.min(100,c.happy+4);if(got)c.hunger=Math.min(100,c.hunger+40);begin(c,'sit',4);}break;}
       case 'play':setPose(c,((c.mt*1.5)|0)%2?'reach':'swipe');break;
+      case 'watch':case 'tag':{const pp=player,dx=c.x-pp.x,dz=c.z-pp.z,d=Math.hypot(dx,dz)||1,want=c.mode==='tag'?2.8:2.1;   /* curious: comes over, sits and watches you, or trails you round camp */
+        if(!c.tame&&Math.hypot(pp.x-HF.x,pp.z-HF.z)>35){c.mt=0;break;}
+        if(d>want+0.8){goTo(c,pp.x+dx/d*want,pp.z+dz/d*want,d>7?'trot':c.mode==='tag'?'walk':'idle_walk',dt);}
+        else{face(c,pp.x,pp.z,dt);setPose(c,pp.moving?'alert_stand':(c.happy>60?'idle_sit':'alert_sit'));if(Math.random()<dt*0.06)say(c,'curious',2);if(c.mode==='watch')c.trust=cl(c.trust+0.08*k,0,100);}
+        break;}
+      case 'hop':{   /* pounce play: crouch, spring, swat; again in a new direction (bugs, leaves) */
+        if(c.sub===0){const a=c.yaw+rnd(-1.6,1.6),d=rnd(0.6,1.3),x=c.x+Math.sin(a)*d,z=c.z+Math.cos(a)*d;if(dry(x,z)){jump(c,x,z,0,rnd(0.35,0.5));c.jp.d*=1;c.sub=1;c.st=rnd(0.4,0.9);if(Math.random()<0.3)say(c,'happy',1.2);}else c.yaw+=1;}
+        else{if(!c.hpz)c.hpz=pick(['swipe','reach','stalk']);setPose(c,c.hpz);if((c.st-=dt)<=0){c.sub=0;c.hpz=null;}}break;}
       case 'zoom':if(goTo(c,c.tx,c.tz,'run',dt)){const p=spot(c.x,c.z,2,6);c.tx=p[0];c.tz=p[1];}break;
       case 'perch':{const P_=c.pp;if(!P_){c.mt=0;break;}
         if(c.sub===0){if(goTo(c,c.tx,c.tz,'trot',dt)||Math.hypot(c.tx-c.x,c.tz-c.z)<0.3){c.sub=1;jump(c,P_.x,P_.z,P_.h,0.6);}}
@@ -8860,10 +8889,10 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
         break;}
       case 'cuddle':{const pp=player,sx=pp.x+Math.cos((pp.rot||0))*0.55,sz=pp.z-Math.sin((pp.rot||0))*0.55;if(!((pp.sitK||0)>0.5||(pp.lieK||0)>0.5)){c.mt=0;break;}
         if(c.sub===0){if(goTo(c,sx,sz,'walk',dt)||Math.hypot(sx-c.x,sz-c.z)<0.25){c.sub=1;c.st=0;say(c,'happy',2.5);}}
-        else{c.st+=dt;face(c,FIRE.x,FIRE.z,dt*0.3);setPose(c,c.st<6?'loaf':'sleep');c.mt=Math.max(c.mt,1);st.warmth=Math.min(100,st.warmth+dt*0.35*c.happy/100);c.happy=Math.min(100,c.happy+0.08*k);}break;}
+        else{c.st+=dt;face(c,HF.x,HF.z,dt*0.3);setPose(c,c.st<6?'loaf':'sleep');c.mt=Math.max(c.mt,1);st.warmth=Math.min(100,st.warmth+dt*0.35*c.happy/100);c.happy=Math.min(100,c.happy+0.08*k);}break;}
       case 'kplay':{const s=W_.cats.find(m=>m!==c&&m.kit);if(!s){c.mt=0;break;}const d=Math.hypot(s.x-c.x,s.z-c.z);if(d>0.45)goTo(c,s.x,s.z,'trot',dt);else{face(c,s.x,s.z,dt);setPose(c,((c.mt*1.3+(c===W_.cats[W_.cats.length-1]?0.5:0))|0)%3===0?'roll':'swipe');}break;}
       default:setPose(c,POSES[c.mode]?c.mode:'sit');}}
-  function life(dt){if(!LIFE)return;
+  function life(dt){if(!LIFE)return;homeTick();
     {const sv=window.__catsSave;if(sv&&Array.isArray(sv.c)&&campOK()){window.__catsSave=null;W_.born=sv.w?sv.w[0]:-1;W_.mate=sv.w?sv.w[1]:-1;
         for(const q of sv.c){const c=arrive(q[0],{happy:q[1],trust:q[2],comfort:q[3],follow:!!q[6],day:q[7],tame:!!q[8]});c.x=q[4];c.z=q[5];begin(c,q[9]?'away':'sit',q[9]?60:4);}}}   /* saved camp cats (whenever the save is restored) */
     if(!W_.init){W_.init=true;
@@ -8873,12 +8902,12 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
         act(){const c=nearC();if(!c)return;if(c.tame){c.follow=!c.follow;say(c,c.follow?'happy':'sleepy',2);if(!c.follow)begin(c,'wander',20);toast(c.follow?'The '+nm(c)+' follows you.':'The '+nm(c)+' heads back to camp.');return;}
           if(st.fish>0){st.fish--;c.trust=Math.min(100,c.trust+20);c.happy=Math.min(100,c.happy+15);begin(c,'eat',5);say(c,'happy',2.5);toast('The '+nm(c)+' takes the fish.');}}});}
     const night=(typeof nightAmt==='function'?nightAmt():0)>0.5;
-    if(!W_.cats.length&&campOK()&&lit()&&Math.hypot(player.x-FIRE.x,player.z-FIRE.z)<30){W_.wait+=dt*W_.ff;if(W_.wait>W_.need){W_.wait=0;arrive(pick(COATS));}}
+    if(!W_.cats.length&&campOK()&&Math.hypot(player.x-HF.x,player.z-HF.z)<25){W_.wait+=dt*W_.ff*(lit()?1:0.5);if(W_.wait>W_.need){W_.wait=0;arrive(pick(COATS));}}
     for(const c of W_.cats.slice()){if(!c.ok)continue;think(c,dt,night);if(c.hp<=0){remove(c);W_.cats.splice(W_.cats.indexOf(c),1);toast('The '+nm(c)+' didn\'t make it.',4);}}
     const ad=W_.cats.filter(c=>!c.kit),pr=ad[0];
     if(pr&&pr.tame&&W_.mate<0&&st.day-pr.day>=7&&pr.happy>70&&ad.length<2&&campOK()){const m=arrive(pick(COATS.filter(n=>n!==pr.name)));W_.mate=st.day;toast('The '+nm(pr)+' brought a friend to camp.',4);}
     if(W_.mate>=0&&W_.born<0&&st.day-W_.mate>=1&&ad.length>=2){if(ad.every(c=>c.happy>60)){const n=2+(Math.random()<0.5?1:0);
-        for(let i=0;i<n;i++){const p=spot(TENT.x,TENT.z,0.6,1.6),c=arrive(KITOF[pick(ad).name],{kit:true,happy:70,comfort:70});c.x=p[0];c.z=p[1];begin(c,'roll',3);}
+        for(let i=0;i<n;i++){const p=spot(HF.tx,HF.tz,0.6,1.6),c=arrive(KITOF[pick(ad).name],{kit:true,happy:70,comfort:70});c.x=p[0];c.z=p[1];begin(c,'roll',3);}
         W_.born=st.day;toast('Kittens! '+n+' of them, tumbling around near the tent.',5);}
       else if(st.day-W_.mate>=4){const m=ad[1];begin(m,'away',1e9);remove(m);W_.cats.splice(W_.cats.indexOf(m),1);W_.mate=st.day+30;toast('The second cat moved on.');}}}
   function nearC(){let b=null,bd=1.8;for(const c of W_.cats){if(c.kit||c.mode==='away'||!c.ok)continue;const d=Math.hypot(player.x-c.x,player.z-c.z);if(d<bd){bd=d;b=c;}}return b;}
@@ -8894,7 +8923,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       if(k_==='kits'){if(W_.cats.filter(c=>!c.kit).length<2&&campOK())arrive(pick(COATS));for(const c of W_.cats){c.happy=100;}W_.mate=st.day-1;W_.born=-1;}
       if(k_==='ff'){W_.ff=W_.ff>1?1:10;e.target.textContent='Meters x10: '+(W_.ff>1?'On':'Off');}
       if(k_==='clear'){for(const c of W_.cats)remove(c);W_.cats.length=0;W_.born=W_.mate=-1;W_.wait=0;}};
-    setInterval(()=>{const m=document.getElementById('labCatM');if(m)m.textContent=W_.cats.length?W_.cats.map(c=>`${NAMES[c.name]}: ${c.mode} · comfort ${c.comfort|0} · happy ${c.happy|0} · trust ${c.trust|0}${c.tame?' · tame':''}${c.follow?' · following':''}`).join('\n'):'No camp cat yet ('+(campOK()?(lit()?'arrives in ~'+Math.max(0,(W_.need-W_.wait)|0)+' s':'light the fire'):'needs a fire and a tent')+')';},500);}
+    setInterval(()=>{const m=document.getElementById('labCatM');if(m)m.textContent=W_.cats.length?W_.cats.map(c=>`${NAMES[c.name]}: ${c.mode} · comfort ${c.comfort|0} · happy ${c.happy|0} · trust ${c.trust|0}${c.tame?' · tame':''}${c.follow?' · following':''}`).join('\n'):'No camp cat yet ('+(campOK()?'arrives in ~'+Math.max(0,((W_.need-W_.wait)/(lit()?1:0.5))|0)+' s at camp'+(lit()?'':' (fire is cold: half speed)'):'needs a campfire with a tent within 14 m')+')';},500);}
 
   /* ---------- lab: Cats section (Look Lab / Visual Lab) ---------- */
   const LAB_={c:null,all:[],adj:{},spd:1};
