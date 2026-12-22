@@ -647,3 +647,16 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Scope (rifle_scoped): SVG glass right after #game, under every button; shade toward the corners, never black. 3x-10x (wheel, pinch, - / + bar, = / - keys), bearing, range, rounds. Eye at the glass: hiker and gun hidden (G.hid, restored in GUN.pre). Exit: bar button, Aim, Esc, release right mouse. New "Put away" touch button for every gun. WTREES.zoom {k,x,z}: tree LOD as if k times closer inside the view cone. Fog halved through the glass.
 - Sun streaks (rays) marched at quarter size and blurred in SOFTP (tRay) instead of per pixel with a random start: no speckles.
 - KEEPA(material): cut-out leaves/grass no longer write their soft edge into rt alpha (the post reads alpha < 1 as "glowing, no fog"): that was the scratchy dark outline on far trees. Use it for any new alphaTest material drawn into rt.
+
+## Dec 22 c: cabins are a refuge, grass is trodden not parted, glow plants stand on the ground
+- User: indoors must be cosy and away from the weather. Replaces the Dec 18 decision (weather kept indoors, 2.6 m dry bubble).
+- ROOM: `ROOMU` (uHmB box centre + half sizes, uHmR rotation + y range, uHmK inside 0..1 / roofed / snow height) + GLSL `ROOMG` (`roomD(p,margin)` < 0 inside), set in `indoorTick`
+  from `CABINKIT.refuge(x,z,r)` or a WORLD building's `b.room`. Names are uHm* because the ground shader already has a `uRm`. ?oldroom: off.
+  Post: no fog, mist, shafts, rays, aurora or cloud shade on anything inside the room you are in. Rain, snow, leaves (mkFX, mkStorm): never inside a roofed room, nor in front of it from
+  above (`roomBg`). Low fog puffs: not in rooms, nor between camera and room. Snow cover: not on floors / furniture of a roofed room. Rain sound muffled indoors.
+- Four closed walls clear the fog; rain and snow stay out once >= 70% of the roof panels are on. `isSheltered` uses the same rule.
+- STOVE: wide warm light in front of the fire door, brighter at night; full = 7 days (campfire 2); label shows time left; fuel is now SAVED (`S_.stoveF`; it was lost on every reload).
+- GRASS: `TRAIL` = 128x128 texture (0.2 m, wraps round the player): direction + flatness; narrow foot trail, two wheel tracks, faint animal trails, rises in ~90 s. ?notrail: off.
+  Clumps near you use a jointed card (`geoN`), so they bend; pushers only brush the tips. No more bald disc.
+- GLOW PLANTS skipped `sag()` (planted on the old ground). `GLOWP.seat()` puts them on the final ground, stems go 25 cm into the soil. Other undergrowth checked: already settled.
+- Tests: `renderer.render` is a no-op in the harness unless `window.__draw`; `LAB_NOSNOW` must be 0 to see snow; rain is hard to see at 0.62 scale (raise `RAIN.u.uAl`).
