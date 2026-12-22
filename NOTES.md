@@ -613,3 +613,14 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Black specks (phones): pow(0,0) = NaN in three's BlinnPhong when shininess is 0. ShaderChunk.bsdfs patched right before the renderer. ?nanpow shows the fault on a desktop. DRESS no longer puts gravel on bridges.
 - TAP: tap / click any `inter` thing: used if in reach, else the hiker walks over (12 m, trees 6 m; steering cancels; stops at water and drops). Hover names it (mouse). Prompt pill is clickable. Settings button "Tap things to use them" (plw-tapuse). Hold the scene to reel a fish.
 - Inventory: opened crate / van first (Take everything, Put everything in, per item), then carried, bundle/split, supplies, weapons, camp, drone last. Side-by-side crates open the one you picked.
+
+## Dec 21 m - soft beams, real car/building detail, bridges, seating, camp packing
+- SOFTP (after postMat): shafts marched at quarter size with ~0.55 m soft shadow lookups, two depth-aware blurs; bloom + aurora at quarter size. No per-pixel random starts any more (that was the grain); film grain x0.3. In postMat the light is mixed in as haze (max(col,light)), shaped by a soft pattern of the angle round the sun that only modulates light really in the air. The thin overlay rays of Dec 21 l are gone.
+- vehkit + westkit rebuilt from the owner's Hi3D sheets in the cloud (tools/blender/hi3d_split.py, hi3d_rebake.py, hi3d_repack.py; sheets on the Mac in blender_trees/props): cars 3.2k -> 10k tris, buildings x2, tight UVs, 1024-1365 px tiles, colour baked as emission (the old DIFFUSE bake darkened metal), gaps filled with the nearest colour. Other kits (buildkit, furnkit, cabinkit, plants, cliffs, van) are still the old bakes: same recipe would work.
+- LAMPS: each car's own lamp positions; tail lights = soft glow sprites. Boxes only on the paper van.
+- WORLD_.sag / settle: scenery placed on the old ground follows the recarved gorges (230-290 pieces per bridge and 73 trees hung in the air). Dropped where the ground fell > 2.2 m.
+- Bridges: carLv decides on / under per wheel by height; carRail keeps a vehicle on the deck; car colliders carry y; exitCar sets the right level.
+- PLACE.seat: built pieces and tents sit on the visible ground (gridH, not rocks or seats), lean with the slope, lowest corner touches.
+- Path pieces (DRESS) tinted by the ground: they were dark grey and read as black specks.
+- vanSuspension: undefined vtp/vtr made NaN (black screen) if the van bumped something on its first frame.
+- Pack up camp: campDist/packAny, 18 m, also from a vehicle; the button never disappears, it says why.

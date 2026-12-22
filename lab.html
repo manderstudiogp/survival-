@@ -1074,7 +1074,10 @@ if(MAP==='meadow'){
           if(!bc)break;px=bc[0];pz=bc[1];if(s_%2)L_.push([px,pz]);}
         if(L_.length>5)TRAILS.push(L_);}
       sampleWater=()=>{const R=RIVS[(Math.random()*RIVS.length)|0],s_=Math.random()*R.S[R.S.length-1],[x,z]=rAt(R,s_);return [x,rWL(R,s_)+0.03,z];};}
-    WORLD_={LIPR:[[-0.34,0.13],[0.47,0.10]],old:v=>{OLDG=NEWFALL&&!!v;},cut,chW,chD,poolU,POOLR,rimHW,LAKES,snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
+    /* Dec 21 m: how far the ground was lowered after the old layout was drawn (0 elsewhere). Everything placed by the old ground comes down with it (settle):
+       rocks, plants and trees had stayed at the old height and hung in the air round the bridges */
+    const sag=(x,z)=>NEWFALL?Math.min(0,bil(GH,x,z)-bil(GH0,x,z)):0;
+    WORLD_={sag,settle:m=>{if(!m||!m.elements)return 1;const d=sag(m.elements[12],m.elements[14]);if(d>-0.05)return 1;if(d<-2.2)return 0;m.elements[13]+=d;return 1;},LIPR:[[-0.34,0.13],[0.47,0.10]],old:v=>{OLDG=NEWFALL&&!!v;},cut,chW,chD,poolU,POOLR,rimHW,LAKES,snowY,WS,WR,GE,GG,WMT,RING,SPOKE,roadD,gorgeAt,gLoc,wBridge,gridH,hAt,cdAt,worldCol,vn,hsh,ew,bl,rimCh,walkW,RIVS,rAt,rWL,riverAt,C};
     /* PROPS (mountain map): where the owner's Hi3D western buildings stand (models/westkit.json, placed later): a cabin by a lake with its
        woodshed, a homestead by the ring road (shack, water tower, windmill), a fire lookout on the highest ridge and a radio tower on
        another summit. Chosen here, before the forest and plants, so those keep clear. Own random stream. ?noprops: none */
@@ -1519,7 +1522,7 @@ const U={skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDepth:{value
   mist:{value:0},mistBase:{value:MIST_BASE},mistFalloff:{value:1},mistNoise:{value:0},exposure:{value:1},contrast:{value:1},saturation:{value:1},split:{value:0},
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
   lp:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lc:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lr:{value:[3.3,4,2.4,0.55,2.6,3.3,3.3,3.3,3.3].slice(0,NLP)},   /* 0 and 5.. are fires (FIREL) */
-  aurK:{value:0},soft:{value:0},flP:{value:[0,1,2,3].map(()=>new THREE.Vector4())},flC:{value:[0,1,2,3].map(()=>new THREE.Vector3())},tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
+  tSoft:{value:null},tBloom:{value:null},tAur:{value:null},aurK:{value:0},soft:{value:0},flP:{value:[0,1,2,3].map(()=>new THREE.Vector4())},flC:{value:[0,1,2,3].map(()=>new THREE.Vector3())},tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
 window.__postU=U;const postMat=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,defines:{RAYN:isTouch?16:28,SHN:isTouch?12:18,AUN:isTouch?9:14},
   vertexShader:`varying vec2 vUv;uniform sampler2D tDepth;uniform vec2 res;uniform vec4 flP[4];varying float vFl[4];
 void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);
@@ -1529,7 +1532,7 @@ void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);
 uniform sampler2D tShadow;uniform mat4 shMat;uniform float shOn,shaft,warm;uniform vec3 sunW,sunC;
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
 uniform vec3 fogColor;uniform float fogDensity;uniform float fogStart;uniform float mist;uniform float mistFalloff;uniform float mistNoise;uniform float mistBase;
-uniform float aurK,soft;uniform vec4 flP[4];uniform vec3 flC[4];varying float vFl[4];
+uniform sampler2D tSoft,tBloom,tAur;uniform float aurK,soft;uniform vec4 flP[4];uniform vec3 flC[4];varying float vFl[4];
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
 uniform vec3 lp[${NLP}];uniform vec3 lc[${NLP}];uniform float lr[${NLP}];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
 varying vec2 vUv;
@@ -1540,10 +1543,7 @@ float sunVis(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c
   if(w<=0.||c.z>1.)return 1.;float dz=unpackRGBAToDepth(texture2D(tShadow,c.xy));return mix(1.,step(c.z-0.003,dz),w);}
 void main(){
   vec3 col=texture2D(tColor,vUv).rgb;
-  if(bloom>0.001){vec3 b=vec3(0.);float a0=h21(vUv*res)*6.2831;float asp=res.y/res.x;
-    for(int i=0;i<12;i++){float fi=float(i);float a=a0+fi*2.39996;vec2 o=vec2(cos(a)*asp,sin(a))*sqrt((fi+0.5)/12.)*0.05;
-      b+=max(texture2D(tColor,vUv+o).rgb-0.6,0.);}
-    col+=b*(bloom/6.);}
+  if(bloom>0.001)col+=texture2D(tBloom,vUv).rgb*(0.4*2.*bloom);
   float d=texture2D(tDepth,vUv).x;
   vec4 vp=projInv*vec4(vUv*2.-1.,d*2.-1.,1.);vp.xyz/=vp.w;
   vec3 wp=(camWorld*vec4(vp.xyz,1.)).xyz;
@@ -1570,27 +1570,20 @@ void main(){
      through gaps in the canopy (any camera angle, soft-edged, jittered). Strongest in haze and at low sun; a light touch at clear midday */
   /* Dec 21 k: the same beams down on the valley floor. The march starts at the lens and is even along the ray, so short rays that end on the ground a few
      metres away still cross the beams; and beams are read as light against shade, seen from every side, not only toward the sun */
-  if(shaft>0.001&&shOn>0.5){vec3 co=camWorld[3].xyz,rd=wp-co;float L=min(length(rd),46.);rd=normalize(rd);float j=h21(vUv*res+fract(time)*7.),acc=0.,wsum=0.,ab=0.,wb=0.;vec3 s1=normalize(cross(sunW,vec3(0.,1.,0.))+1e-4),s2=cross(sunW,s1);
-    for(int i=0;i<SHN;i++){float t=(float(i)+j)/float(SHN);t=mix(t,t*t,0.55);vec3 q=co+rd*(0.8+t*(L-0.8));float w_,v=sunVis(q,w_);float hw=w_*exp(-max(q.y-wp.y,0.)*0.07);acc+=v*hw;wsum+=hw;
-      /* leaf-gap beams: a soft pattern of gaps, laid across the sun's direction, cuts the lit air into long parallel beams about 1-3 m wide */
-      float nb=exp(-t*(L-0.8)*0.055);vec2 gp=vec2(dot(q,s1),dot(q,s2))*0.42+vec2(time*0.012,0.);float gb=vn(gp)*0.7+vn(gp*2.3+7.)*0.3;ab+=v*smoothstep(0.52,0.72,gb)*nb;wb+=nb;}
-    float lit=acc/max(wsum,1e-3),dn=max(dot(rd,sunW),0.),ph=0.46+0.54*dn*dn*dn;
-    float beam=smoothstep(0.08,0.8,lit)*(1.-0.45*smoothstep(0.86,1.,lit))-0.26;
-    col+=sunC*beam*shaft*0.62*ph*min(1.,L/9.)*min(1.,wsum/(float(SHN)*0.3))*fogExpo;
-    float bm=max(ab/max(wb,1e-3)-0.08,0.);bm/=1.+2.2*bm;float cvr=smoothstep(0.06,0.40,wsum/float(SHN));   /* few samples inside the shadow map = no opinion (it speckled at the edge) */
-    bm*=cvr*smoothstep(0.02,0.42,1.-lit);   /* only where something shades part of the air: no beams out of an open sky */
-    col+=sunC*(sunC.r>0.7?vec3(1.12,0.94,0.66):vec3(1.))*bm*shaft*2.7*(0.7+0.3*dn*dn)*min(1.,L/8.)*fogExpo*(1.-0.75*smoothstep(0.55,1.,max(col.r,col.g)));
-    /* thin rays: parallel light seen in perspective fans out from the sun, so fine streaks are a pattern of the angle round the sun. One lookup, no grain.
-       Only where the air is part lit, part shaded (between trees); they slide as you walk, and end on whatever is in front */
-    vec2 rq=vec2(dot(rd,s1),dot(rd,s2));float rs=length(rq);rq/=max(rs,1e-3);vec2 cq=vec2(dot(co,s1),dot(co,s2))*0.10+time*0.006;
-    float t1=vn(rq*17.+cq),t2=vn(rq*41.-cq*1.7+9.),th=smoothstep(0.60,0.86,t1)*0.65+smoothstep(0.62,0.90,t2)*(0.35+0.65*t1);
-    float gate=cvr*smoothstep(0.02,0.36,lit)*(1.-smoothstep(0.66,1.,lit));
-    col+=sunC*(sunC.r>0.7?vec3(1.12,0.95,0.70):vec3(1.))*th*gate*shaft*0.88*smoothstep(0.05,0.30,rs)*(0.55+0.45*max(dn,0.))*smoothstep(3.,14.,L)*fogExpo*(1.-0.75*smoothstep(0.55,1.,max(col.r,col.g)));}
+  if(shaft>0.001&&shOn>0.5){vec3 co=camWorld[3].xyz,rd=wp-co;float L=min(length(rd),46.);rd=normalize(rd);vec3 s1=normalize(cross(sunW,vec3(0.,1.,0.))+1e-4),s2=cross(sunW,s1);
+    /* the march itself runs at half size and is smoothed there (SOFTP): done per pixel with a random start it showed as grain. Four taps, weighted by depth, bring it back */
+    vec4 sg=vec4(0.);{float w0=0.,dh=min(length(vp.xyz)/60.,1.);for(int i=0;i<4;i++){vec2 o=(vec2(i==0||i==2?-1.:1.,i<2?-1.:1.))/res;vec4 g=texture2D(tSoft,vUv+o*2.);float w=exp(-abs(g.a-dh)*22.)+1e-2;sg+=g*w;w0+=w;}sg/=w0;}
+    float lit=sg.r,cov_=sg.b,dn=max(dot(rd,sunW),0.),ph=0.46+0.54*dn*dn*dn;
+    /* the light is scattered by the air in front of things: it veils what is behind it a little and takes its colour from the sun, so beams sit in the scene */
+    float bm=max(sg.g-0.10,0.);bm=smoothstep(0.,0.55,bm)*smoothstep(0.,0.35,1.-lit);float ct=min(1.,cov_/0.35)*smoothstep(1.5,13.,L);
+    /* beams: parallel light fans out from the sun in perspective. A soft pattern of that angle shapes the light that is really in the air (it never adds light of its own),
+       wide shafts with feathered sides, a few finer ones inside them, sliding slowly as you walk */
+    vec2 rq=vec2(dot(rd,s1),dot(rd,s2));float rs=length(rq);rq/=max(rs,1e-3);vec2 cq=vec2(dot(co,s1),dot(co,s2))*0.08+time*0.004;
+    float m1=vn(rq*6.5+cq),m2=vn(rq*15.+cq*1.8+4.),shp=smoothstep(0.22,0.80,m1*0.66+m2*0.34);shp=mix(0.55,shp,smoothstep(0.04,0.30,rs));
+    float up_=smoothstep(0.05,0.95,lit)-0.45,sc_=((up_>0.?up_*mix(0.45,1.45,shp):up_)*0.8*ph+bm*2.6*(0.6+0.4*dn*dn)*mix(0.10,1.55,shp))*shaft*ct;
+    vec3 lc_=(sunC.r>0.7?sunC*vec3(1.08,0.90,0.62):sunC*0.55)*fogExpo;float k_=0.62*(1.-exp(-max(sc_,0.)*2.0));col=mix(col,max(col,lc_),k_);col*=1.-min(0.30,max(-sc_,0.)*1.3);}
   /* aurora rays: at night the coloured sky between the trees spills down as soft slanting curtains of light */
-  if(aurK>0.001){float sky=step(0.99999,d),j=h21(vUv*res+fract(time)*3.);vec3 acc=vec3(0.);
-    for(int i=0;i<AUN;i++){float f=(float(i)+j)/float(AUN);vec2 p=vUv+vec2(0.10*f*sin(vUv.x*9.+time*0.05),0.62*f);if(p.y>1.)break;
-      vec3 c=texture2D(tColor,p).rgb;float s_=step(0.99999,texture2D(tDepth,p).x),m=max(c.r,max(c.g,c.b)),l_=min(c.r,min(c.g,c.b));acc+=c*s_*smoothstep(0.05,0.30,m-l_)*exp(-f*2.6);}
-    col+=acc/float(AUN)*aurK*2.8*(1.-0.8*sky)*(0.45+fog);}
+  if(aurK>0.001)col+=texture2D(tAur,vUv).rgb*aurK*2.8*(1.-0.8*step(0.99999,d))*(0.45+fog);
   /* night lights: a soft round halo (no star spikes: they didn't suit the look) while it is in view (tested against the depth once per frame, in the vertex shader) */
   for(int i=0;i<4;i++){float v=vFl[i];if(v<0.004)continue;vec2 q=(vUv-flP[i].xy)*vec2(res.x/res.y,1.);float r=length(q)/flP[i].w+1e-4;
     float halo=exp(-r*5.)*0.30;
@@ -1656,6 +1649,39 @@ void main(){
   col+=(h21(vUv*res+fract(time*7.)*100.)-0.5)*(grain+1.5/255.);
   gl_FragColor=vec4(clamp(col,0.,1.),1.);
 }`});
+/* ---------- Dec 21 m: SOFTP. The light in the air is worked out small and smoothed, then laid over the sharp picture: sun shafts at half size (blurred along
+   surfaces of the same depth), bloom and aurora glow at quarter size. Smooth instead of grainy, and cheaper than doing it for every pixel. ---------- */
+const SOFTP=(()=>{const T=()=>new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false}),S1=T(),S2=T(),B1=T(),B2=T(),A1=T(),A2=T();
+  const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',IGN='float ign=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));';
+  const mk=(u,f,d)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:f,depthTest:false,depthWrite:false,defines:d||{}});
+  const shaft=mk(U,`#include <packing>
+uniform sampler2D tShadow,tDepth;uniform mat4 shMat,projInv,camWorld;uniform vec3 sunW;uniform vec2 res;uniform float time;varying vec2 vUv;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
+float sunVis(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c.xy-0.5)*2.;w=1.-smoothstep(0.62,0.97,max(e.x,e.y));
+  if(w<=0.||c.z>1.)return 1.;float dz=unpackRGBAToDepth(texture2D(tShadow,c.xy));return mix(1.,step(c.z-0.003,dz),w);}
+void main(){${IGN}float d=texture2D(tDepth,vUv).x;vec4 vp=projInv*vec4(vUv*2.-1.,d*2.-1.,1.);vp.xyz/=vp.w;vec3 wp=(camWorld*vec4(vp.xyz,1.)).xyz,co=camWorld[3].xyz,rd=wp-co;float L=min(length(rd),46.);rd=normalize(rd);
+  vec3 s1=normalize(cross(sunW,vec3(0.,1.,0.))+1e-4),s2=cross(sunW,s1);float j=ign,acc=0.,wsum=0.,ab=0.,wb=0.;
+    for(int i=0;i<SHN;i++){float t=(float(i)+j)/float(SHN);t=mix(t,t*t,0.55);vec3 q=co+rd*(0.8+t*(L-0.8));
+      /* each step looks at the sun from a slightly different spot within ~1 m: the edge of every shadow in the air becomes a wide, soft fade */
+      float a_=(float(i)+ign*7.)*2.39996,r_=0.55*sqrt(fract(float(i)*0.618+ign));vec3 qs=q+(s1*cos(a_)+s2*sin(a_))*r_;
+      float w_,v=sunVis(qs,w_);float hw=w_*exp(-max(q.y-wp.y,0.)*0.05);acc+=v*hw;wsum+=hw;
+      float nb=exp(-t*(L-0.8)*0.075);vec2 gp=vec2(dot(q,s1),dot(q,s2))*0.40+vec2(time*0.010,0.);float gb=vn(gp)*0.8+vn(gp*2.1+7.)*0.2;ab+=v*smoothstep(0.44,0.74,gb)*nb;wb+=nb;}
+  gl_FragColor=vec4(acc/max(wsum,1e-3),ab/max(wb,1e-3),wsum/float(SHN),min(length(vp.xyz)/60.,1.));}`,{SHN:isTouch?16:26});
+  const bu={tIn:{value:null},dir:{value:new THREE.Vector2()}};
+  const blurD=mk(bu,`uniform sampler2D tIn;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tIn,vUv),a=c;float w=1.;for(int i=1;i<5;i++)for(int k=0;k<2;k++){vec4 q=texture2D(tIn,vUv+dir*float(i)*(k==0?1.35:-1.35));float g=exp(-float(i*i)*0.09-abs(q.a-c.a)*22.);a+=q*g;w+=g;}gl_FragColor=vec4((a/w).rgb,c.a);}`);
+  const blurG=mk(bu,`uniform sampler2D tIn;uniform vec2 dir;varying vec2 vUv;void main(){vec3 a=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float f=float(i)/7.,g=exp(-f*f*2.4);a+=texture2D(tIn,vUv+dir*f).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`);
+  const bright=mk(U,`uniform sampler2D tColor;uniform vec2 res;varying vec2 vUv;void main(){vec2 p=1./res;vec3 b=vec3(0.);for(int i=0;i<4;i++)for(int k=0;k<4;k++)b+=max(texture2D(tColor,vUv+(vec2(float(i),float(k))-1.5)*p).rgb-0.6,0.);gl_FragColor=vec4(b/16./0.4,1.);}`);
+  const aur=mk(U,`uniform sampler2D tColor,tDepth;uniform float time;varying vec2 vUv;void main(){${IGN}vec3 acc=vec3(0.);for(int i=0;i<AUN;i++){float f=(float(i)+ign)/float(AUN);vec2 p=vUv+vec2(0.10*f*sin(vUv.x*9.+time*0.05),0.62*f);if(p.y>1.)break;
+      vec3 c=texture2D(tColor,p).rgb;float s_=step(0.99999,texture2D(tDepth,p).x),m=max(c.r,max(c.g,c.b)),l_=min(c.r,min(c.g,c.b));acc+=c*s_*smoothstep(0.05,0.30,m-l_)*exp(-f*2.6);}gl_FragColor=vec4(acc/float(AUN),1.);}`,postMat.defines);
+  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),shaft),sc=new THREE.Scene();quad.frustumCulled=false;sc.add(quad);
+  const go=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(sc,postCam);},two=(m,a,b,dx,dy)=>{bu.tIn.value=a.texture;bu.dir.value.set(dx,0);go(m,b);bu.tIn.value=b.texture;bu.dir.value.set(0,dy);go(m,a);};
+  let W=0,H=0;function run(){if(rt.width!==W||rt.height!==H){W=rt.width;H=rt.height;for(const t of[S1,S2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));for(const t of[B1,B2,A1,A2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));}
+    U.tSoft.value=S1.texture;U.tBloom.value=B1.texture;U.tAur.value=A1.texture;
+    if(U.shaft.value>0.001&&U.shOn.value>0.5){go(shaft,S1);const k=H/540;two(blurD,S1,S2,3*k/W,3*k/H);two(blurD,S1,S2,4*k/W,4*k/H);}
+    if(U.bloom.value>0.001){go(bright,B1);two(blurG,B1,B2,0.05*H/W,0.05);}
+    if(U.aurK.value>0.001){go(aur,A1);two(blurG,A1,A2,0.018*H/W,0.018);}}
+  return {run,S1,B1,A1};})();
 const tiltScene=new THREE.Scene();tiltScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),tiltMat));
 /* lens blur, done the smooth way: (1) at half resolution, each pixel gathers a dense disc of neighbours (a neighbour counts only
    if its own blur disc reaches here; bright points weigh more so they bloom into round bokeh with soft brighter rims, clipped to
@@ -1918,7 +1944,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;W_.old(0);let ws=987654321;const wr=()=>{ws=(
     for(const sd of[-1,1]){for(let v=-g.bh;v<=g.bh+0.01;v+=g.bh/4){const[x,z]=P_(sd*2.05,v);B.add(G.box,P.earth,M(x,g.deck+0.4,z,ry,0.14,0.8,0.14));}
       const[x,z]=P_(sd*2.05,0);B.add(G.box,P.earth,M(x,g.deck+0.78,z,ry,0.12,0.1,g.bh*2));const[x2,z2]=P_(sd*1.6,0);B.add(G.box,P.earth,M(x2,g.deck-0.3,z2,ry,0.3,0.3,g.bh*2));
       for(const v of[-g.Wt/4,g.Wt/4]){const[x3,z3]=P_(sd*1.6,v),lo=W_.gridH(x3,z3);if(lo<g.deck-0.6)B.add(G.box,P.earth,M(x3,(g.deck-0.3+lo)/2,z3,ry,0.32,g.deck-0.3-lo,0.32));}}}
-  if(NEWFALL){const add0=B.add;B.add=function(g,c,m){if(m&&m.elements&&W_.cut(m.elements[12],m.elements[14],0.15))return this;return add0.apply(this,arguments);};}   /* nothing stands in the new basin or channel */
+  if(NEWFALL){const add0=B.add;B.add=function(g,c,m){if(m&&m.elements&&(W_.cut(m.elements[12],m.elements[14],0.15)||!W_.settle(m)))return this;return add0.apply(this,arguments);};}   /* nothing stands in the new basin or channel */
   /* ALP: a boat dock on the big lake (ponds have none), on the shore facing camp: plank deck on posts, and a mooring post; a canoe is tied alongside (CANOES) */
   for(const Lk of W_.LAKES){if(Lk.R<8)continue;let ux=FIRE.x-Lk.x,uz=FIRE.z-Lk.z;const ul=hyp(ux,uz)||1;ux/=ul;uz/=ul;const vx=-uz,vz=ux,ry=Math.atan2(-uz,ux),dk=Lk.wl+0.5;
     const P_=(u,v)=>[Lk.x+ux*u+vx*v,Lk.z+uz*u+vz*v],u0=Lk.R+1.6,u1=Lk.R-6.5,mid=(u0+u1)/2,len=u0-u1;
@@ -1960,11 +1986,11 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;W_.old(0);let ws=987654321;const wr=()=>{ws=(
   /* a coarse grid of solid things (boulders now, trees later) for quick collision checks */
   const CG=new Map(),key=(i,j)=>i*4096+j;const addC=(x,z,r,kind,ref)=>{const i=Math.floor(x/4),j=Math.floor(z/4),k=key(i,j);if(!CG.has(k))CG.set(k,[]);const e=[x,z,r,kind,ref];CG.get(k).push(e);return e;};
   const nearTree=(x,z,R)=>{let best=null,bd=R*R;const i=Math.floor(x/4),j=Math.floor(z/4);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=CG.get(key(a,b));if(!L)continue;for(const c of L){if(c[3]!=='tree'||c[2]<=0||!c[4])continue;const d=(x-c[0])**2+(z-c[1])**2;if(d<bd){bd=d;best=c;}}}return best;};
-  wcol.forEach(([x,z,r])=>addC(x,z,r,'rock'));
+  wcol.forEach(([x,z,r])=>{if(!(W_.sag(x,z)<-2.2))addC(x,z,r,'rock');});
   const solidAt=(x,z,r,trees_)=>{const i=Math.floor(x/4),j=Math.floor(z/4);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=CG.get(key(a,b));if(!L)continue;
     for(const c of L){if(c[3]==='tree'&&!trees_)continue;const dx=x-c[0],dz=z-c[1],R=c[2]+r;if(dx*dx+dz*dz<R*R)return true;}}return false;};
   /* undergrowth everywhere: ferns, bushes, wildflowers, fallen logs and stumps, merged per chunk */
-  const cutM=m=>{if(NEWFALL){const a0=m.add;m.add=function(g,c,q){if(q&&q.elements&&W_.cut(q.elements[12],q.elements[14],0.15))return this;return a0.apply(this,arguments);};}return m;};const UG=new Map(),CHU=25;const ugM=(x,z)=>{const k=Math.floor((x+WS)/CHU)*100+Math.floor((z+WS)/CHU);if(!UG.has(k))UG.set(k,{m:cutM(Object.assign(new Merger(),{solid:true})),cx:-WS+(Math.floor((x+WS)/CHU)+0.5)*CHU,cz:-WS+(Math.floor((z+WS)/CHU)+0.5)*CHU});return UG.get(k).m;};
+  const cutM=m=>{if(NEWFALL){const a0=m.add;m.add=function(g,c,q){if(q&&q.elements&&(W_.cut(q.elements[12],q.elements[14],0.15)||!W_.settle(q)))return this;return a0.apply(this,arguments);};}return m;};const UG=new Map(),CHU=25;const ugM=(x,z)=>{const k=Math.floor((x+WS)/CHU)*100+Math.floor((z+WS)/CHU);if(!UG.has(k))UG.set(k,{m:cutM(Object.assign(new Merger(),{solid:true})),cx:-WS+(Math.floor((x+WS)/CHU)+0.5)*CHU,cz:-WS+(Math.floor((z+WS)/CHU)+0.5)*CHU});return UG.get(k).m;};
   const nUG=(isTouch?3600:7000)*(ALP?1.7:1)*(WXK>1?(isTouch?2.5:3.5):1);
   for(let i=0,n=0;i<nUG*3&&n<nUG;i++){const x=wrr(-WS+4,WS-4),z=wrr(-WS+4,WS-4),e=W_.ew(x,z);if((ALP?hyp(x-FIRE.x,z-FIRE.z)<4.5:e<33)||W_.cdAt(x,z)<8||W_.roadD(x,z)<2.6||W_.wBridge(x,z))continue;
     const[f]=W_.gorgeAt(x,z);if(f>0.02&&f<0.9)continue;if(!W_.walkW(x,z,'rim')||waterAt(x,z)!==null)continue;
@@ -2421,8 +2447,8 @@ let WTREES=null;
 if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   const tm=matV.clone();tm.onBeforeCompile=function(sh){Object.assign(sh.uniforms,DITHU);
     sh.fragmentShader='uniform vec2 uPS;\nuniform float uPZ;\nuniform float uPR;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+
-      '  { float dd=length(gl_FragCoord.xy-uPS)/uPR; if(dd<1.0&&gl_FragCoord.z<uPZ){ vec2 q=mod(floor(gl_FragCoord.xy),4.0); float b=(q.x*4.0+q.y)/16.0; b=fract(b*7.0+q.y*0.37);'+
-      ' float keep=mix(0.42,1.0,smoothstep(0.55,1.0,dd)); if(b>keep) discard; } }');};
+      '  { float dd=length(gl_FragCoord.xy-uPS)/uPR; if(dd<1.0&&gl_FragCoord.z<uPZ){ float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));'+
+      ' float keep=smoothstep(0.62,1.0,dd); if(b>keep) discard; } }');};
   tm.customProgramCacheKey=()=>'wtree-dither';const dither=m=>{m.onBeforeCompile=sh=>{tm.onBeforeCompile(sh);if(m.userData.sway)TREESWAY(sh);};m.customProgramCacheKey=()=>'wtree-dither-map'+(m.userData.sway?'-sway':'')+(m.alphaTest?'-cut':'');return m;};
   const VAR=PINES.map((t,i)=>({t,pine:true,i})).concat(DECID.map((t,i)=>({t,pine:false,i:PINES.length+i})));
   const items=[];
@@ -2470,7 +2496,9 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     const drop=(x,z,y)=>{let d=0,ax=0,az=0;for(let k=0;k<8;k++){const a=k*0.785,c=Math.cos(a),s_=Math.sin(a),h=W_.gridH(x+c*r,z+s_*r);if(y-h>d){d=y-h;ax=c;az=s_;}}return [d,ax,az];};
     let [d,ax,az]=drop(it.x,it.z,it.y);if(d<1.0)continue;
     for(let k=0;k<7&&d>=0.8;k++){const nx=it.x-ax*0.45,nz=it.z-az*0.45,ny=W_.gridH(nx,nz);if(Math.abs(ny-it.y)>1.2)break;it.x=nx;it.z=nz;it.y=ny;[d,ax,az]=drop(it.x,it.z,it.y);}}
-  W_.old(0);if(NEWFALL)for(let i=items.length-1;i>=0;i--)if(W_.cut(items[i].x,items[i].z,0.7)||W_.rimCh(items[i].x,items[i].z))items.splice(i,1);
+  W_.old(0);if(NEWFALL)for(let i=items.length-1;i>=0;i--)if(W_.cut(items[i].x,items[i].z,0.7)||W_.rimCh(items[i].x,items[i].z)||W_.sag(items[i].x,items[i].z)<-2.2)items.splice(i,1);
+  for(const it of items)it.y+=W_.sag(it.x,it.z);
+  if(ALP)for(let i=items.length-1;i>=0;i--)if(items[i].y-W_.gridH(items[i].x,items[i].z)>2.5)items.splice(i,1);   /* a handful at the map's rim stood in the air */
   for(const it of items)if(!it.noC)it.c=WORLDM.addC(it.x,it.z,0.16*it.s+0.12,'tree',it);
   const meshes=[],far=[],fluff=[],xfar=[],xbig=[],_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_sc=new THREE.Vector3(),_c=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
   const share=(src,cx,cz,L)=>{const g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);if(src.index)g.setIndex(src.index);/* culling sphere from the chunk's own trees (on the mountain map they stand anywhere from the lake to 40 m up: a fixed sphere near y=4 let whole hillsides of trees drop out of view) */
@@ -2719,12 +2747,19 @@ const VLB=(()=>{if(!car)return null;const c=document.createElement('canvas');c.w
     vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=-mv.xyz;gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform sampler2D map;uniform vec3 uCol;uniform float uOp;varying vec2 vUv;varying vec3 vN,vV;void main(){float a=texture2D(map,vUv).g;float f=abs(dot(normalize(vN),normalize(vV)));f=f*f*(3.0-2.0*f);gl_FragColor=vec4(uCol,uOp*a*f*f);}'});mat.userData.noSnow=true;
   const beams=[0,1].map(()=>{const m=new THREE.Mesh(geo,mat);m.renderOrder=20;m.visible=false;m.rotation.x=0.06;car.g.add(m);return m;});return {mat,beams};})();
+/* a lamp sits on the bodywork: the outermost point of the model near where the lamp should be (a box at the model's far corner hung in the air on rounded cars) */
+function lampZ(g,x,y,sg){const P=g.attributes.position;let z=-1e9;for(let i=0;i<P.count;i++){const dx=P.getX(i)-x,dy=P.getY(i)-y;if(dx*dx+dy*dy<0.05)z=Math.max(z,P.getZ(i)*sg);}return z>-1e8?z*sg:null;}
+const LAMPT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.22,'rgba(255,255,255,.75)');g.addColorStop(0.5,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+/* where each car's own lamps are, read from its texture: [tail left, tail right, head left, head right] as x, y, z */
+const LAMPS={suv_cargo:[[-.86,.96,-2.1],[.74,.96,-2.11],[-.71,.81,2.11],[.71,.8,2.09]],hatch_red:[[-.8,.77,-2.08],[.84,.77,-2],[-.65,.76,1.98],[.68,.75,2.01]],jeep_orange:[[-.64,1.11,-2.06],[.79,1.11,-2.04],[-.73,1.18,2.02],[.6,1.14,2.08]],wagon_yellow:[null,null,[-.97,.72,2.3],[.54,.7,2.39]],
+  truck_lights:[[-.44,1.28,-2.46],[1.19,1.25,-2.22],[-1.04,1,2.19],[.45,1,2.36]],van_blue:[[-.85,.95,-2.11],[.83,.92,-2.11],[-.78,1.18,2.04],[.83,1.07,2.06]],jeep_safari:[[-.92,1.64,-1.93],[.99,1.64,-1.9],[-.57,1.28,2.06],[.53,1.35,2.06]],suv_rack:[[-.6,.98,-2.1],[1.03,.98,-2],[-.84,1.02,1.93],[.54,1.01,2.03]],truck_old:[null,null,[-.64,1.25,1.69],[.5,1.25,1.75]],suv_offroad:[[-.39,1.17,-2.27],[1.18,1.22,-1.98],[-.8,1.25,2.1],[.4,1.25,2.2]]};
 function vehLights(dt,hl,night){if(!VLB)return;const on=hl>0.01,fogK=Math.min(1,(W.I||0)*1.4+Math.max(0,U.fogDensity.value-0.03)*12),op=on?Math.min(0.2,0.03+0.07*night+0.12*fogK):0;
   VLB.mat.opacity+=(op-VLB.mat.opacity)*Math.min(1,dt*6);VLB.mat.uniforms.uOp.value=VLB.mat.opacity;VLB.beams.forEach((b,i)=>{const h=car.lights[i];b.visible=VLB.mat.opacity>0.004&&!!h;if(h)b.position.set(h.position.x,h.position.y,h.position.z+0.05);});
-  const tl=car.braking?1:car.rev?-1:on?0.45:0;for(const t of car.tails){if(!t.material.userData.base)t.material.userData.base=t.material.color.clone();const c=t.material.color;
-    if(tl===0){if(t.userData.v0!==undefined){t.visible=t.userData.v0;t.userData.v0=undefined;}}else{if(t.userData.v0===undefined)t.userData.v0=t.visible;t.visible=true;}   /* HQ models hide the boxes: show them while lit */
-    if(tl<0)c.setRGB(1,1,0.95);else c.copy(t.material.userData.base).lerp(new THREE.Color(1,0.08,0.05),tl);}}
-function carSync(){if(!car)return;const sx=Math.sin(car.rot),cz=Math.cos(car.rot);[-1.35,0,1.35].forEach((o,i)=>{const c=car.cols[i];c.x=car.x+sx*o;c.z=car.z+cz*o;c.r=car.occupied?0:0.95;});
+  const tl=car.braking?1:car.rev?-1:on?0.45:0;const real=!!car.model&&car.model!=='van'||!!(VAN.me&&VAN.me.visible);   /* these bodies have their own painted lamps: a soft glow lights them up. The plain boxes are only for the paper van */
+  for(const h of car.lights)h.visible=!real;for(const t of car.tails){t.visible=!real;let g=t.userData.gl;if(!g){g=t.userData.gl=new THREE.Sprite(new THREE.SpriteMaterial({map:LAMPT,color:0xff2a18,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));g.material.userData.noSnow=true;g.renderOrder=5;car.g.add(g);}
+    const o=tl===0?0:tl<0?0.75:tl>0.9?0.95:0.28+0.30*night;g.material.opacity+=(o-g.material.opacity)*Math.min(1,dt*10);g.visible=g.material.opacity>0.01;g.material.color.set(tl<0?0xfff2dc:0xff2a18);g.position.copy(t.position);g.position.z-=0.06;const w=tl>0.9?0.62:0.46;g.scale.set(w,w,1);
+    if(!t.material.userData.base)t.material.userData.base=t.material.color.clone();if(tl<0)t.material.color.setRGB(1,1,0.95);else t.material.color.copy(t.material.userData.base).lerp(new THREE.Color(1,0.08,0.05),Math.max(0,tl));}}
+function carSync(){if(!car)return;const sx=Math.sin(car.rot),cz=Math.cos(car.rot);[-1.35,0,1.35].forEach((o,i)=>{const c=car.cols[i];c.x=car.x+sx*o;c.z=car.z+cz*o;c.r=car.occupied?0:0.95;c.y=car.y||0;});
   car.g.position.set(car.x,car.y,car.z);car.g.rotation.y=car.rot;}
 carSync();
 
@@ -6254,7 +6289,7 @@ function mantleTick(dt){const C=player.climb;C.u+=dt/C.dur;const u=Math.min(1,C.
   player.x=C.x0+(C.x1-C.x0)*kh;player.z=C.z0+(C.z1-C.z0)*kh;player.y=C.y0+(C.y1-C.y0)*kv;player.rot=lerpAng(C.r0,C.rot,smooth(0,0.25,u));
   C.climbU=u;C.want='scramble';player.moving=0;
   if(u>=1){player.y=C.y1;player.climb=null;player.scr=0.6;player.land=0.35;}}
-function blocked(x,z,r=0.32,lv=player.level){if(!walkable(x,z,LIM,lv))return true;if(WORLDM&&WORLDM.solidAt(x,z,r,false))return true;if(cabinHit(x,z,r,player.y))return true;for(const c of colliders){const dx=x-c.x,dz=z-c.z,R=c.r+r;if(dx*dx+dz*dz<R*R)return true;}return false;}
+function blocked(x,z,r=0.32,lv=player.level){if(!walkable(x,z,LIM,lv))return true;if(WORLDM&&WORLDM.solidAt(x,z,r,false))return true;if(cabinHit(x,z,r,player.y))return true;for(const c of colliders){const dx=x-c.x,dz=z-c.z,R=c.r+r;if(dx*dx+dz*dz<R*R&&!(c.y!==undefined&&Math.abs((player.y||0)-c.y)>2))return true;}return false;}   /* c.y: a parked car only stops you at its own height (not from the bridge above it) */
 const inter=[],sticks=[],MAXS=1e9,FIRE_CAP=10;   /* Dec 19: no stick limit (big cabins need 800+); you keep only 20 when you pass out */
 const CAP={sticks:1e9,logs:1e9,berries:100,fish:50},ITEMS=[['sticks','Sticks'],['logs','Logs (5 sticks each)'],['berries','Berries & plants'],['fish','Fish & meat']];
 function insideRoom(x,z){try{return FLOORS.rooms.some(r=>x>r.x0-0.4&&x<r.x1+0.4&&z>r.z0-0.4&&z<r.z1+0.4);}catch(e){return false;}}   /* Dec 21 k: nothing grows or drops inside a cabin (FLOORS isn't there yet while the world loads) */
@@ -6606,7 +6641,12 @@ function moveCamp(fx,fz,offT){const dx=FIRE.x-fx,dz=FIRE.z-fz;FIRE.x=fx;FIRE.z=f
   const home=hyp(fx-CAMP.home.fx,fz-CAMP.home.fz)<0.1;campRing.visible=!home;campRing.position.set(fx,gh(fx,fz),fz);
   if(fireCol){fireCol.x=fx;fireCol.z=fz;fireCol.r=0.55;}if(tentCol&&TENT){tentCol.x=TENT.x;tentCol.z=TENT.z;tentCol.r=1.15;}
   if(typeof tentPaper!=='undefined'&&tentPaper){tentPaper.position.set(TENT.x-CAMP.home.tx,gh(TENT.x,TENT.z),TENT.z-CAMP.home.tz);tentPaper.visible=!TENTMESH;}
-  if(TENTMESH){TENTMESH.position.set(TENT.x,gh(TENT.x,TENT.z),TENT.z);TENTMESH.visible=true;}}
+  if(TENTMESH){TENTMESH.position.set(TENT.x,gh(TENT.x,TENT.z),TENT.z);TENTMESH.visible=true;tentSeat();}}
+function tentSeat(){try{if(TENTMESH&&TENT&&TENT.x<9000){PLACE.seat(TENTMESH,TENT.x,TENT.z,2.6,2.6,TENTMESH.rotation.y,null);TENTMESH.position.y-=0.05;}}catch(e){}}
+/* Dec 21 m: how far you are from your camp (0 when it isn't pitched: Infinity). One rule for every Pack button, in or out of a vehicle */
+const campDist=()=>CAMP.state==='set'&&TENT?Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z)):Infinity,CAMPR=18;
+function packAny(){const d=campDist();if(d<CAMPR){packCamp();return true;}if(typeof extraNear==='function'&&extraNear(player.x,player.z,5)){packCamp();return true;}
+  toast(CAMP.state==='set'?'Go back to your camp to pack it ('+Math.round(d)+' m away).':CAMP.state==='van'?'Your camp is already packed in the van.':'Your camp is already packed. You are carrying it.',3);return false;}
 function packCamp(){if(CAMP.state!=='set')return;st.fuel=0;flame.visible=false;fireLight.visible=false;campRing.visible=false;if(TENTMESH)TENTMESH.visible=false;if(typeof tentPaper!=='undefined'&&tentPaper)tentPaper.visible=false;
   if(fireCol)fireCol.r=0;if(tentCol)tentCol.r=0;FIRE.x=9999;FIRE.z=9999;if(TENT){TENT.x=9999;TENT.z=9999;}
   const nearVan=car&&hyp(player.x-car.x,player.z-car.z)<15;CAMP.state=nearVan?'van':'carried';toast(nearVan?'Camp packed into its box and loaded in the van.':'Camp packed into its box. You are carrying it.',3);}
@@ -6654,24 +6694,31 @@ body.menuOpen #actBtn,body.menuOpen #actPane,body.photoMode #actBtn,body.photoMo
    [carriedSeat?'Put the log down':'Carry the log',seatKey,!inCar&&(!!carriedSeat||!!seat)],
    [st.tool==='pole'?'Put the rod away':'Fishing rod',()=>setTool(st.tool==='pole'?'hands':'pole'),!inCar,st.tool==='pole'],
    ['Inventory',()=>{INV.target=null;toggleIP();},true],['Build',()=>toggleBP(),true],
-   ['Pack up camp',()=>packCamp(),nearCamp],['Reset camera',()=>resetView(),true]];};
+   [CAMP.state==='set'?'Pack up camp':'Set up camp',()=>{if(CAMP.state==='set')packAny();else setupCamp();},true],['Reset camera',()=>resetView(),true]];};
  const paint=()=>{const L_=A();p.innerHTML=L_.map((a,i)=>'<button data-i="'+i+'"'+(a[3]?' class="on"':'')+(a[2]?'':' disabled')+'>'+a[0]+'</button>').join('');p._L=L_;};
  b.addEventListener('click',e=>{e.stopPropagation();p.hidden=!p.hidden;if(!p.hidden)paint();});
  p.addEventListener('click',e=>{const k=e.target.closest('button');if(!k||!p._L)return;const a=p._L[+k.dataset.i];if(a&&a[2]){a[1]();p.hidden=true;}});
  ['pointerdown','touchstart'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
  addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;if(e.code==='KeyN'&&st.playing&&!PH.on&&!document.body.classList.contains('menuOpen'))napHere();});}
-if(car)inter.push({get x(){return car.x},get z(){return car.z},r:3.1,on:()=>!car.occupied,label:()=>car.model&&car.model!=='van'?'Get in the '+(PROPS.nice[car.model]||'car'):'Get in the van (I: van storage)',can:()=>true,act(){enterCar();}});
+if(car)inter.push({get x(){return car.x},get z(){return car.z},r:3.1,on:()=>!car.occupied&&Math.abs((player.y||0)-(car.y||0))<2.2,label:()=>car.model&&car.model!=='van'?'Get in the '+(PROPS.nice[car.model]||'car'):'Get in the van (I: van storage)',can:()=>true,act(){enterCar();}});
 const exitIt={label:()=>'Get out of the van (W/S drive, A/D steer)',can:()=>true,act(){exitCar();}};
 function enterCar(){player.pose=null;player.seat=null;car.occupied=true;player.chopTree=null;cancelFish();player.spd=0;player.g.visible=false;carSync();
   if(!st.drove){st.drove=1;toast('In the van. W/S to drive and reverse, A/D to steer, Shift for more speed, E to get out.',5);}}
-function exitCar(){const sx=Math.sin(car.rot),cz=Math.cos(car.rot);
+function exitCar(){const sx=Math.sin(car.rot),cz=Math.cos(car.rot);player.y=car.y;
   for(const[lx,lz]of[[1.7,0.4],[-1.7,0.4],[0,-3.0],[0,3.0],[2.4,-1.5],[-2.4,-1.5]]){const x=car.x+cz*lx+sx*lz,z=car.z-sx*lx+cz*lz;
-    car.occupied=false;carSync();if(!blocked(x,z,0.32,'rim')){player.x=x;player.z=z;player.rot=car.rot;player.g.visible=true;car.v=0;return;}car.occupied=true;carSync();}
+    car.occupied=false;carSync();const lv_=carLv(x,z);if(!blocked(x,z,0.32,lv_)){player.x=x;player.z=z;player.level=lv_;player.y=heightAt(x,z,lv_);player.rot=car.rot;player.g.visible=true;car.v=0;return;}car.occupied=true;carSync();}
   toast('No room to get out here.',2);}
-function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
+/* Dec 21 m: on a bridge or under it? Decided by how high the vehicle is now, wheel by wheel (it always read the deck, so a van under a bridge counted as on it) */
+function carLv(x,z){if(WORLD_&&WORLD_.wBridge){const g=WORLD_.wBridge(x,z);if(g&&(car.y||0)<g.deck-1.3)return 'low';}const b=bridgeDeck(x,z);if(b&&(car.y||0)<b.y-0.9)return 'low';return 'rim';}
+const carH=(x,z)=>heightAt(x,z,carLv(x,z));
+/* the railings hold: a vehicle on the deck can't slide out sideways over the drop */
+function carRail(x,z,rot){if(!WORLD_||!WORLD_.GG)return false;for(const g of WORLD_.GG){if(hyp(car.x-g.cx,car.z-g.cz)>g.bh+3||(car.y||0)<g.deck-0.9)continue;
+    const out=(cx,cz_,r)=>{const s_=Math.sin(r),c_=Math.cos(r);let m=0;for(const[lx,lz]of[[0.85,1.9],[-0.85,1.9],[0.85,-1.9],[-0.85,-1.9]]){const px=cx+c_*lx+s_*lz,pz=cz_-s_*lx+c_*lz,[u,v]=WORLD_.gLoc(g,px,pz);if(Math.abs(v)<g.bh-0.2&&(Math.abs(u)<2||g.deck-WORLD_.gridH(px,pz)>0.8))m=Math.max(m,Math.abs(u));}return m;};
+    const n=out(x,z,rot);if(n>1.95&&n>out(car.x,car.z,car.rot)+1e-4)return true;}return false;}
+function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);if(carRail(x,z,rot))return true;
   for(const[lx,lz]of[[0.85,1.95],[-0.85,1.95],[0.85,-1.95],[-0.85,-1.95],[0,2.05],[0,-2.05],[0.9,0],[-0.9,0]]){const px_=x+cz*lx+sx*lz,pz_=z-sx*lx+cz*lz;
     if(WORLD_?WORLD_.cdAt(px_,pz_)<1.2||WORLD_.WMT.some(m=>hyp(px_-m.x,pz_-m.z)<m.r*0.75):Math.abs(px_)>LIM||Math.abs(pz_)>LIM)return true;
-    {const w=waterAt(px_,pz_);if(w!==null&&!onBridge(px_,pz_)&&!(WORLD_&&WORLD_.wBridge(px_,pz_))&&w-heightAt(px_,pz_,'low')>1.05)return true;}
+    {const w=waterAt(px_,pz_);if(w!==null&&!onBridge(px_,pz_)&&!(WORLD_&&WORLD_.wBridge(px_,pz_)&&carLv(px_,pz_)==='rim')&&w-heightAt(px_,pz_,'low')>1.05)return true;}
     if(WORLDM&&WORLDM.solidAt(px_,pz_,0.05,true))return true;if(cabinHit(px_,pz_,0.1,car.y))return true;
     if(CLIMBOVER&&SOLIDS.live){const s_=solidH(px_,pz_);if(s_>-1e8&&s_-Math.max(SOLIDS.base(px_,pz_,'rim'),(car.y||-1e9)-0.25)>0.8)return true;}   /* only a rise of 0.8 m+ above where the wheels are now stops a vehicle: it climbs rocks and logs, and piles of them step by step */
     for(const c of colliders){if(car.cols.includes(c))continue;const dx=px_-c.x,dz=pz_-c.z;if(dx*dx+dz*dz<c.r*c.r)return true;}
@@ -6679,7 +6726,7 @@ function carBlocked(x,z,rot){const sx=Math.sin(rot),cz=Math.cos(rot);
   return false;}
 /* the van on rough ground (Look Lab, CLIMBOVER): four wheels each read the ground (rocks and logs included); the body has weight,
    falls under gravity when the wheels lose the ground, and sits on springs, so it rocks and pitches over bumps and settles. */
-function vanSuspension(dt){const sx=Math.sin(car.rot),cz=Math.cos(car.rot),W=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]],g=W.map(([lx,lz])=>heightAt(car.x+cz*lx+sx*lz,car.z-sx*lx+cz*lz,'rim'));
+function vanSuspension(dt){const sx=Math.sin(car.rot),cz=Math.cos(car.rot),W=[[0.82,1.3],[-0.82,1.3],[0.82,-1.3],[-0.82,-1.3]],g=W.map(([lx,lz])=>carH(car.x+cz*lx+sx*lz,car.z-sx*lx+cz*lz));
   const yS=(g[0]+g[1]+g[2]+g[3])/4,pT=clamp(-Math.atan2((g[0]+g[1])-(g[2]+g[3]),2*2.6),-0.45,0.45),rT=clamp(Math.atan2((g[0]+g[2])-(g[1]+g[3]),2*1.64),-0.4,0.4);
   if(car.vy===undefined||Math.abs(car.y-yS)>3){car.vy=0;car.y=yS;car.vtp=0;car.vtr=0;}
   /* a wheel meets a rock or log edge: the body is kicked up and loses a little speed (it climbs, it doesn't stop) */
@@ -6688,8 +6735,8 @@ function vanSuspension(dt){const sx=Math.sin(car.rot),cz=Math.cos(car.rot),W=[[0
   for(let i=0;i<n;i++){const comp=yS+0.12-car.y,contact=comp>0;
     car.vy+=(-9.8+(contact?82*comp-14*car.vy:0))*h;car.y+=car.vy*h;
     if(car.y<yS-0.3){car.y=yS-0.3;if(car.vy<0)car.vy=0;}   /* springs bottom out */
-    const kA=contact?70:4,cA=contact?13:1;car.vtp=(car.vtp||0)+(kA*(pT-(car.tp||0))-cA*car.vtp)*h;car.tp=(car.tp||0)+car.vtp*h;
-    car.vtr=(car.vtr||0)+(kA*(rT-(car.tr||0))-cA*car.vtr)*h;car.tr=(car.tr||0)+car.vtr*h;}
+    const kA=contact?70:4,cA=contact?13:1;car.vtp=(car.vtp||0)+(kA*(pT-(car.tp||0))-cA*(car.vtp||0))*h;car.tp=(car.tp||0)+car.vtp*h;
+    car.vtr=(car.vtr||0)+(kA*(rT-(car.tr||0))-cA*(car.vtr||0))*h;car.tr=(car.tr||0)+car.vtr*h;}
   if(car.vy<-4&&car.y<=yS+0.02)st.shake=Math.max(st.shake,0.15);}
 /* WHEELS (Dec 16): every vehicle's four wheels are cut out of its model when it is first driven (triangles inside a wheel-sized circle
    at each lower corner, on the outer side) and hung on their own: each one reads the ground under it, rides up over a rock or log and
@@ -6729,7 +6776,7 @@ const WHEELS={sets:{},cur:null,
     if(S.none)return;mesh.geometry=S.body;(extra||[]).forEach(e=>{e.geometry=S.body;});this.show(key);},
   show(key){for(const k in this.sets){const S=this.sets[k];if(S.ws)S.ws.forEach(w=>{w.m.visible=k===key;});}this.cur=this.sets[key]&&this.sets[key].ws?this.sets[key]:null;},
   tick(dt){const S=this.cur;if(!S||!car)return;car.g.updateMatrixWorld(true);const v=new THREE.Vector3();
-    for(const w of S.ws){v.set(w.c[0],w.c[1],w.c[2]).applyMatrix4(car.g.matrixWorld);const want=heightAt(v.x,v.z,'rim')+w.r,off=clamp(want-v.y,-0.26,0.26);
+    for(const w of S.ws){v.set(w.c[0],w.c[1],w.c[2]).applyMatrix4(car.g.matrixWorld);const want=carH(v.x,v.z)+w.r,off=clamp(want-v.y,-0.26,0.26);
       w.off+=(off-w.off)*Math.min(1,dt*18);w.m.position.y=w.c[1]+w.off;w.m.rotation.x+=car.v*dt/w.r;w.m.rotation.y=w.front?car.steer*0.9:0;}}};
 function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.right?1:0),thr=1;const boost=keys.run||runHeld;
   /* touch stick, the same whatever the camera does: up drives forward, down reverses, sideways steers; how far you push sets the throttle */
@@ -6746,8 +6793,8 @@ function driveTick(dt){let fwd=keys.up,back=keys.down,stI=(keys.left?1:0)-(keys.
   /* Dec 17 h: a step taller than about a wheel (rock, log pile, boulder ~half the van's height) is a wall: the van bumps and stops.
      Hills and small rocks/logs still climb. Leading wheels compare the ground just ahead with the ground under them now. */
   const carStep=(x,z,r)=>{const d=Math.sign(car.v)||1,s_=Math.sin(r),c_=Math.cos(r),s0=Math.sin(car.rot),c0=Math.cos(car.rot);
-    for(const lx of[0.82,-0.82]){const lz=1.3*d;const hx0=car.x+c0*lx+s0*lz,hz0=car.z-s0*lx+c0*lz,h0=heightAt(hx0,hz0,'rim');
-      const ax=x+c_*lx+s_*(lz+0.45*d),az=z-s_*lx+c_*(lz+0.45*d),h1=heightAt(ax,az,'rim');if(h1-h0>0.5)return true;}return false;};
+    for(const lx of[0.82,-0.82]){const lz=1.3*d;const hx0=car.x+c0*lx+s0*lz,hz0=car.z-s0*lx+c0*lz,h0=carH(hx0,hz0);
+      const ax=x+c_*lx+s_*(lz+0.45*d),az=z-s_*lx+c_*(lz+0.45*d),h1=carH(ax,az);if(h1-h0>0.5)return true;}return false;};
   let bl=carBlocked(nx,nz,nr)||carStep(nx,nz,nr),slid=false;
   if(bl)for(const da of[0.18,-0.18,0.36,-0.36]){const r2=nr+da*(stI>=0?1:-1),x2=car.x+Math.sin(r2)*car.v*dt,z2=car.z+Math.cos(r2)*car.v*dt;if(!carBlocked(x2,z2,r2)&&!carStep(x2,z2,r2)){car.x=x2;car.z=z2;car.rot+=(r2-car.rot)*0.5;car.v*=0.96;bl=false;slid=true;break;}}
   if(bl){if(Math.abs(car.v)>0.8){st.shake=Math.max(st.shake,0.12+Math.min(0.2,Math.abs(car.v)*0.03));car.vy=(car.vy||0)+Math.min(1.2,Math.abs(car.v)*0.25);}car.v=-car.v*0.25;
@@ -7119,7 +7166,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
   const clear=(x,z,r)=>hyp(x-FIRE.x,z-FIRE.z)>r+3&&hyp(x-TENT.x,z-TENT.z)>r+2.5&&hyp(x-TRUCK.x,z-TRUCK.z)>r+3&&W.roadD(x,z)>r+1.5&&!W.wBridge(x,z)&&W.ew(x,z)<92&&(!TRAILS.length||trailDist(x,z)>r+0.6)&&!(W.inBld&&W.inBld(x,z,r+0.4));
   const dry=(x,z)=>waterAt(x,z)===null,NB=isTouch?0.6:1,rnd=()=>[krr(-88,88),krr(-88,88)];
   const mtx=new THREE.Matrix4(),q=new THREE.Quaternion(),e3=new THREE.Euler(),v3=new THREE.Vector3(),s3=new THREE.Vector3();
-  const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo||W.cut(x,z,0.5))return;e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));if(mg.T&&geo.attributes.uv){mg.T.add(geo,mtx);return;}mg.addC(geo,mtx);};
+  const put=(mg,geo,x,y,z,ry,sc)=>{if(!geo||W.cut(x,z,0.5))return;{const d=W.sag(x,z);if(d<-2.2)return;y+=d;}e3.set(0,ry,0);q.setFromEuler(e3);mtx.compose(v3.set(x,y,z),q,s3.set(sc,sc,sc));if(mg.T&&geo.attributes.uv){mg.T.add(geo,mtx);return;}mg.addC(geo,mtx);};
   /* Blender-baked kits (tools/blender_kit_pack.py: UVs into one colour + bump atlas, no vertex colours): merged the same way, in
      24 m cells, but with the kit's textured material. texKit(M) gives a textured merger for a pack, or null for an old flat pack. */
   const texKit=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map&&!(x.alphaTest>0));if(!m0)return null;m0.map.encoding=THREE.LinearEncoding;
@@ -8000,7 +8047,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
       const setModel=nm=>{if(nm==='van'){if(car.vanVis)car.vanVis.forEach(([o,v])=>o.visible=v);car.vanVis=null;kit.visible=false;LP.forEach(([o,p])=>o.position.copy(p));WHEELS.show('van');}
         else{const keep=new Set([kit,...car.lights,...car.tails]);if(!car.vanVis)car.vanVis=car.g.children.filter(o=>!keep.has(o)).map(o=>[o,o.visible]);car.vanVis.forEach(([o])=>o.visible=false);kit.geometry=G_(nm);kit.visible=true;try{WHEELS.fit(kit,nm);}catch(e){console.warn('wheels',e);WHEELS.show(nm);}
           const g=kit.geometry;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,hy=bb.min.y+(bb.max.y-bb.min.y)*0.32,hw=(bb.max.x-bb.min.x)*0.3;
-          car.lights.forEach((o,i)=>o.position.set((i?1:-1)*hw,hy,bb.max.z+0.01));car.tails.forEach((o,i)=>o.position.set((i?1:-1)*hw*1.05,hy+0.05,bb.min.z-0.01));}car.model=nm;};
+          const F_=WHEELS.sets[nm]&&WHEELS.sets[nm].full||g,put=(o,x,y,sg,e)=>{const z=lampZ(F_,x,y,sg);o.position.set(x,y,(z===null?e:z)-sg*0.012);};const T_=LAMPS[nm]||[];car.lights.forEach((o,i)=>T_[2+i]?o.position.set(...T_[2+i]):put(o,(i?1:-1)*hw,hy,1,bb.max.z));car.tails.forEach((o,i)=>T_[i]?o.position.set(...T_[i]):put(o,(i?1:-1)*hw*1.05,hy+0.05,-1,bb.min.z));}car.model=nm;};
       const vanObj=()=>{if(typeof VAN!=='undefined'&&VAN.me){const m=new THREE.Mesh(VAN.full||VAN.me.geometry,VAN.me.material);m.castShadow=m.receiveShadow=true;return m;}const m=car.paper.clone();return m;};
       const take=p=>{const old={name:car.model,x:car.x,z:car.z,rot:car.rot};
         car.x=p.x;car.z=p.z;car.rot=p.rot;car.v=0;car.y=heightAt(p.x,p.z,'rim');setModel(p.name);
@@ -8383,7 +8430,7 @@ function poseAnimals(dt){if(LABCTL)labCtlTick(dt);for(const a of animals)if(a.le
 /* ---------- input ---------- */
 const KM={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ShiftLeft:'run',ShiftRight:'run'};
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='BUTTON'&&(e.code==='Enter'||e.code==='Space'))return;
-  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'&&((CAMP.state==='set'&&TENT&&Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z))<6)||(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)))){packCamp();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
+  if(e.code==='KeyG'){btbToggle();return;}if(st.playing&&e.code==='KeyX'){poseKey('sit');return;}if(st.playing&&e.code==='KeyZ'){poseKey('lie');return;}if(st.playing&&e.code==='KeyC'){seatKey();return;}if(e.code==='KeyI'){INV.target=null;toggleIP();return;}if(e.code==='KeyP'){packAny();return;}if(e.code==='KeyM'||e.code==='Tab'){e.preventDefault();setMenu(!document.body.classList.contains('menuOpen'));return;}
   if(st.playing&&BTB.on&&e.code==='Escape'){btbToggle(false);return;}
   if(st.playing&&(CABINKIT.busy()||!$('bp').hidden||BTB.on)){const c=e.code;
     if(BTB.key&&BTB.key(c)){if(BTB.on)btbToggle(false);return;}
@@ -8486,6 +8533,7 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
   h+=LOOT.html(ic);
   h+='<h4>'+ic('campfire')+'Camp</h4><p class="pnote">'+(CAMP.state==='set'?'Pitched'+(TENT&&hyp(TENT.x-CAMP.home.tx,TENT.z-CAMP.home.tz)<0.1?' at the starting camp.':' away from home.')+' Pack it up by the tent (P).':CAMP.state==='van'?'Packed in its box, in the van.':'Packed in its box. You are carrying it.')+'</p>';
   const nv=car&&hyp(player.x-car.x,player.z-car.z)<8;h+=typeof packedTiles==='function'?packedTiles():'';
+  if(CAMP.state==='set')h+='<div class="btns"><button data-packup="1">Pack up camp</button></div>';
   if(CAMP.state==='carried'||(CAMP.state==='van'&&nv))h+='<div class="btns"><button data-camp="1" class="on">Set up camp…</button></div>';
   else if(CAMP.state==='van')h+='<p class="pnote">Walk back to the van to unpack the camp box.</p>';
   if(CAMP.state==='carried'&&nv)h+='<div class="btns"><button data-campvan="1">Load the camp box into the van</button></div>';
@@ -8494,6 +8542,7 @@ function paintInv(){const tg=nearContainer(),van=tg==='van',cr=tg&&!van?tg:null,
 $('invBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const tg=nearContainer();
   if(b.dataset.mk){const n=Math.min(+b.dataset.mk,Math.floor(st.sticks/5),CAP.logs-st.logs);if(n>0){st.sticks-=n*5;st.logs+=n;}}
   else if(b.dataset.sp){const n=Math.min(b.dataset.sp==='all'?st.logs:+b.dataset.sp,st.logs||0);if(n>0){st.logs-=n;st.sticks+=n*5;toast('Split '+n+' log'+(n>1?'s':'')+' into '+(n*5)+' sticks.',1.6);}}   /* Dec 19: logs back into sticks */
+  else if(b.dataset.packup){packAny();}
   else if(b.dataset.camp){startCampPlace();}
   else if(b.dataset.use){LOOT.use(b.dataset.use);}
   else if(b.dataset.gun){GUN.toggle(b.dataset.gun);}else if(b.dataset.gslot){GUN.setSlot(+b.dataset.gslot,b.dataset.g);}else if(b.dataset.drone){DRONE.cmd(b.dataset.drone);}else if(b.dataset.campx!==undefined){if(typeof toggleIP==='function')toggleIP(false);placePacked(+b.dataset.campx);}
@@ -8603,7 +8652,7 @@ function bridgeDeck(x,z){const L_=typeof PLACE!=='undefined'&&PLACE.list;if(!L_)
 /* glowing bulbs, lanterns and the cooking fire on camp pieces: soft additive points, bright at night */
 const GLOWS=(()=>{const L=[],STREAKS=[],scv=document.createElement('canvas');scv.width=32;scv.height=128;{const g2=scv.getContext('2d'),gy=g2.createLinearGradient(0,0,0,128);gy.addColorStop(0,'rgba(255,255,255,0)');gy.addColorStop(0.3,'rgba(255,255,255,.9)');gy.addColorStop(0.55,'rgba(255,255,255,.5)');gy.addColorStop(1,'rgba(255,255,255,0)');g2.fillStyle=gy;g2.fillRect(0,0,32,128);g2.globalCompositeOperation='destination-in';const gx=g2.createLinearGradient(0,0,32,0);gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(0.5,'rgba(0,0,0,1)');gx.addColorStop(1,'rgba(0,0,0,0)');g2.fillStyle=gx;g2.fillRect(0,0,32,128);}const stx=new THREE.CanvasTexture(scv);const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,236,190,1)');gr.addColorStop(0.35,'rgba(255,190,110,.55)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new THREE.CanvasTexture(cv);
   const SPOT={camp_lights:[[-1.35,2.2],[-0.8,2.02],[-0.27,1.95],[0.27,1.95],[0.8,2.02],[1.35,2.2],[-1.62,1.7,1.6],[1.62,1.7,1.6]],camp_potfire:[[0,0.3,2.2,1]],camp_swing:[[1.15,1.85,1.4]],camp_chairs:[[0.05,0.85,1.2]]};
-  function add(it){const sp=SPOT[it.k];if(!sp)return;const pos=[],c=Math.cos(it.rot),s=Math.sin(it.rot);for(const q of sp){pos.push(it.x+q[0]*c,it.y+q[1],it.z-q[0]*s);}
+  function add(it){const sp=SPOT[it.k];if(!sp)return;const pos=[],c=Math.cos(it.rot),s=Math.sin(it.rot);for(const q of sp){if(it.o){const v_=new THREE.Vector3(q[0],q[1],0).applyMatrix4(it.o.matrixWorld);pos.push(v_.x,v_.y,v_.z);}else pos.push(it.x+q[0]*c,it.y+q[1],it.z-q[0]*s);}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.PointsMaterial({map:tx,size:(sp[0][2]||1)*0.9,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:it.k==='camp_potfire'?0xff8a3c:0xffd59a,fog:false,toneMapped:false});m.userData.noSnow=true;
     const pts=new THREE.Points(geo,m);pts.frustumCulled=false;scene.add(pts);const fire=!!sp[0][3];
     /* Dec 20 i (user: too bright, blown-out bands): small soft bulbs; each light also lays a warm streak on nearby still water */
@@ -8671,10 +8720,16 @@ const PLACE=(()=>{
   const list=[],pend=[];let ready=0;const NKIT=7;
   const ground=(x,z)=>{let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);y=Math.max(y,FLOORS.yAt(x,z));}catch(e){}return y;};
   const len=(A,k)=>{const g=A[k];g.computeBoundingBox();return [g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z];};
+  /* Dec 21 m: seat. Reads the ground you can see (not rocks, logs or seats lying about, which held things up in the air) under the whole footprint, leans the piece
+     with the slope a little and lowers it until no corner is off the ground. On a floor or deck it stays as it is */
+  function seat(o,x,z,L,D,rot,y0,lim){const W=WORLD_&&WORLD_.gridH;if(!W)return null;const c=Math.cos(rot),s=Math.sin(rot),g0=W(x,z);if(y0!==null&&y0-g0>0.55)return null;try{if(FLOORS.yAt(x,z)>-1e8)return null;}catch(e){}
+    const a=L*0.46,b=D*0.46,q=(u,v)=>W(x+c*u+s*v,z-s*u+c*v),E=q(a,0),F=q(-a,0),G_=q(0,b),I=q(0,-b),m=lim===undefined?0.2:lim,rz=clamp(Math.atan2(E-F,2*a),-m,m),rx=clamp(-Math.atan2(G_-I,2*b),-m,m);
+    let y=1e9;for(const[u,v]of[[a,b],[a,-b],[-a,b],[-a,-b],[a,0],[-a,0],[0,b],[0,-b],[0,0]])y=Math.min(y,q(u,v)-(Math.tan(rz)*u-Math.tan(rx)*v));y=Math.max(y,g0-0.5)-0.02;
+    o.position.y=y;o.rotation.set(rx,rot,rz,'YXZ');return y;}
   function make(k,x,z,y,rot,open,hv){const A=HKITS[KIT(k)].A,M=HKITS[KIT(k)].M;if(!A||!A[k])return null;const mat=kitMatOf(KIT(k),M),d=DEF[k],it={k,x,z,y,rot,open:!!open,cols:[]};
     const[L,D]=len(A,k),c=Math.cos(rot),s=Math.sin(rot);
     if(d[2]==='gate'){/* hinged at its -x end */const piv=new THREE.Group(),o=kitLod(A,k,mat,30);o.position.x=L/2;piv.add(o);piv.position.set(x-c*L/2,y,z+s*L/2);piv.rotation.y=rot-(open?Math.PI/2:0);scene.add(piv);it.o=piv;}
-    else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;}
+    else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;if(d[2]!=='bridge'){const ys=seat(o,x,z,L,D,rot,y,k==='camp_lights'?0.12:undefined);if(ys!==null)it.y=y=ys;}o.updateMatrixWorld(true);}
     if(d[2]==='furn'){if(d[3])it.cols.push({x,z,r:d[3]});}
     else if(d[2]==='bridge'){}   /* walk on it (heightAt) */
     else{const n=Math.max(1,Math.ceil(L/0.4));for(let i=0;i<=n;i++){const u=-L/2+L*i/n;it.cols.push({x:x+c*u,z:z-s*u,r:d[2]==='post'?0.18:0.16});}}
@@ -8785,7 +8840,7 @@ const PLACE=(()=>{
       if(inWaterRaw(p[0]+ax*h,p[1]+az*h)||inWaterRaw(p[0]-ax*h,p[1]-az*h)||!inWaterRaw(p[0],p[1]))continue;   /* both ends on dry banks, water under the middle */
       const rot=Math.atan2(-az,ax),y=(gBare(p[0]+ax*L/2,p[1]+az*L/2)+gBare(p[0]-ax*L/2,p[1]-az*L/2))/2-0.25;const it=make(k,p[0],p[1],y,rot,false);if(it){it.world=true;put.push(p);n++;}}}
     if(n)console.log('world bridges',n);}
-  return {DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,undo,save,load,list,remove,putAt,ok,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  return {seat,DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,undo,save,load,list,remove,putAt,ok,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 
 /* ---------- Dec 20: BIRDS (sparrow, robin, blue jay; birdkit). The models hold one flying pose, so the wings flap in the shader (tips
    bend up and down) and fold in when a bird lands. A few birds cross the sky in daytime. Every birdhouse you place draws 2-3 visitors:
@@ -9504,7 +9559,7 @@ function visuals(dt){
   U.exposure.value=L.exposure*wxExp*expoCur;FIREL.tick(dt,night,U.exposure.value);
   /* Dec 21: fire balance: flames keep their colour, but only ~a third of the extra exposure reaches them (storms still glow hot) */
   {const ex=L.exposure*wxExp*expoCur,st_=Math.max(W.kind==='rain'||W.kind==='snow'?W.I:0,0),k=clamp(Math.pow(1/Math.max(ex,0.3),0.85)*0.88,0.34,0.9);fireBal=k+(1-k)*st_*0.3;for(const[m,c]of(window.FIREM_||[]))m.color.copy(c).multiplyScalar(fireBal);}U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
-  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.55*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
+  UT.time.value=T;UT.vignette.value=L.vignette;UT.grain.value=L.grain*0.3;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.55*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
   UT.focusZ.value=window.DRONE&&DRONE.on?Math.max(10,(camera.position.y-heightAt(camera.position.x,camera.position.z,'rim'))*1.25):window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-0.75*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.4:1));
   UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
   if(car)U.lp.value[1].set(car.x+Math.sin(car.rot)*5,0.7,car.z+Math.cos(car.rot)*5);U.lc.value[1].set(1,0.78,0.45).multiplyScalar(truckLight.intensity*0.09*L.glow);
@@ -9645,7 +9700,7 @@ function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('in
   if((hudT-=dt)<=0){hudT=0.1;hud();}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
   renderer.shadowMap.autoUpdate=!PERF.sh2;if(PERF.sh2&&(frameN&1))renderer.shadowMap.needsUpdate=true;   /* last resort when slow: the sun's shadows redraw every other frame */
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);if(labPost)labPost();}
 
 /* ---------- render profiler (Look Lab "Profile" button): times each part of a frame with the GPU finished after each
@@ -9657,7 +9712,7 @@ function benchFrames(n){const gl=renderer.getContext(),px=new Uint8Array(4),sync
     night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);lap('logic');
     if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}lap('mirror');
     renderer.setRenderTarget(rt);renderer.render(scene,camera);calls+=renderer.info.render.calls;tris+=renderer.info.render.triangles;lap('scene');
-    renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
+    SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
     if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}lap('post');
     if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}lap('blur');
     phOut(dt);lap('out');}
@@ -10109,7 +10164,7 @@ function dockOpen(k){if(DKS.cur===k){dockClose();return;}dockClose();if(k==='map
   $('dockPane').hidden=false;$('dockPane').scrollTop=0;[...$('dock').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));DKS.t=0;dockTick(1);}
 function dockTick(dt){if(!DKS.cur||(DKS.t-=dt)>0)return;DKS.t=0.5;const k=DKS.cur;
   if(k==='camp'){const nearT=TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<3.5;$('dkCampS').innerHTML='<div><small>Fire</small><b>'+Math.round(st.fuel*100)+'%</b></div><div><small>Sticks</small><b>'+$('iSticks').textContent+'</b></div><div><small>Camp</small><b>'+(CAMP.state==='set'?'Pitched':CAMP.state==='van'?'In the van':'Carried')+'</b></div><div><small>Distance</small><b>'+(CAMP.state==='set'?nearTx([FIRE.x,FIRE.z]):'–')+'</b></div>';
-    const a=[];if(CAMP.state==='set'&&nearT)a.push('<button data-a="pack">Pack up camp (P)</button>');if(CAMP.state==='carried')a.push('<button data-a="setup">Set up camp here</button>');$('dkCampA').innerHTML=a.join('');}
+    const a=[];if(CAMP.state==='set')a.push('<button data-a="pack">Pack up camp (P)</button>');if(CAMP.state==='carried'||(CAMP.state==='van'&&car&&hyp(player.x-car.x,player.z-car.z)<8))a.push('<button data-a="setup">Set up camp here</button>');$('dkCampA').innerHTML=a.join('');}
   if(k==='tools')$('dkTools').innerHTML=[['hands','Hands & axe (1)'],['pole','Fishing pole (2)']].map(t=>'<button data-tool="'+t[0]+'"'+(st.tool===t[0]?' class="on"':'')+'>'+t[1]+'</button>').join('');
   if(k==='fishing'){$('dkFishN').textContent=$('iFish').textContent;$('dkRod').textContent=st.tool==='pole'?'In hand':'Packed';}
   if(k==='wild'){const L=[];const nh=herd.find(d=>d.g&&d.g.visible)||herd[0];L.push(['deer','Deer herd',nearTx(pos2(nh)),'A stag, does and a fawn. They bolt if you get close.']);
@@ -10120,7 +10175,7 @@ function dockTick(dt){if(!DKS.cur||(DKS.t-=dt)>0)return;DKS.t=0.5;const k=DKS.cu
 $('dkBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.tool){setTool(b.dataset.tool);DKS.t=0;dockTick(1);}
   if(b.id==='dkRodB'){setTool('pole');DKS.t=0;dockTick(1);}
-  if(b.dataset.a==='pack'){packCamp();DKS.t=0;dockTick(1);}if(b.dataset.a==='setup'){setupCamp();DKS.t=0;dockTick(1);}});
+  if(b.dataset.a==='pack'){packAny();DKS.t=0;dockTick(1);}if(b.dataset.a==='setup'){setupCamp();DKS.t=0;dockTick(1);}});
 $('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b)dockOpen(b.dataset.k);});
 $('dockBtn').addEventListener('click',()=>dockToggle());$('dkX').addEventListener('click',dockClose);
 {const _sm=setMenu;setMenu=function(on){if(on)dockClose();_sm(on);};}
@@ -10387,7 +10442,7 @@ const NG=(()=>{
     /* Dec 21: shadow-map shafts + warm sun on the ground. ?noshafts: off */
     {const mo=e<-0.04,on=!/[?&]noshafts/.test(location.search)&&!LITE&&sun.castShadow&&sun.shadow.map&&(mo||e>-0.02);U.shOn.value=on?1:0;U.shaft.value=0;U.warm.value=0;
      if(on){U.tShadow.value=sun.shadow.map.texture;U.shMat.value.copy(sun.shadow.matrix);const fd=U.fogDensity.value,hz=Math.min(1,smooth(0.008,0.07,fd)+(typeof LOWFOG!=="undefined"&&LOWFOG?LOWFOG.u().uI.value*0.5:0));
-       if(mo){U.sunW.value.copy(sun.position).sub(sun.target.position).normalize();U.sunC.value.setRGB(0.52,0.68,1);U.shaft.value=smooth(0.04,0.2,-e)*(1-smooth(0.1,0.5,I))*(0.05+0.14*hz);}   /* the moon lights the mist the same way, blue and faint */
+       if(mo){U.sunW.value.copy(sun.position).sub(sun.target.position).normalize();U.sunC.value.setRGB(0.52,0.68,1);U.shaft.value=smooth(0.04,0.2,-e)*(1-smooth(0.1,0.5,I))*(0.05+0.11*hz);}   /* the moon lights the mist the same way, blue and faint */
        else{U.sunW.value.copy(S.uSun.value);U.sunC.value.copy(S.uSunCol.value);{const c=U.sunC.value,m=Math.max(c.r,c.g,c.b,1);c.multiplyScalar(1/m);}
          const low=1-smooth(0.25,0.7,e);U.shaft.value=smooth(-0.02,0.08,e)*(1-smooth(0.15,0.55,I))*(0.12+0.18*low+0.34*hz*(0.55+0.45*low))*(0.5+0.5*low);U.warm.value=smooth(0.0,0.15,e)*(1-smooth(0.2,0.6,I))*0.9;}}}
     U.aurK.value=/[?&]noflares/.test(location.search)||LITE?0:Math.min(1.6,o.aur)*1.1;U.soft.value=smooth(-0.02,0.12,e);FLARE.A=[e,I];
@@ -10430,7 +10485,7 @@ function cookEatFish(){if(!(st.fish>0)){toast('No fish in your pack. Catch one f
   try{if(DKS.cur==='actions')DKC.actions();}catch(e){}}
 const pressKey=code=>{dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true})),80);};
 const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey('KeyX')],['lie','Lie down','Z',()=>pressKey('KeyZ')],['seat','Carry seat','C',()=>pressKey('KeyC')],
-  ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */const dT=CAMP.state==='set'&&TENT?Math.min(hyp(player.x-TENT.x,player.z-TENT.z),hyp(player.x-FIRE.x,player.z-FIRE.z)):1e9;if(dT<12){if(typeof dockClose==='function')dockClose();packCamp();return;}if(typeof extraNear==='function'&&extraNear(player.x,player.z,3.5)){pressKey('KeyP');return;}toast(CAMP.state==='set'?'Walk back to your camp to pack it ('+Math.round(dT)+' m away).':CAMP.state==='van'?'Your camp is already packed in the van.':'Your camp is already packed. You are carrying it.',3);}],['setup','Set up camp','',()=>startCampPlace()],
+  ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */if(campDist()<CAMPR&&typeof dockClose==='function')dockClose();packAny();}],['setup','Set up camp','',()=>startCampPlace()],
   ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
   ['cook','Cook & eat a fish','',()=>cookEatFish()],
   ['bundo','Remove last placed','',()=>PLACE.undo()],
@@ -10438,7 +10493,7 @@ const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey(
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
 const ACTI={bundo:'hammer',btake:'hammer',cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
 DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
-  $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='pack'&&CAMP.state!=='set'&&!extraNear(player.x,player.z,3.5))b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
+  $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
     b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
 $('actBtn').addEventListener('click',()=>{dockToggle(true);if(DKS.cur!=='actions')dockOpen('actions');else dockClose();});
 {let downArm=0,kT=0;
@@ -10496,7 +10551,7 @@ function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'
       act(){const n=Math.min(st.sticks,Math.ceil((1-f.fuel)*FIRE_CAP));f.fuel=Math.min(1,f.fuel+n/FIRE_CAP);st.sticks-=n;toast('The fire crackles. ('+n+' sticks added)',2.4);}});
     toast('You strike flint over dry twigs. A new campfire crackles to life.',3);}
   else{const hq=!!TENTMESH,t=(TENTMESH||tentPaper).clone();t.visible=true;
-    if(hq){t.position.set(x,gh(x,z),z);t.rotation.copy(TENTMESH.rotation);t.rotation.y=player.rot+Math.PI;}else t.position.set(x-CAMP.home.tx,gh(x,z),z-CAMP.home.tz);scene.add(t);
+    if(hq){t.position.set(x,gh(x,z),z);t.rotation.copy(TENTMESH.rotation);t.rotation.y=player.rot+Math.PI;try{PLACE.seat(t,x,z,2.6,2.6,t.rotation.y,null);}catch(e){}}else t.position.set(x-CAMP.home.tx,gh(x,z),z-CAMP.home.tz);scene.add(t);
     const tn={t,x,z,col:{x,z,r:1.1}};EXTRA.tents.push(tn);colliders.push(tn.col);
     inter.push({get x(){return tn.x},get z(){return tn.z},lv:'rim',r:2.5,on:()=>!tn.gone,label:()=>st.t>0.42?'Sleep until morning':'Take a nap',can:()=>true,act(){rest();}});
     toast('You weave fiber over stick poles. Your tent is up.',3);}
@@ -10661,6 +10716,7 @@ try{if(sessionStorage.getItem('plw-fresh')){sessionStorage.removeItem('plw-fresh
       SAVE.off=true;try{localStorage.removeItem(SAVE.key);sessionStorage.setItem('plw-fresh','1');}catch(e){}location.reload();};d.appendChild(ng);return d;};
   if(SAVE.on){const sc=document.querySelector('#intro .introScroll')||document.querySelector('#intro .card');if(sc){const h=document.createElement('h4');h.textContent='Saved games';h.style.cssText='margin:2px 0 8px;text-align:center;font:700 12px Nunito,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.7';sc.prepend(build());sc.prepend(h);}
     const row=$('saveRow');if(row)row.appendChild(build());}}
+tentSeat();setTimeout(tentSeat,4000);
 {const _st=start;start=function(){const first=!st.started;_st();if(first&&SAVE.restored)toast('Welcome back. Everything is where you left it (day '+st.day+').',4);};
   $('startBtn').removeEventListener('click',_st);$('startBtn').addEventListener('click',start);}
 /* Dec 17 h: controls hint card, shown once on first play (plw-ctrlhint). Keys follow the player's rebinds. */
@@ -11361,7 +11417,7 @@ function grassTick(dt){if(GR)GR.tick(dt);if(DRESS)DRESS.tick(dt);if(MOTES)MOTES.
    path's edge (pathkit). One instanced mesh per piece; ground cells are worked out once and cached. ?nodress: off ---------- */
 const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const CELL=6,R=isTouch?20:30,cells=new Map(),IM={},KIT={};
   const MAXN=700,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9,snowy=false;const c_=new THREE.Color();
-  const addKit=(name,re)=>kitGet(name,(A,M)=>{if(!A)return;for(const k in A){if(!re.test(k))continue;const m=new THREE.InstancedMesh(A[k],kitMatOf(name,M),MAXN);m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=!isTouch&&/^rock/.test(k);scene.add(m);IM[k]=m;}clear();});
+  const addKit=(name,re)=>kitGet(name,(A,M)=>{if(!A)return;for(const k in A){if(!re.test(k))continue;const m=new THREE.InstancedMesh(A[k],kitMatOf(name,M),MAXN);m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=!isTouch&&/^rock/.test(k);scene.add(m);IM[k]=m;}clear();});
   addKit('pathkit',/./);
   /* what the ground is, by the same colours the ground texture uses: 1 dirt path, 2 pale gravel, 3 leaf litter (rust/birch), 0 the rest */
   const kind=(x,z,h,sl)=>{c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z)));if(c_.r-c_.g>0.1&&c_.r<0.6)return 1;if(c_.r-c_.g>0.18)return 3;if(c_.r>0.8&&c_.g>0.68)return 2;return Math.max(c_.r,c_.g,c_.b)-Math.min(c_.r,c_.g,c_.b)<0.07?4:0;};
@@ -11384,7 +11440,8 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
       else if(kd===4&&r1<0.12)k='pebbles_'+Math.floor(r4*3);
       if(!k&&extra)k=extra(x,z,h,sl,kd,r1,r2,r3,rr);if(!k)continue;if(Array.isArray(k)){g=k[1];k=k[0];flat=false;}
       q.setFromAxisAngle(up,r4*6.283+r1*9);if(flat){nn.set(-gx,1,-gz).normalize();q2.setFromUnitVectors(up,nn);q.premultiply(q2);}
-      out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z]);}
+      const gc_=c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z))),tn=/^(pebb|clod|rock)/.test(k)?[gc_.r,gc_.g,gc_.b].map((v,i)=>clamp(v*(0.9+0.25*r3)/[0.36,0.33,0.28][i],0.9,2.9)):null;
+      out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z,tn]);}   /* Dec 21 m: tinted by the ground under them (they were dark grey everywhere: the black specks) */
     return out;}
   let extra=null;
   function clear(){cells.clear();dirty=true;}
@@ -11395,8 +11452,8 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
     if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z)>R*2)cells.delete(k);}
     for(const k in IM)IM[k].count=0;
     for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN||(snowy&&e[0].startsWith('flower_')))continue;const d=hyp(e[2]-player.x,e[3]-player.z);if(d>R)continue;
-      if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);}   /* the last quarter grows in as you come closer */
-    for(const k in IM)IM[k].instanceMatrix.needsUpdate=true;}
+      if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);const t_=e[4];c_.setRGB(t_?t_[0]:1,t_?t_[1]:1,t_?t_[2]:1);m.setColorAt(m.count-1,c_);}   /* the last quarter grows in as you come closer */
+    for(const k in IM){IM[k].instanceMatrix.needsUpdate=true;if(IM[k].instanceColor)IM[k].instanceColor.needsUpdate=true;}}
   /* meadow flowers: drifts of one or two kinds on open green ground, none in snow */
   addKit('farmkit',/^flower_/);const FK=['flower_daisy','flower_gold','flower_poppy','flower_blue','flower_lupine'];
   extra=(x,z,h,sl,kd,r1,r2,r3,rr)=>{if(kd!==0||sl>0.45||(WORLD_&&WORLD_.snowY&&h>WORLD_.snowY(x,z)-3))return null;const p=noise(x*0.55+31,z*0.55-17)+0.35*noise(z*1.7,x*1.7);if(p<0.55||r1>0.1+0.3*Math.min(1,(p-0.55)*1.6))return null;
