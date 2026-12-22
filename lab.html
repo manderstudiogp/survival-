@@ -11414,7 +11414,14 @@ const GR=(()=>{
   transformed.y*=gFd*mix(.38,1.,vLive)*(1.-.92*smoothstep(.25,.85,gCov));transformed*=1.-smoothstep(.55,.8,gCov);/* Dec 21 k: buried grass is gone (flattened tufts read as black crosses on the snow) */transformed.xz*=mix(1.25,1.,vLive);transformed.xz*=mix(.4,1.,gFd);vH=aH;vI=aI;vG=aG;
   /* away from the camera: blades get a little wider (never thinner than a pixel, which flickered as static) and shorter, and
      their colour melts into the ground's, so distant grass reads as a soft texture on the land, not noise */
-  {float cd=distance(gB,cameraPosition);vFar=smoothstep(4.,16.,cd);transformed.xz*=1.+clamp(cd/9.,0.,1.6);transformed.y*=mix(1.,.6,vFar)*mix(1.,.5,smoothstep(14.,30.,cd))*smoothstep(1.5,4.5,cd);}   /* zoomed out: lower still */   /* and none right in front of the lens, where big blurred blades filled the screen */`)
+  {float cd=distance(gB,cameraPosition);vFar=smoothstep(4.,16.,cd);
+   /* Dec 22 d: that is for looking down. Seen from low, squashed wide clumps were flat sheets hovering over the ground (across legs, trunks and stems):
+      there each clump keeps its own height and width and its blades stand up from their roots */
+   float lw=1.-smoothstep(.2,.5,abs(cameraPosition.y-gB.y)/max(cd,.1));
+#ifdef USE_MAP
+   {vec2 nd=normalize(normal.xz+1e-5);transformed.xz-=nd*dot(transformed.xz,nd)*lw*.7;}
+#endif
+   transformed.xz*=1.+clamp(cd/9.,0.,1.6)*(1.-.88*lw);transformed.y*=mix(mix(1.,.6,vFar)*mix(1.,.5,smoothstep(14.,30.,cd)),mix(1.,.8,vFar),lw)*smoothstep(1.5,4.5,cd);}   /* zoomed out: lower still */   /* and none right in front of the lens, where big blurred blades filled the screen */`)
       .replace('#include <project_vertex>',`#include <project_vertex>
   {float Hs=length(instanceMatrix[1].xyz),hb=aH*aH;vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.);vec2 wd=uWind.xy;
    float g=.5+.5*sin(dot(gB.xz,wd)*.16-uT*1.5+sin(dot(gB.xz,vec2(-wd.y,wd.x))*.07+uT*.3)*2.);g=g*g*(.55+.45*sin(dot(gB.xz,vec2(.05,.031))+uT*.21));
@@ -11444,7 +11451,7 @@ const GR=(()=>{
   {const ob=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{ob(sh);if(!mat.map)return;
     sh.vertexShader=sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n  vUv.x=(vUv.x+floor(aI.z*3.999))*0.25;   /* Dec 18: only the two soft meadow clumps; the tall seed-head ones read as piles of twigs */');
     sh.fragmentShader=sh.fragmentShader.replace('#include <alphamap_fragment>','{vec2 gx=dFdx(vUv)*vec2(2048.,512.),gy=dFdy(vUv)*vec2(2048.,512.);diffuseColor.a*=1.+.28*max(0.,.5*log2(max(1.,max(dot(gx,gx),dot(gy,gy)))));/* thin blades keep their cover far off */vec4 gT=texture2D(map,vUv);float gl=dot(gT.rgb,vec3(.3,.59,.11))/0.49;diffuseColor.rgb*=mix(1.,clamp(gl,0.5,1.35),0.85*(1.-vFar*0.6));}\n#include <alphamap_fragment>');};}
-  mat.customProgramCacheKey=()=>'grass4'+(mat.map?'-card':'');
+  mat.customProgramCacheKey=()=>'grass5'+(mat.map?'-card':'');
   /* one clump: three tapered, slightly curved blades of 5 triangles, normals tilted up so they light softly like the ground */
   /* Blender grass (mountain map): four clumps grown in Blender (two short meadow, two tall wild with seed heads), rendered side-on into
      models/grass_cards.png; each clump here is then two crossed cards showing one of them, keeping all the wind, push, snow and colour
@@ -11520,7 +11527,7 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
     function walk(o,x,z,r,k,side){let l=last.get(o);if(!l){last.set(o,[x,z]);return;}const dx=x-l[0],dz=z-l[1],d=hyp(dx,dz);if(d<0.12)return;l[0]=x;l[1]=z;if(d>2.5||hyp(x-player.x,z-player.z)>11)return;const ux=dx/d,uz=dz/d,n=Math.ceil(d/0.12);
       for(let q=0;q<n;q++){const px_=x-dx*q/n,pz_=z-dz*q/n;if(side)for(const s_ of[-side,side])stamp(px_+uz*s_,pz_-ux*s_,ux,uz,r,k);else stamp(px_,pz_,ux,uz,r,k);}}
     function tick(dt,cats){if(OFF)return;
-      if(!(car&&car.occupied)&&!player.canoe&&!player.climb){walk(player,player.x,player.z,0.54,1);if((player.lieK||0)>0.5||(player.sitK||0)>0.5)stamp(player.x,player.z,Math.sin(player.rot),Math.cos(player.rot),(player.lieK||0)>0.5?0.9:0.55,0.9);}
+      if(!(car&&car.occupied)&&!player.canoe&&!player.climb){walk(player,player.x,player.z,0.54,1);stamp(player.x,player.z,Math.sin(player.rot)*0.6,Math.cos(player.rot)*0.6,0.4,0.85);if((player.lieK||0)>0.5||(player.sitK||0)>0.5)stamp(player.x,player.z,Math.sin(player.rot),Math.cos(player.rot),(player.lieK||0)>0.5?0.9:0.55,0.9);}
       if(car)walk(car,car.x,car.z,0.36,1,0.72);for(const a of animals)walk(a,a.x,a.z,0.32,0.5);for(const w of wolves)walk(w,w.x,w.z,0.32,0.5);for(const b of bears)walk(b,b.x,b.z,0.5,0.8);for(const c of cats)walk(c,c.x,c.z,0.24,0.35);
       if(!live||(acc+=dt)<0.05)return;const D=Math.min(acc,0.3);acc=0;live=0;const ci=Math.floor(player.x/TX),cj=Math.floor(player.z/TX),up=1-Math.exp(-D*9);
       for(let q=0;q<N*N;q++){if(G[q]<=0&&A[q]<=0)continue;if(Math.abs(OI[q]-ci)>N/2-1||Math.abs(OJ[q]-cj)>N/2-1){G[q]=A[q]=0;px[q*4+2]=0;live=1;continue;}

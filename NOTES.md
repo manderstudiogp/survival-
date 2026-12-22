@@ -660,3 +660,7 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   Clumps near you use a jointed card (`geoN`), so they bend; pushers only brush the tips. No more bald disc.
 - GLOW PLANTS skipped `sag()` (planted on the old ground). `GLOWP.seat()` puts them on the final ground, stems go 25 cm into the soil. Other undergrowth checked: already settled.
 - Tests: `renderer.render` is a no-op in the harness unless `window.__draw`; `LAB_NOSNOW` must be 0 to see snow; rain is hard to see at 0.62 scale (raise `RAIN.u.uAl`).
+
+## Dec 22 d: no more floating grass sheets from a low camera
+- Far clumps are squashed low and stretched wide for the high camera; seen from low that was flat sheets hovering over the ground. `lw` in the grass shader (view elevation) keeps height,
+  width and upright blades there. The hiker also presses the grass under his feet while standing. Scan for floaters round the lake: only canopies, van parts and mushroom caps on stems.
