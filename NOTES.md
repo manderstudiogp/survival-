@@ -624,3 +624,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Path pieces (DRESS) tinted by the ground: they were dark grey and read as black specks.
 - vanSuspension: undefined vtp/vtr made NaN (black screen) if the van bumped something on its first frame.
 - Pack up camp: campDist/packAny, 18 m, also from a vehicle; the button never disappears, it says why.
+
+## Dec 21 n - every kit rebuilt from the full-detail originals
+- treekit, plantkit, cliffkit, buildkit, cabinkit, furnkit, dronekit re-baked in the cloud from the owner's .blend files: tools/blender/hi3d_dump.py -> hi3d_jobs.py -> hi3d_rebake2.py (per asset) -> hi3d_stems.py / hi3d_xfar.py / hi3d_lite.py -> hi3d_repack2.py <kit> <cols> <ao> <px>. Trees 3000 -> 4600 tris, plants 600-1200 -> 1200-2000, cliffs ~900 -> 1800, build parts and furniture x2, drone 2600 -> 8000.
+- The sheets have unpainted black patches (leaf tips, wood): hi3d_repack2 fills them from the nearest painted colour (plants, cliffs, buildkit, trees, a few tables and stools). Loose bits in the air removed; flower heads get thin stems.
+- <name>_lite (trees, plants, cliffs): lighter copy, packLoad swaps it in on touch devices. LOWMEM (touch and <= 4 GB, or ?lowmem): kit pictures over 2048 px are halved.
+- bridgekit, campkit, birdkit, van: same shapes, colour picture straight from the sheets in ~/Downloads (hi3d_retex.py): bridges and camp 1024 -> 4096, birds 512 -> 1024 each; van without the old palette tint.
+- texKit chunks are indexed with small normals and UVs (42 instead of 96 bytes per triangle); FLOORS.foldI folds indexed chunks out of cabins.
+- The brown faceted van is only the stand-in until van.glb arrives.
+- Not redone: cats, characters, lighthouse, Watcher, spaceship, canoe (already 6k-150k tris).

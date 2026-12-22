@@ -7158,8 +7158,12 @@ function canoeTick(dt){wakeDraw(dt);for(const C of CANOES){C.t+=dt;const occ=pla
    bushes, mossy logs), mixed ground (bushes, shrubs), cliff edges (windswept trees, ivy- and moss-draped rocks hanging over the drop),
    cliff faces (hanging vines and roots, rock ledges), risers between benches (stone stairs), high benches (root and moss platforms).
    Rocks, ledges, stairs and platforms can be climbed (makeClimbable). */
+/* phones with 4 GB or less: pictures over 2048 px are halved before they go to the graphics chip */
+const LOWMEM=/[?&]lowmem/.test(location.search)||(isTouch&&(navigator.deviceMemory||8)<=4);
+function halfTex(t){const i=t&&t.image;if(!i||t.__half||!(i.width>2048))return;t.__half=1;const c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);if(i.close)i.close();t.image=c;t.needsUpdate=true;}
 function packLoad(name,cb){withGLTF(()=>{try{mLoad(name,g=>{const A={},M={};g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;M[o.name]=o.material;}});
-  console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
+  for(const k in A)if(k.endsWith('_lite')){if(isTouch)A[k.slice(0,-5)]=A[k];delete A[k];}   /* trees, plants and rocks carry a lighter copy for phones */
+  if(LOWMEM)for(const k in M)for(const t of['map','normalMap'])halfTex(M[k]&&M[k][t]);console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
 if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
   let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
   const H=(x,z)=>W.gridH(x,z),grad=(x,z)=>{const e=0.8,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e);return [Math.hypot(gx,gz),gx,gz];};
@@ -7171,12 +7175,18 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
      24 m cells, but with the kit's textured material. texKit(M) gives a textured merger for a pack, or null for an old flat pack. */
   const texKit=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map&&!(x.alphaTest>0));if(!m0)return null;m0.map.encoding=THREE.LinearEncoding;
     const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}
-    const T={mat,p:[],n:[],u:[],add(geo,m){const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(m);this.p.push(g.attributes.position.array);this.n.push(g.attributes.normal.array);this.u.push(g.attributes.uv.array);},
-      chunks(cell){const bins=new Map();this.p.forEach((a,i)=>{let sx=0,sz=0;const n=a.length/3;for(let k=0;k<a.length;k+=3){sx+=a[k];sz+=a[k+2];}const key=Math.floor(sx/n/cell)+','+Math.floor(sz/n/cell);
-          let b=bins.get(key);if(!b)bins.set(key,b=[]);b.push(i);});
-        const out=[];for(const L of bins.values()){let n=0;for(const i of L)n+=this.p[i].length;const P=new Float32Array(n),N=new Float32Array(n),U=new Float32Array(n/3*2);let o=0,ou=0;
-          for(const i of L){P.set(this.p[i],o);N.set(this.n[i],o);U.set(this.u[i],ou);o+=this.p[i].length;ou+=this.u[i].length;}
-          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));out.push(g);}return out;}};
+    /* Dec 21 n: corners are shared (indexed) and normals and texture places are packed small: about 40% of the memory per triangle, which pays for the
+       fuller plants and rocks */
+    const T={mat,p:[],n:[],u:[],add(geo,m){this.p.push([geo,m.clone()]);},
+      chunks(cell){const bins=new Map(),C_=new THREE.Vector3(),V=new THREE.Vector3(),nm_=new THREE.Matrix3();for(const e of this.p){if(!e[0].boundingBox)e[0].computeBoundingBox();e[0].boundingBox.getCenter(C_).applyMatrix4(e[1]);const key=Math.floor(C_.x/cell)+','+Math.floor(C_.z/cell);
+          let b=bins.get(key);if(!b)bins.set(key,b=[]);b.push(e);}
+        const out=[];for(const L of bins.values()){let n=0,ni=0;for(const[g]of L){n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
+          const P=new Float32Array(n*3),N=new Int8Array(n*4),U=new Uint16Array(n*2),I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let o=0,q=0;
+          for(const[g,m]of L){const a=g.attributes,c=a.position.count;nm_.getNormalMatrix(m);
+            for(let k=0;k<c;k++){V.fromBufferAttribute(a.position,k).applyMatrix4(m).toArray(P,(o+k)*3);V.fromBufferAttribute(a.normal,k).applyMatrix3(nm_).normalize();const w=(o+k)*4;N[w]=Math.round(V.x*127);N[w+1]=Math.round(V.y*127);N[w+2]=Math.round(V.z*127);
+              U[(o+k)*2]=Math.round(Math.min(1,Math.max(0,a.uv.getX(k)))*65535);U[(o+k)*2+1]=Math.round(Math.min(1,Math.max(0,a.uv.getY(k)))*65535);}
+            const ix=g.index,ci=ix?ix.count:c;for(let k=0;k<ci;k++)I[q+k]=o+(ix?ix.getX(k):k);o+=c;q+=ci;}
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,4,true));g.setAttribute('uv',new THREE.BufferAttribute(U,2,true));g.setIndex(new THREE.BufferAttribute(I,1));out.push(g);}return out;}};
     return T;};
   const build=(mg,shadow,climb)=>{const grp=new THREE.Group();for(const[g,mt]of mg.buildChunks(24).map(g=>[g,matVD]).concat(mg.T?mg.T.chunks(24).map(g=>[g,mg.T.mat]):[])){const me=new THREE.Mesh(g,mt);me.castShadow=shadow;me.receiveShadow=true;g.computeBoundingSphere();me.userData.cx=g.boundingSphere.center.x;me.userData.cz=g.boundingSphere.center.z;KITM.push(me);grp.add(me);}scene.add(grp);
     if(climb&&CLIMBOVER)grp.children.forEach(me=>makeClimbable(me));return grp;};
@@ -11469,10 +11479,19 @@ const FLOORS=(()=>{const OFF=/[?&]nofloor/.test(location.search);let sig='',g=nu
      whole if any part is inside. Taking the cabin down brings the baked ones back (not the trees). */
   let base=null;const edits=[];
   const targets=()=>{const L=[];if(!WORLDM)return L;if(!base){base=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&!o.geometry.index&&o.material===matV&&o!==WORLDM.ground&&!WORLDM.band.includes(o)&&o.position.lengthSq()<1e-6&&!o.userData.cabin);for(const m of WORLDM.ug.concat(staticMesh.children))if(!base.includes(m))base.push(m);}
-    for(const m of base.concat(KITM))if(m.geometry&&!m.geometry.index)L.push(m);return L;};
+    for(const m of base)if(m.geometry&&!m.geometry.index)L.push(m);for(const m of KITM)if(m.geometry)L.push(m);return L;};
+  /* the same for kit chunks with shared corners: whole pieces inside a room are folded in the index */
+  function foldI(g,r){const P=g.attributes.position.array,ix=g.index,I=ix.array,F=0.12,yl=r.y-0.6,yh=r.y+6,T=[];
+    for(let i=0;i<I.length;i+=3){const a=I[i]*3,x=P[a],y=P[a+1],z=P[a+2];if(x>r.x0-7&&x<r.x1+7&&z>r.z0-7&&z<r.z1+7&&y>yl-4&&y<yh+4)T.push(i);}
+    if(!T.length)return;const par=T.map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},H=new Map();
+    T.forEach((o,i)=>{for(let k=0;k<3;k++){const a=I[o+k]*3,key=Math.round(P[a]*500)*73856093^Math.round(P[a+1]*500)*19349663^Math.round(P[a+2]*500)*83492791,j=H.get(key);if(j===undefined)H.set(key,i);else par[f(i)]=f(j);}});
+    const hit=new Set(),inR=a=>P[a]>r.x0-F&&P[a]<r.x1+F&&P[a+2]>r.z0-F&&P[a+2]<r.z1+F&&P[a+1]>yl&&P[a+1]<yh;
+    T.forEach((o,i)=>{for(let k=0;k<3;k++)if(inR(I[o+k]*3))hit.add(f(i));});
+    const E={a:ix,i:[],v:[]};T.forEach((o,i)=>{if(!hit.has(f(i)))return;E.i.push(o);E.v.push(I.slice(o,o+3));I[o+1]=I[o+2]=I[o];});if(E.i.length){edits.push(E);ix.needsUpdate=true;}}
   function fold(R){for(const e of edits){for(let i=0;i<e.i.length;i++)e.a.array.set(e.v[i],e.i[i]);e.a.needsUpdate=true;}edits.length=0;
     for(const m of targets()){const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const c=g.boundingSphere;
       for(const r of R){if(c.center.x+c.radius<r.x0||c.center.x-c.radius>r.x1||c.center.z+c.radius<r.z0||c.center.z-c.radius>r.z1)continue;
+        if(g.index){foldI(g,r);continue;}
         const at=g.attributes.position,P=at.array,T=[],F=0.12,yl=r.y-0.6,yh=r.y+6;
         for(let i=0;i<P.length;i+=9){const x=P[i],z=P[i+2];if(x>r.x0-7&&x<r.x1+7&&z>r.z0-7&&z<r.z1+7&&P[i+1]>yl-4&&P[i+1]<yh+4)T.push(i);}
         if(!T.length)continue;
