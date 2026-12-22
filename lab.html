@@ -5829,7 +5829,7 @@ function setChar(i){if(!HIKER3D)return;const C=HIKER3D,R=C.rig;if(CHAR.sm){R.roo
   const kn=i===10?'hiker2':'char'+i,gn=i===10?'hiker2':'c'+i;
   packLoad(kn,(A,M)=>{const g=A[gn];let m=M[gn];if(!g)return;for(const o of orig){if(o.userData.wasVis===undefined)o.userData.wasVis=o.visible;o.visible=false;}
     if(m.map){m.map.encoding=THREE.LinearEncoding;m.map.needsUpdate=true;}   /* Dec 17: the renderer output is linear (like every other texture in the game); sRGB here made him render dark */
-    const lm=new THREE.MeshLambertMaterial({map:m.map||null,color:0xffffff,skinning:true});m=lm;   /* same lighting model as the world: sun, moon, sky and ambient all reach him */   /* r128: without skinning the mesh ignores the bones (stuck in T-pose) */
+    const lm=new THREE.MeshPhongMaterial({map:m.map||null,color:0xffffff,skinning:true,shininess:0,specular:0});m=lm;   /* same lighting model as the world: sun, moon, sky and ambient all reach him */   /* r128: without skinning the mesh ignores the bones (stuck in T-pose) */
     const par=R.root.parent;if(par)par.remove(R.root);   /* fit the weights at the world origin: autoSkin reads bone world positions */
     CHAR.sm=KIT.reskin(C,g,m);if(par)par.add(R.root);CHAR.cur=i;try{localStorage.setItem('plw-char2',String(i));}catch(e){}});}
 /* Dec 17: the textured Hi3D lumberjack (models/hiker2.json) is the default player; ?oldhiker keeps the paper-craft one */
@@ -8912,7 +8912,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
   const A={},RIG={};let MAT=null,ld=0;const L=[],wait=[];const SC=1.25;   /* Dec 20 e: cats 25% larger than the models (user) */
   function load(cb){if(MAT){cb();return;}wait.push(cb);if(ld)return;ld=1;
     withGLTF(()=>mLoad('catkit',g=>{g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;RIG[o.name]=o.userData.rig;if(!MAT){const m=o.material;
-      MAT=new THREE.MeshPhongMaterial({map:m.map,shininess:4,specular:0x111111,skinning:true});if(MAT.map)MAT.map.encoding=THREE.LinearEncoding;}}});
+      MAT=new THREE.MeshPhongMaterial({map:m.map,shininess:4,specular:0x111111,skinning:true});if(MAT.map)MAT.map.encoding=THREE.LinearEncoding;if(m.normalMap&&!/[?&]flatcats/.test(location.search)){MAT.normalMap=m.normalMap;MAT.normalScale.copy(m.normalScale);}}}});
       for(const f of wait.splice(0))try{f();}catch(e){console.warn('cats',e);}},undefined,e=>console.warn('catkit',e)));}
   const V3=(a)=>new THREE.Vector3(a[0],a[1],a[2]);
   const SP=['s1','s2','s3','s4'],TL=['t0','t1','t2','t3','t4','t5','t6','t7'],LEGS=['fL','fR','rL','rR'];

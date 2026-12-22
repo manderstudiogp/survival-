@@ -632,4 +632,8 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - bridgekit, campkit, birdkit, van: same shapes, colour picture straight from the sheets in ~/Downloads (hi3d_retex.py): bridges and camp 1024 -> 4096, birds 512 -> 1024 each; van without the old palette tint.
 - texKit chunks are indexed with small normals and UVs (42 instead of 96 bytes per triangle); FLOORS.foldI folds indexed chunks out of cabins.
 - The brown faceted van is only the stand-in until van.glb arrives.
-- Not redone: cats, characters, lighthouse, Watcher, spaceship, canoe (already 6k-150k tris).
+- Not redone: lighthouse, Watcher, spaceship, canoe (watertight, 16k-150k tris; originals not matched on the Mac).
+
+## Dec 21 o - cats rebuilt, hikers sealed
+- The old cats were full of holes (decimated with their UV seams open: 6-13k open edges each). All six rebuilt from the originals in ~/Downloads, watertight: tools/blender/catdump.py (pose match, weld, fast_simplification) -> hi3d_rebake2.py -> catpack.py -> tools/cat_skin.py. Same skeletons and sizes, 10-18k tris, new catkit_color.jpg + catkit_normal.jpg (fine shape). ?flatcats: no fine shape.
+- hiker2 and char0-9: hairline seam gaps closed (tools/blender/seal.py; cracks.py counts open edges). Lit per pixel now (Phong, was Lambert). Sharper pictures and fine shape were tried on hiker2: no visible gain, the original is that soft.
