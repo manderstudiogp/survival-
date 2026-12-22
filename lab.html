@@ -2410,7 +2410,7 @@ if(STYLE.trees==='mosaic'){const sv=seed,LV=STYLE.leaves;
   const SH=['round','wide','tall'];for(let i=0;i<DECID.length;i++)DECID[i]=mosaicGeo(i,SH[i%3]);seed=sv;}
 const stumpGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.18,0,0,0.22,0.36,0.22));m.add(G.cyl6,P.tent,M(0,0.365,0,0,0.19,0.02,0.19));return m.build();})();
 const trees=[],HITS=4;
-function addTree(x,z,s,t,choppable){const mt=(t.mat||matV).clone();if(mt.userData.sway){mt.onBeforeCompile=TREESWAY;mt.customProgramCacheKey=()=>'kit-sway';}const k=rr(0.86,1.06);mt.color.setRGB(k,k,k);
+function addTree(x,z,s,t,choppable){const mt=(t.mat||matV).clone();if(mt.userData.sway){mt.onBeforeCompile=TREESWAY;mt.customProgramCacheKey=()=>'kit-sway-aut';}const k=rr(0.86,1.06);mt.color.setRGB(k,k,k);
   const m=new THREE.Mesh(t.geo,mt);m.castShadow=m.receiveShadow=true;const yaw=rng()*6.28;if(t.fluff&&t.fmat){const c=new THREE.Mesh(t.fluff,t.fmat);c.receiveShadow=true;m.add(c);}
   const base=gh(x,z);m.rotation.y=yaw;m.scale.setScalar(s);m.position.set(x,base,z);scene.add(m);
   trees.push({pine:!!t.pine,tH:t.H,tR:t.R,base,lv:base<-2?'floor':'rim',mesh:m,mat:mt,x,z,s,H:t.H*s,R:t.R*s,yaw,choppable,hp:HITS,state:'up',occ:1,life:1,lean:0,wt:9,axis:null,ft:0,ox:x,oz:z});}
@@ -2443,6 +2443,43 @@ const DITHU={uPS:{value:new THREE.Vector2(-999,-999)},uPZ:{value:0},uPR:{value:1
 /* tree wind (kit trees and their leaf cards): x,z = wind direction, y = strength, w = time; set each frame from the leaf storm's wind
    (same as the grass). Bend grows with height in the tree's own frame, turned so every tree leans the same world way. */
 const TREEW={uTW:{value:new THREE.Vector4(1,0.12,0,0)}};
+/* Dec 22 e: AUTUMN. Vivid autumn leaves on the kit trees: the models, their texture detail and shading stay, each tree gets one leaf colour of its own (picked from where it
+   stands, so its near model, far model and far picture always agree): crimson, orange, gold, rust, plum; about a third stay evergreen. Trunks keep bark, frosted
+   and dead trees keep their own look (they are nearly grey). uPap adds folded-paper facets on top. ?noautumn: old colours, ?paper: paper folds on */
+const KITSWAY=sh=>{TREESWAY(sh);AUTUMN(sh);};
+const AUTU={uAut:{value:/[?&]noautumn/.test(location.search)?0:1},uPap:{value:/[?&]paper\b/.test(location.search)?1:0}};window.AUTU=AUTU;
+const AUTUMN=(sh,imp)=>{if(sh.fragmentShader.indexOf('uAut')>=0)return;Object.assign(sh.uniforms,AUTU);
+  sh.vertexShader='#ifdef USE_MAP\nattribute float aCr;varying float vCr;varying vec3 vPL;varying float vPS;\n#endif\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_MAP
+  vPL=position;vCr=aCr;{
+#ifdef USE_INSTANCING
+  vec3 pc=(modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz;
+#else
+  vec3 pc=modelMatrix[3].xyz;
+#endif
+  vec2 q=mod(floor(pc.xz*3.+.5),289.);float a=mod((34.*q.x+1.)*q.x,289.)+q.y;a=mod((34.*a+1.)*a,289.);a=mod((34.*a+1.)*a,289.);vPS=(a+.5)/289.;}
+#endif`);
+  sh.fragmentShader=`#ifdef USE_MAP
+uniform float uAut,uPap;varying float vCr;varying vec3 vPL;varying float vPS;
+vec3 leafC(float s){return s<.13?vec3(.20,.33,.16):s<.22?vec3(.33,.42,.14):s<.26?vec3(.13,.32,.33):s<.43?vec3(.82,.17,.09):s<.64?vec3(.96,.41,.07):s<.82?vec3(.99,.67,.12):s<.94?vec3(.78,.27,.06):vec3(.62,.14,.20);}
+vec3 paperN(vec3 v){vec3 n=normalize(cross(dFdx(v),dFdy(v)));return dot(n,v)<0.?-n:n;}
+#endif
+`+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef USE_MAP
+  if(uAut>0.&&vCr>.1){vec4 t0=texture2D(map,vUv),t1=texture2D(map,vUv,${imp?'2.':'4.'});vec3 lo=t1.rgb/max(t1.a,.25);
+    float l0=dot(t0.rgb,vec3(.3,.59,.11)),l1=max(dot(lo,vec3(.3,.59,.11)),.05);
+    /* vCr: height where this kind's crown begins (measured from its model; 0 = frosted or dead, keeps its look) */
+    float rr=${imp?'abs(vPL.x)':'length(vPL.xz)'},leaf=vCr<.1?0.:max(smoothstep(vCr+.5,vCr+1.5,vPL.y),smoothstep(.55,.85,rr)*smoothstep(vCr-.9,vCr-.4,vPL.y));
+    float s2=fract(vPS*7.31),k=mix(.80,1.14,clamp(vPL.y/8.,0.,1.))*mix(.92,1.08,s2);
+    vec3 c=leafC(vPS);c=mix(c,c*vec3(1.05,1.22,.9),.55*smoothstep(.35,.65,fract(s2*3.+vPL.y*.13)));   /* sunnier toward some of the boughs */
+    float det=mix(1.,clamp(l0/l1,.5,1.6),.45);vec3 fn=${imp?'vec3(0.)':'paperN(vViewPosition)'};float fk=mix(det,.90+.26*fract(dot(floor(fn*3.+.5),vec3(.37,.61,.83))+vPS*5.),uPap*${imp?'0.':'.8'});
+    vec3 nc=c*k*fk;
+#ifdef USE_COLOR
+    nc/=mix(vec3(1.),max(vColor,vec3(.35)),.8);
+#endif
+    diffuseColor.rgb=mix(diffuseColor.rgb,nc,leaf*uAut);}
+#endif`);
+  if(!imp)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef USE_MAP\n  if(uPap>0.)normal=normalize(mix(normal,paperN(vViewPosition),uPap*.85));\n#endif');};
 const TREESWAY=sh=>{sh.uniforms.uTW=TREEW.uTW;sh.vertexShader='uniform vec4 uTW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+
   '  { mat4 tm_=modelMatrix;\n#ifdef USE_INSTANCING\n  tm_=modelMatrix*instanceMatrix;\n#endif\n'+
   '    vec2 ip=tm_[3].xz; float ph=dot(ip,vec2(0.37,0.23)); float t=uTW.w; float hw=pow(clamp(transformed.y/8.5,0.0,1.3),1.7);'+
@@ -2464,7 +2501,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
     sh.fragmentShader='uniform vec2 uPS;\nuniform float uPZ;\nuniform float uPR;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+
       '  { float dd=length(gl_FragCoord.xy-uPS)/uPR; if(dd<1.0&&gl_FragCoord.z<uPZ){ float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));'+
       ' float keep=smoothstep(0.62,1.0,dd); if(b>keep) discard; } }');};
-  tm.customProgramCacheKey=()=>'wtree-dither';const dither=m=>{m.onBeforeCompile=sh=>{tm.onBeforeCompile(sh);if(m.userData.sway)TREESWAY(sh);};m.customProgramCacheKey=()=>'wtree-dither-map'+(m.userData.sway?'-sway':'')+(m.alphaTest?'-cut':'');return m;};
+  tm.customProgramCacheKey=()=>'wtree-dither';const dither=m=>{m.onBeforeCompile=sh=>{tm.onBeforeCompile(sh);if(m.userData.sway)TREESWAY(sh);if(m.userData.aut)AUTUMN(sh);};m.customProgramCacheKey=()=>'wtree-dither-map'+(m.userData.aut?'-aut':'')+(m.userData.sway?'-sway':'')+(m.alphaTest?'-cut':'');return m;};
   const VAR=PINES.map((t,i)=>({t,pine:true,i})).concat(DECID.map((t,i)=>({t,pine:false,i:PINES.length+i})));
   const items=[];
   /* All Mountain Terrain forest zones (?oldforest = the old scatter): big connected forest masses packed tighter (mostly conifers),
@@ -7219,6 +7256,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
      everything else stays as it was. */
   /* FACETK: the kit trees rebuilt in the game's own faceted style (tools/facet_kit.py: solid flat-coloured clumps and cones, no leaf texture),
      so they fog and blur as cleanly as everything else; only with ?facet (the textured Blender trees are the default again) */
+  const BALLT=/[?&]balltrees/.test(location.search);   /* Dec 22 e: the last plain faceted ball trees are kit trees now; ?balltrees: keep them */
   const FACETK=/[?&]facet\b/.test(location.search);
   if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search))packLoad(FACETK?'facetkit':'treekit',(A,M)=>{
     const KIT={conifer:['redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_slim','pine_lodge','pine_scots'],   /* spruce_droop and fir_dark left out: their packed mesh is only a crown, 4 m off to the side (they floated) */
@@ -7228,10 +7266,10 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
     const kmat=FACETK?Object.assign(matV.clone(),{side:THREE.DoubleSide}):map?new THREE.MeshPhongMaterial({map,shininess:0,specular:0,side:THREE.DoubleSide}):null;
     /* Blender kit (tools/blender_kit_pack.py) also carries a baked bump map: the clay-like lumps of the full-detail trees on light meshes */
     if(kmat&&m0&&m0.normalMap){kmat.normalMap=m0.normalMap;kmat.normalScale.copy(m0.normalScale).multiplyScalar(0.9);}
-    if(kmat){kmat.userData.sway=true;kmat.onBeforeCompile=TREESWAY;kmat.customProgramCacheKey=()=>'kit-sway';}
+    if(kmat){kmat.userData.sway=true;kmat.userData.aut=!FACETK;kmat.onBeforeCompile=KITSWAY;kmat.customProgramCacheKey=()=>'kit-sway-aut';}
     const lm=Object.keys(M||{}).map(k=>M[k]).find(x=>x&&x.alphaTest>0&&x.map);let fmat=null;
     if(kmat&&lm){lm.map.encoding=THREE.LinearEncoding;fmat=KEEPA(new THREE.MeshPhongMaterial({map:lm.map,vertexColors:true,alphaTest:0.5,side:THREE.DoubleSide,shininess:0,specular:0}));if(rt.isWebGLMultisampleRenderTarget){fmat.alphaTest=0.15;fmat.alphaToCoverage=true;}   /* with multisampling: leaf cards fade out at their edges instead of a hard cut */
-      fmat.userData.sway=true;fmat.onBeforeCompile=TREESWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut';}
+      fmat.userData.sway=true;fmat.userData.aut=true;fmat.onBeforeCompile=KITSWAY;fmat.customProgramCacheKey=()=>'kit-sway-cut-aut';}
     const vs=[];for(const c in KIT)for(const nm of KIT[c]){const g0=A[nm];if(!g0)continue;let geo=g0;
       if(!FACETK&&(!kmat||!g0.attributes.uv)){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:FACETK?g0:geo===g0&&A[nm+'_far']||null,xfar:FACETK?g0:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
@@ -7243,7 +7281,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
     if(!FACETK&&!/[?&]noimp/.test(location.search)){const IN=Object.keys(IMPM);const tex=new THREE.TextureLoader().load('models/treeimp.webp');tex.encoding=THREE.LinearEncoding;tex.anisotropy=4;
       const ms=!!rt.isWebGLMultisampleRenderTarget,im=KEEPA(new THREE.MeshPhongMaterial({map:tex,alphaTest:ms?0.12:0.45,side:THREE.DoubleSide,shininess:0,specular:0}));
       if(ms)im.alphaToCoverage=true;
-      im.onBeforeCompile=sh=>{sh.vertexShader='attribute vec2 imp;\n'+sh.vertexShader
+      im.onBeforeCompile=sh=>{AUTUMN(sh,true);sh.vertexShader='attribute vec2 imp;\n'+sh.vertexShader
         .replace('#include <uv_vertex>','mat4 iM_=modelMatrix*instanceMatrix;vec3 iC_=iM_[3].xyz;float iS_=length(iM_[0].xyz);vec3 iT_=cameraPosition-iC_;iT_.y=0.;iT_=normalize(iT_+vec3(1e-5,0.,0.));\n'+
           '  vec3 iR_=normalize(cross(vec3(0.,1.,0.),iT_));vec3 iW_=iC_+iR_*position.x*iS_+vec3(0.,position.y*iS_,0.);\n'+
           '  float iF_=mod(floor((atan(iT_.x,iT_.z)-atan(iM_[2].x,iM_[2].z))/6.2831853*8.+0.5),8.);\n'+
@@ -7251,7 +7289,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
         .replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalize((viewMatrix*vec4(normalize(iT_*0.5+vec3(0.,0.9,0.)),0.)).xyz);')
         .replace('#include <project_vertex>','#include <project_vertex>\n  mvPosition=viewMatrix*vec4(iW_,1.);gl_Position=projectionMatrix*mvPosition;')
         .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n#if defined( USE_ENVMAP ) || defined( DISTANCE ) || defined ( USE_SHADOWMAP )\n  worldPosition=vec4(iW_,1.);\n#endif');};
-      im.customProgramCacheKey=()=>'tree-imp';im.userData.noSnow=true;WTREES.impMat=im;WTREES.impR=isTouch?28:44;
+      im.customProgramCacheKey=()=>'tree-imp-aut';im.userData.noSnow=true;WTREES.impMat=im;WTREES.impR=isTouch?28:44;
       vs.forEach(e=>{const i=IN.indexOf(e.name);if(i<0||e.geo!==A[e.name])return;const[S,Hh]=IMPM[e.name],s_=S*e.H/Hh,j=i*8;
         const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-s_/2,-0.02*s_,0, s_/2,-0.02*s_,0, s_/2,0.98*s_,0, -s_/2,0.98*s_,0],3));
         g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
@@ -7260,18 +7298,23 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
     if(!FACETK&&!/[?&]kitfar/.test(location.search)){const SI={pine:[],dec:[]};for(const it of WTREES.items){const v=it.v;if(v.kit&&!/^art/.test(v.kit))continue;const L=v.pine?SI.pine:SI.dec;if(!L.includes(v))L.push(v);}
       vs.forEach((e,i)=>{if(e.imp||e.cat==='dead'||e.geo!==A[e.name])return;const L=e.pine?SI.pine:SI.dec;if(!L.length)return;const src=L[(i*7+3)%L.length],g=src.t.geo.clone();
         g.computeBoundingBox();const k=e.H/Math.max(0.5,g.boundingBox.max.y);g.scale(k,k,k);e.far=g;e.xfar=g;e.farStand=src;});}
+    /* crown height per kind for AUTUMN: down from the widest 25 cm slice until it narrows to 42% of that (so wide roots don't count) */
+    for(const v of vs){let cr=0;if(v.cat==='conifer'||v.cat==='autumn'){const P=v.geo.attributes.position,F=v.fluff&&v.fluff.attributes.position,b=new Float32Array(60);
+        for(const Q of[P,F])if(Q)for(let i=0;i<Q.count;i++){const k=Math.floor(Q.getY(i)*4);if(k>=0&&k<60)b[k]=Math.max(b[k],Math.hypot(Q.getX(i),Q.getZ(i)));}
+        let R=0,w=5;for(let k=5;k<60;k++)if(b[k]>R){R=b[k];w=k;}while(w>3&&b[w-1]>R*0.42)w--;cr=Math.max(0.6,w/4);}
+      v.crown=cr;for(const g of new Set([v.geo,v.far,v.xfar,v.fluff,v.imp]))if(g&&g.attributes.position)g.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(cr),1));}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
       if(it.v.bent){const L=of(nv,'conifer');return L[(r2*L.length)|0];}   /* coast (mountain map): the wind-bent cypress become kit conifers */
       if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-8.5,sy-4,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
-      if(W.vn(it.x/30+11,it.z/30+4)>0)return null;   /* groves: in some the game's faceted autumn trees stay (art trees), in others kit autumn trees */
+      if(BALLT&&W.vn(it.x/30+11,it.z/30+4)>0)return null;   /* groves: in some the game's faceted autumn trees stay (art trees), in others kit autumn trees */
       const L=of(nv,'autumn');return L[(r2*L.length)|0];});
     /* the choppable trees around camp (older procedural pines and autumn trees, not part of WTREES) get kit trees too, same height */
     const byC=c=>vs.filter(v=>v.cat===c);let nc=0;   /* (also the cone pines an older prop pack put there; no wind-bent coast trees on this map) */
-    if(kmat)for(const q of trees){if(q.state!=='up'||q.mesh.material.map)continue;const r=tr(),r2=tr();if(!q.pine&&tr()<0.5)continue;   /* keep half the faceted autumn trees */
+    if(kmat)for(const q of trees){if(q.state!=='up'||q.mesh.material.map)continue;const r=tr(),r2=tr();if(!q.pine&&tr()<0.5&&BALLT)continue;   /* keep half the faceted autumn trees */
       const L=r<0.03?byC('dead'):q.pine?byC(q.base>W.snowY(q.x,q.z)-5?'snowy':'conifer'):byC('autumn'),v=L[(r2*L.length)|0];if(!v||!v.mat)continue;
-      const sc=q.H/v.H,m=v.mat.clone();m.userData.sway=true;m.onBeforeCompile=TREESWAY;m.customProgramCacheKey=()=>'kit-sway';m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;
+      const sc=q.H/v.H,m=v.mat.clone();m.userData.sway=true;m.onBeforeCompile=KITSWAY;m.customProgramCacheKey=()=>'kit-sway-aut';m.color.copy(q.mat.color);q.mesh.geometry=v.geo;q.mesh.material=m;q.mat=m;
       if(v.fluff){const c=new THREE.Mesh(v.fluff,v.fmat);c.receiveShadow=true;q.mesh.add(c);}
       q.s=sc;q.tH=v.H;q.tR=v.R;q.R=v.R*sc;q.pine=v.pine;q.mesh.scale.setScalar(sc);nc++;}
     console.log('Tree kit: '+vs.length+' trees swapped into '+WTREES.items.length+' places, '+nc+' camp trees');
@@ -7288,7 +7331,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
       const mats=new Set();for(const m of WTREES.meshes.concat(WTREES.far,WTREES.xfar||[],WTREES.fluff))if(m.material)mats.add(m.material);
       for(const q of trees)if(q.mat&&q.mat.map&&q.mat.userData&&q.mat.userData.sway)mats.add(q.mat);
       for(const m of mats){if(!m.map)continue;if(m.normalMap)m.normalMap=null;
-        if(lvl>=2){m.userData.sway=false;if(m.onBeforeCompile===TREESWAY){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'kit-still';}}m.needsUpdate=true;}
+        if(lvl>=2){m.userData.sway=false;if(m.onBeforeCompile===TREESWAY||m.onBeforeCompile===KITSWAY){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'kit-still';}}m.needsUpdate=true;}
       if(lvl>=2)clearInterval(iv);},1000);}});
   packLoad('plantkit',(A,M)=>{const mg=new Merger();mg.T=texKit(M);let n=0;
     const SHORE_IN=['reeds','cattails'],SHORE=['reeds','cattails','agave_a','agave_b','agave_c','agave_striped','succulent_mat'];

@@ -664,3 +664,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 ## Dec 22 d: no more floating grass sheets from a low camera
 - Far clumps are squashed low and stretched wide for the high camera; seen from low that was flat sheets hovering over the ground. `lw` in the grass shader (view elevation) keeps height,
   width and upright blades there. The hiker also presses the grass under his feet while standing. Scan for floaters round the lake: only canopies, van parts and mushroom caps on stems.
+
+## Dec 22 e: vivid autumn trees
+- User: started as origami, wants a more vibrant autumn feel from the current models; paper shading not needed, only to look at (`?paper`, off by default).
+- `AUTUMN(sh,imp)` recolours the kit trees' leaves in the shader (near, far, leaf cards, pictures alike): one palette colour per tree from its position (`leafC`, ~26% evergreen); texture detail
+  and shading stay. Bark / leaf split = `aCr` per geometry (crown height measured from the model; 0 = frosted / dead: untouched). `userData.aut` marks the materials. ?noautumn: old colours.
+- The last plain faceted ball trees (half the camp's autumn trees, the "art" groves) are kit trees now. ?balltrees: keep them.
+- Agreed tree list still open: softer fuller leaves with light through them, more shapes per kind, matching near / far versions, layered wind.
