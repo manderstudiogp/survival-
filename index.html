@@ -1535,7 +1535,7 @@ uniform sampler2D tSoft,tBloom,tAur;uniform float aurK,soft;uniform vec4 flP[4];
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
 uniform vec3 lp[${NLP}];uniform vec3 lc[${NLP}];uniform float lr[${NLP}];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
 varying vec2 vUv;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h21(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 /* Dec 21: sun visibility at a world point from the sun's shadow map (1 lit, 0 shadowed); outside the map counts as lit, faded in */
 float sunVis(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c.xy-0.5)*2.;w=1.-smoothstep(0.62,0.97,max(e.x,e.y));
@@ -1655,7 +1655,7 @@ const SOFTP=(()=>{const T=()=>new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.L
   const mk=(u,f,d)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:f,depthTest:false,depthWrite:false,defines:d||{}});
   const shaft=mk(U,`#include <packing>
 uniform sampler2D tShadow,tDepth;uniform mat4 shMat,projInv,camWorld;uniform vec3 sunW;uniform vec2 res;uniform float time;varying vec2 vUv;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h21(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
 float sunVis(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c.xy-0.5)*2.;w=1.-smoothstep(0.62,0.97,max(e.x,e.y));
   if(w<=0.||c.z>1.)return 1.;float dz=unpackRGBAToDepth(texture2D(tShadow,c.xy));return mix(1.,step(c.z-0.003,dz),w);}
@@ -2281,7 +2281,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=Math.round((WLD?(isTouch?900:1320):isTo
     float fd=1.0-smoothstep(32.0,85.0,distance(w0.xz,cameraPosition.xz));transformed.y+=h*fd;
     vSh=aSh;vSk=aSk;vSw=sin(ph-aSh*0.35);vCr=h/(A*1.03+0.001);}`).replace('#include <project_vertex>','#include <project_vertex>\n  { vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vW=wpR.xyz; }');
     shd.fragmentShader='uniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[12];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
-      'float oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1.,0.)),f.x),mix(oh(i+vec2(0.,1.)),oh(i+vec2(1.,1.)),f.x),f.y);}\n'+
+      'float oh(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}\nfloat on2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1.,0.)),f.x),mix(oh(i+vec2(0.,1.)),oh(i+vec2(1.,1.)),f.x),f.y);}\n'+
       /* bdot: a field of small soft round specks (one jittered speck per cell, each breathing, a few flaring) for the night glow */
       'float bdot(vec2 bp,float t){vec2 bi=floor(bp),bf=fract(bp);float s=0.0;for(int by=-1;by<=1;by++)for(int bx=-1;bx<=1;bx++){vec2 o=vec2(float(bx),float(by));float h=oh(bi+o);vec2 c=o+0.15+0.7*vec2(oh(bi+o+3.7),oh(bi+o+9.1))-bf;float d=length(c)/(0.2+0.12*h);if(d<1.0){float k=1.0-d*d;k*=k;float tw=0.5+0.5*sin(t*(0.8+1.6*h)+h*40.0);s+=k*(0.25+0.75*tw*tw+step(0.9,h)*pow(max(0.0,sin(t*0.5+h*70.0)),14.0)*3.0);}}return s;}\n'+
       shd.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
@@ -5810,7 +5810,7 @@ function snowify(m){if(!m||snowDone.has(m)||m===waterMat||(m.userData&&m.userDat
     if(sh.vertexShader.indexOf('varying vec3 vSnW;')>=0)return;   /* already snowed inside the wrapped step (forest trees borrow the dither step of a material that is snowed too): twice would not compile */
     sh.vertexShader='varying vec3 vSnW;\nvarying vec3 vSnN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n  vSnW=(modelMatrix*instanceMatrix*vec4(transformed,1.0)).xyz;vSnN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);\n#else\n  vSnW=(modelMatrix*vec4(transformed,1.0)).xyz;vSnN=normalize(mat3(modelMatrix)*objectNormal);\n#endif');
     sh.fragmentShader='uniform float uSnow;\nuniform float uChill;\nuniform vec3 uSnowCol;\nuniform vec3 uFire;\nvarying vec3 vSnW;\nvarying vec3 vSnN;\n'+
-      'float snH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n'+
+      'float snH_(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}float snH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(snH_(i),snH_(i+vec2(1.,0.)),f.x),mix(snH_(i+vec2(0.,1.)),snH_(i+vec2(1.,1.)),f.x),f.y);}\n'+
       sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   if(uSnow>0.002){float up=smoothstep(mix(0.8,-1.1,pow(uSnow,3.0)),mix(0.97,-0.2,pow(uSnow,3.0)),normalize(vSnN).y);
     float nz=snH(vSnW.xz*1.3)*0.6+snH(vSnW.xz*4.1)*0.4;float cover=clamp(uSnow*1.5-0.15+(nz-0.5)*0.55,0.0,1.0);
@@ -8913,7 +8913,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     withGLTF(()=>mLoad('catkit',g=>{g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;RIG[o.name]=o.userData.rig;if(!MAT){const m=o.material;
       MAT=new THREE.MeshPhongMaterial({map:m.map,shininess:4,specular:0x111111,skinning:true});if(MAT.map)MAT.map.encoding=THREE.LinearEncoding;if(m.normalMap&&!/[?&]flatcats/.test(location.search)){MAT.normalMap=m.normalMap;MAT.normalScale.copy(m.normalScale);}}}});
       for(const f of wait.splice(0))try{f();}catch(e){console.warn('cats',e);}},undefined,e=>console.warn('catkit',e)));}
-  const V3=(a)=>new THREE.Vector3(a[0],a[1],a[2]);
+  const V3=(a)=>new THREE.Vector3(a[0],a[1],a[2]),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
   const SP=['s1','s2','s3','s4'],TL=['t0','t1','t2','t3','t4','t5','t6','t7'],LEGS=['fL','fR','rL','rR'];
   function build(name){const r=RIG[name],H=r.H,B={},segs=[],list=[];
     const mk=(n,p,par)=>{const b=new THREE.Bone();b.name=n;b.userData.p=p.clone();if(par){b.position.subVectors(p,par.userData.p);par.add(b);}else b.position.copy(p);B[n]=b;list.push(b);return b;};
@@ -9011,21 +9011,38 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       else{leg('rL',0,0.85,0.9);leg('rR',0.08,0.85,0.9);leg('fL',0.5,0.9,1.0);leg('fR',0.58,0.9,1.0);const f=Math.sin(2*Math.PI*(ph+0.25));SP.forEach(b=>add(b,[0.09*f]));add('neck',[-0.08*f]);add('head',[0.06*f]);}}
     return o;}
   function snap(c){const o={};for(const n in c.B){const r=c.B[n].rotation;o[n]=[r.x,r.y,r.z];}return o;}
-  const CONT=[['fL3',0.025],['fR3',0.025],['rL3',0.025],['rR3',0.025],['fL2',0.04],['fR2',0.04],['rL2',0.05],['rR2',0.05],['hips',0.3],['s2',0.32],['s4',0.3],['head',0.2],['t2',0.05],['t5',0.04],['neck',0.2]];
+  const CONT=[['fL3',0.025],['fR3',0.025],['rL3',0.025],['rR3',0.025],['fL2',0.04],['fR2',0.04],['rL2',0.05],['rR2',0.05],['hips',0.3],['s2',0.32],['s4',0.3],['head',0.2],['neck',0.2]];   /* Dec 22: not the tail: a tail hanging off a log lifted the whole cat */
+  /* ---- Dec 22: what is really under the cat. heightAt already holds the ground, rocks and log seats; placed things and tents are measured by
+     dropping a ray onto the model (perches used to add a guessed seat height on top of the log's own height: cats sat in the air) ---- */
+  const RC=new THREE.Raycaster(),RO=new THREE.Vector3(),RD=new THREE.Vector3(0,-1,0);
+  function rayTop(o,x,z){if(!o)return -1e9;if(o.isLOD&&o.levels[0])o=o.levels[0].object;RO.set(x,(o.getWorldPosition(tmp),tmp.y)+5,z);RC.set(RO,RD);RC.near=0;RC.far=12;const h=RC.intersectObject(o,true);return h.length?h[0].point.y:-1e9;}
+  function surf(c,x,z){let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,(c.y===undefined?y:c.y)+0.3);if(f>y)y=f;}catch(e){}if(c.on){const h=rayTop(c.on,x,z);if(h>y)y=h;}return y;}
+  const under=c=>c.onY!==undefined?c.onY:surf(c,c.x,c.z);
+  function settle(c,dt){   /* height, and the body tilted with the slope, so all four paws reach the ground */
+    if(c.jp){c.y=c.jp.y;c.pt=(c.pt||0)*Math.max(0,1-dt*8);c.rl=(c.rl||0)*Math.max(0,1-dt*8);}
+    else{const still=c.sx===c.x&&c.sz===c.z&&c.syaw===c.yaw&&c.son===c.on;
+      if(!still||(c.sT=(c.sT||0)-dt)<=0){c.sT=0.5;c.sx=c.x;c.sz=c.z;c.syaw=c.yaw;c.son=c.on;const S=c.sY=under(c);let p=0,r=0;
+        if(c.onY===undefined){const l=0.4*c.Lm*c.sc,w=0.07*c.sc,fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),at=(x,z)=>{const h=surf(c,x,z);return Math.abs(h-S)>0.2?S:h;};   /* a paw past an edge just hangs */
+          p=Math.atan2(at(c.x+fx*l,c.z+fz*l)-at(c.x-fx*l,c.z-fz*l),2*l);if(!c.on)r=0.8*Math.atan2(at(c.x+fz*w,c.z-fx*w)-at(c.x-fz*w,c.z+fx*w),2*w);}
+        c.pT=cl(p,-0.6,0.6);c.rT=cl(r,-0.35,0.35);}
+      const d=c.sY-(c.y===undefined?1e9:c.y);c.y=Math.abs(d)>1.5?c.sY:c.y+d*Math.min(1,dt*22);const k=Math.min(1,dt*9);c.pt=(c.pt||0)+(c.pT-(c.pt||0))*k;c.rl=(c.rl||0)+(c.rT-(c.rl||0))*k;}
+    c.g.rotation.order='YXZ';c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(-c.pt,c.yaw,c.rl);}
   function tick(dt){try{life(dt);}catch(e){console.warn('cats life',e);}
     for(const c of L){if(!c.ok)continue;const vis=!(c.life&&c.mode==='away')&&(c.follow||Math.hypot(camera.position.x-c.x,camera.position.z-c.z)<90);c.g.visible=vis;if(!vis)continue;c.t+=dt;const P=POSES[c.pose];
       if(c.flick>0)c.flick-=dt;else if(Math.random()<dt*0.12){c.flick=0.18;c.flickE=Math.random()<0.5?'earL':'earR';}
       {const dy=wrapA(c.yaw-(c.pyaw===undefined?c.yaw:c.pyaw));c.pyaw=c.yaw;c.turn=(c.turn||0)+(dy/Math.max(dt,1e-3)-(c.turn||0))*Math.min(1,dt*6);
         if(c.look){const rel=cl(wrapA(Math.atan2(c.look.x-c.x,c.look.z-c.z)-c.yaw),-1.2,1.2);c.lk=(c.lk||0)+(rel-(c.lk||0))*Math.min(1,dt*4);}else c.lk=(c.lk||0)*Math.max(0,1-dt*2);}
-      const SPD=LAB_.spd||1;if(P.gait){const stride=c.Lm*(P.gait==='run'?1.6:P.gait==='trot'?0.95:0.7)*(c.sc||1),vv=c.life&&c.v>0.03?c.v/(c.sc||1):P.spd*SPD;c.ph=(c.ph+dt*vv/stride)%1;
+      const SPD=LAB_.spd||1;if(P.gait){const stride=c.Lm*(P.gait==='run'?1.6:P.gait==='trot'?0.95:0.7)*(c.sc||1),vv=c.life&&c.v>0.03?c.v/(c.sc||1):P.spd*SPD;c.ph=(c.ph+dt*vv*(c.sc||1)/stride)%1;
         if(c.path){c.pa=(c.pa||0)+dt*SPD*P.spd/c.path.r;const a=c.pa;c.x=c.path.x+Math.cos(a)*c.path.r;c.z=c.path.z+Math.sin(a)*c.path.r;c.yaw=-a;}}
       const T=target(c,P,c.t);c.blend=Math.min(1,c.blend+dt*2.5);const k=c.blend*c.blend*(3-2*c.blend);
       for(const n in c.B){const b=c.B[n],t=T[n]||[0,0,0],f=c.prev&&c.prev[n]||[0,0,0];b.rotation.set(f[0]+(t[0]-f[0])*k,f[1]+(t[1]-f[1])*k,f[2]+(t[2]-f[2])*k);}
       if(c.blend>=1)c.prev=null;
       const pf=P.puff||1;c.B.s2.scale.setScalar(1+(pf-1)*k);c.B.s3.scale.setScalar(1+(pf-1)*k);
-      c.g.position.set(c.x,heightAt(c.x,c.z,'rim')+(c.lift||0),c.z);c.g.rotation.y=c.yaw;c.sm.position.y=0;c.g.updateMatrixWorld(true);
-      let mn=1e9;for(const [bn,r] of CONT){c.B[bn].getWorldPosition(tmp);mn=Math.min(mn,(tmp.y-c.g.position.y)/c.sc-r*c.H);}
+      c.B.t0.rotation.x+=c.tl||0;settle(c,dt);c.sm.position.y=0;c.g.updateMatrixWorld(true);
+      let mn=1e9;for(const [bn,r] of CONT){c.g.worldToLocal(c.B[bn].getWorldPosition(tmp));mn=Math.min(mn,tmp.y-r*c.H);}
       c.sm.position.y=-mn;
+      /* a tail that would go into the ground lifts until it lies on it; off the edge of a log or roof it may hang */
+      {let lo=1e9;for(let i=3;i<8;i++){c.g.worldToLocal(c.B[TL[i]].getWorldPosition(tmp));lo=Math.min(lo,tmp.y-mn);}const hang=(c.on||c.onY!==undefined)&&!c.jp;c.tl=cl((c.tl||0)+(hang||P===POSES.roll||P===POSES.sleep?-2*dt:lo<0.012*c.H?2.5*dt:lo>0.05*c.H?-0.8*dt:0),0,1.6);}
       if(c.em){c.emT-=dt;c.B.head.getWorldPosition(tmp);c.em.position.set(tmp.x,tmp.y+c.H*0.9*c.sc,tmp.z);c.em.material.opacity=Math.min(1,c.emT);if(c.emT<=0){scene.remove(c.em);c.em=null;}}
       if(c.helper)c.helper.updateMatrixWorld(true);}}
   function say(c,k,s){if(!EM[k])return;if(c.em)scene.remove(c.em);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emote(k),transparent:true,depthTest:false}));
@@ -9043,8 +9060,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
   const LIFE=true;   /* Dec 20 h: the Look Lab too */
   const W_={cats:[],wait:0,need:45+Math.random()*30,   /* Dec 20 h: about a minute at camp (user: always around) */born:-1,mate:-1,ff:1,init:false};
   const COATS=['cat_tabby','cat_ginger','cat_black'],KITOF={cat_tabby:'kit_tabby',cat_ginger:'kit_ginger',cat_black:'kit_black'};
-  const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[(Math.random()*a.length)|0];
   /* Dec 20 h: a camp = any campfire (the starter one or one you built) with a tent within 14 m; the cats use the one nearest the
      first cat (or you, before one has come). Cold fires count too: time there counts half. */
   const HF={ok:false,x:0,z:0,lit:false,tx:0,tz:0,tm:null};
@@ -9068,14 +9084,31 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     Object.assign(c,{life:1,kit:name.startsWith('kit'),happy:35,trust:0,comfort:45,hp:100,hunger:50,lift:0,mode:'arrive',mt:40,tx:t[0],tz:t[1],follow:false,tame:false,day:st.day,sub:0},o||{});
     W_.cats.push(c);return c;}
   /* walk toward (x,z) in a gait; true when there (or stopped by water) */
-  function goTo(c,x,z,gait,dt,stopAtWater=true){const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<0.2)return true;
-    const vt=POSES[gait].spd*c.sc*(d<0.6?0.5+d:1);c.v=(c.v||0)+(vt-(c.v||0))*Math.min(1,dt*3);c.vT=0.15;const s_=Math.min(d,c.v*dt),nx=c.x+dx/d*s_,nz=c.z+dz/d*s_;
-    if(stopAtWater&&inWater(nx,nz))return true;if(typeof blocked==='function'&&blocked(nx,nz,0.15,'rim')&&d>1){c.x+=dz/d*s_;c.z-=dx/d*s_;}   /* side-step round a collider */
-    else{c.x=nx;c.z=nz;}c.yaw+=wrapA(Math.atan2(dx,dz)-c.yaw)*Math.min(1,dt*6);setPose(c,gait);return false;}
+  /* Dec 22: a cat only ever moves the way it faces: it turns first (slowing down), steers round what is in the way, and hops up or down where the
+     ground steps. (It used to slide to its target while still turning, and step sideways round obstacles.) */
+  function goTo(c,x,z,gait,dt,stopAtWater=true){const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d<0.2){c.gp=null;return true;}
+    const G=c.gp;if(!G||Math.hypot(G.x-x,G.z-z)>0.6)c.gp={x,z,b:d,t:0};else if(d<G.b-0.1){G.b=d;G.t=0;}else if((G.t+=dt)>5){c.gp=null;return true;}   /* no way through: be content here */
+    const hit=(px,pz)=>typeof blocked==='function'&&blocked(px,pz,0.12,'rim'),inIt=hit(c.x,c.z),here=c.y===undefined?under(c):c.y,l=Math.min(0.42,d);
+    const free=a=>{const px=c.x+Math.sin(a)*l,pz=c.z+Math.cos(a)*l;return !(stopAtWater&&inWater(px,pz))&&(inIt||!hit(px,pz))&&surf(c,px,pz)-here<0.9;};
+    let want=Math.atan2(dx,dz);if(!free(want)){if(d<0.9){c.gp=null;return true;}let f=null;const sd=c.side||(c.side=Math.random()<0.5?1:-1);
+        for(const o of[0.45,0.9,1.35,1.8,2.4]){if(free(want+sd*o)){f=sd*o;break;}if(free(want-sd*o)){f=-sd*o;c.side=-sd;break;}}if(f===null){c.gp=null;return true;}want+=f;}
+    const err=wrapA(want-c.yaw),run=gait==='run',mx=(run?9:gait==='trot'?6.5:4.5)*dt;c.yaw=wrapA(c.yaw+cl(err*Math.min(1,dt*9),-mx,mx));
+    const al=Math.max(0,Math.cos(err)),vt=POSES[gait].spd*c.sc*(d<0.6?0.5+d:1)*(al<0.35?0.06:al*al);c.v=(c.v||0)+(vt-(c.v||0))*Math.min(1,dt*(vt<c.v?8:3));c.vT=0.15;
+    const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw);
+    if(al>0.85&&!c.kit0){const ax=c.x+fx*0.34,az=c.z+fz*0.34,up=surf(c,ax,az)-here;   /* a step up or down: hop */
+      if(up>0.15&&up<0.9&&d>0.6||up<-0.2){const k=up>0?0.5:0.55;jump(c,c.x+fx*k,c.z+fz*k,0,0.38+Math.min(0.2,Math.abs(up)*0.2),null,0.1);return false;}}
+    const s_=Math.min(d,c.v*dt),nx=c.x+fx*s_,nz=c.z+fz*s_;if(stopAtWater&&inWater(nx,nz)){c.gp=null;return true;}
+    if(inIt||!hit(nx,nz)){c.x=nx;c.z=nz;}else c.v=0;setPose(c,al<0.35&&c.v<0.12?'idle_walk':gait);return false;}
   /* things to jump on: the tent ridge, log seats, beds (placed furniture) */
-  function perches(c){const o=[];if(HF.ok){if(!tentH&&HF.tm){const b=new THREE.Box3().setFromObject(HF.tm);tentH=Math.max(0.5,b.max.y-heightAt(HF.tx,HF.tz,'rim')-0.08);}if(tentH)o.push({x:HF.tx,z:HF.tz,h:tentH,k:'tent'});}
-    if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,h:0.42,k:'seat',ax:q.yaw+Math.PI/2});
-    if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(it.k==='bed'&&!it.gone)o.push({x:it.x,z:it.z,h:(it.y-heightAt(it.x,it.z,'rim'))+0.55,k:'bed'});
+  const HOT=/fire|stove|range|lantern|lamp|light|gate|fence|bridge|swing/;
+  function flat(it){if(it.cf!==undefined&&it.cfy===it.y)return it.cf;it.cfy=it.y;it.cf=null;if(HOT.test(it.k))return null;try{const t=rayTop(it.o,it.x,it.z),e=0.12,h=t-it.y;if(h>0.15&&h<1.5&&[[e,0],[-e,0],[0,e],[0,-e]].every(([a,b])=>Math.abs(rayTop(it.o,it.x+a,it.z+b)-t)<0.07)){
+      let r=0.2;while(r<1.4&&[0,1.57,3.14,4.71].some(a=>rayTop(it.o,it.x+Math.cos(a)*r,it.z+Math.sin(a)*r)>it.y+0.1))r+=0.15;it.cf={h,r};}}catch(e){}return it.cf;}
+  /* where a cat stands to touch a thing: just outside its near side */
+  function edgeOf(c,q){const a=Math.atan2(c.x-q.x,c.z-q.z),base=q.y0;let r=0.1;while(r<1.6&&rayTop(q.on,q.x+Math.sin(a)*r,q.z+Math.cos(a)*r)>base+0.08)r+=0.06;r+=0.2*c.sc;return [q.x+Math.sin(a)*r,q.z+Math.cos(a)*r];}
+  function toys(c){const o=[];if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,on:q.me,y0:q.me.position.y});if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(!it.gone&&it.o&&!/fire|stove|range|bridge/.test(it.k))o.push({x:it.x,z:it.z,on:it.o,y0:it.y});return o.filter(q=>Math.hypot(q.x-c.x,q.z-c.z)<9);}
+  function perches(c){const o=[];if(HF.ok){if(!tentH&&HF.tm){const b=new THREE.Box3().setFromObject(HF.tm);tentH=Math.max(0.5,b.max.y-heightAt(HF.tx,HF.tz,'rim')-0.08);}if(tentH)o.push({x:HF.tx,z:HF.tz,h:tentH,k:'tent',on:HF.tm,r:1.1});}
+    if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,h:0.42,k:'seat',ax:q.yaw+Math.PI/2,on:q.me});
+    if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(!it.gone&&it.o&&Math.hypot(it.x-c.x,it.z-c.z)<18){const f=flat(it);if(f)o.push({x:it.x,z:it.z,h:f.h,k:it.k==='bed'?'bed':'top',on:it.o,r:f.r});}   /* Dec 22: any placed thing with a flat top */
     /* window sills (open windows; a cat sits in the gap looking out or in) */
     for(const r of rooms())for(const w of r.win)if(w.open)o.push({x:w.x,z:w.z,h:w.y-heightAt(w.x,w.z,'rim'),k:'sill',face:(w.axis==='x'?0:Math.PI/2)+(Math.random()<0.6?(Math.sign(w.axis==='x'?w.z-(r.z0+r.z1)/2:w.x-(r.x0+r.x1)/2)<0?Math.PI:0):Math.PI*(Math.random()<0.5?1:0))});
     /* anything inside a room needs a way in (open door or window) from where the cat is */
@@ -9094,10 +9127,13 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     if(w.h!==undefined){jump(c,w.x,w.z,w.h,0.5);c.pi++;if(w.sill)c.sillT=0.6;return false;}
     if(c.sillT>0){c.sillT-=dt;setPose(c,'alert_stand');return false;}
     if(goTo(c,w.x,w.z,'trot',dt,false)||Math.hypot(w.x-c.x,w.z-c.z)<0.25)c.pi++;return c.pi>=P.length;}
-  function jump(c,x,z,h,dur){c.jp={x0:c.x,z0:c.z,h0:c.lift||0,x1:x,z1:z,h1:h,t:0,d:dur||0.55,pre:0.28};setPose(c,'stalk');c.yaw=Math.atan2(x-c.x,z-c.z);}   /* crouch, then spring */
-  function jumpTick(c,dt){const j=c.jp;if(j.pre>0){j.pre-=dt;if(j.pre<=0)setPose(c,'run',1);return false;}j.t+=dt;const u=Math.min(1,j.t/j.d);c.x=j.x0+(j.x1-j.x0)*u;c.z=j.z0+(j.z1-j.z0)*u;c.lift=j.h0+(j.h1-j.h0)*u+Math.sin(u*Math.PI)*0.35;
-    if(u>=1){c.jp=null;c.lift=j.h1;setPose(c,'stand',1);}return !c.jp;}
-  const face=(c,x,z,dt)=>{c.yaw+=wrapA(Math.atan2(x-c.x,z-c.z)-c.yaw)*Math.min(1,dt*4);};
+  /* crouch, turn to face it, spring. on: the model it lands on (its real top is measured); h with no model: a sill at that height */
+  function jump(c,x,z,h,dur,on,pre){const y0=c.y===undefined?under(c):c.y,far=Math.hypot(x-c.x,z-c.z);let y1;c.on=null;c.onY=undefined;if(on){c.on=on;y1=surf(c,x,z);c.on=null;}else y1=h>0?heightAt(x,z,'rim')+h:surf(c,x,z);
+    c.jp={x0:c.x,z0:c.z,y0,y:y0,x1:x,z1:z,y1,on:on||null,sill:!on&&h>0,t:0,d:dur||0.55,pre:pre===undefined?0.28:pre,yaw:far>0.05?Math.atan2(x-c.x,z-c.z):c.yaw};if(c.jp.pre>0.15)setPose(c,'stalk');}
+  function jumpTick(c,dt){const j=c.jp;if(j.pre>0){const e=wrapA(j.yaw-c.yaw);c.yaw+=e*Math.min(1,dt*12);if((j.pre-=dt)<=0){if(Math.abs(e)>0.25)j.pre=0.03;else setPose(c,'run',1);}return false;}
+    j.t+=dt;const u=Math.min(1,j.t/j.d);c.x=j.x0+(j.x1-j.x0)*u;c.z=j.z0+(j.z1-j.z0)*u;j.y=j.y0+(j.y1-j.y0)*u+Math.sin(u*Math.PI)*(0.16+0.25*Math.abs(j.y1-j.y0));
+    if(u>=1){c.jp=null;c.y=j.y1;c.on=j.on;c.onY=j.sill?j.y1:undefined;c.lift=j.on||j.sill?0.3:0;setPose(c,'stand',1);}return !c.jp;}
+  const face=(c,x,z,dt)=>{const e=wrapA(Math.atan2(x-c.x,z-c.z)-c.yaw);c.yaw+=cl(e*Math.min(1,dt*4),-3*dt,3*dt);};
   function choose(c,night){const pd=Math.hypot(player.x-c.x,player.z-c.z);
     if(c.kit){const mom=W_.cats.find(m=>!m.kit&&m.hp>0);const sib=W_.cats.find(m=>m!==c&&m.kit);
       if(mom&&(mom.mode==='nap'||night))return ['nap',rnd(20,40)];if(sib&&Math.random()<0.45)return ['kplay',rnd(4,8)];
@@ -9127,8 +9163,9 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     if(m==='nap'){const p=spot(HF.x,HF.z,1.5,2.4);c.tx=p[0];c.tz=p[1];}
     if(m==='fish'){c.tx=shore.x;c.tz=shore.z;}
     if(m==='bird'){c.bird=BIRDS.list.filter(b=>b.mode==='perch'&&b.to).sort((a,b)=>Math.hypot(a.to.x-c.x,a.to.z-c.z)-Math.hypot(b.to.x-c.x,b.to.z-c.z))[0]||null;}
-    if(m==='perch'){let P_=perches(c);if(c.pref){const f=P_.filter(q=>q.k===c.pref);if(f.length)P_=f;c.pref=null;}c.pp=P_.length?pick(P_):null;c.pi=0;if(c.pp){const a=Math.atan2(c.x-c.pp.x,c.z-c.pp.z);c.tx=c.pp.x+Math.sin(a)*0.8;c.tz=c.pp.z+Math.cos(a)*0.8;}else c.mt=0;}
+    if(m==='perch'){let P_=perches(c);if(c.pref){const f=P_.filter(q=>q.k===c.pref);if(f.length)P_=f;c.pref=null;}c.pp=P_.length?pick(P_):null;c.pi=0;if(c.pp){const a=Math.atan2(c.x-c.pp.x,c.z-c.pp.z);const r_=Math.max(0.8,(c.pp.r||0)+0.3);c.tx=c.pp.x+Math.sin(a)*r_;c.tz=c.pp.z+Math.cos(a)*r_;}else c.mt=0;}
     if(m==='zoom'){const p=spot(c.x,c.z,2,6);c.tx=p[0];c.tz=p[1];say(c,'happy',1.5);}
+    c.toy=null;if(m==='play'&&c.y!==undefined&&!(c.lift>0.05)){const T=toys(c);if(T.length&&Math.random()<0.75){c.toy=pick(T);const e=edgeOf(c,c.toy);if(dry(e[0],e[1])){c.tx=e[0];c.tz=e[1];}else c.toy=null;}}
     if(m==='watch'||m==='tag')say(c,'curious',2);
     if(m==='play'||m==='roll'||m==='kplay')say(c,'happy',2);}
   function think(c,dt,night){const pd=Math.hypot(player.x-c.x,player.z-c.z),k=dt*W_.ff;c.mt-=dt;
@@ -9143,7 +9180,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     if(c.gl>0)c.gl-=dt;else{c.gl=rnd(1.5,4);c.look=null;const b=window.BIRDS&&BIRDS.list.find(b=>b.to&&Math.hypot(b.to.x-c.x,b.to.z-c.z)<8);
       if(b)c.look={x:b.to.x,z:b.to.z};else if(pd<7&&Math.random()<0.75)c.look=player;else if(Math.random()<0.5){const a=c.yaw+rnd(-1.2,1.2);c.look={x:c.x+Math.sin(a)*3,z:c.z+Math.cos(a)*3};}}
     if(c.jp){jumpTick(c,dt);return;}
-    if(c.lift>0.05&&(c.mode==='flee'||c.follow)&&c.mode!=='perch'){const p=spot(c.x,c.z,0.8,1.2);jump(c,p[0],p[1],0,0.45);return;}
+    if(c.lift>0.05&&c.mode!=='perch'){const r_=c.pp&&c.pp.r||0.5,p=spot(c.x,c.z,r_+0.3,r_+0.7);jump(c,p[0],p[1],0,0.45);return;}
     /* meters */
     let cf=lit()?0.5:night?-0.7:-0.05;if(lit()&&Math.hypot(HF.x-c.x,HF.z-c.z)<5)cf+=0.4;if(c.mode==='flee')cf-=1;if(c.follow)cf=0.3;
     c.hunger=cl(c.hunger-0.04*k,0,100);if(c.hunger<20)cf-=0.3;if(c.hunger<25&&Math.random()<dt*0.04)say(c,'fish',2.5);   /* hungry: thinks of fish */
@@ -9176,9 +9213,9 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
         else if(c.sub===3){if((c.st-=dt)<=0){if(Math.random()<0.55){say(c,'fish',3);c.sub=4;c.st=6;c.happy=Math.min(100,c.happy+12);c.hunger=100;}else{say(c,'mad',1.5);c.sub=1;c.st=rnd(4,8);}}}
         else if(c.sub===4){setPose(c,'eat');if((c.st-=dt)<=0)c.mt=0;}break;
       case 'bird':{const b=c.bird;if(!b||b.mode!=='perch'||!b.to){c.mt=0;break;}const d=Math.hypot(b.to.x-c.x,b.to.z-c.z);
-        if(c.sub===0){if(d>1.6)goTo(c,b.to.x,b.to.z,'stalk',dt);else{c.sub=1;b.leaveAt=0;b.t=1e9;const u=Math.min(1,1.2/d);jump(c,c.x+(b.to.x-c.x)*u,c.z+(b.to.z-c.z)*u,0,0.5);c.jp.h0=0;}}   /* leap at it; it takes off */
+        if(c.sub===0){if(d>1.6)goTo(c,b.to.x,b.to.z,'stalk',dt);else{c.sub=1;b.leaveAt=0;b.t=1e9;const u=Math.min(1,1.2/d);jump(c,c.x+(b.to.x-c.x)*u,c.z+(b.to.z-c.z)*u,0,0.5);}}   /* leap at it; it takes off */
         else{const got=Math.random()<0.2;say(c,got?'happy':'curious',2);c.happy=Math.min(100,c.happy+4);if(got)c.hunger=Math.min(100,c.hunger+40);begin(c,'sit',4);}break;}
-      case 'play':setPose(c,((c.mt*1.5)|0)%2?'reach':'swipe');break;
+      case 'play':if(c.toy&&c.sub===0){c.mt=Math.max(c.mt,3);if(goTo(c,c.tx,c.tz,'trot',dt))c.sub=1;break;}if(c.toy)face(c,c.toy.x,c.toy.z,dt*2);setPose(c,((c.mt*1.5)|0)%2?'reach':'swipe');break;   /* Dec 22: walks up to a log, chest or chair and bats at it */
       case 'watch':case 'tag':{const pp=player,dx=c.x-pp.x,dz=c.z-pp.z,d=Math.hypot(dx,dz)||1,want=c.mode==='tag'?2.8:2.1;   /* curious: comes over, sits and watches you, or trails you round camp */
         if(!c.tame&&Math.hypot(pp.x-HF.x,pp.z-HF.z)>35){c.mt=0;break;}
         if(d>want+0.8){goTo(c,pp.x+dx/d*want,pp.z+dz/d*want,d>7?'trot':c.mode==='tag'?'alert_walk':'idle_walk',dt);}
@@ -9189,14 +9226,14 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
         else{if(!c.hpz)c.hpz=pick(['swipe','reach','stalk']);setPose(c,c.hpz);if((c.st-=dt)<=0){c.sub=0;c.hpz=null;}}break;}
       case 'zoom':if(goTo(c,c.tx,c.tz,c.zg||'run',dt)){const p=spot(c.x,c.z,2,7);c.tx=p[0];c.tz=p[1];c.zg=Math.random()<0.35?'trot':'run';if(Math.random()<0.25){const a=c.yaw+rnd(-0.8,0.8);jump(c,c.x+Math.sin(a)*1.1,c.z+Math.cos(a)*1.1,0,0.42);}}break;
       case 'perch':{const P_=c.pp;if(!P_){c.mt=0;break;}
-        if(c.sub===0){if(P_.via&&c.pi<P_.via.length){if(pathStep(c,P_.via,dt)){c.tx=c.x;c.tz=c.z;}break;}if(goTo(c,c.tx,c.tz,'trot',dt)||Math.hypot(c.tx-c.x,c.tz-c.z)<0.3){c.sub=1;jump(c,P_.x,P_.z,P_.h,0.6);}}
-        else if(c.sub===1){c.sub=2;c.st=0;c.lg=null;if(P_.face!==undefined)c.yaw=P_.face;if(P_.ax!==undefined)c.yaw=P_.ax+(Math.random()<0.5?0:Math.PI);}
+        if(c.sub===0){if(P_.via&&c.pi<P_.via.length){if(pathStep(c,P_.via,dt)){c.tx=c.x;c.tz=c.z;}break;}if(goTo(c,c.tx,c.tz,'trot',dt)||Math.hypot(c.tx-c.x,c.tz-c.z)<0.3){c.sub=1;jump(c,P_.x,P_.z,P_.h,0.6,P_.on);}}
+        else if(c.sub===1){c.sub=2;c.st=0;c.lg=null;if(P_.face!==undefined)c.yaw=P_.face;if(P_.ax!==undefined)c.yg=Math.abs(wrapA(P_.ax-c.yaw))<1.57?P_.ax:P_.ax+Math.PI;}
         else if(P_.ax!==undefined&&!night){   /* on a log (rigging sheet: log traverse, hunting crouch, perch): walk it end to end, crouch and stalk, loaf, sit, all lined up with the log */
-          c.st+=dt;if(!c.lg||c.lg.t<=0){c.lg={m:pick(['walk','walk','stalk','loaf','idle_sit','perch','alert_sit']),t:rnd(2.5,5)};if(Math.random()<0.5)c.yaw+=Math.PI;}c.lg.t-=dt;
-          if(c.lg.m==='walk'){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),off=(c.x-P_.x)*fx+(c.z-P_.z)*fz;if(off>0.55){c.yaw+=Math.PI;}c.x+=Math.sin(c.yaw)*0.28*dt;c.z+=Math.cos(c.yaw)*0.28*dt;c.v=0.28;c.vT=0.2;setPose(c,'log');}
+          c.st+=dt;if(!c.lg||c.lg.t<=0){c.lg={m:pick(['walk','walk','stalk','loaf','idle_sit','perch','alert_sit']),t:rnd(2.5,5)};if(Math.random()<0.3)c.yg+=Math.PI;}c.lg.t-=dt;const ye=wrapA(c.yg-c.yaw);c.yaw+=cl(ye*Math.min(1,dt*5),-3.5*dt,3.5*dt);
+          if(Math.abs(ye)>0.3)setPose(c,'log');else if(c.lg.m==='walk'){const fx=Math.sin(c.yaw),fz=Math.cos(c.yaw),off=(c.x-P_.x)*fx+(c.z-P_.z)*fz;if(off>0.5)c.yg+=Math.PI;const v_=off>0.5?0:0.28*dt;c.x+=Math.sin(c.yg)*v_;c.z+=Math.cos(c.yg)*v_;c.v=0.28;c.vT=0.2;setPose(c,'log');}
           else{const ax=P_.ax,ox=c.x-P_.x,oz=c.z-P_.z,al=ox*Math.sin(ax)+oz*Math.cos(ax);c.x=P_.x+Math.sin(ax)*al;c.z=P_.z+Math.cos(ax)*al;setPose(c,c.lg.m);if(c.lg.m==='stalk'&&Math.random()<dt*0.3)say(c,'curious',1.5);}
           if(c.mt<=0.6){const p=spot(P_.x,P_.z,0.8,1.2);jump(c,p[0],p[1],0,0.5);c.mt=0;}}
-        else{c.st+=dt;setPose(c,c.st<4?'loaf':night||P_.k==='bed'?'sleep':P_.k==='sill'?(c.st%16<9?'loaf':c.st%16<13?'alert_sit':'idle_sit'):(c.st%20<12?'loaf':(P_.k==='tent'?'perch':'idle_sit')));if(c.mt<=0.6){let p=spot(P_.x,P_.z,0.8,1.2);if(P_.k==='sill'){const a=P_.face+(Math.random()<0.5?0:Math.PI);p=[P_.x+Math.sin(a)*0.8,P_.z+Math.cos(a)*0.8];}else{const r=roomOf(P_.x,P_.z);if(r){for(let i=0;i<10&&!inR(r,p[0],p[1]);i++)p=spot(P_.x,P_.z,0.5,1);if(!inR(r,p[0],p[1]))p=[(r.x0+r.x1)/2,(r.z0+r.z1)/2];}}jump(c,p[0],p[1],0,0.5);c.mt=0;}}
+        else{c.st+=dt;setPose(c,c.st<4?'loaf':night||P_.k==='bed'?'sleep':P_.k==='sill'?(c.st%16<9?'loaf':c.st%16<13?'alert_sit':'idle_sit'):(c.st%20<12?'loaf':(P_.k==='tent'?'perch':'idle_sit')));if(c.mt<=0.6){let p=spot(P_.x,P_.z,(P_.r||0.5)+0.3,(P_.r||0.5)+0.7);if(P_.k==='sill'){const a=P_.face+(Math.random()<0.5?0:Math.PI);p=[P_.x+Math.sin(a)*0.8,P_.z+Math.cos(a)*0.8];}else{const r=roomOf(P_.x,P_.z);if(r){for(let i=0;i<10&&!inR(r,p[0],p[1]);i++)p=spot(P_.x,P_.z,0.5,1);if(!inR(r,p[0],p[1]))p=[(r.x0+r.x1)/2,(r.z0+r.z1)/2];}}jump(c,p[0],p[1],0,0.5);c.mt=0;}}
         break;}
       case 'cuddle':{const pp=player,sx=pp.x+Math.cos((pp.rot||0))*0.55,sz=pp.z-Math.sin((pp.rot||0))*0.55;if(!((pp.sitK||0)>0.5||(pp.lieK||0)>0.5)){c.mt=0;break;}
         if(c.sub===0){if(goTo(c,sx,sz,'walk',dt)||Math.hypot(sx-c.x,sz-c.z)<0.25){c.sub=1;c.st=0;say(c,'happy',2.5);}}
@@ -10274,7 +10311,8 @@ SKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(100,40,24),new THREE.ShaderMate
  vertexShader:`varying vec3 vDir;void main(){vec4 wp=modelMatrix*vec4(position,1.);vDir=wp.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*wp;gl_Position.z=gl_Position.w*0.99999;}`,
  fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform mat3 uSkyR;uniform vec3 uGp,uGc;uniform sampler2D uStars,uMWT;uniform float uMWTk,uCum;varying vec3 vDir;
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+/* Dec 22: whole-number hash. The old one (fract(sin(..)*43758)) rounds differently on each side of a noise cell on phone chips: hard straight cuts through the clouds */
+float h2(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 /* northern lights: curtains low over the north (-z) and south horizons, green at the foot, teal, then violet up high;
@@ -11299,7 +11337,7 @@ const GR=(()=>{
     uBright:{value:1},uLife:{value:1},uTrans:{value:0.5},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uSnowG:SNOWU.uSnow};
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
   mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
-    sh.vertexShader='uniform float uT,uR,uSnowG,uLife;varying float vLive;float gSnH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;attribute vec3 aG;varying float vH;varying vec4 vI;varying vec3 vGW;varying vec3 vG;varying float vFar;\n'+
+    sh.vertexShader='uniform float uT,uR,uSnowG,uLife;varying float vLive;float gSnH_(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}float gSnH(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gSnH_(i),gSnH_(i+vec2(1.,0.)),f.x),mix(gSnH_(i+vec2(0.,1.)),gSnH_(i+vec2(1.,1.)),f.x),f.y);}uniform vec3 uWind,uCam;uniform vec4 uPush[8];attribute float aH;attribute vec4 aI;attribute vec3 aG;varying float vH;varying vec4 vI;varying vec3 vGW;varying vec3 vG;varying float vFar;\n'+
       sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=vec3(position);
   vec3 gB=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float gFd=1.-smoothstep(uR*.72,uR,distance(gB.xz,uCam.xz));
   float gNz=gSnH(gB.xz*1.3)*.6+gSnH(gB.xz*4.1)*.4,gCov=clamp(uSnowG*1.5-.15+(gNz-.5)*.55,0.,1.);   /* the same snow patches as on the ground */
@@ -11453,12 +11491,30 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
       out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z,tn]);}   /* Dec 21 m: tinted by the ground under them (they were dark grey everywhere: the black specks) */
     return out;}
   let extra=null;
-  function clear(){cells.clear();dirty=true;}
+  /* Dec 22: on phones pebbles, tufts and flowers came out black (three's per-instance colour on that chip). There each 6 m cell is one plain
+     mesh with the colour in its corners, the way the beehives are drawn. ?dressinst: the old way, ?dressmesh: this way on a computer */
+  const PLAIN=(isTouch||/[?&]dressmesh/.test(location.search))&&!/[?&]dressinst/.test(location.search),PM=new Map();
+  function plain(L){const g3=[],V=new THREE.Vector3(),nm=new THREE.Matrix3();let n=0,ni=0;
+    for(const e of L){const m=IM[e[0]];if(!m||(snowy&&e[0].startsWith('flower_')))continue;const g=m.geometry;g3.push([g,e]);n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;}
+    if(!n)return null;const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),I=n>65535?new Uint32Array(ni):new Uint16Array(ni);let o=0,w=0;
+    for(const[g,e]of g3){const a=g.attributes,c=a.position.count,t=e[4]||[1,1,1],K=a.color,k_=K&&K.normalized?(K.array instanceof Uint8Array?1/255:1/65535):1;nm.getNormalMatrix(e[1]);
+      for(let i=0;i<c;i++){const j=(o+i)*3;V.fromBufferAttribute(a.position,i).applyMatrix4(e[1]).toArray(P,j);V.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize().toArray(N,j);
+        C[j]=Math.min(1,(K?K.getX(i)*k_:1)*t[0]);C[j+1]=Math.min(1,(K?K.getY(i)*k_:1)*t[1]);C[j+2]=Math.min(1,(K?K.getZ(i)*k_:1)*t[2]);}
+      const ix=g.index,q=ix?ix.count:c;for(let i=0;i<q;i++)I[w++]=o+(ix?ix.getX(i):i);o+=c;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setIndex(new THREE.BufferAttribute(I,1));
+    const me=new THREE.Mesh(g,Object.values(IM)[0].material);me.receiveShadow=true;scene.add(me);return me;}
+  function plainDrop(k){const m=PM.get(k);if(m){scene.remove(m);m.geometry.dispose();}PM.delete(k);}
+  function plainTick(){for(const k in IM)IM[k].visible=false;if(!Object.keys(IM).length)return;
+    for(const k of[...PM.keys()])if(!cells.has(k))plainDrop(k);
+    for(const[k,L]of cells){const[i,j]=k.split(',').map(Number),d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);
+      if(d<R+CELL*0.5){if(!PM.has(k))PM.set(k,plain(L));const m=PM.get(k);if(m)m.visible=true;}else if(PM.has(k)){if(d>R*1.8)plainDrop(k);else{const m=PM.get(k);if(m)m.visible=false;}}}}
+  function clear(){cells.clear();for(const k of[...PM.keys()])plainDrop(k);dirty=true;}
   function tick(dt){if((acc-=dt)>0)return;acc=0.15;const pi=Math.floor(player.x/CELL),pj=Math.floor(player.z/CELL),K=Math.ceil(R/CELL);const want=[];
     for(let j=pj-K;j<=pj+K;j++)for(let i=pi-K;i<=pi+K;i++){const d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);if(d<R+CELL&&!cells.has(i+','+j))want.push([d,i,j]);}
     if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of want.slice(0,cells.size?3:30)){window.__noDeck=true;try{cells.set(i+','+j,build(i,j));}finally{window.__noDeck=false;}}dirty=true;}
-    {const sn=(st.snow||0)>0.3;if(sn!==snowy){snowy=sn;dirty=true;}}if(!dirty&&hyp(player.x-lx,player.z-lz)<2)return;dirty=false;lx=player.x;lz=player.z;
+    {const sn=(st.snow||0)>0.3;if(sn!==snowy){snowy=sn;dirty=true;for(const k of[...PM.keys()])plainDrop(k);}}if(!dirty&&hyp(player.x-lx,player.z-lz)<2)return;dirty=false;lx=player.x;lz=player.z;
     if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z)>R*2)cells.delete(k);}
+    if(PLAIN){plainTick();return;}
     for(const k in IM)IM[k].count=0;
     for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN||(snowy&&e[0].startsWith('flower_')))continue;const d=hyp(e[2]-player.x,e[3]-player.z);if(d>R)continue;
       if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);const t_=e[4];c_.setRGB(t_?t_[0]:1,t_?t_[1]:1,t_?t_[2]:1);m.setColorAt(m.count-1,c_);}   /* the last quarter grows in as you come closer */
@@ -11467,7 +11523,7 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
   addKit('farmkit',/^flower_/);const FK=['flower_daisy','flower_gold','flower_poppy','flower_blue','flower_lupine'];
   extra=(x,z,h,sl,kd,r1,r2,r3,rr)=>{if(kd!==0||sl>0.45||(WORLD_&&WORLD_.snowY&&h>WORLD_.snowY(x,z)-3))return null;const p=noise(x*0.55+31,z*0.55-17)+0.35*noise(z*1.7,x*1.7);if(p<0.55||r1>0.1+0.3*Math.min(1,(p-0.55)*1.6))return null;
     const w=Math.floor((noise(x*0.21-9,z*0.21+5)+1.5)*1.9+(r2<0.22?1:0));return [FK[((w%5)+5)%5],1.15+0.5*r3];};
-  return {tick,clear,cells,IM,kind,addKit,setExtra:f=>{extra=f;clear();}};})();
+  return {tick,clear,cells,IM,PM,kind,addKit,setExtra:f=>{extra=f;clear();}};})();
 /* Dec 21 g: plank floor in every closed cabin room (covers grass, rocks and the ground texture inside): floorkit's two 1.2 m plank tiles,
    stretched a little so whole tiles fill the room, boards along the longer side. yAt: floor height, so you, rugs and furniture stand on it.
    ?nofloor: off */
