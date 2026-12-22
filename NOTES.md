@@ -606,3 +606,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Map: opens any time, black until explored (walk 9 m, camp 30 m, drone most), saved per slot incl. on page close; names and trails hidden until seen. New game wipes it.
 - Drone: DRONE.html = card at the top of the inventory, picture models/icons/drone_hero.png (tools/blender/drone_hero.py), Fly / Put down / Pack up / Return home.
 - Snow: grass tufts hide under snow (probable cause of the black specks; never reproduced).
+
+## Dec 21 l - thin rays, calmer daylight, phone black specks, tap to use, inventory order
+- Thin rays (postMat): streaks as a pattern of the angle round the sun, gated by "air part lit, part shaded" so they start at trees; wide leaf-gap beams have the same kind of gate. Star spikes removed from night lights (soft halo stays).
+- Daylight: haze 16% darker by day, U.soft shoulder keeps bright parts coloured instead of white (night untouched), shafts halved at high sun.
+- Black specks (phones): pow(0,0) = NaN in three's BlinnPhong when shininess is 0. ShaderChunk.bsdfs patched right before the renderer. ?nanpow shows the fault on a desktop. DRESS no longer puts gravel on bridges.
+- TAP: tap / click any `inter` thing: used if in reach, else the hiker walks over (12 m, trees 6 m; steering cancels; stops at water and drops). Hover names it (mouse). Prompt pill is clickable. Settings button "Tap things to use them" (plw-tapuse). Hold the scene to reel a fish.
+- Inventory: opened crate / van first (Take everything, Put everything in, per item), then carried, bundle/split, supplies, weapons, camp, drone last. Side-by-side crates open the one you picked.
