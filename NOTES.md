@@ -692,3 +692,14 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - PAPERFOLD(mat,k,tint): groups surface directions into flat planes. On cliffkit (0.85) and campkit (0.6); subtle. Tried on the van, ready-made cabin and wolves: next to no visible
   difference (their look is in the textures; wolves are flat-shaded already), so left alone. Real folds there would need new models.
 - A camp tree between you and the camera dissolves (dither) instead of turning into see-through layers.
+
+## Dec 22 h: paper van, smooth trails, fire ring fixes
+- PAPERVAN: `models/papervan.glb` (built by `tools/blender/papervan.py`, bpy) replaces the old van: `vanPaper()`; `?oldvan` = old one, also the fallback.
+  Lamps are part of the body (4-texel emissive map via uv.x), windows glow at night (`VAN.win`, vertex colours: windscreen fainter), wheels are `WHEELS.sets.van`.
+- Tail glow sprites (all cars) only show from behind (fade by view angle), so they no longer hang in the air beside the car.
+- INDOOR LIGHT: the dark box now ends at the roof's slope (`D[11]` = slope, sign = ridge axis; top = roofY-0.2). Before, the roof's own top side fell inside the box: black patches.
+- RING: the fire ring tilts up to 0.5 rad with the ground, the flame sits in the middle of the tilted ring; Use at a lit ring or stove cooks a fish first when you carry one
+  (below 15 % fuel wood comes first).
+- TRAILMAP: the world ground is painted without paths (`W_.noTrail`), distances to trails/roads go into one texture (r 0..4 m, g 0..8 m) and the ground shader draws the dirt with
+  soft ragged edges. `?blocktrails` = old way.
+- Pebbles (kits with plain vertex colours) get at least the sky's share of light (`AMBK`): on the user's phone they went black in shade. Not reproducible on desktop.
