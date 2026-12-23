@@ -682,3 +682,13 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - PLANTAUT: bushes and ferns take one autumn colour each (per-plant `aSd`), flowers and wood keep theirs. Grass: drifts of straw and amber (`vAu`).
 - Fallen leaves (DRESS `leaves_0..4`): under every autumn tree in its own colour (`leafAt` = the shader's palette in JS), drifts by the trunk, none in snow. ?noleaves: off.
 - Load, touch mode: camp 4.6M triangles (was 7.6M), open 3.8M (5.3M), deep forest 5.4M (4.3M).
+
+## Dec 22 g: light and dark in cabins; paper folds on rocks
+- INDOOR LIGHT (`DARKR`, `DARKT`, patched into three's `lights_fragment_begin`, so every Phong / Standard material has it): inside a roofed room sun, moon, fires, car lights and lamps only
+  arrive through windows and open doors. `dkIn` = inside, `dkThru` = where the ray crosses the wall, looked up in one shared picture of the four walls (`darkRoom` repaints it when something
+  changes). Ambient light: 0.5 by day, 0.38 at night, plus what seeps in per opening (`dkSky`). Surfaces are tested a step off along their normal, so outer wall faces stay outside. ?litrooms: off.
+- Openings: player cabins from S.openings (`refuge().op`), ready-made buildings from `OPEN_` (by eye from the models). Closed door lets 3% through, closed shutter none.
+- The van's beam cone, the glow slots and the warm sun tint also stop at the walls.
+- PAPERFOLD(mat,k,tint): groups surface directions into flat planes. On cliffkit (0.85) and campkit (0.6); subtle. Tried on the van, ready-made cabin and wolves: next to no visible
+  difference (their look is in the textures; wolves are flat-shaded already), so left alone. Real folds there would need new models.
+- A camp tree between you and the camera dissolves (dither) instead of turning into see-through layers.
