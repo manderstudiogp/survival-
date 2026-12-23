@@ -671,3 +671,14 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   and shading stay. Bark / leaf split = `aCr` per geometry (crown height measured from the model; 0 = frosted / dead: untouched). `userData.aut` marks the materials. ?noautumn: old colours.
 - The last plain faceted ball trees (half the camp's autumn trees, the "art" groves) are kit trees now. ?balltrees: keep them.
 - Agreed tree list still open: softer fuller leaves with light through them, more shapes per kind, matching near / far versions, layered wind.
+
+## Dec 22 f: the paper look is the look; broadleaf trees; autumn on the ground
+- User adores the `?paper` build: folds are on for everyone (`?nopaper`: off). Same colours everywhere now.
+- LEAFKIT (`tools/blender/leafkit.py`, runs here with the bpy module): maple, oak, birch, birch_twin, young, elder, each + `_far`; `models/leafkit.glb`, 8-view pictures in `models/leafimp.webp`.
+  uv.x marks leaf / brown bark / birch bark, turned into `aCr` -1 / 100 / 101 at load. `leafPick` chooses by height; 6 of 7 autumn trees are these. TKIT waits for both packs (12 s, then without).
+- AUTUMN shader: leaves glow with the sun behind them (`uLD`,`uLC` from the grass's sun), shaded sides lifted, colours kept under the point where full sun washes them out.
+- Every kit tree gets its own width, height and lean (`place`). Wind: trunk + boughs + leaf tips (TREESWAY).
+- Soft swap between tree versions: `aFd` per instance, `setV` / `fade` in WTREES (0.5 s dissolve; jumps over 12 m switch at once). ?nofade: off.
+- PLANTAUT: bushes and ferns take one autumn colour each (per-plant `aSd`), flowers and wood keep theirs. Grass: drifts of straw and amber (`vAu`).
+- Fallen leaves (DRESS `leaves_0..4`): under every autumn tree in its own colour (`leafAt` = the shader's palette in JS), drifts by the trunk, none in snow. ?noleaves: off.
+- Load, touch mode: camp 4.6M triangles (was 7.6M), open 3.8M (5.3M), deep forest 5.4M (4.3M).
