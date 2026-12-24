@@ -720,3 +720,8 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   (one replaces the town houses' own light; LMP.town). FLOORS must not re-seat them.
 - HEADL: L key / Actions > Light: flashlight, torch in hand, off. -1 = as before (on by itself at night). Saved as `headl`.
 - Path/meadow clutter (pathkit, farmkit) is MeshLambert now (?phongdress = old): on the user's phone the Phong version stayed black in shade and by fires. Not reproduced on desktop.
+
+## Dec 23 c: animals rebuilt from the originals
+- `models/animalkit.*`: wolf, bear, stag re-baked from the owner's GLBs (12-14k tris, one shared colour + normal sheet). Tools: tools/blender/animin.py -> catdump -> hi3d_rebake2 -> animpack.py.
+- index.html, just before `chillTick`: swaps the skin on every CH3D wolf/bear/deer, same rigs and clips. One geometry per kind; does = stag without antlers (stumps pressed flat). `LIFT` = coat brightness per kind. `?oldanimals` = old ones.
+- Off-screen animals are now culled; shadows only within 45 m. Birds not redone yet.

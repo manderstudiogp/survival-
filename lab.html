@@ -5137,7 +5137,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -5994,6 +5994,22 @@ function setChar(i){if(!HIKER3D)return;const C=HIKER3D,R=C.rig;if(CHAR.sm){R.roo
     CHAR.sm=KIT.reskin(C,g,m);if(par)par.add(R.root);CHAR.cur=i;try{localStorage.setItem('plw-char2',String(i));}catch(e){}});}
 /* Dec 17: the textured Hi3D lumberjack (models/hiker2.json) is the default player; ?oldhiker keeps the paper-craft one */
 setTimeout(function rc(){if(!HIKER3D)return setTimeout(rc,1500);let v=/oldhiker/.test(location.search)?-1:10;try{const sv=localStorage.getItem('plw-char2');if(sv!==null)v=+sv;}catch(e){}if(v>=0)setChar(v);},1500);
+/* Dec 23 c: ANIMALS. Wolves, bears and deer rebuilt from the owner's originals (animalkit: real fur and faces), put on the skeletons they already had, so every clip still
+   works. One shape per kind is shared by all of them; does are the stag without antlers. ?oldanimals: the old ones */
+if(!/[?&]oldanimals/.test(location.search))setTimeout(function go(){const E=CH3D.filter(e=>/^(wolf|bear|deer)$/.test(e.kind)&&e.C&&e.C.sm);if(!E.length)return setTimeout(go,1200);
+  packLoad('animalkit',(A,M)=>{const m0=Object.values(M||{}).find(m=>m&&m.map);if(!m0||!A.wolf)return;m0.map.encoding=THREE.LinearEncoding;m0.map.anisotropy=4;m0.map.needsUpdate=true;
+    const mat=new THREE.MeshPhongMaterial({map:m0.map,skinning:true,shininess:0,specular:0});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}
+    const MT={},LIFT={wolf:1.4,bear:1.15,stag:1.2,doe:1.2};for(const k in LIFT){MT[k]=mat.clone();MT[k].color.setScalar(LIFT[k]);}   /* dark coats lifted so fur and faces still read in the shade */
+    const J=window.PLW_MODELS||{},G={},kindOf=e=>e.kind==='deer'?(e.a.dk==='stag'?'stag':'doe'):e.kind;
+    for(const e of E)try{const k=kindOf(e),C=e.C,R=C.rig,old=C.sm,par=R.root.parent;
+      if(!G[k]){const J_=J[k==='wolf'?'Wolf':k==='bear'?'Bear':'Stag'];C.fit=C.fit||(J_&&J_.fit);let g=A[k==='doe'?'stag':k];if(k==='doe'){g=g.clone();const P=g.attributes.position,I=g.index.array,top=(J_&&J_.fit&&J_.fit.head?J_.fit.head[1]:1.15)+0.155,O=[],cap=top-0.05;for(let i=0;i<I.length;i+=3)if(!(P.getY(I[i])>top&&P.getY(I[i+1])>top&&P.getY(I[i+2])>top))O.push(I[i],I[i+1],I[i+2]);g.setIndex(O);
+        for(let i=0;i<P.count;i++){const y=P.getY(i),x=Math.abs(P.getX(i));if(y>cap&&(x<0.2||y>top+0.06))P.setY(i,cap+(Math.min(y,top)-cap)*0.2);}}   /* antler stumps pressed flat onto the head; the ears stand further out */
+        if(par)par.remove(R.root);const sm=KIT.reskin(C,g,MT[k]);if(par)par.add(R.root);g.computeBoundingSphere();g.boundingSphere.radius*=1.7;G[k]=g;C.sm=sm;}
+      else{const sm=new THREE.SkinnedMesh(G[k],MT[k]);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;R.root.add(sm);sm.bind(old.skeleton,old.bindMatrix);C.sm=sm;}
+      C.sm.visible=old.visible;C.sm.frustumCulled=true;e.old3=old.geometry.index?old.geometry.index.count/3:old.geometry.attributes.position.count/3;R.root.remove(old);old.geometry.dispose();}catch(err){console.warn('animal',e.kind,err);}
+    /* off screen they are not drawn (the old ones always were); far ones drop their shadow */
+    setInterval(()=>{for(const e of E){const p=e.a;if(p&&e.C.sm)e.C.sm.castShadow=hyp(p.x-player.x,p.z-player.z)<45;}},900);
+    console.log('Animals: '+Object.keys(G).join(', ')+' from the originals, '+E.length+' of them');});},1500);
 function chillTick(dt){if((chillMarkT-=dt)<=0){chillMarkT=2;player.g.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.userData&&!m.userData.hikerSnow){m.userData.hikerSnow=1;m.needsUpdate=true;}});}
   const AF=typeof activeFire==='function'?activeFire():null,warm=(AF&&AF.fuel>0&&hyp(player.x-AF.x,player.z-AF.z)<3.5)||(typeof IND!=='undefined'&&IND.in)||(car&&car.occupied);
   const cw=Math.min(1,Math.max(0,(55-st.warmth)/43)),tgt=warm?0:cw*cw*(3-2*cw),u=SNOWU.uChill;u.value+=(tgt-u.value)*Math.min(1,dt*(tgt>u.value?0.035:0.7));}
