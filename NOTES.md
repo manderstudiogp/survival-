@@ -711,3 +711,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `models/stonekit.glb`: the 8 stones at 320 / 70 (`_far`) triangles, vertex colours, 0.6 m wide. Not used yet (stepping stones).
 - `models/lampkit.glb` + `_color.jpg`, `_normal.jpg`: lamp_oil, lamp_sconce, lamp_shelf, lamp_candelabra, lamp_post, lamp_torch, lamp_string, lamp_beam (+ `_far`), real size in metres, upright, feet at y=0,
   sconce's back at z=0. Mesh extras.lights = where flames/glass are (rough). NOT loaded by the game yet: no build menu entries, no light. Made by sheetsplit -> lampsplit -> hi3d_rebake2 -> lamppack.
+
+## Dec 23 b: one Make menu, lamps you can place, light key, clutter lit another way
+- MAKE menu (`#bm`, G, dock "Make & build", old Craft and Build entries): crafting recipes (group r) and everything buildable in six tabs by need: Survive, Cabin, Light, Furniture, Outdoors, Fix & remove.
+  "Next up" bar suggests the next needed thing (nextUp()). `makeMenu('light')` opens a tab. craftHTML is no longer shown.
+- LMP (before PLACE): lamps `lamp_*` from lampkit. aim() casts a ray (mouse/finger/crosshair, else ahead of the hiker) at nearby meshes; cabin walls snap to the axis and keep the lamp under the wall top.
+  it.hv (saved in slot 6): 0 stands, 1 wall, 2 hangs from a cabin ceiling, 3 your cabin's wall (LMP.check() returns it when the wall goes). Always lit: glow points + 2 shared PointLights
+  (one replaces the town houses' own light; LMP.town). FLOORS must not re-seat them.
+- HEADL: L key / Actions > Light: flashlight, torch in hand, off. -1 = as before (on by itself at night). Saved as `headl`.
+- Path/meadow clutter (pathkit, farmkit) is MeshLambert now (?phongdress = old): on the user's phone the Phong version stayed black in shade and by fires. Not reproduced on desktop.

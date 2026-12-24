@@ -5137,7 +5137,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -7541,10 +7541,10 @@ function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q
   if(k.A)cb(k.A,k.M);else k.q.push(cb);}
 const KITMAT={};
 const AMBK={value:new THREE.Color(0.4,0.4,0.4)};
-function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(/^(path|floor|farm)kit$/.test(name)){const m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0,side:THREE.DoubleSide});if(name==='floorkit')m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
+function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(/^(path|floor|farm)kit$/.test(name)){const m=name==='floorkit'||/[?&]phongdress/.test(location.search)?new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});   /* Dec 23 b: on the user's phone only the sun lit these pieces; in shade and by fires they stayed black whatever the floor below did. Lambert is lit in the vertex shader: another road through the chip */if(name==='floorkit')m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
     /* Dec 22 i: on the user's phone pebbles went black wherever the sun didn't reach them: whatever the chip makes of their light, they get at least the sky's share */
-    if(name!=='floorkit'){sh.uniforms.uAmbK=AMBK;sh.fragmentShader='uniform vec3 uAmbK;\n'+sh.fragmentShader.replace('#include <envmap_fragment>','{vec3 am=diffuseColor.rgb*uAmbK;outgoingLight=vec3(outgoingLight.r>am.r?outgoingLight.r:am.r,outgoingLight.g>am.g?outgoingLight.g:am.g,outgoingLight.b>am.b?outgoingLight.b:am.b);}\n#include <envmap_fragment>');}};m.customProgramCacheKey=()=>'vckit'+(name==='floorkit'?'':'a');   /* leaves and blades are lit the same from both sides */return KITMAT[name]=m;}   /* Dec 21 g: small kits made in Blender (tools/blender), colours in the vertices */if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
-  const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit')mat.userData.noSnow=true;   /* Dec 18: furniture keeps its painted wood, no white snow coat */
+    if(name!=='floorkit'){sh.uniforms.uAmbK=AMBK;sh.fragmentShader='uniform vec3 uAmbK;\n'+sh.fragmentShader.replace('#include <envmap_fragment>','{vec3 dc=max(diffuseColor.rgb,vec3(.10,.095,.085)),am=dc*uAmbK,o_=outgoingLight;float ok_=(o_.r>=0.&&o_.g>=0.&&o_.b>=0.&&o_.r<64.&&o_.g<64.&&o_.b<64.)?1.:0.;outgoingLight=am;if(ok_>.5)outgoingLight=max(o_,am);}\n#include <envmap_fragment>');}};m.customProgramCacheKey=()=>'vckit'+(name==='floorkit'?'':'a');   /* leaves and blades are lit the same from both sides */return KITMAT[name]=m;}   /* Dec 21 g: small kits made in Blender (tools/blender), colours in the vertices */if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
+  const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit'||name==='lampkit')mat.userData.noSnow=true;if(name==='lampkit'){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;totalEmissiveRadiance+=b_*vec3(1.,.82,.52)*smoothstep(.74,.93,b_.r)*smoothstep(.55,.8,b_.g)*.75;}');};mat.customProgramCacheKey=()=>'lampkit';}   /* Dec 18: furniture keeps its painted wood, no white snow coat */
   return KITMAT[name]=mat;}
 function kitLod(A,nm,mat,far){const L=new THREE.LOD(),a=new THREE.Mesh(A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
   const f=A[nm+'_far'];if(f){const b=new THREE.Mesh(f,mat);b.receiveShadow=true;b.castShadow=!isTouch;L.addLevel(b,far||40);}return L;}
@@ -8223,7 +8223,6 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
        pulsing glow (one additive Points object; taken items drop out). */
     {const lamps=[];for(const b of W.BLD){const L_=LAY[b.k];if(!L_)continue;let u=0,v=0,h=1.9;const f=L_.f.find(e=>/lantern/.test(e[0]))||L_.f.find(e=>/stove|range/.test(e[0]));if(f){u=f[1];v=f[2];h=/lantern/.test(f[0])?1.35:1.0;}
        const[x,z]=loc(b,u,v);lamps.push({b,x,z,y:b.y+L_.floor+h});}
-     const lt=new THREE.PointLight(0xffc489,0,9,1.6);lt.position.set(0,-50,0);scene.add(lt);
      const c=document.createElement('canvas');c.width=c.height=64;const x2=c.getContext('2d'),gr=x2.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(0.35,'rgba(255,220,150,0.45)');gr.addColorStop(1,'rgba(255,200,120,0)');x2.fillStyle=gr;x2.fillRect(0,0,64,64);
      const L=PROPS.loot,pos=new Float32Array(L.length*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
      const pm=new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),size:1.3,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.5,color:0xffe2a8});pm.userData.noSnow=true;
@@ -8231,8 +8230,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
      PROPS.glowTick=dt=>{T0+=dt;if((rt-=dt)<=0){rt=0.5;for(let i=0;i<L.length;i++){const sp=L[i],on=!sp.taken&&(sp.x-player.x)**2+(sp.z-player.z)**2<900;if(!sp.gw&&sp.o){sp.o.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(sp.o);sp.gw=bx.isEmpty()?[sp.x,sp.y+0.18,sp.z]:[(bx.min.x+bx.max.x)/2,(bx.min.y+bx.max.y)/2,(bx.min.z+bx.max.z)/2];}const g_=sp.gw||[sp.x,sp.y+0.18,sp.z];pos[i*3]=g_[0];pos[i*3+1]=on?g_[1]:-999;pos[i*3+2]=g_[2];}geo.attributes.position.needsUpdate=true;}
        pm.opacity=0.55+0.25*Math.sin(T0*2.4)+0.2*(window.NIGHTK||0);
        let best=null,bd=144;for(const l of lamps){const d=(l.x-player.x)**2+(l.z-player.z)**2;const inn=l.b.isIn&&l.b.isIn();if(inn){best=l;break;}if(d<bd){bd=d;best=l;}}
-       const want=best?(0.55+0.4*(window.NIGHTK||0))*(best.b.isIn&&best.b.isIn()?1.5:0.6)/Math.max(0.5,U.exposure.value):0;if(best&&lt.userData.at!==best){lt.position.set(best.x,best.y,best.z);lt.userData.at=best;}
-       lt.intensity+=(want-lt.intensity)*Math.min(1,dt*3);};}
+       LMP.town=best;};}
     /* Dec 17: a paper trail of supplies along the ring road shoulders and the lake shores (seeded, saved when taken) */
     {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_tins','canned_food'],cand=[];
       for(let i=0;i<60;i++){const a=lr()*6.283,R=62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2)+(lr()<0.5?-1:1)*(3.2+lr()*1.5);cand.push([Math.cos(a)*R,Math.sin(a)*R]);}
@@ -8694,7 +8692,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(e.code==='KeyV'){resetView();return;}if(e.code==='Minus'){camAdj(0,0,1.5);return;}if(e.code==='Equal'){camAdj(0,0,-1.5);return;}
   if(e.code==='KeyQ'){camAdj(-0.09*SENS.key,0,0);return;}if(e.code==='KeyR'){camAdj(0.09*SENS.key,0,0);return;}
   if(KM[e.code]){keys[KM[e.code]]=true;e.preventDefault();}
-  if(e.code==='Digit1'){setTool('hands');return;}if(e.code==='Digit2'){setTool('pole');return;}if(e.code==='KeyF'){setTool(st.tool==='pole'?'hands':'pole');return;}
+  if(e.code==='KeyL'&&!e.repeat&&st.playing){HEADL.next();return;}if(e.code==='Digit1'){setTool('hands');return;}if(e.code==='Digit2'){setTool('pole');return;}if(e.code==='KeyF'){setTool(st.tool==='pole'?'hands':'pole');return;}
   if(e.code==='KeyE'||e.code==='Space'){keys.reel=true;e.preventDefault();if(!e.repeat)interact();else if(e.code==='KeyE'&&CABINKIT.guiding()&&CABINKIT.guideNear()&&!CABINKIT.busy()){const n_=performance.now();if(!window.__gRep||n_-window.__gRep>120){window.__gRep=n_;CABINKIT.guideStep();}}}   /* holding E keeps a blueprint building */
   if(e.code==='Enter'&&st.playing&&!e.repeat)interact();
   if(e.code==='Enter'&&!st.playing&&!$('intro').classList.contains('hide'))start();
@@ -8961,6 +8959,70 @@ const FARM=(()=>{const L=[],now=()=>st.day+st.t;const bm=new THREE.PointsMateria
       const lx=Math.cos(a)*r,lz=0.5+Math.sin(a)*r*0.7;p.setXYZ(k,it.x+lx*c+lz*s,it.y+0.55+0.22*Math.sin(t*2.3+k*1.3)+0.04*k,it.z-lx*s+lz*c);}
     p.needsUpdate=true;}}
   return {add,tick,L};})();
+/* ---------- Dec 23 b: LMP. The owner's lamp set. They stand on the ground, floors and furniture, or hang on walls (cabins, the town's houses, sheds, anything built):
+   point at a wall and the piece turns to it. Always lit: a soft glow at each flame, and a few real lights shared by the lamps nearest you (a fixed number: a
+   changing count would rebuild every shader). it.hv: 0 stands, 1 on a wall, 2 hangs from a ceiling, 3 on a cabin wall you built (comes down with it) ---------- */
+const LMP=(()=>{const SCL={lamp_string:0.8,lamp_beam:0.9},L=[],
+  AN={lamp_oil:[[0,0.2,0.02]],lamp_sconce:[[0.003,0.36,0.38]],lamp_shelf:[[-0.01,0.2,0.01]],lamp_candelabra:[[-0.125,0.38,0.014],[0.106,0.4,0.033],[-0.008,0.45,0.017]],lamp_post:[[0.31,0.86,0]],lamp_torch:[[0,1.25,0]],
+    lamp_string:[[-0.9,1.35,0],[-0.64,0.98,0.1],[-0.12,1.2,-0.05],[0.24,1.08,0],[0.66,1.35,-0.19],[0.93,1.47,-0.27]],lamp_beam:[[-0.74,0.27,0.03],[-0.65,0.2,0.33],[-0.24,0.14,0.19],[-0.07,0.24,-0.17],[0.12,0.26,-0.17],[0.52,0.34,-0.01]]},
+  WALL={lamp_sconce:[0.005,-0.24],lamp_shelf:[0.14,-0.12],lamp_torch:[0.1,-1],lamp_string:[0.25,-1.2],lamp_beam:[0.42,-0.6]},GR={lamp_torch:1.1,lamp_post:0.6,lamp_string:0.34,lamp_beam:0.34};
+  function size(A){if(!A||A.__s)return;A.__s=1;for(const k in SCL)for(const q of[k,k+'_far'])if(A[q])A[q].scale(SCL[k],SCL[k],SCL[k]);}
+  function pose(o,k,rot,m){o.rotation.set(k==='lamp_torch'&&m?0.32:0,rot,0,'YXZ');}
+  const cv=document.createElement('canvas');cv.width=cv.height=64;{const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,232,180,1)');gr.addColorStop(0.25,'rgba(255,196,116,.5)');gr.addColorStop(1,'rgba(255,160,80,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);}const tx=new THREE.CanvasTexture(cv);
+  /* pointing: a ray from the camera (mouse, finger, the pad's crosshair) or straight ahead of the hiker, against what stands nearby */
+  const RY=new THREE.Raycaster(),nm=new THREE.Matrix3(),N=new THREE.Vector3(),BS=new THREE.Sphere();let CA=[],cT=-9;const HT_={lamp_sconce:0.46,lamp_shelf:0.46,lamp_torch:1.5,lamp_string:1.84,lamp_beam:0.86};
+  function near(ghost){if(T-cT<0.8&&T>=cT)return CA;cT=T;CA=[];const skip=new Set([player.g,ghost]);if(car)skip.add(car.g);for(const t of trees)for(const k in t)if(t[k]&&t[k].isObject3D)skip.add(t[k]);for(const a of L)skip.add(a.it.o);
+    (function walk(o,cab){if(!o.visible||skip.has(o)||o.isSprite||o.isPoints)return;if(o.name==='CABINKIT')cab=true;
+      if(o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.geometry&&o.geometry.attributes.position){const m=[].concat(o.material)[0];if(m&&m!==waterMat&&!(m.transparent&&m.opacity<0.5)&&m.depthWrite!==false){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+        if(g.boundingSphere&&isFinite(g.boundingSphere.radius)){BS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);if(BS.radius<(cab?60:16)&&BS.center.distanceTo(player.g.position)<BS.radius+6)CA.push([o,cab]);}}}
+      for(const c of o.children)walk(c,cab);})(scene,false);return CA;}
+  function aim(k,x,z,rot,ghost){const w=WALL[k],G0_=(a,b)=>heightAt(a,b,'rim'),stand=(X,Y,Z)=>({ok:true,x:X,y:Y,z:Z,rot,m:0});
+    if(typeof kitMouse!=='undefined'&&kitMouse){RY.setFromCamera(kitMouse,camera);RY.near=0.1;RY.far=40;}else{RY.set(new THREE.Vector3(player.x,player.y+1.15,player.z),new THREE.Vector3(Math.sin(player.rot),-0.04,Math.cos(player.rot)));RY.near=0;RY.far=3.2;}
+    let h=null,cab=false;for(const[o,c]of near(ghost)){const q=RY.intersectObject(o,false);for(const e of q){if(!e.face)continue;const d=hyp(e.point.x-player.x,e.point.z-player.z);if(d>5.5||e.point.y<player.y-2)continue;if(!h||e.distance<h.distance){h=e;cab=c;}break;}}
+    /* the ground in front of whatever was hit? */
+    const o=RY.ray.origin,dv=RY.ray.direction;if(h&&dv.y<-0.02){let t0=0;for(let t=0.5;t<h.distance;t+=0.25){const X=o.x+dv.x*t,Y=o.y+dv.y*t,Z=o.z+dv.z*t;if(hyp(X-player.x,Z-player.z)<6&&Y<G0_(X,Z)-0.05){t0=t;break;}}if(t0)h=null;}
+    const inC=(()=>{try{const q=CABINKIT.refuge(x,z,0);return q&&q.in?q:null;}catch(e){return null;}})();
+    if(h){nm.getNormalMatrix(h.object.matrixWorld);N.copy(h.face.normal).applyMatrix3(nm).normalize();if(N.dot(dv)>0)N.negate();
+      const floor=cab&&inC&&h.point.y<inC.y0+0.95;
+      if(N.y>0.65&&!(cab&&!floor&&h.point.y>G0_(h.point.x,h.point.z)+0.35)||floor){if(k==='lamp_sconce')return {ok:false,why:'Point at a wall.'};if(k==='lamp_beam')return hang();const P=h.point;if(cab&&!inC&&!floor)return {ok:false,why:'Not on the roof.'};if(k==='lamp_post'||k==='lamp_string')return ground(P.x,P.z);return stand(P.x,P.y,P.z);}
+      if(!w)return {ok:false,why:PLACE.DEF[k][0]+' stands on the ground or on furniture.'};
+      let nx=N.x,nz=N.z;if(cab){if(Math.abs(nx)<0.2&&Math.abs(nz)<0.2){nx=-dv.x;nz=-dv.z;}if(Math.abs(nx)>Math.abs(nz)){nx=Math.sign(nx);nz=0;}else{nz=Math.sign(nz);nx=0;}}let rf=null;if(cab)try{rf=CABINKIT.refuge(h.point.x,h.point.z,1.2);}catch(e){}if(rf&&h.point.y>rf.wt+0.12&&!(rf.sl>0?nx:nz))return {ok:false,why:'Point at the wall, below the roof.'};
+      const l=hyp(nx,nz);if(l<0.3)return {ok:false,why:'Point at an upright wall.'};nx/=l;nz/=l;
+      const y=Math.max(Math.min(h.point.y+w[1],rf?rf.wt+0.1-HT_[k]:1e9),G0_(h.point.x,h.point.z)+(k==='lamp_string'?0:0.05));return {ok:true,x:h.point.x+nx*w[0],y,z:h.point.z+nz*w[0],rot:Math.atan2(nx,nz),m:cab?3:1};}
+    if(k==='lamp_sconce')return {ok:false,why:'Point at a wall.'};if(k==='lamp_beam')return hang();return ground(x,z);
+    function hang(){if(!inC||!inC.roof)return {ok:false,why:'Point at a wall, or stand in a finished cabin to hang it.'};const ce=inC.top-(inC.sl>0?inC.sl*Math.abs(z-inC.z):-inC.sl*Math.abs(x-inC.x))-0.05,y=ce-HT_.lamp_beam;if(y<inC.y0+0.7+1.45)return {ok:false,why:'Too low here: hang it nearer the middle of the room.'};return {ok:true,x,z,y,rot,m:2};}
+    function ground(X,Z){if(inWater(X,Z))return {ok:false,why:'Not in the water: find dry ground.'};if(hyp(X-player.x,Z-player.z)<0.35)return {ok:false,why:'Point a little away from you.'};let y=G0_(X,Z);try{const f=CABINKIT.standY(X,Z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);y=Math.max(y,FLOORS.yAt(X,Z));}catch(e){}
+      if(k==='lamp_string'){const c=Math.cos(rot),s=Math.sin(rot),a=G0_(X+c*1.1,Z-s*1.1),b=G0_(X-c*1.1,Z+s*1.1);if(Math.abs(a-b)>0.7)return {ok:false,why:'Too steep here: turn it along the slope.'};y=Math.min(y,a,b);}
+      return stand(X,y-(k==='lamp_post'||k==='lamp_string'||k==='lamp_torch'?0.05:0),Z);}}
+  function add(it){const k=it.k,s=SCL[k]||1,pos=[],o=it.o;o.updateMatrixWorld(true);const c=new THREE.Vector3();for(const a of AN[k]){const v=new THREE.Vector3(a[0]*s,a[1]*s,a[2]*s).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);c.add(v);}c.multiplyScalar(1/AN[k].length);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const m=new THREE.PointsMaterial({map:tx,size:GR[k]||0.26,sizeAttenuation:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,color:k==='lamp_torch'?0xff9a4a:0xffd08a,fog:false,toneMapped:false});m.userData.noSnow=true;
+    const p=new THREE.Points(g,m);p.frustumCulled=false;scene.add(p);
+    /* the real light hangs a little in front of the lamp, so the wall behind isn't burnt out */const f=it.hv===1||it.hv===3?0.35:0;L.push({it,p,m,s:m.size,x:c.x+Math.sin(it.rot)*f,y:c.y+0.12,z:c.z+Math.cos(it.rot)*f,big:/post|string|beam|torch/.test(k)?1:0.8,ph:Math.random()*9});}
+  /* two lights (one of them used to be the town houses' own); the hand torch takes the first */
+  const NL=2,S=[];for(let i=0;i<NL;i++){const l=new THREE.PointLight(0xffb469,0,9,1.7);l.position.set(0,-50,0);scene.add(l);S.push({l,src:null,k:0});}
+  let hand=null,handW=null;const HT={it:{},x:0,y:0,z:0,big:1.15,ph:2,hand:true};
+  function tick(dt){const nt=nightAmt(),ex=Math.max(0.3,typeof expoCur==='number'?expoCur:1);
+    for(let i=L.length-1;i>=0;i--){const a=L[i];if(a.it.gone){scene.remove(a.p);a.p.geometry.dispose();a.m.dispose();L.splice(i,1);continue;}const fl=0.93+0.07*Math.sin(T*8+a.ph)*Math.sin(T*5.1+a.ph);a.m.opacity=(0.34+0.5*nt)*fl;a.m.size=a.s*(0.85+0.3*nt)*fl;}
+    const want=[];if(HEADL.mode===2&&hand&&hand.visible)want.push([-9,HT]);{const t=LMP.town;if(t){t.big=t.b.isIn&&t.b.isIn()?1.3:0.6;t.ph=1;const d=hyp(t.x-player.x,t.z-player.z);want.push([d-(S.some(s=>s.src===t)?2:0),t]);}}for(const a of L){const d=hyp(a.x-player.x,a.z-player.z);if(d<34)want.push([d-(S.some(s=>s.src===a)?2:0),a]);}want.sort((a,b)=>a[0]-b[0]);const W_=want.slice(0,NL).map(q=>q[1]);
+    for(const s of S){if(s.src&&W_.includes(s.src)){s.k=Math.min(1,s.k+dt*2.5);}else{s.k=Math.max(0,s.k-dt*3);if(s.k<=0)s.src=null;}}
+    for(const a of W_)if(!S.some(s=>s.src===a)){const s=S.find(s=>!s.src);if(s){s.src=a;s.k=0;}}
+    let inR=false;try{inR=IND.k>0.5;}catch(e){}
+    for(const s of S){const a=s.src;if(!a){s.l.intensity=0;continue;}const fl=0.95+0.05*Math.sin(T*9+a.ph)*Math.sin(T*4.7+a.ph);s.l.position.set(a.x,a.y,a.z);s.l.distance=a.big>0.9?10:9;s.l.intensity=s.k*a.big*fl*(0.35+1.15*nt)*(inR?1.5:1)*L_FIRE()/ex;}
+    /* the torch in your hand */
+    const on=HEADL.mode===2&&!(car&&car.occupied)&&!(window.DRONE&&DRONE.on);if(on&&!hand&&HKITS.lampkit&&HKITS.lampkit.A){hand=new THREE.Group();const m=new THREE.Mesh(HKITS.lampkit.A.lamp_torch,kitMatOf('lampkit',HKITS.lampkit.M));m.scale.setScalar(0.5);m.position.y=-0.24;m.castShadow=!isTouch;hand.add(m);const sm=new THREE.SpriteMaterial({map:tx,color:0xff9a4a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false});const sp=new THREE.Sprite(sm);sp.position.y=0.38;sp.scale.setScalar(0.5);hand.add(sp);hand.sp=sp;scene.add(hand);}
+    if(hand){hand.visible=on;if(on){let b=null;try{for(const e of CH3D)if(e.a===player&&e.C&&e.C.rig)b=e.C.rig.bones.handL;}catch(e){}
+      if(b){b.getWorldPosition(hand.position);}else hand.position.set(player.x+Math.cos(player.rot)*0.32,player.g.position.y+0.95,player.z-Math.sin(player.rot)*0.32);
+      hand.rotation.set(0.28,player.rot,0,'YXZ');hand.updateMatrixWorld();const v=hand.sp.getWorldPosition(N);HT.x=v.x+Math.sin(player.rot)*0.12;HT.y=v.y+0.15;HT.z=v.z+Math.cos(player.rot)*0.12;hand.sp.material.opacity=0.55+0.3*nt+0.08*Math.sin(T*11);}}}
+  const L_FIRE=()=>Math.max(0.2,(typeof LAMPL==='number'?LAMPL:1));
+  /* lamps on your own cabin's walls come down with the wall */
+  function check(){setTimeout(()=>{cT=-9;for(const a of L.slice()){const it=a.it;if(it.gone||(it.hv!==3&&it.hv!==2)||hyp(it.x-player.x,it.z-player.z)>14)continue;let okk=false;
+      if(it.hv===2){try{const q=CABINKIT.refuge(it.x,it.z,0);okk=!!(q&&q.in&&q.roof);}catch(e){}}
+      else{const nx=Math.sin(it.rot),nz=Math.cos(it.rot),w=WALL[it.k];for(const dy of[0.1,0,0.25]){RY.set(new THREE.Vector3(it.x+nx*0.3,it.y-w[1]+dy-0.05,it.z+nz*0.3),new THREE.Vector3(-nx,0,-nz));RY.near=0;RY.far=1.3;for(const[o,c]of near(null))if(c&&RY.intersectObject(o,false).length)okk=true;}}
+      if(!okk){PLACE.giveBack(it);toast('The '+PLACE.DEF[it.k][0].toLowerCase()+' came down with the wall. Sticks back.',2.4);}}},400);}
+  return {size,pose,aim,add,tick,check,L,S,town:null};})();
+/* flashlight / torch: L (or Actions). Until you touch it, the flashlight comes on by itself at night, as before. 0 off, 1 flashlight, 2 torch */
+const HEADL={mode:-1,next(){const lit=this.mode===-1?(player.flash&&player.flash.intensity>0.15?1:0):this.mode;this.set((lit+1)%3);},set(m,quiet){this.mode=m;st.headl=m;if(!quiet)toast(['Light off','Flashlight on','Torch lit'][m]||'',1.4);},
+  k(night){const a=smooth(0.3,0.8,night);return this.mode===-1?a:this.mode===1?Math.max(0.45,a):0;}};
 const PLACE=(()=>{
   const DEF={fence_rail:['Rail fence',8,'fence'],fence_split_rail:['Split-rail fence',10,'fence'],fence_picket:['Picket fence',10,'fence'],fence_board:['Board fence',12,'fence'],
     fence_wire:['Wire fence',6,'fence'],gate:['Gate',12,'gate'],fence_post:['Fence post',2,'post'],
@@ -8970,9 +9032,10 @@ const PLACE=(()=>{
     /* Dec 20: camp set (campkit) and bridges (bridgekit) */
     camp_swing:['Swinging bench',20,'furn',0.9],camp_firering:['Fire ring and seats',20,'furn',0.3],camp_logshed:['Log storage shed',20,'furn',1.1],camp_chairs:['Chairs and stump table',20,'furn',0.8],camp_lights:['String lights',20,'furn',0],camp_potfire:['Cooking pot over a fire',20,'furn',0.5],camp_barrel:['Storage barrel',20,'furn',0.45],camp_birdhouse:['Birdhouse',20,'furn',0.25],
     farm_beehive:['Beehive',20,'furn',0.35],farm_berrybush:['Berry bush',10,'furn',0.45],   /* Dec 21 g: farm */
+    lamp_sconce:['Wall candle',4,'furn',0],lamp_torch:['Torch',4,'furn',0.1],lamp_oil:['Oil lamp',5,'furn',0],lamp_candelabra:['Candle holder',5,'furn',0],lamp_shelf:['Lantern on a stand',6,'furn',0],lamp_post:['Lantern post',10,'furn',0.16],lamp_string:['Lantern string',10,'furn',0],lamp_beam:['Hanging lantern beam',12,'furn',0],   /* Dec 23 b: the owner's lamps, always lit */
     bridge_plank:['Plank bridge',100,'bridge',0],bridge_trestle:['Trestle bridge',100,'bridge',0],bridge_arched:['Arched rail bridge',100,'bridge',0],bridge_stonearch:['Stone arch bridge',100,'bridge',0],bridge_rope:['Rope bridge',100,'bridge',0],bridge_ropelong:['Long rope bridge',100,'bridge',0],bridge_roperail:['Rope-rail plank bridge',100,'bridge',0],bridge_boulder:['Boulder rope bridge',100,'bridge',0],bridge_stonelog:['Stone and log bridge',100,'bridge',0],bridge_stonefoot:['Log bridge on stones',100,'bridge',0],bridge_slab:['Stone slab crossing',100,'bridge',0],bridge_covered:['Covered bridge',100,'bridge',0]};
-  const KIT=k=>k.startsWith('farm_')?'farmkit':k.startsWith('rug_')?'floorkit':k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
-  const list=[],pend=[];let ready=0;const NKIT=7;
+  const KIT=k=>k.startsWith('lamp_')?'lampkit':k.startsWith('farm_')?'farmkit':k.startsWith('rug_')?'floorkit':k.startsWith('camp_')?'campkit':k.startsWith('bridge_')?'bridgekit':DEF[k][2]==='furn'&&k!=='log_pile'?(HKITS.furnkit&&HKITS.furnkit.A&&HKITS.furnkit.A[k]&&!/[?&]oldfurn/.test(location.search)?'furnkit':'cabinkit'):'buildkit';   /* Dec 18: placed furniture uses the full furniture kit */
+  const list=[],pend=[];let ready=0;const NKIT=8;
   const ground=(x,z)=>{let y=heightAt(x,z,'rim');try{const f=CABINKIT.standY(x,z,player.y+0.5);if(f>y-0.05)y=Math.max(y,f);y=Math.max(y,FLOORS.yAt(x,z));}catch(e){}return y;};
   const len=(A,k)=>{const g=A[k];g.computeBoundingBox();return [g.boundingBox.max.x-g.boundingBox.min.x,g.boundingBox.max.z-g.boundingBox.min.z];};
   /* Dec 21 m: seat. Reads the ground you can see (not rocks, logs or seats lying about, which held things up in the air) under the whole footprint, leans the piece
@@ -8984,14 +9047,15 @@ const PLACE=(()=>{
   function make(k,x,z,y,rot,open,hv){const A=HKITS[KIT(k)].A,M=HKITS[KIT(k)].M;if(!A||!A[k])return null;const mat=kitMatOf(KIT(k),M),d=DEF[k],it={k,x,z,y,rot,open:!!open,cols:[]};
     const[L,D]=len(A,k),c=Math.cos(rot),s=Math.sin(rot);
     if(d[2]==='gate'){/* hinged at its -x end */const piv=new THREE.Group(),o=kitLod(A,k,mat,30);o.position.x=L/2;piv.add(o);piv.position.set(x-c*L/2,y,z+s*L/2);piv.rotation.y=rot-(open?Math.PI/2:0);scene.add(piv);it.o=piv;}
-    else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;if(d[2]!=='bridge'){const ys=seat(o,x,z,L,D,rot,y,k==='camp_lights'?0.12:k==='camp_firering'?0.5:undefined);if(ys!==null)it.y=y=ys;}o.updateMatrixWorld(true);}
-    if(d[2]==='furn'){if(d[3])it.cols.push({x,z,r:d[3]});}
+    else{const o=kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;if(k.startsWith('lamp_')){it.hv=hv||0;LMP.pose(o,k,rot,it.hv);}else if(d[2]!=='bridge'){const ys=seat(o,x,z,L,D,rot,y,k==='camp_lights'?0.12:k==='camp_firering'?0.5:undefined);if(ys!==null)it.y=y=ys;}o.updateMatrixWorld(true);}
+    if(d[2]==='furn'){if(d[3]&&!(k.startsWith('lamp_')&&hv))it.cols.push({x,z,r:d[3]});}
     else if(d[2]==='bridge'){}   /* walk on it (heightAt) */
     else{const n=Math.max(1,Math.ceil(L/0.4));for(let i=0;i<=n;i++){const u=-L/2+L*i/n;it.cols.push({x:x+c*u,z:z-s*u,r:d[2]==='post'?0.18:0.16});}}
     if(!(d[2]==='gate'&&open))for(const q of it.cols)colliders.push(q);
     if(d[2]==='gate')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.8,on:()=>!it.gone,label:()=>it.open?'Close the gate':'Open the gate',can:()=>true,act(){gate(it);}});
     if(k==='bed')inter.push({get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.6,on:()=>!it.gone&&Math.abs(player.y-it.y)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){lieOnBed(it.o);rest();}});
     if(k==='wood_stove'||k==='iron_range')try{STOVE.add(it,y);}catch(e){console.warn('stove',e);}
+    if(k.startsWith('lamp_'))try{LMP.add(it);}catch(e){console.warn('lamp',e);}
     if(k==='camp_firering')try{RING.add(it);}catch(e){console.warn('ring',e);}
     if(k==='camp_lights'||k==='camp_potfire'||k==='camp_swing'||k==='camp_chairs')try{GLOWS.add(it);}catch(e){}
     if(d[2]==='furn'&&k.startsWith('farm_'))try{FARM.add(it,hv);}catch(e){console.warn('farm',e);}
@@ -9002,6 +9066,8 @@ const PLACE=(()=>{
   const KEYS=Object.keys(DEF),ok=()=>ready>=NKIT;
   function placeAt(k,free,opt){const d=DEF[k],T=opt&&opt.test,no=w=>{if(!T)toast(w,2);return T?{ok:false,why:w}:false;};if(!ok()){if(!T)toast('Still unpacking the parts…',1.6);return T?{ok:false,why:'Unpacking…'}:false;}if(car&&car.occupied)return no('Get out of the van first.');
     if(!free&&st.sticks+st.logs*5<d[1])return no(d[0]+' needs '+d[1]+' sticks.');
+    if(k.startsWith('lamp_')){const r=opt&&opt.m!==undefined?Object.assign({ok:true},opt):LMP.aim(k,opt?opt.x:player.x+Math.sin(player.rot)*1.4,opt?opt.z:player.z+Math.cos(player.rot)*1.4,opt?opt.rot:player.rot+Math.PI,G.o);if(!r.ok)return no(r.why);if(T)return r;
+      if(!free)CABINKIT_OPTS_SPEND(d[1]);HIST.push(make(k,r.x,r.z,r.y,r.rot,false,r.m));toast(d[0]+' up. It stays lit.',1.8);if(typeof saveNow==='function')saveNow();return true;}
     const A=HKITS[KIT(k)].A,[L,D]=len(A,k),f=player.rot,fx=Math.sin(f),fz=Math.cos(f);
     let rot,x,z;
     if(d[2]==='bridge'){   /* Dec 20: bridges go anywhere; they rest on the ground at both ends, so they span a stream at bank height */
@@ -9050,10 +9116,10 @@ const PLACE=(()=>{
     if(typeof kitMouse!=='undefined'&&kitMouse){_gR.setFromCamera(kitMouse,camera);const o=_gR.ray.origin,dv=_gR.ray.direction;if(dv.y<-0.05){const t=(player.y-o.y)/dv.y;let px=o.x+dv.x*t,pz=o.z+dv.z*t;const dd=hyp(px-player.x,pz-player.z);if(dd>7){px=player.x+(px-player.x)/dd*7;pz=player.z+(pz-player.z)/dd*7;}x=px;z=pz;}}
     const base=G.lock!==null?G.lock:(d[2]==='furn'?f+Math.PI:f),rot=(G.lock!==null?base:Math.round(base/(Math.PI/4))*(Math.PI/4))+G.turn;
     const r=placeAt(G.k,G.free,{x,z,rot,test:true});G.res=r;const px=r.ok?r.x:x,pz=r.ok?r.z:z,pr=r.ok?r.rot:rot,py=r.ok?r.y:ground(x,z);G.rot=isFinite(pr)?pr:0;
-    if(d[2]==='gate'){const A=HKITS[KIT(G.k)].A,[Lg]=len(A,G.k);G.o.position.set(px,py,pz);}else G.o.position.set(px,py,pz);G.o.rotation.y=pr;
+    if(d[2]==='gate'){const A=HKITS[KIT(G.k)].A,[Lg]=len(A,G.k);G.o.position.set(px,py,pz);}else G.o.position.set(px,py,pz);G.o.rotation.y=pr;if(G.k.startsWith('lamp_'))LMP.pose(G.o,G.k,pr,r.ok?r.m:0);
     G.o.traverse(m=>{if(m.isMesh){m.material=r.ok?gMatOK:gMatNo;m.renderOrder=11;}});const pu=0.45+0.17*Math.sin(performance.now()/260);gMatOK.opacity=gMatNo.opacity=pu;}
   function gConfirm(){if(!G.k)return;const r=G.res;if(!r||!r.ok){toast(r&&r.why?r.why:'Not here.',1.8);return;}const k=G.k,free=G.free,done=G.done;gCancel();setTimeout(()=>{const it=HIST[HIST.length-1];if(it&&it.k===k&&!it.gone)after(it);},0);
-    const okp=placeAt(k,free,{x:r.x,z:r.z,rot:r.rot});if(done)done(!!okp);}
+    const okp=placeAt(k,free,{x:r.x,z:r.z,rot:r.rot,y:r.y,m:r.m});if(done)done(!!okp);}
   addEventListener('keydown',e=>{if(!G.k)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
     if(e.code==='KeyE'||e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();if(isTouch&&e.code==='KeyE'&&!e.isTrusted){toast('Tap Place to put it down.',1.4);return;}gConfirm();}else if(e.code==='KeyR'){e.preventDefault();e.stopImmediatePropagation();G.turn+=Math.PI/4;}else if(e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();gCancel();toast('Cancelled.',1);}},true);
   addEventListener('pointerdown',e=>{if(!G.k||e.target!==renderer.domElement||e.button!==0)return;e.stopImmediatePropagation();
@@ -9083,9 +9149,9 @@ const PLACE=(()=>{
         if(hi/Math.max(1,nh)<lo/Math.max(1,nl))turnY(sg,Math.PI);CABINKIT.setGeo('stairFlight',sg);}
       setRoof(roofK);}catch(e){console.warn('build parts',e);}}
   kitGet('buildkit',(A,M)=>{ready++;skins(A,M);flush();});kitGet('cabinkit',()=>{ready++;flush();});kitGet('campkit',(A_,M_)=>{if(A_&&M_)PAPERFOLD(kitMatOf('campkit',M_),0.6,0.14);if(A_&&!A_.__ringSc){A_.__ringSc=1;for(const k of['camp_firering','camp_firering_far'])if(A_[k])A_[k].scale(RING.SC,RING.SC,RING.SC);}ready++;flush();});   /* Dec 20 i: the fire ring was 3.4 m wide with 1.3 m benches */kitGet('bridgekit',A_=>{bridgeScale(A_);ready++;flush();worldBridges();});if(!/[?&]oldfurn/.test(location.search))kitGet('furnkit',()=>{ready++;flush();});else ready++;
-  kitGet('floorkit',()=>{ready++;flush();});kitGet('farmkit',()=>{ready++;flush();});
+  kitGet('floorkit',()=>{ready++;flush();});kitGet('farmkit',()=>{ready++;flush();});kitGet('lampkit',A_=>{LMP.size(A_);ready++;flush();});
   /* Dec 17: put a packed piece back at a spot (camp re-pitch); y from the ground there */
-  function putAt(k,x,z,rot,open){if(!ok()||!DEF[k])return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
+  function putAt(k,x,z,rot,open){if(!ok()||!DEF[k]||k==='lamp_sconce')return null;let y=ground(x,z);if(DEF[k][2]!=='furn')y-=0.04;return make(k,x,z,y,rot,open);}
   function gBare(x,z){return (WORLD_&&WORLD_.gridH)?WORLD_.gridH(x,z):ground(x,z);}
   /* Dec 20: a few bridges already stand across the rivers when you arrive (not saved, can't be taken down) */
   let wbDone=false;function worldBridges(){if(wbDone||!WORLD||!WORLD_||!WORLD_.RIVS||/[?&]nobridges/.test(location.search))return;wbDone=true;const W_=WORLD_,A=HKITS.bridgekit.A;if(!A)return;
@@ -9095,7 +9161,7 @@ const PLACE=(()=>{
       if(inWaterRaw(p[0]+ax*h,p[1]+az*h)||inWaterRaw(p[0]-ax*h,p[1]-az*h)||!inWaterRaw(p[0],p[1]))continue;   /* both ends on dry banks, water under the middle */
       const rot=Math.atan2(-az,ax),y=(gBare(p[0]+ax*L/2,p[1]+az*L/2)+gBare(p[0]-ax*L/2,p[1]-az*L/2))/2-0.25;const it=make(k,p[0],p[1],y,rot,false);if(it){it.world=true;put.push(p);n++;}}}
     if(n)console.log('world bridges',n);}
-  return {seat,DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,undo,save,load,list,remove,putAt,ok,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
+  return {seat,giveBack,DEF,KEYS,place,placeAt,gTick,len:k=>len(HKITS[KIT(k)].A,k),ghostPos:()=>G.o?{p:G.o.position.clone().add(new THREE.Vector3(0,0.4,0)),ok:!!(G.res&&G.res.ok)}:null,busy:()=>!!G.k,turn:d=>{G.turn+=d*Math.PI/4;},cancel:gCancel,takeNearest,undo,save,load,list,remove,putAt,ok,ROOFS,ROOFN,setRoof,roof:()=>roofK};})();
 
 /* ---------- Dec 20: BIRDS (sparrow, robin, blue jay; birdkit). The models hold one flying pose, so the wings flap in the shader (tips
    bend up and down) and fold in when a bird lands. A few birds cross the sky in daytime. Every birdhouse you place draws 2-3 visitors:
@@ -9351,7 +9417,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
       let r=0.2;while(r<1.4&&[0,1.57,3.14,4.71].some(a=>rayTop(it.o,it.x+Math.cos(a)*r,it.z+Math.sin(a)*r)>it.y+0.1))r+=0.15;it.cf={h,r};}}catch(e){}return it.cf;}
   /* where a cat stands to touch a thing: just outside its near side */
   function edgeOf(c,q){const a=Math.atan2(c.x-q.x,c.z-q.z),base=q.y0;let r=0.1;while(r<1.6&&rayTop(q.on,q.x+Math.sin(a)*r,q.z+Math.cos(a)*r)>base+0.08)r+=0.06;r+=0.2*c.sc;return [q.x+Math.sin(a)*r,q.z+Math.cos(a)*r];}
-  function toys(c){const o=[];if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,on:q.me,y0:q.me.position.y});if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(!it.gone&&it.o&&!/fire|stove|range|bridge/.test(it.k))o.push({x:it.x,z:it.z,on:it.o,y0:it.y});return o.filter(q=>Math.hypot(q.x-c.x,q.z-c.z)<9);}
+  function toys(c){const o=[];if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,on:q.me,y0:q.me.position.y});if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(!it.gone&&it.o&&!/fire|stove|range|bridge|^lamp_/.test(it.k))o.push({x:it.x,z:it.z,on:it.o,y0:it.y});return o.filter(q=>Math.hypot(q.x-c.x,q.z-c.z)<9);}
   function perches(c){const o=[];if(HF.ok){if(!tentH&&HF.tm){const b=new THREE.Box3().setFromObject(HF.tm);tentH=Math.max(0.5,b.max.y-heightAt(HF.tx,HF.tz,'rim')-0.08);}if(tentH)o.push({x:HF.tx,z:HF.tz,h:tentH,k:'tent',on:HF.tm,r:1.1});}
     if(typeof SEATS!=='undefined')for(const q of SEATS)if(!q.carried&&q.x<9000)o.push({x:q.x,z:q.z,h:0.42,k:'seat',ax:q.yaw+Math.PI/2,on:q.me});
     if(typeof PLACE!=='undefined')for(const it of PLACE.list)if(!it.gone&&it.o&&Math.hypot(it.x-c.x,it.z-c.z)<18){const f=flat(it);if(f)o.push({x:it.x,z:it.z,h:f.h,k:it.k==='bed'?'bed':'top',on:it.o,r:f.r});}   /* Dec 22: any placed thing with a flat top */
@@ -9840,7 +9906,7 @@ function visuals(dt){
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
   const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.0*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
-  player.flash.intensity=1.2*smooth(0.3,0.8,night)*L.flash;
+  player.flash.intensity=1.2*HEADL.k(night)*L.flash;
   // post uniforms
   {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.82*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.6*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   if(window.GUN&&GUN.scoped&&GUN.aimK>0.01){U.fogDensity.value*=1-0.5*GUN.aimK;U.mist.value*=1-0.5*GUN.aimK;}   /* good glass cuts through some of the haze */
@@ -10040,8 +10106,8 @@ function devSpawn(x,z){if(car&&car.occupied){toast('Get out of the van first.',2
 /* ---------- Controls: every control and action in one panel, with a button that does it (PC and touch) ---------- */
 {const CT=[['Moving',null],
   ['Walk','WASD / arrow keys','Drag the joystick',null],['Run','Hold Shift','Hold Run',null],['Use, pick up, chop, fish, talk','E or Space','Use','KeyE'],
-  ['Sit down','X','','KeyX'],['Lie down / sleep','Z','','KeyZ'],['Carry or put down a seat','C','','KeyC'],['Nap here','N','','KeyN'],['Let go while climbing','G (on a climb)','',null],
-  ['Camp & menus',null],['Menu (status, map, settings)','M or Tab','☰ button','KeyM'],['Inventory','I','','KeyI'],['Build a cabin','G','Build button','KeyG'],['Pack up camp (near the tent)','P','','KeyP'],['Help','H or Esc','','KeyH'],
+  ['Sit down','X','','KeyX'],['Lie down / sleep','Z','','KeyZ'],['Carry or put down a seat','C','','KeyC'],['Nap here','N','','KeyN'],['Flashlight, torch, off','L','Actions → Light','KeyL'],['Let go while climbing','G (on a climb)','',null],
+  ['Camp & menus',null],['Menu (status, map, settings)','M or Tab','☰ button','KeyM'],['Inventory','I','','KeyI'],['Make and build (one menu)','G','Build button','KeyG'],['Pack up camp (near the tent)','P','','KeyP'],['Help','H or Esc','','KeyH'],
   ['Camera',null],['Turn left','Q','Drag with two fingers','KeyQ'],['Turn right','R','Drag with two fingers','KeyR'],['Zoom out','−','Pinch','Minus'],['Zoom in','=','Pinch','Equal'],['Reset view','V','Double-tap','KeyV'],
   ['Building (Build open)',null],['Short / medium / long log','1 / 2 / 3','','Digit1'],['Turn the piece','Q / R','',null],['Put in stack','F','','KeyF'],['Cut a door','C','',null],['Cut a window','X','',null],['Roof style','T','',null],['Cancel','Esc','','Escape'],
   ['Developer',null],['Light panel','L','Light button','KeyL'],['Time panel','T','Time button','KeyT'],['Weather panel','B','Weather button','KeyB'],['Hour back / forward','[ / ]','','BracketRight'],['Pause the clock','P','',null]];
@@ -10780,12 +10846,13 @@ function cookEatFish(){if(!(st.fish>0)){toast('No fish in your pack. Catch one f
 const pressKey=code=>{dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true}));setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{code,key:code,bubbles:true})),80);};
 const ACTS=[['use','Use','',()=>pressKey('KeyE')],['sit','Sit','X',()=>pressKey('KeyX')],['lie','Lie down','Z',()=>pressKey('KeyZ')],['seat','Carry seat','C',()=>pressKey('KeyC')],
   ['hands','Axe & hands','1',()=>setTool('hands')],['rod','Fishing rod','2',()=>setTool('pole')],['pack','Pack camp','P',()=>{/* Dec 17 h: works anywhere around camp (tent or fire within 12 m); says why when it can't */if(campDist()<CAMPR&&typeof dockClose==='function')dockClose();packAny();}],['setup','Set up camp','',()=>startCampPlace()],
-  ['build','Build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
+  ['build','Make & build','G',()=>{dockClose();pressKey('KeyG');}],['inv','Inventory','I',()=>dockOpen('ip')],['map','Map','M',()=>{gmCur='map';setMenu(true);}],
+  ['light','Light: flashlight, torch, off','L',()=>HEADL.next()],
   ['cook','Cook & eat a fish','',()=>cookEatFish()],
   ['bundo','Remove last placed','',()=>PLACE.undo()],
   ['btake','Pick up nearest item','',()=>PLACE.takeNearest()],
   ['wcome','Wolf: come','',()=>wolfCmd('follow')],['wcamp','Wolf: guard camp','',()=>wolfCmd('camp')]];
-const ACTI={bundo:'hammer',btake:'hammer',cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
+const ACTI={light:'flashlight',bundo:'hammer',btake:'hammer',cook:'campfire',use:'compass2',sit:'log',lie:'sleepbag',seat:'log',hands:'axe',rod:'fish',pack:'backpack',setup:'campfire',build:'hammer',inv:'backpack',map:'map',wcome:'paw',wcamp:'paw'};
 DKC.actions=()=>{$('dkBody').innerHTML='<div class="dkActs">'+ACTS.map(a=>'<button data-act="'+a[0]+'"><img alt="" src="'+icon(ACTI[a[0]])+'">'+a[1]+(a[2]&&!isTouch?' <b>'+a[2]+'</b>':'')+'</button>').join('')+'</div><p class="pnote">Your wolf: '+(pet?(pet.cmd==='camp'?'guarding camp':'at your side'):'none yet. Offer a curious wolf a fish.')+'</p>';
   $('dkBody').querySelectorAll('[data-act]').forEach(b=>{const a=ACTS.find(q=>q[0]===b.dataset.act);if((a[0]==='wcome'||a[0]==='wcamp')&&!pet)b.disabled=true;if(a[0]==='setup'&&CAMP.state==='set')b.disabled=true;
     b.addEventListener('click',()=>{a[3]();if(['wcome','wcamp','hands','rod'].includes(a[0]))setTimeout(()=>{if(DKS.cur==='actions')DKC.actions();},60);});});};
@@ -10901,6 +10968,7 @@ function activeFire(){let best=null,bd=1e9;if(st.fuel>0){best={x:FIRE.x,z:FIRE.z
   try{const sv=STOVE.nearest();if(sv&&(!best||sv.d<bd)&&sv.d<6)best={x:sv.x,z:sv.z,fuel:sv.fuel};}catch(e){}   /* a lit stove warms you like a fire */
   return best||{x:FIRE.x,z:FIRE.z,fuel:0};}
 /* recipes */
+window.__campSet=()=>CAMP.state==='set';
 const RECIPES=[
   {id:'axe',name:'Stone axe',icon:'axe',need:{sticks:10},desc:'Flint head on a stout stick. Trees give 10–50 sticks instead of the few you can snap off by hand.',lock:()=>st.axe?'You have one':'',make(){st.axe=true;toast('Stone axe ready! Trees will give you far more sticks now.',3);}},
   {id:'fire',name:'Campfire',icon:'campfire',need:{sticks:3,flint:3},desc:'Placed in front of you. Warms you and keeps wolves at a distance. Feed it sticks.',make:()=>placeExtra('fire')},
@@ -10917,10 +10985,10 @@ function craftHTML(){const have='<div class="crHave">'+[['sticks','log'],['flint
   return have+'<div class="dkH">Survival</div>'+RECIPES.map(row).join('')+'<div class="dkH">Cabin parts</div>'+parts+'<p class="pnote">Twigs, flint rocks and fiber grass appear all around wherever you explore, always a few close by. Berry bushes give a little fiber too. Can\'t spot them? Actions → Find flint & fiber.</p>';}
 function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset.rc){const r=RECIPES.find(q=>q.id===b.dataset.rc);if(!r||!canMake(r))return;const res=r.make();if(res===false)return;for(const[k,v]of Object.entries(r.need))st[k]-=v;}
   else if(b.dataset.part){dockClose();CABINKIT.craft(b.dataset.part);}if(DKS.cur==='craft')DKC.craft();}
-DK.splice(2,0,['craft','hammer','Craft']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
-DKC.craft=()=>{$('dkBody').innerHTML=craftHTML();};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
-ACTS.splice(8,0,['craft','Craft','',()=>dockOpen('craft')]);ACTI.craft='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}if(DKS.cur==='craft'&&(cT-=dd)<=0){cT=0.6;const sc=$('dockPane').scrollTop;DKC.craft();$('dockPane').scrollTop=sc;}};}
+DK.splice(2,0,['craft','hammer','Make & build']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
+DKC.craft=()=>{setTimeout(()=>{if(window.makeMenu)makeMenu('live');},0);};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
+ACTI.build='hammer';
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{LMP.tick(dd);}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -10958,7 +11026,7 @@ function saveCollect(){
   if(pet)S_.pet=[pet.bond||100,pet.cmd||'follow',+pet.x.toFixed(2),+pet.z.toFixed(2)];
   if(SPWN)S_.spawn=SPWN.slice();
   if(PROPS.taken.size)S_.loot=[...PROPS.taken];
-  if(PLACE.list.length)S_.pl=PLACE.save();
+  if(PLACE.list.length)S_.pl=PLACE.save();if(HEADL.mode>=0)S_.headl=HEADL.mode;
   try{if(window.CATS){const c_=CATS.save();if(c_.c.length)S_.cats=c_;}}catch(e){}
   try{if(RING.L.length)S_.ringF=RING.save();}catch(e){}try{const q=STOVE.list.filter(s=>s.fuel>0&&!s.it.gone).map(s=>[+s.x.toFixed(1),+s.z.toFixed(1),+s.fuel.toFixed(3)]);if(q.length)S_.stoveF=q;}catch(e){}
   return S_;}
@@ -10981,7 +11049,7 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
     if(j.car&&car){car.x=j.car[0];car.z=j.car[1];car.rot=j.car[2];car.y=heightAt(car.x,car.z,'rim');carSync();if(j.car[3]&&car.inv)for(const k in car.inv)if(typeof j.car[3][k]==='number')car.inv[k]=j.car[3][k];}
     if(Array.isArray(j.ringF))window.__ringF=j.ringF.slice();
     STOVE.saved=Array.isArray(j.stoveF)?j.stoveF:[];   /* Dec 22 c: stoves went out on every reload: their fuel was never saved */
-    if(Array.isArray(j.pl))PLACE.load(j.pl);
+    if(Array.isArray(j.pl))PLACE.load(j.pl);if(j.headl>=0&&j.headl<3)HEADL.set(+j.headl,true);
     if(j.cats)window.__catsSave=j.cats;   /* CATS picks it up on its first tick */
     if(Array.isArray(j.loot)){for(const id of j.loot)PROPS.taken.add(id);if(PROPS.lootSync)PROPS.lootSync();LOOT.pack();}
     if(Array.isArray(j.cr))j.cr.forEach((inv,i)=>{const c=CRATES[i];if(c&&inv)for(const k of c.holds)if(typeof inv[k]==='number')c.inv[k]=inv[k];});
@@ -11131,42 +11199,72 @@ const BTB={on:false,t:0,key:null};
     ['','autoroof','Auto roof','finish the roof',null,()=>CABINKIT.autoRoof()]];
   const ACTS=[['R','Turn the piece',()=>CABINKIT.rotate()],['F','Put away what you hold',()=>CABINKIT.drop()],['C','Cut a door',()=>CABINKIT.cutDoor()],['','Open the wall between rooms',()=>CABINKIT.openWall()],['X','Cut a window',()=>CABINKIT.cutWindow()],
     ['H','Open a floor plank',()=>CABINKIT.hatch()],['T','Roof style',()=>cycleRoof()],['','Take apart (top piece)',()=>CABINKIT.takeApart()],['','Take apart mode (controller: hold Y on a piece)',()=>{btbToggle(false);if(window.PADB_dism)PADB_dism(true);}],['','Take down nearest fence / furniture (sticks back)',()=>{btbToggle(false);PLACE.takeNearest();}],['','Collect nearby piles',()=>CABINKIT.collect()],['','Tear down building',null]];
-  const card=(q,i,g)=>'<button class="bmC" data-g="'+g+'" data-i="'+i+'">'+(q[0]?'<kbd>'+q[0]+'</kbd>':'')+ICON[q[1]]+'<b>'+q[2]+'</b><span>'+q[3]+'</span><em>'+(q[4]==null?'uses sticks':q[4]+' sticks')+'</em></button>';
-  const el=document.createElement('div');el.id='bm';el.hidden=true;
-  el.innerHTML='<div class="bmIn" role="dialog" aria-label="Build"><div class="bmHead"><b>BUILD</b><span id="bmS"></span><button id="bmX" aria-label="Close build menu">×</button></div>'+
-    '<div class="bmBody"><div class="bmMain"><h5>Pieces</h5><div class="bmGrid">'+PIECES.map((q,i)=>card(q,i,'p')).join('')+'</div>'+
-    '<h5>Quick build <small>move the outline, R turns it, it snaps to your walls</small></h5><div class="bmGrid">'+QUICK.map((q,i)=>card(q,i,'q')).join('')+'</div>'+'<h5>Furniture <small>a ghost shows where it goes · R / D-pad turns it</small></h5><div class="bmGrid">'+FURN.map((q,i)=>card(q,i,'f')).join('')+'</div>'+'<h5>Camp <small>20 sticks each</small></h5><div class="bmGrid">'+CAMP.map((q,i)=>card(q,i,'c')).join('')+'</div>'+'<h5>Farm <small>stays put when you pack up camp</small></h5><div class="bmGrid">'+FARMP.map((q,i)=>card(q,i,'g')).join('')+'</div>'+'<h5>Bridges <small>walk across · they rest on both banks</small></h5><div class="bmGrid">'+BRIDGES.map((q,i)=>card(q,i,'b')).join('')+'</div>'+'<h5>Fences &amp; gates</h5><div class="bmGrid">'+FENCE.map((q,i)=>card(q,i,'n')).join('')+'</div></div>'+
-    '<div class="bmSide"><h5>Your pack</h5><div id="bmInv"></div><h5>Roof look</h5><div class="bmRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div><h5>Actions</h5><div class="bmActs">'+ACTS.map((a,i)=>'<button data-g="a" data-i="'+i+'"><kbd>'+(a[0]||'·')+'</kbd>'+a[1]+'</button>').join('')+'</div></div></div>'+
-    '<div class="bmFoot">Pick something, point where it goes, then click or press <kbd>E</kbd>. It stays selected after each one: keep placing, or press <kbd>Esc</kbd> to stop. While building, keys <kbd>1</kbd>–<kbd>0</kbd> switch pieces. <kbd>G</kbd> opens this menu.</div></div>';
+  /* Dec 23 b: one menu for crafting and building, sorted by need: what keeps you alive first, then shelter, light, comfort, the outdoors for fun, and fixing things */
+  for(const k of Object.keys(PD))if(k.startsWith('lamp_'))ICON[k]='<img src="models/icons/'+k+'.png" alt="" loading="lazy">';
+  const LDESC={lamp_sconce:'hangs on a wall',lamp_torch:'ground or wall',lamp_oil:'table, floor or ground',lamp_candelabra:'table, floor or ground',lamp_shelf:'table, ground or wall',lamp_post:'by a path or door',lamp_string:'ground or along a wall',lamp_beam:'wall, or from a cabin ceiling'};
+  const LIGHTS=Object.keys(LDESC).filter(k=>PD[k]).map(k=>{const q=pl(k);q[3]=LDESC[k];return q;});
+  const RIC={axe:'axe',fire:'campfire',tent:'sleepbag',seat:'log',log:'log'},needT=r=>Object.entries(r.need).map(([k,v])=>v+' '+NM[k]).join(' + ');
+  const RDESC={axe:'far more sticks from trees',fire:'warmth, keeps wolves off',tent:'sleep, shelter from storms',log:'5 sticks in one bundle',seat:'sit by the fire'};
+  const RCP=RECIPES.map(r=>['',r.id,r.name,RDESC[r.id]||r.desc,null,()=>{if(r.lock&&r.lock()){toast(r.lock(),1.8);return;}if(!canMake(r)){toast(r.name+' needs '+needT(r)+'.',2.4);return;}if(r.make()===false)return;for(const[k,v]of Object.entries(r.need))st[k]-=v;if(typeof saveNow==='function')saveNow();},r]);
+  const by=(L_,ks)=>ks.map(k=>{const i=L_.findIndex(q=>q[1]===k);return i<0?'':i;}).filter(i=>i!=='');
+  const G_={p:PIECES,q:QUICK,f:FURN,n:FENCE,c:CAMP,b:BRIDGES,g:FARMP,l:LIGHTS,r:RCP};
+  const card=(q,i,g)=>'<button class="bmC" data-g="'+g+'" data-i="'+i+'">'+(q[0]?'<kbd>'+q[0]+'</kbd>':'')+(g==='r'?'<img class="ic" src="'+icon(RIC[q[1]]||'log')+'" alt="">':ICON[q[1]])+'<b>'+q[2]+'</b><span>'+q[3]+'</span><em>'+(g==='r'?needT(q[6]):q[4]==null?'uses sticks':q[4]+' sticks')+'</em></button>';
+  const grid=(...P)=>'<div class="bmGrid">'+P.map(([g,ks])=>(ks?by(G_[g],ks):G_[g].map((q,i)=>i)).map(i=>card(G_[g][i],i,g)).join('')).join('')+'</div>',sec=(t,sm,h)=>'<h5>'+t+(sm?' <small>'+sm+'</small>':'')+'</h5>'+h;
+  const TABS=[['live','Survive','campfire',sec('First things','make these before your first night',grid(['r',['axe','fire','tent','log']]))+sec('Warmth, food and rest','',grid(['c',['camp_firering','camp_potfire']],['f',['wood_stove','iron_range','bed']],['g',null]))],
+    ['cabin','Cabin','hammer',sec('Quick build','move the outline, R turns it, it snaps to your walls',grid(['q',null]))+sec('Pieces','one at a time: logs, then floor, roof, door',grid(['p',null]))+sec('Openings','walk up to a wall first','<div class="bmActs">'+[2,4,5,3].map(i=>'<button data-g="a" data-i="'+i+'">'+ACTS[i][1]+'</button>').join('')+'</div>')+sec('Roof look','','<div class="bmRoof">'+PLACE.ROOFS.map(k=>'<button data-rf="'+k+'">'+PLACE.ROOFN[k]+'</button>').join('')+'</div>')],
+    ['light','Light','flashlight',sec('On walls and ceilings','point at a wall: cabins, sheds and town houses all work',grid(['l',['lamp_sconce','lamp_torch','lamp_beam','lamp_string','lamp_shelf']]))+sec('Standing','always lit once placed',grid(['l',['lamp_oil','lamp_candelabra','lamp_post']],['f',['table_lantern']],['c',['camp_lights']]))],
+    ['home','Furniture','sleepbag',sec('Storage and work','',grid(['f',['chest','shelf','hutch','workbench','wall_rack','log_pile']],['c',['camp_logshed','camp_barrel']]))+sec('Tables, seats and rugs','a see-through copy shows where it goes, R turns it',grid(['f',['side_table','chair','stool','seat','bear_rug','rug_oval','rug_round','rug_woven']]))],
+    ['out','Outdoors','compass2',sec('Around camp','',grid(['c',['camp_chairs','camp_swing','camp_birdhouse']]))+sec('Fences and gates','sections snap end to end',grid(['n',null]))+sec('Bridges','they rest on both banks',grid(['b',null]))],
+    ['fix','Fix & remove','firstaid',sec('Changed your mind?','you get your sticks back','<div class="bmActs">'+['undo',9,7,8,10].map(i=>i==='undo'?'<button data-un="1">Undo the last thing you placed</button>':'<button data-g="a" data-i="'+i+'">'+ACTS[i][1]+'</button>').join('')+'</div>')+sec('Whole building','','<div class="bmActs"><button data-g="a" data-i="11">'+ACTS[11][1]+'</button></div>')]];
+  const el=document.createElement('div');el.id='bm';el.hidden=true;let tab='live',userTab=false;
+  el.innerHTML='<div class="bmIn" role="dialog" aria-label="Make and build"><div class="bmHead"><b>MAKE</b><div id="bmInv"></div><button id="bmX" aria-label="Close menu">×</button></div><button id="bmNext" hidden></button>'+
+    '<div class="bmBody"><div class="bmTabs" role="tablist">'+TABS.map(t=>'<button role="tab" data-tab="'+t[0]+'"><img src="'+icon(t[2])+'" alt="">'+t[1]+'</button>').join('')+'</div><div class="bmMain">'+TABS.map(t=>'<div class="bmP" data-p="'+t[0]+'" hidden>'+t[3]+'</div>').join('')+'</div></div>'+
+    '<div class="bmFoot"><span class="keyOnly">Pick something, point where it goes, click or <kbd>E</kbd> to place, <kbd>R</kbd> turns, <kbd>Esc</kbd> stops. <kbd>G</kbd> opens this menu.</span><span class="touchOnly">Pick something, tap where it goes, then tap Place.</span></div></div>';
+  const setTab=t=>{tab=t;el.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t);});el.querySelectorAll('.bmP').forEach(p=>p.hidden=p.dataset.p!==t);el.querySelector('.bmMain').scrollTop=0;};
+  /* the next thing worth making, from what you have and lack */
+  const nextUp=()=>{const has=k=>PLACE.list.some(i=>i.k===k&&!i.world),rc=id=>RCP.findIndex(q=>q[1]===id),fi=k=>FURN.findIndex(q=>q[1]===k);let cab=null;try{cab=CABINKIT.refuge(player.x,player.z,60);}catch(e){}
+    if(!st.axe)return ['r',rc('axe'),'Trees give far more sticks with one'];
+    if(!(CAMP_ST().fire||EXTRA.fires.length||has('camp_firering')||cab))return ['r',rc('fire'),'You need warmth before night'];
+    if(!(CAMP_ST().tent||EXTRA.tents.length||has('bed')))return ['r',rc('tent'),'Somewhere to sleep, out of the storms'];
+    if(!cab)return ['q',2,'Walls and a roof keep every storm out'];if(!has('wood_stove')&&!has('iron_range'))return ['f',fi('wood_stove'),'Heats the cabin and lasts longer than a campfire'];
+    if(!has('bed'))return ['f',fi('bed'),'Sleep the night through indoors'];if(!PLACE.list.some(i=>/^lamp_/.test(i.k)))return ['l',0,'Light up the walls'];return null;};
+  const CAMP_ST=()=>({fire:typeof window.__campSet==='function'?window.__campSet():true,tent:typeof window.__campSet==='function'?window.__campSet():true});
   document.body.appendChild(el);
   const st_=document.createElement('style');st_.textContent=`
-#bm{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(5,9,8,.35)}#bm[hidden]{display:none}
+#bm{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(5,9,8,.35)}#bm[hidden]{display:none}
 body.menuOpen #bm,body.photoMode #bm{display:none!important}
-#bm .bmIn{width:min(900px,94vw);max-height:88vh;overflow:auto;background:rgba(12,20,18,.92);border:1px solid rgba(183,215,208,.28);border-radius:16px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#E8EEEC;padding:14px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
-#bm .bmHead{display:flex;align-items:center;gap:12px;margin-bottom:6px}#bm .bmHead b{font:26px/1 'Iceland',sans-serif;letter-spacing:3px;color:#B7D7D0}#bm .bmHead span{flex:1;font:600 13px Nunito,sans-serif;opacity:.8}
-#bm .bmHead button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(183,215,208,.4);background:rgba(171,69,28,.9);color:#fff;font:800 18px Nunito,sans-serif;cursor:pointer}
-#bm h5{margin:10px 0 6px;font:700 12px Nunito,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#B7D7D0}#bm h5 small{text-transform:none;letter-spacing:0;font-weight:600;opacity:.6;margin-left:6px}
-#bm .bmBody{display:grid;grid-template-columns:1fr 230px;gap:16px}@media(max-width:700px){#bm .bmBody{grid-template-columns:1fr}}
-#bm .bmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
-#bm .bmC{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border-radius:11px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;cursor:pointer;font-family:Nunito,sans-serif}
-#bm .bmC:hover{background:rgba(183,215,208,.16);border-color:#B7D7D0}#bm .bmC.no{opacity:.4}#bm .bmC.on{border-color:#DB9F44;box-shadow:0 0 0 1px #DB9F44 inset}
-#bm .bmC svg{width:56px;height:38px}#bm .bmC b{font-size:14px}#bm .bmC span{font-size:11px;opacity:.7}#bm .bmC em{font-style:normal;font-size:11px;color:#DB9F44;font-weight:700}
-#bm kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid rgba(183,215,208,.45);background:rgba(183,215,208,.12);font:700 11px Nunito,sans-serif;color:#E8EEEC;text-align:center}
-#bm .bmC kbd{position:absolute;left:6px;top:6px}
-#bm .bmSide{display:flex;flex-direction:column}#bmInv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font:600 13px Nunito,sans-serif;padding:8px 10px;border-radius:10px;background:rgba(183,215,208,.06)}#bmInv b{color:#DB9F44;text-align:right}
-#bm .bmActs{display:flex;flex-direction:column;gap:4px}#bm .bmC img{width:64px;height:44px;object-fit:contain;display:block;margin:0 auto 2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}#bm .bmRoof{display:flex;flex-wrap:wrap;gap:4px}#bm .bmRoof button{padding:5px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;font:600 12px Nunito,sans-serif;cursor:pointer}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid rgba(183,215,208,.16);background:rgba(183,215,208,.04);color:#E8EEEC;font:600 13px Nunito,sans-serif;text-align:left;cursor:pointer}
-#bm .bmActs button:hover{background:rgba(183,215,208,.14)}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
-#bm .bmFoot{margin-top:12px;font:600 12px/1.5 Nunito,sans-serif;opacity:.75}`;document.head.appendChild(st_);
-  const all={p:PIECES,q:QUICK,a:ACTS,f:FURN,n:FENCE,c:CAMP,b:BRIDGES,g:FARMP};let downArm=0;
+#bm .bmIn{display:flex;flex-direction:column;box-sizing:border-box;width:min(920px,95vw);height:min(620px,90vh);height:min(620px,90dvh);background:rgba(12,20,18,.94);border:1px solid rgba(183,215,208,.28);border-radius:16px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#E8EEEC;padding:12px 14px 10px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+#bm .bmHead{display:flex;align-items:center;gap:14px;margin-bottom:8px}#bm .bmHead>b{font:26px/1 'Iceland',sans-serif;letter-spacing:3px;color:#B7D7D0}#bmInv{flex:1;display:flex;flex-wrap:wrap;gap:4px 16px;font:600 14px Nunito,sans-serif}#bmInv b{color:#DB9F44}
+#bmX{width:44px;height:44px;border-radius:10px;border:1px solid rgba(183,215,208,.35);background:rgba(183,215,208,.08);color:#fff;font:700 22px/1 Nunito,sans-serif;cursor:pointer}
+#bmNext{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;min-height:44px;box-sizing:border-box;margin-bottom:8px;padding:9px 14px;border-radius:10px;border:1px solid rgba(219,159,68,.55);background:rgba(219,159,68,.14);color:#E8EEEC;font:600 14px Nunito,sans-serif;text-align:left;cursor:pointer}#bmNext[hidden]{display:none}#bmNext small{color:#DB9F44;font-weight:800}#bmNext b{font-size:16px}#bmNext span{opacity:.8}
+#bm .bmBody{flex:1;min-height:0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px}
+#bm .bmTabs{display:flex;flex-direction:column;gap:4px;overflow:auto}#bm .bmTabs button{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 10px;border-radius:10px;border:1px solid transparent;background:none;color:#E8EEEC;font:700 14px Nunito,sans-serif;text-align:left;cursor:pointer}#bm .bmTabs img{width:26px;height:26px;border-radius:6px}
+#bm .bmTabs button:hover{background:rgba(183,215,208,.08)}#bm .bmTabs button.on{background:rgba(183,215,208,.16);border-color:rgba(183,215,208,.4)}
+#bm .bmMain{overflow:auto;overscroll-behavior:contain;padding-right:4px}#bm .bmP[hidden]{display:none}
+#bm h5{margin:14px 0 8px;font:800 15px Nunito,sans-serif;color:#E8EEEC}#bm .bmP>h5:first-child{margin-top:2px}#bm h5 small{font:600 12px Nunito,sans-serif;color:rgba(232,238,236,.66);margin-left:8px}
+#bm .bmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+#bm .bmC{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:10px 6px 9px;border-radius:11px;border:1px solid rgba(183,215,208,.2);background:rgba(183,215,208,.05);color:#E8EEEC;cursor:pointer;font-family:Nunito,sans-serif;text-align:center}
+#bm .bmC:hover{background:rgba(183,215,208,.16);border-color:#B7D7D0}#bm .bmC.no svg,#bm .bmC.no img{opacity:.42}#bm .bmC.no b{color:rgba(232,238,236,.62)}#bm .bmC.no em{color:rgba(232,238,236,.7)}
+#bm .bmC svg{width:56px;height:38px}#bm .bmC img{width:72px;height:50px;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}#bm .bmC img.ic{width:46px;border-radius:8px}#bm .bmC b{font-size:14px;line-height:1.2}#bm .bmC span{font-size:12px;line-height:1.25;color:rgba(232,238,236,.72)}#bm .bmC em{margin-top:auto;padding-top:3px;font-style:normal;font-size:12px;color:#DB9F44;font-weight:700}
+#bm kbd{display:inline-block;min-width:18px;padding:1px 5px;border-radius:5px;border:1px solid rgba(183,215,208,.45);background:rgba(183,215,208,.12);font:700 11px Nunito,sans-serif;color:#E8EEEC;text-align:center}#bm .bmC kbd{position:absolute;left:6px;top:6px}body.touch #bm .bmC kbd{display:none}
+#bm .bmActs,#bm .bmRoof{display:flex;flex-wrap:wrap;gap:8px}#bm .bmActs button,#bm .bmRoof button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid rgba(183,215,208,.25);background:rgba(183,215,208,.06);color:#E8EEEC;font:700 14px Nunito,sans-serif;cursor:pointer}#bm .bmActs button:hover,#bm .bmRoof button:hover{background:rgba(183,215,208,.16)}#bm .bmRoof button.on{border-color:#DB9F44;color:#DB9F44}#bm .bmActs button.warn{background:#AB451C;border-color:#AB451C}
+#bm button:focus-visible{outline:2px solid #DB9F44;outline-offset:2px}
+#bm .bmFoot{margin-top:8px;font:600 12px/1.5 Nunito,sans-serif;color:rgba(232,238,236,.72)}
+@media(max-width:640px){#bm .bmBody{display:flex;flex-direction:column;gap:8px}#bm .bmMain{flex:1;min-height:0}#bm .bmTabs{flex-direction:row;flex:none;padding-bottom:4px}#bm .bmTabs button{flex:none;flex-direction:column;gap:2px;font-size:12px;padding:6px 9px;text-align:center}#bm .bmGrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+@media(max-height:480px){#bm .bmIn{height:96vh;height:96dvh;padding:8px 12px}#bm .bmFoot{display:none}#bm .bmTabs button{min-height:40px}#bm .bmHead{margin-bottom:4px}#bmNext{margin-bottom:6px;padding:6px 12px;min-height:38px}}`;document.head.appendChild(st_);
+  const all=Object.assign({a:ACTS},G_);let downArm=0;
   const paintRoof=()=>el.querySelectorAll('[data-rf]').forEach(b=>b.classList.toggle('on',b.dataset.rf===PLACE.roof()));
-  const paint=()=>{paintRoof();const have=st.sticks+st.logs*5;$('bmS').textContent=have+' sticks to build with';
-    $('bmInv').innerHTML=[['Sticks',st.sticks],['Logs (5 sticks each)',st.logs],['Flint',st.flint||0],['Fiber',st.fiber||0],['Axe',st.axe?'yes':'no']].map(r=>'<span>'+r[0]+'</span><b>'+r[1]+'</b>').join('');
-    el.querySelectorAll('.bmC').forEach(b=>{const q=all[b.dataset.g][+b.dataset.i];b.classList.toggle('no',q[4]!=null&&have<q[4]);});};
-  el.addEventListener('click',e=>{if(e.target===el){btbToggle(false);return;}const rf=e.target.closest('[data-rf]');if(rf){PLACE.setRoof(rf.dataset.rf);paintRoof();return;}const b=e.target.closest('[data-g]');if(!b)return;const q=all[b.dataset.g][+b.dataset.i];
-    if(b.dataset.g==='a'){if(!q[2]){if(T-downArm<4){downArm=0;btbToggle(false);CABINKIT.tearDown();}else{downArm=T;b.classList.add('warn');setTimeout(()=>b.classList.remove('warn'),4000);toast('Tap again to tear down the whole building next to you.',3);}return;}btbToggle(false);q[2]();return;}
+  const paint=()=>{paintRoof();const have=st.sticks+st.logs*5;
+    $('bmInv').innerHTML=[['Sticks',have],['Flint',st.flint||0],['Fiber',st.fiber||0]].map(r=>'<span>'+r[0]+' <b>'+r[1]+'</b></span>').join('');
+    {const n=nextUp(),b=$('bmNext');if(n&&n[1]>=0){const q=all[n[0]][n[1]];b.hidden=false;b.dataset.g=n[0];b.dataset.i=n[1];const h='<small>Next up</small><b>'+q[2]+'</b><span>'+n[2]+'</span>';if(b.innerHTML!==h)b.innerHTML=h;}else b.hidden=true;}
+    el.querySelectorAll('.bmC').forEach(b=>{const q=all[b.dataset.g][+b.dataset.i];const r=q[6],lk=r&&r.lock&&r.lock(),no=r?!canMake(r):q[4]!=null&&have<q[4];b.classList.toggle('no',no);if(b.classList.contains('bmC')){const t=r?(lk?lk:no?Object.entries(r.need).filter(([k,v])=>(st[k]||0)<v).map(([k,v])=>(v-(st[k]||0))+' more '+NM[k]).join(', '):needT(r)):q[4]==null?'uses sticks':no?(q[4]-have)+' more sticks':q[4]+' sticks',e=b.lastElementChild;if(e.textContent!==t)e.textContent=t;}});};
+  el.addEventListener('click',e=>{if(e.target===el){btbToggle(false);return;}const rf=e.target.closest('[data-rf]');if(rf){PLACE.setRoof(rf.dataset.rf);paintRoof();return;}const tb=e.target.closest('[data-tab]');if(tb){setTab(tb.dataset.tab);return;}if(e.target.closest('[data-un]')){btbToggle(false);PLACE.undo();return;}const b=e.target.closest('[data-g]');if(!b)return;if(b.dataset.g==='r'){const q_=all.r[+b.dataset.i];if(q_[1]==='log'){q_[5]();paint();return;}btbToggle(false);q_[5]();return;}const q=all[b.dataset.g][+b.dataset.i];
+    if(b.dataset.g==='a'){if(!q[2]){if(T-downArm<4){downArm=0;btbToggle(false);CABINKIT.tearDown();LMP.check();}else{downArm=T;b.classList.add('warn');setTimeout(()=>b.classList.remove('warn'),4000);toast('Tap again to tear down the whole building next to you.',3);}return;}btbToggle(false);q[2]();LMP.check();return;}
     btbToggle(false);q[5]();});
   $('bmX').addEventListener('click',()=>btbToggle(false));
-  window.btbToggle=function(on){on=on===undefined?!BTB.on:!!on;if(on&&car&&car.occupied){toast('Get out of the van to build.',2);return;}BTB.on=on;el.hidden=!on;if(on){paint();toggleBP(false);}};
+  window.btbToggle=function(on){on=on===undefined?!BTB.on:!!on;if(on&&car&&car.occupied){toast('Get out of the van to build.',2);return;}BTB.on=on;el.hidden=!on;if(on){try{dockClose();}catch(e){}setTab(tab);paint();toggleBP(false);}};
+  window.makeMenu=t=>{if(t)tab=t;btbToggle(true);};
+  {const gt=$('gmTabs').querySelector('[data-t=bp]');if(gt)gt.addEventListener('click',e=>{e.stopPropagation();setMenu(false);makeMenu();});}
   /* number keys while building (or with the menu open) */
   const KEYS={};PIECES.concat(QUICK).forEach(q=>{if(q[0])KEYS['Digit'+q[0]]=q[q.length-1];});
   BTB.key=c=>{const f=KEYS[c];if(!f)return false;f();return true;};
@@ -11871,7 +11969,7 @@ const FLOORS=(()=>{const OFF=/[?&]nofloor/.test(location.search);let sig='',g=nu
     for(const b of bushes)if(b.berries&&hit(b.x,b.z,0.5)){b.has=false;b.timer=1e12;b.berries.visible=false;if(b.bm)b.bm.visible=false;}}
   const col0=colliders.slice(),kids0=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&o.material===matV&&o.position.lengthSq()>1&&!CRATES.some(c=>c.mesh===o||c.g===o||(c.x!==undefined&&hyp(c.x-o.position.x,c.z-o.position.z)<0.7))&&!sticks.some(q=>q.mesh===o||q.g===o)&&!(typeof GPOOL!=='undefined'&&GPOOL.some(q=>q.mesh===o)));let nK=-1;
   function tick(dt){if(OFF||!A||(t-=dt)>0)return;t=0.5;if(typeof CABINKIT==='undefined'||!CABINKIT.rooms)return;const R=CABINKIT.rooms();
-    if(RM.length)for(const it of PLACE.list){if(it.world||!it.o)continue;const y=yAt(it.x,it.z);if(y>-1e8&&Math.abs(it.y-y)>0.04&&Math.abs(it.y-y)<1.3){it.y=y;it.o.position.y=y;}}   /* what stands in the room stands on the floor */
+    if(RM.length)for(const it of PLACE.list){if(it.world||!it.o)continue;const y=yAt(it.x,it.z);if(it.k.startsWith('lamp_')&&(it.hv||it.y-y>0.15))continue;/* lamps stay on their wall or table */if(y>-1e8&&Math.abs(it.y-y)>0.04&&Math.abs(it.y-y)<1.3){it.y=y;it.o.position.y=y;}}   /* what stands in the room stands on the floor */
     const k=R.map(r=>[r.x0,r.x1,r.z0,r.z1,r.base].map(v=>(+v).toFixed(2)).join(',')).join('|');if(k===sig&&nK===KITM.length)return;sig=k;nK=KITM.length;
     const gH=WORLD_&&WORLD_.gridH?WORLD_.gridH:gh;
     if(g){scene.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose();else if(m.geometry)m.geometry.dispose();});}g=new THREE.Group();RM=[];const tl=[[],[]];
