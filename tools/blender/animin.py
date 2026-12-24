@@ -1,7 +1,7 @@
 """The game's old animal meshes (inside index.html) as small glb files, for catdump.py to match poses; and the originals' pictures."""
 import json,base64,numpy as np,glob
 s=open('/home/claude/survival-/index.html',encoding='utf-8').read();i=s.index('PLW_MODELS=');i=s.index('{',i);J,_=json.JSONDecoder().raw_decode(s[i:])
-SRC={'Wolf':'Stylized Low Poly Wolf 3D','Bear':'Stylized 3D Bear','Stag':'Low Poly Stag'}
+SRC={'Owl':'Realistic 3D Barred Owl','Wolf':'Stylized Low Poly Wolf 3D','Bear':'Stylized 3D Bear','Stag':'Low Poly Stag'}
 for k,n in SRC.items():
     M=J[k];v=np.frombuffer(base64.b64decode(M['v']),'<u2').reshape(-1,3)[:M['n']];V=(np.array(M['lo'])+v/65535*(np.array(M['hi'])-np.array(M['lo']))).astype('<f4');I=np.frombuffer(base64.b64decode(M['i']),'<u2').astype('<u4')[:M['f']*3];U=np.zeros((len(V),2),'<f4')
     geo=V.tobytes()+U.tobytes()+I.tobytes();bv=[];o=0

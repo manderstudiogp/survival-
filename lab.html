@@ -5148,7 +5148,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -6021,6 +6021,11 @@ if(!/[?&]oldanimals/.test(location.search))setTimeout(function go(){const E=CH3D
     /* off screen they are not drawn (the old ones always were); far ones drop their shadow */
     setInterval(()=>{for(const e of E){const p=e.a;if(p&&e.C.sm)e.C.sm.castShadow=hyp(p.x-player.x,p.z-player.z)<45;}},900);
     console.log('Animals: '+Object.keys(G).join(', ')+' from the originals, '+E.length+' of them');});},1500);
+/* Dec 23 d: the owl, the same way (owlkit) */
+if(!/[?&]oldanimals/.test(location.search))setTimeout(function go(){if(!owl||!owl.C.sm)return setTimeout(go,1500);
+  packLoad('owlkit',(A,M)=>{const m0=Object.values(M||{}).find(m=>m&&m.map);if(!m0||!A.owl)return;try{m0.map.encoding=THREE.LinearEncoding;m0.map.anisotropy=4;m0.map.needsUpdate=true;
+    const mat=new THREE.MeshPhongMaterial({map:m0.map,skinning:true,shininess:0,specular:0});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}mat.color.setScalar(1.2);
+    const C=owl.C,R=C.rig,old=C.sm,par=R.root.parent;C.fit=C.fit||PLW_MODELS.Owl.fit;if(par)par.remove(R.root);const sm=KIT.reskin(C,A.owl,mat);if(par)par.add(R.root);C.sm=sm;R.root.remove(old);old.geometry.dispose();}catch(e){console.warn('owl',e);}});},2500);
 function chillTick(dt){if((chillMarkT-=dt)<=0){chillMarkT=2;player.g.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m&&m.userData&&!m.userData.hikerSnow){m.userData.hikerSnow=1;m.needsUpdate=true;}});}
   const AF=typeof activeFire==='function'?activeFire():null,warm=(AF&&AF.fuel>0&&hyp(player.x-AF.x,player.z-AF.z)<3.5)||(typeof IND!=='undefined'&&IND.in)||(car&&car.occupied);
   const cw=Math.min(1,Math.max(0,(55-st.warmth)/43)),tgt=warm?0:cw*cw*(3-2*cw),u=SNOWU.uChill;u.value+=(tgt-u.value)*Math.min(1,dt*(tgt>u.value?0.035:0.7));}
@@ -9196,7 +9201,7 @@ const PLACE=(()=>{
    leave and others come. Walk right up and they startle. ?nobirds: off ---------- */
 const BIRDS=(()=>{if(/[?&]nobirds/.test(location.search))return null;const L=[],SP=['bird_sparrow','bird_robin','bird_jay'];let A=null,baseMat=null,nextFly=8,spawnT={};
   kitGet('birdkit',(a,M)=>{A=a;if(a)baseMat=kitMatOf('birdkit',M);});
-  function mat(){const m=baseMat.clone();m.userData.noSnow=true;const uF={value:0},uK={value:0};m.userData.uF=uF;m.userData.uK=uK;
+  function mat(){const m=baseMat.clone();m.color.setScalar(1.25);m.userData.noSnow=true;const uF={value:0},uK={value:0};m.userData.uF=uF;m.userData.uK=uK;
     m.onBeforeCompile=sh=>{sh.uniforms.uFlap=uF;sh.uniforms.uFold=uK;sh.vertexShader='uniform float uFlap,uFold;\n'+sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n float wx=abs(position.x)/0.275, wing=smoothstep(0.12,0.35,wx);\n transformed.y+=uFlap*pow(wx,1.4)*0.16;\n transformed.x=sign(position.x)*mix(abs(position.x),0.035+abs(position.x)*0.2,uFold*wing);\n transformed.y+=uFold*wing*0.03;\n transformed.z-=uFold*wing*wx*0.05;');};
     m.customProgramCacheKey=()=>'plwbird';return m;}
