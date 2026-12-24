@@ -11786,7 +11786,7 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
       if(!NOLEAF&&(!k||r2>0.6)){const t=treeNear(x,z);if(t&&r3>0.25+0.55*t[1]*t[1]){const pl=t[1]<0.42&&r1>0.72;k=['leaves_'+(pl?3+(r4*2|0):r4*3|0),(pl?1:0.9)+0.5*r2,t[0]];}}
       if(!k&&extra)k=extra(x,z,h,sl,kd,r1,r2,r3,rr);if(!k)continue;let lc=null;if(Array.isArray(k)){g=k[1];lc=k[2]||null;k=k[0];flat=!!lc;}
       q.setFromAxisAngle(up,r4*6.283+r1*9);if(flat){nn.set(-gx,1,-gz).normalize();q2.setFromUnitVectors(up,nn);q.premultiply(q2);}
-      const gc_=c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z))),tn=lc?[lc[0],lc[1],lc[2]]:/^(pebb|clod|rock)/.test(k)?[gc_.r,gc_.g,gc_.b].map((v,i)=>clamp(v*(0.9+0.25*r3)/[0.36,0.33,0.28][i],0.9,2.9)):null;
+      const gc_=c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z))),tn=lc?[lc[0],lc[1],lc[2]]:/^(pebb|clod|rock)/.test(k)?[gc_.r,gc_.g,gc_.b].map((v,i)=>clamp(v*(0.9+0.25*r3)/[0.36,0.33,0.28][i],0.9,2.9)):null;if(tn&&k[0]!=='c'){const f=clamp((tn[0]+tn[1]+tn[2])/3,1.1,1.5);for(let i=0;i<3;i++)tn[i]=f+(tn[i]-f)*0.12;}   /* Dec 23: the owner's stones keep their own grey and sand colours; only their brightness follows the ground */
       out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z,tn]);}   /* Dec 21 m: tinted by the ground under them (they were dark grey everywhere: the black specks) */
     return out;}
   let extra=null;

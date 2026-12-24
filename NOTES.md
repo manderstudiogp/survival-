@@ -703,3 +703,11 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - TRAILMAP: the world ground is painted without paths (`W_.noTrail`), distances to trails/roads go into one texture (r 0..4 m, g 0..8 m) and the ground shader draws the dirt with
   soft ragged edges. `?blocktrails` = old way.
 - Pebbles (kits with plain vertex colours) get at least the sky's share of light (`AMBK`): on the user's phone they went black in shade. Not reproducible on desktop.
+
+## Dec 23 a: owner's stones and lamps packs
+- Sources (~/Downloads on the Mac): "Hi3D_Low Poly 3D Stepping Stones Pack_…20261223_172624.glb", "Hi3D_Stylized Vintage Light Asset Set_ 8 Medieval Lamps_…20261223_172614.glb".
+  Still to come: the giant stone hand and a second light sheet.
+- `models/pathkit.glb`: pebbles_* and rock_* are now made from those stones (tools/blender/sheetsplit, stonesplit, stonepack, pathmerge); clods and tufts unchanged. Stones keep their own colour, only brightness follows the ground.
+- `models/stonekit.glb`: the 8 stones at 320 / 70 (`_far`) triangles, vertex colours, 0.6 m wide. Not used yet (stepping stones).
+- `models/lampkit.glb` + `_color.jpg`, `_normal.jpg`: lamp_oil, lamp_sconce, lamp_shelf, lamp_candelabra, lamp_post, lamp_torch, lamp_string, lamp_beam (+ `_far`), real size in metres, upright, feet at y=0,
+  sconce's back at z=0. Mesh extras.lights = where flames/glass are (rough). NOT loaded by the game yet: no build menu entries, no light. Made by sheetsplit -> lampsplit -> hi3d_rebake2 -> lamppack.
