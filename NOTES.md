@@ -725,3 +725,8 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `models/animalkit.*`: wolf, bear, stag re-baked from the owner's GLBs (12-14k tris, one shared colour + normal sheet). Tools: tools/blender/animin.py -> catdump -> hi3d_rebake2 -> animpack.py.
 - index.html, just before `chillTick`: swaps the skin on every CH3D wolf/bear/deer, same rigs and clips. One geometry per kind; does = stag without antlers (stumps pressed flat). `LIFT` = coat brightness per kind. `?oldanimals` = old ones.
 - Off-screen animals are now culled; shadows only within 45 m. Birds not redone yet.
+
+## Dec 23 d: birds, owl, cabin shell, far trees
+- birdkit (sparrow, robin, jay; 6k tris) and new owlkit (11k) re-baked from the originals with catdump -> hi3d_rebake2 -> animpack.py `<out> <kit> <tile> <Mesh>...`. Owl swapped in just before `chillTick`; `?oldanimals` = old owl.
+- Cabin: `roofDeck` (solid deck under every panel), `roofCap` (folded ridge cap) and `chink` (packing between logs) slots; panels overlap 5%. `?oldroof` = without. Not part of cost or saves.
+- Far tree pictures: leaves over the trunk are told from bark by colour in AUTUMN (imp = true or 'leaf'), which removes the tan/blue box.

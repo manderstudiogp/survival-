@@ -2516,7 +2516,9 @@ vec3 paperN(vec3 v){vec3 n=normalize(cross(dFdx(v),dFdy(v)));return dot(n,v)<0.?
   else if((uAut>0.&&vCr>.1)||vCr<-.5){vec4 t0=texture2D(map,vUv),t1=texture2D(map,vUv,${imp?'2.':'4.'});vec3 lo=t1.rgb/max(t1.a,.25);
     float l0=dot(t0.rgb,vec3(.3,.59,.11)),l1=max(dot(lo,vec3(.3,.59,.11)),.05);
     /* vCr: height where this kind's crown begins (measured from its model; 0 = frosted or dead, keeps its look) */
-    float rr=${imp?'abs(vPL.x)':'length(vPL.xz)'},leaf=vCr<-.5?1.:max(smoothstep(vCr+1.2,vCr+2.4,vPL.y),smoothstep(.55,.85,rr)*smoothstep(vCr-.9,vCr-.4,vPL.y));
+    float rr=${imp?'abs(vPL.x)':'length(vPL.xz)'},leaf=vCr<-.5?1.:max(smoothstep(vCr+1.2,vCr+2.4,vPL.y),smoothstep(.55,.85,rr)*smoothstep(vCr-.9,vCr-.4,vPL.y));${imp?`
+    /* tree pictures: leaves hanging in front of the trunk are told from bark by their colour (they used to stay blue or tan in a box round the trunk) */
+    if(vCr>0.){vec3 q_=t0.rgb/max(t0.r,.05);leaf=max(leaf,${imp==='leaf'?'(1.-smoothstep(.50,.57,q_.b))':'max(smoothstep(.98,1.06,q_.g),smoothstep(.72,.78,q_.g)*(1.-smoothstep(.58,.68,q_.b)))'}*smoothstep(vCr-1.6,vCr-.8,vPL.y));}`:''}
     float s2=fract(vPS*7.31),k=mix(.69,.87,clamp(vPL.y/8.,0.,1.))*mix(.93,1.05,s2);   /* kept below the point where full sun washes a colour out */
     vec3 c=leafC(vPS);c=mix(c,c*vec3(1.05,1.22,.9),.55*smoothstep(.35,.65,fract(s2*3.+vPL.y*.13)));   /* sunnier toward some of the boughs */
     float det=mix(1.,clamp(l0/l1,.5,1.6),.45);vec3 fn=${imp?'vec3(0.)':'paperN(vViewPosition)'};float fk=mix(det,.90+.26*fract(dot(floor(fn*3.+.5),vec3(.37,.61,.83))+vPS*5.),uPap*${imp?'0.':'.8'});
@@ -4167,6 +4169,10 @@ const PIECES={
   offcut:{size:[0.6,0.24,0.24],attach:LA(0.6),build:()=>logGeo(0.6,0.12)},
   logEnd:{size:[0.42,0.24,0.24],attach:{inner:[0.21,0,0],outer:[-0.21,0,0]},build:()=>merge([logGeo(0.42,0.125),box(0.2,0.03,0.2,0.11,0.115,0,PAL.tent)])},
   roofPlank:{size:[1.2,0.06,1.5],attach:{ridge:[0,0,-0.75],eave:[0,0,0.75]},build:()=>merge([0,1,2,3,4].map(i=>box(0.235,0.06,1.5,-0.48+i*0.24,0,0,i%2?PAL.earth:PAL.shale)))},
+  /* Dec 23 d: a solid folded-paper deck under every roof panel (the panels' own edges are ragged and let the sky through) and a folded cap along the ridge */
+  roofDeck:{size:[1.2,0.05,1.5],attach:{},build:()=>merge([0,1,2,3,4,5].map(i=>box(1.2,0.05,0.25,0,0,-0.625+i*0.25,i%2?PAL.tent:PAL.birch)).concat([box(0.09,0.05,1.5,-0.42,-0.045,0,PAL.earth),box(0.09,0.05,1.5,0.42,-0.045,0,PAL.earth)]))},
+  chink:{size:[1,0.22,0.09],attach:{},build:()=>box(1,0.22,0.09,0,0,0,PAL.tent)},
+  roofCap:{size:[1.2,0.04,0.34],attach:{},build:()=>merge([0,1].map(i=>box(0.6,0.04-i*0.008,0.34,-0.3+i*0.6,0,0,i?PAL.earth:PAL.shale)))},
   ridge:{size:[1.2,0.26,0.26],attach:{endA:[-0.6,0,0],endB:[0.6,0,0],bottom:[0,-0.13,0]},build:()=>logGeo(1.2,0.13)},
   door:{size:[0.9,1.8,0.06],attach:{hinge:[-0.45,0,0],sill:[0,-0.9,0]},build:()=>merge([0,1,2,3].map(i=>box(0.22,1.8,0.06,-0.3375+i*0.225,0,0,i%2?PAL.birch:PAL.tent)).concat([box(0.86,0.12,0.03,0,0.55,0.045,PAL.earth),box(0.86,0.12,0.03,0,-0.55,0.045,PAL.earth),box(0.07,0.07,0.06,0.33,0,0.07,PAL.shale)]))},
   stairStep:{size:[1,1,1],attach:{},build:()=>merge([box(1,1,1,0,0,0,PAL.birch),box(1.02,0.06,1.02,0,0.47,0,PAL.earth)])},
@@ -4263,6 +4269,7 @@ function logItems(log,out,bx,collide){
   const y=(log.base!==undefined?log.base:BASE.has(log)?BASE.get(log):H(...wpXZ(log,(log.a+log.b)/2)))+log.k*COURSE+T/2,yaw=yawOf(log.axis),len=B.r-A.r;
   let lo=A.r,hi=B.r;
   if(len>0.01)out.push({slot:pickLogSlot(log.b-log.a),pos:wp(log.axis,log.line,(A.r+B.r)/2,y),yaw,size:[len,T,T]});
+  if(len>0.01&&!/[?&]oldroof/.test(location.search))out.push({slot:'chink',pos:wp(log.axis,log.line,(A.r+B.r)/2,y),yaw,size:[len-0.02,COURSE+0.005,0.09]});   /* Dec 23 d: packing between the logs: no daylight through the walls */
   const stubLen=T+CFG.overhang;
   if(A.stub){out.push({slot:'logEnd',pos:wp(log.axis,log.line,log.a-CFG.overhang/2,y),yaw:yaw+Math.PI,size:[stubLen,T,T]});lo=log.a-T/2-CFG.overhang;}
   if(B.stub){out.push({slot:'logEnd',pos:wp(log.axis,log.line,log.b+CFG.overhang/2,y),yaw,size:[stubLen,T,T]});hi=log.b+T/2+CFG.overhang;}
@@ -4434,6 +4441,10 @@ function rebuild(){
   S.openings.forEach(o=>{if(o.fill)fillItem(o,items,bx);});
   cabins.forEach(c=>{if(!c.slots)return;c.slots.forEach(s=>{if(!s.filled)return;
     if(s.part==='gable')logItems({axis:s.axis,line:s.line,a:s.a,b:s.b,k:s.k,ea:'cut',eb:'cut',base:c.base},up(c),null);   /* Dec 21 k: at the cabin's own height (it read the ground under the log, so on a slope the gable floated off) */
+    else if(s.part==='panel'&&!/[?&]oldroof/.test(location.search)){const a=s.pitch,sy=Math.sin(s.yaw),cy=Math.cos(s.yaw),sa=Math.sin(a),ca=Math.cos(a),n=[sa*sy,ca,sa*cy],d=[ca*sy,-sa,ca*cy],w=s.size[0],L=s.size[2],at=(u,v)=>s.pos.map((q,i)=>q+n[i]*u+d[i]*v),U=up(c);
+      U.push({slot:s.slot,pos:s.pos,yaw:s.yaw,pitch:a,size:[w*1.05,s.size[1],L*1.02]});   /* neighbours overlap a little, so no seam opens between them */
+      U.push({slot:'roofDeck',pos:at(-0.045,0),yaw:s.yaw,pitch:a,size:[w,0.05,L-0.04]});
+      if(a>0.2)U.push({slot:'roofCap',pos:at(0.09,-L/2+0.12),yaw:s.yaw,pitch:a,size:[w,0.04,0.34]});}
     else up(c).push({slot:s.slot,pos:s.pos,yaw:s.yaw,pitch:s.pitch,size:s.size});});});
   S.stacks.forEach(st=>stackItems(st,items));
   for(const q of S.stairs){const n=10,run=2*GRID,w=GRID-0.12,sx=q.axis==='x'?1:0,sz=q.axis==='z'?1:0,start=-q.dir*run/2;
@@ -7411,7 +7422,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
     if(!FACETK&&!/[?&]noimp/.test(location.search)){const IN=Object.keys(IMPM);const tex=new THREE.TextureLoader().load('models/treeimp.webp');tex.encoding=THREE.LinearEncoding;tex.anisotropy=4;
       const ms=!!rt.isWebGLMultisampleRenderTarget,mkImp=(tex,rows)=>{const im=KEEPA(new THREE.MeshPhongMaterial({map:tex,alphaTest:ms?0.12:0.45,side:THREE.DoubleSide,shininess:0,specular:0}));
       if(ms)im.alphaToCoverage=true;
-      im.onBeforeCompile=sh=>{AUTUMN(sh,true);sh.vertexShader='attribute vec2 imp;\n'+sh.vertexShader
+      im.onBeforeCompile=sh=>{AUTUMN(sh,rows===3?'leaf':true);sh.vertexShader='attribute vec2 imp;\n'+sh.vertexShader
         .replace('#include <uv_vertex>','mat4 iM_=modelMatrix*instanceMatrix;vec3 iC_=iM_[3].xyz;float iS_=length(iM_[0].xyz),iY_=length(iM_[1].xyz);vec3 iT_=cameraPosition-iC_;iT_.y=0.;iT_=normalize(iT_+vec3(1e-5,0.,0.));\n'+
           '  vec3 iR_=normalize(cross(vec3(0.,1.,0.),iT_));vec3 iW_=iC_+iR_*position.x*iS_+vec3(0.,position.y*iY_,0.);\n'+
           '  float iF_=mod(floor((atan(iT_.x,iT_.z)-atan(iM_[2].x,iM_[2].z))/6.2831853*8.+0.5),8.);\n'+
