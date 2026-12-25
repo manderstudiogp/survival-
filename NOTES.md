@@ -812,3 +812,11 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **FARMT**: three folded ranges and two islands (same script, ranges.json embedded), a little moon/sky light on them at night.
 - Bug found: the fishing rod's mesh in the hiker's hand had been hidden, he cast with empty hands. TOOLP/TOOLG put the new axe and rod in.
 - ?oldcliffs = the old coast and no crags.
+
+## Dec 25 l: gorge walls, flames, snow blankets, lake ice, Watcher village
+- **Gorges** (CRAG.gorges): a carved skin over the steep parts of all four gorges (same relief as the sea cliffs, C.crelR), rows spaced along the wall; CLFR covers it for the climber. ?oldgorge
+- **villagekit** (tools/blender/villagekit.py) + VILL: Watcher village on the flattest woody spot 52-150 m out (VILL.x/z; seed 77125): 5 houses to knock on, berry soup once a day (st.vsoup), a table
+  that trades 3 berries for 4 sticks + 2 flint, lamps, lantern strings, rope bridge, signs. Watchers 3 and 4 sit by the pot while you are within 34 m (w.cave.vil; the cave takes them back when you go in). ?novillage
+- **Flames**: fire_0..7 shown at 10 frames a second like stop motion (mkFire setFrames). ?oldflames. **Splash**: splash_0..5 the same way at 9 fps under each fall, hidden when the falls freeze.
+- **PILES**: thick snow blankets made from any mesh's shape seen from above (highest surface per cell), grown with st.snow: buildings, cars, tents, logs, ruins, village, yard pieces. Ice plates grow from
+  the lake shores above st.snow .3. Test with LAB_NOSNOW=0 (the lab's clean mode erases snow every frame). ?nopiles
