@@ -3420,11 +3420,15 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
     walk:{label:'Walk',loco:{speed:1.45*k,stride:1.3*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c);
       A_(o,'thighL.x',Aw*s);A_(o,'thighR.x',-Aw*s);A_(o,'shinL.x',0.05+0.95*max(0,-cos(c)));A_(o,'shinR.x',0.05+0.95*max(0,cos(c)));legsLevel(o);
       A_(o,'pelvis.py',0.57*(cos(Aw*s)-1)+0.01);A_(o,'pelvis.y',0.12*s);A_(o,'spine.y',-0.08*s);A_(o,'chest.y',-0.06*s);A_(o,'pelvis.z',0.03*sin(c));
-      A_(o,'armL.x',-0.45*s);A_(o,'armR.x',0.45*s);ad(o,{'foreL.x':-0.3,'foreR.x':-0.3,'armL.z':0.06,'armR.z':-0.06,'spine.x':0.04});A_(o,'neck.x',0.03*sin(2*c));}},
+      A_(o,'armL.x',-0.52*s);A_(o,'armR.x',0.52*s);ad(o,{'foreL.x':-0.3,'foreR.x':-0.3,'armL.z':0.06,'armR.z':-0.06,'spine.x':0.05});A_(o,'neck.x',0.03*sin(2*c));
+      /* Dec 25 i: weight. The chest rolls against the hips, forearms trail the upper arms, the head stays level */
+      const q=cos(c),lg=sin(c-0.7);A_(o,'spine.z',-0.045*q);A_(o,'chest.z',-0.03*q);A_(o,'neck.z',0.055*q);A_(o,'chest.y',-0.07*s);A_(o,'neck.y',0.16*s);
+      A_(o,'foreL.x',-0.26*max(0,lg));A_(o,'foreR.x',-0.26*max(0,-lg));A_(o,'spine.x',0.018*cos(2*c+0.6));}},
     run:{label:'Run',loco:{speed:3.8*k,stride:2.3*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c);
       A_(o,'thighL.x',Ar*s-0.15);A_(o,'thighR.x',-Ar*s-0.15);A_(o,'shinL.x',0.25+1.7*max(0,-cos(c)));A_(o,'shinR.x',0.25+1.7*max(0,cos(c)));legsLevel(o);
       A_(o,'pelvis.py',-0.07+0.1*abs(s));A_(o,'pelvis.y',0.18*s);A_(o,'chest.y',-0.15*s);
-      A_(o,'armL.x',-0.8*s);A_(o,'armR.x',0.8*s);ad(o,{'foreL.x':-1.5,'foreR.x':-1.5,'armL.z':0.1,'armR.z':-0.1,'spine.x':0.22,'chest.x':0.05,'neck.x':-0.15});}},
+      A_(o,'armL.x',-0.8*s);A_(o,'armR.x',0.8*s);ad(o,{'foreL.x':-1.5,'foreR.x':-1.5,'armL.z':0.1,'armR.z':-0.1,'spine.x':0.22,'chest.x':0.05,'neck.x':-0.15});
+      const q=cos(c);A_(o,'spine.z',-0.05*q);A_(o,'neck.z',0.05*q);A_(o,'chest.y',-0.08*s);A_(o,'neck.y',0.2*s);A_(o,'foreL.x',-0.28*s);A_(o,'foreR.x',0.28*s);A_(o,'chest.x',0.05*cos(2*c));}},
     chop:{label:'Fell (side swing)',fade:0.3,dur:1.6,props:['axe'],events:[[0.58,'chop']],fn(o,t){const u=frac(t/1.6);
       /* feller's stance: wide and side-on, knees soft. The hips lead, the shoulders follow and the arms come through level;
          weight rocks from the back foot onto the front foot at the strike, a short hold, then a smooth recover. */
@@ -3436,13 +3440,19 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
         'armL.x':-1.45,'armR.x':-1.35,'armL.z':-0.55,'armR.z':0.35,'foreL.x':-ext,'foreR.x':-ext*0.8,
         'spine.x':0.18,'chest.x':0.08,'neck.x':0.1,
         'thighL.x':-0.35,'thighR.x':0.3,'thighL.z':0.28,'thighR.z':-0.28,'shinL.x':0.5,'shinR.x':0.42,'pelvis.py':-0.06,'pelvis.px':sh});
+      /* Dec 25 i: he rises into the wind-up, drops into the blow, and the trunk kicks the axe back. All of it is zero at the strike, so the bit still lands on its mark */
+      const wu=kf(u,[0,0,0.36,1,0.5,0.7,0.58,0,1,0]),rc=kf(u,[0,0,0.58,0,0.61,1,0.65,-0.45,0.7,0.2,0.76,0,1,0]),br=kf(u,[0,0,0.58,0,0.72,0.2,0.86,1,1,0]);
+      ad(o,{'pelvis.py':0.035*wu-0.03*max(0,rc)-0.012*br,'spine.x':-0.13*wu+0.05*rc+0.05*br,'spine.z':0.08*wu,'chest.y':-0.12*rc,'armL.x':-0.10*wu+0.08*rc,'armR.x':-0.20*wu+0.08*rc+0.12*br,'foreR.x':-0.10*wu,'neck.x':0.08*wu+0.10*rc-0.05*br,'shinL.x':0.1*max(0,rc),'thighL.x':-0.05*max(0,rc)});A_(o,'chest.sx',0.03*br);
       legsLevel(o);}},
     cast:{label:'Cast rod',fade:0.35,dur:6,stage:'pond',props:['rod'],fn(o,t){const u=frac(t/6),reel=u>0.82&&u<0.96?1:0;
       A_(o,'armR.x',kf(u,[0,-0.7,0.08,-0.7,0.2,-2.6,0.28,-2.6,0.34,-0.9,0.4,-0.75,0.82,-0.75,0.9,-1.1,0.96,-0.9,1,-0.7]));
       A_(o,'foreR.x',kf(u,[0,-0.9,0.2,-1.3,0.28,-1.4,0.34,-0.6,0.4,-0.8,0.82,-0.8,1,-0.9]));
       ad(o,{'armR.z':-0.1,'armL.x':-0.6,'foreL.x':-1.2,'armL.z':-0.35,'thighL.x':-0.15,'thighR.x':0.15,'shinL.x':0.1,'shinR.x':0.15,'neck.x':0.15});
       A_(o,'armL.x',0.15*sin(t*14)*reel);A_(o,'spine.x',kf(u,[0,0,0.2,-0.12,0.28,-0.12,0.36,0.12,0.5,0.04,1,0]));
-      A_(o,'spine.y',kf(u,[0,0,0.2,-0.3,0.28,-0.3,0.36,0.1,0.45,0,1,0]));A_(o,'neck.y',0.1*sin(t*0.5));legsLevel(o);}},
+      A_(o,'spine.y',kf(u,[0,0,0.2,-0.3,0.28,-0.3,0.36,0.1,0.45,0,1,0]));A_(o,'neck.y',0.1*sin(t*0.5));
+      /* Dec 25 i: weight goes back with the rod and forward with the throw; the rod whips past and settles; small twitches while he waits; he leans back to reel */
+      const wp=kf(u,[0,0,0.28,0,0.34,0.32,0.385,-0.2,0.43,0.1,0.48,0,1,0]),bk=kf(u,[0,0,0.2,1,0.28,1,0.36,-0.6,0.5,0,0.82,0,0.88,0.6,0.95,0.5,1,0]),tz=u>0.5&&u<0.8?blip(t,1.7,0.35,0.4):0;
+      A_(o,'armR.x',wp-0.12*tz);A_(o,'foreR.x',wp*0.5-0.2*tz);A_(o,'spine.x',-0.07*bk);A_(o,'pelvis.px',-0.03*bk);A_(o,'pelvis.py',-0.02-0.015*abs(bk));A_(o,'shinL.x',0.08);A_(o,'shinR.x',0.08);A_(o,'neck.x',0.05*sin(t*0.8));A_(o,'spine.z',0.03*sin(t*0.6));A_(o,'chest.sx',0.02*sin(t*1.8));legsLevel(o);}},
     wave:{label:'Wave',fade:0.35,fn(o,t){const s=sin(t*TAU*1.5);ad(o,{'armR.x':-2.55,'armR.z':-0.25,'foreR.x':-0.35,'armL.z':0.12,'foreL.x':-0.2,'spine.z':0.05,'neck.z':-0.08});A_(o,'armR.z',0.3*s);A_(o,'foreR.z',0.35*s);A_(o,'spine.z',0.03*s);A_(o,'pelvis.py',0.012*Math.abs(s));}},
     warmhands:{label:'Warm hands',fade:0.6,fn(o,t){const b=sin(t*TAU/3.4),rub=blip(t,7,1.8,3);ad(o,{'spine.x':0.16,'neck.x':0.12,'armL.x':-0.75,'armR.x':-0.75,'armL.z':-0.1,'armR.z':0.1,'foreL.x':-0.75,'foreR.x':-0.75,'thighL.x':-0.12,'thighR.x':-0.12,'shinL.x':0.2,'shinR.x':0.2,'pelvis.py':-0.02});
       A_(o,'chest.sx',0.025*b);A_(o,'foreL.y',-0.35*rub);A_(o,'foreR.y',0.35*rub);A_(o,'foreL.x',0.12*sin(t*13)*rub);A_(o,'foreR.x',-0.12*sin(t*13)*rub);A_(o,'neck.y',0.2*sin(t*0.4));}},
@@ -3452,6 +3462,7 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
       ad(o,{'base.py':0.12+h,'pelvis.pz':0.1,'spine.x':0.06,'armL.z':-0.12,'armR.z':0.12});
       A_(o,'armL.x',-2.75-0.3*s);A_(o,'foreL.x',-0.4+0.3*s);A_(o,'armR.x',-2.75+0.3*s);A_(o,'foreR.x',-0.4-0.3*s);
       A_(o,'thighR.x',-0.95-0.45*s);A_(o,'shinR.x',1.25+0.45*s);A_(o,'thighL.x',-0.95+0.45*s);A_(o,'shinL.x',1.25-0.45*s);legsLevel(o);
+      A_(o,'pelvis.px',0.03*s);A_(o,'pelvis.z',0.07*s);A_(o,'spine.z',-0.10*s);A_(o,'chest.y',0.12*s);A_(o,'neck.z',0.05*s);A_(o,'neck.y',-0.14*s);
       A_(o,'neck.x',kf(u,[0,-0.3,0.45,-0.3,0.55,0.35,0.95,0.35,1,-0.3]));}},
     scramble:{label:'Scramble up rocks',fade:0.25,dur:1.5,fn(o,t){const u=frac(t/1.5);
       /* reach up to the ledge with one hand then the other, high-step the right foot onto it, push through that leg
@@ -11197,7 +11208,9 @@ setInterval(()=>{if(st.playing&&(player.pose==='sit'||player.pose==='lie'))spawn
 const SLOT=(()=>{try{const v=localStorage.getItem('plw-slot');return /^[ABC]$/.test(v)?v:'A';}catch(e){return 'A';}})();
 const SAVE={key:'plw-save-v1-'+MAPKEY+(SLOT==='A'?'':'-'+SLOT),on:WORLD,restored:false,off:false};
 function saveCollect(){
-  const S_={v:1,at:Date.now(),p:[+player.x.toFixed(2),+player.z.toFixed(2),+player.rot.toFixed(3),player.level||'rim'],inCar:!!(car&&car.occupied)};
+  /* inside a cave, lighthouse or ship: save the spot outside its door, not the hidden room */
+  let P_=[player.x,player.z,player.rot];if(INT.on&&INT.back){P_=INT.back.slice(0,3);if(INT.on==='lh'&&LH){const q=Math.atan2(P_[0]-LH.x,P_[1]-LH.z);for(let r=6;r<16;r+=.5){const x=LH.x+Math.sin(q)*r,z=LH.z+Math.cos(q)*r;if(!blocked(x,z,.4,'rim')&&!((waterAt(x,z)??-99)>heightAt(x,z,'rim')-.1)){P_[0]=x;P_[1]=z;break;}}}}
+  const S_={v:1,at:Date.now(),p:[+P_[0].toFixed(2),+P_[1].toFixed(2),+P_[2].toFixed(3),player.level||'rim'],inCar:!!(car&&car.occupied)};
   const ex=['shake','visitT','busy','playing','speed','frozen','warned','started'],sv={};
   for(const k in st){const v=st[k];if(ex.includes(k))continue;if(typeof v==='number'||typeof v==='boolean'||typeof v==='string')sv[k]=v;}
   sv.catches=Array.isArray(st.catches)?st.catches.slice():[0,0,0];S_.st=sv;

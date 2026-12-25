@@ -793,3 +793,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   pale them, and the daylight shoulder in the post pass skips its fade-to-grey for glowing pixels (`1.-0.92*em`). That fade was what made fire pink by day. Night is unchanged.
 - Giant's face stands higher on the summit (mouth and chin clear of the snow).
 - Trailer clips are filmed with the game itself (window.CAMX + step); the trailer is not in the repo.
+
+## Dec 25 i: hiker with weight, saves made inside
+- Hiker clips (buildHiker): walk and run roll chest against hips, forearms trail, head stays level; chop rises into the wind-up, drops into the blow and recoils (every added
+  curve is zero at u=.58, the calibrated strike); cast whips and settles, small rod twitches while waiting, leans back to reel; climb rolls toward the pulling hand.
+- saveCollect: inside a cave/lighthouse/ship the saved spot is the one outside its door (INT.back), for the lighthouse stepped clear of the tower.
+- Tested headless: treehouse, tower, smokehouse, greenhouse, hammock, stone Watcher, morning bundles, Watchers' wave.
