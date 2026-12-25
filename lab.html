@@ -7604,7 +7604,7 @@ function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q
   if(k.A)cb(k.A,k.M);else k.q.push(cb);}
 const KITMAT={};
 const AMBK={value:new THREE.Color(0.4,0.4,0.4)};
-function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(/^(path|floor|farm)kit$/.test(name)){const m=name==='floorkit'||/[?&]phongdress/.test(location.search)?new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});   /* Dec 23 b: on the user's phone only the sun lit these pieces; in shade and by fires they stayed black whatever the floor below did. Lambert is lit in the vertex shader: another road through the chip */if(name==='floorkit')m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
+function kitMatOf(name,M){if(KITMAT[name])return KITMAT[name];const m0=Object.values(M||{}).find(x=>x&&x.map);if(/^(path|floor|farm|moss)kit$/.test(name)){const m=name==='floorkit'||/[?&]phongdress/.test(location.search)?new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});   /* Dec 23 b: on the user's phone only the sun lit these pieces; in shade and by fires they stayed black whatever the floor below did. Lambert is lit in the vertex shader: another road through the chip */if(name==='floorkit')m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/,'1.0'));
     /* Dec 22 i: on the user's phone pebbles went black wherever the sun didn't reach them: whatever the chip makes of their light, they get at least the sky's share */
     if(name!=='floorkit'){sh.uniforms.uAmbK=AMBK;sh.fragmentShader='uniform vec3 uAmbK;\n'+sh.fragmentShader.replace('#include <envmap_fragment>','{vec3 dc=max(diffuseColor.rgb,vec3(.10,.095,.085)),am=dc*uAmbK,o_=outgoingLight;float ok_=(o_.r>=0.&&o_.g>=0.&&o_.b>=0.&&o_.r<64.&&o_.g<64.&&o_.b<64.)?1.:0.;outgoingLight=am;if(ok_>.5)outgoingLight=max(o_,am);}\n#include <envmap_fragment>');}};m.customProgramCacheKey=()=>'vckit'+(name==='floorkit'?'':'a');   /* leaves and blades are lit the same from both sides */return KITMAT[name]=m;}   /* Dec 21 g: small kits made in Blender (tools/blender), colours in the vertices */if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
   const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit'||name==='lampkit'||name==='walllamp')mat.userData.noSnow=true;if(name==='walllamp'){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;totalEmissiveRadiance+=b_*vec3(1.,.84,.5)*smoothstep(.46,.62,b_.g)*smoothstep(.06,.14,b_.r-b_.b)*(1.-smoothstep(.36,.5,b_.r-b_.b)*step(b_.r,.8))*1.1;}');};mat.customProgramCacheKey=()=>'walllamp';}if(name==='lampkit'){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;totalEmissiveRadiance+=b_*vec3(1.,.82,.52)*smoothstep(.74,.93,b_.r)*smoothstep(.55,.8,b_.g)*.75;}');};mat.customProgramCacheKey=()=>'lampkit';}   /* Dec 18: furniture keeps its painted wood, no white snow coat */
@@ -11913,7 +11913,7 @@ let gseat=0;function grassTick(dt){AMBK.value.copy(hemi.color).lerp(hemi.groundC
 /* ---------- Dec 21 g: DRESS. Small things on the ground round the player: pebbles, clods and rocks on the paths and gravel, tufts along a
    path's edge (pathkit). One instanced mesh per piece; ground cells are worked out once and cached. ?nodress: off ---------- */
 const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const CELL=6,R=isTouch?20:30,cells=new Map(),IM={},KIT={};
-  const MAXN=700,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9,snowy=false;const c_=new THREE.Color();
+  const MAXN=2600,mat={};let dirty=true,acc=0,lx=1e9,lz=1e9,snowy=false;const c_=new THREE.Color();
   const addKit=(name,re)=>kitGet(name,(A,M)=>{if(!A)return;for(const k in A){if(!re.test(k))continue;const m=new THREE.InstancedMesh(A[k],kitMatOf(name,M),MAXN);m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=!isTouch&&/^rock/.test(k);scene.add(m);IM[k]=m;}clear();});
   addKit('pathkit',/./);
   /* Dec 22 f: fallen leaves. Folded paper leaves under every autumn tree, in that tree's own colour: scattered ones out to the edge of the crown, small drifts by the trunk */
@@ -11933,22 +11933,23 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
     let zones=[];try{zones=CABINKIT.regrowZones();}catch(e){}
     const cols=colliders.filter(c=>c.r>0&&c.x>x0-c.r-1&&c.x<x0+CELL+c.r+1&&c.z>z0-c.r-1&&c.z<z0+CELL+c.r+1);
     const N=Math.round(CELL*CELL*(isTouch?1.3:2));
-    for(let i=0;i<N;i++){const x=x0+rr()*CELL,z=z0+rr()*CELL,r1=rr(),r2=rr(),r3=rr(),r4=rr();
+    const NF=IM.leaf_0?Math.round(CELL*CELL*(isTouch?2.6:3.6)):0;   /* Dec 24 b: NF more places for the forest floor */
+    for(let i=0;i<N+NF;i++){const x=x0+rr()*CELL,z=z0+rr()*CELL,r1=rr(),r2=rr(),r3=rr(),r4=rr();
       const h=heightAt(x,z,'rim');if(!isFinite(h))continue;const wa=waterAt(x,z);if(wa!==null&&h<wa+0.05)continue;
       if(WORLD_&&((WORLD_.inBld&&WORLD_.inBld(x,z,0))||WORLD_.wBridge(x,z)))continue;   /* no gravel on bridge planks */if(zones.some(k=>x>k.x0+2.4&&x<k.x1-2.4&&z>k.z0+2.4&&z<k.z1-2.4))continue;
       if(hyp(x-FIRE.x,z-FIRE.z)<1.5||hyp(x-TENT.x,z-TENT.z)<1.8||cols.some(c=>hyp(x-c.x,z-c.z)<c.r+0.05))continue;
       const gx=(heightAt(x+0.35,z,'rim')-heightAt(x-0.35,z,'rim'))/0.7,gz=(heightAt(x,z+0.35,'rim')-heightAt(x,z-0.35,'rim'))/0.7,sl=hyp(gx,gz);if(sl>0.7)continue;
       const kd=kind(x,z,h,sl);let k=null,g=0.8+0.5*r3,flat=true;
-      if(kd===1||kd===2){   /* on a path: busier toward its edges, tufts where it meets the grass */
+      if(i>=N){}else if(kd===1||kd===2){   /* on a path: busier toward its edges, tufts where it meets the grass */
         let edge=0;for(const[dx,dz]of[[0.7,0],[-0.7,0],[0,0.7],[0,-0.7]])if(kind(x+dx,z+dz,h,sl)===0)edge++;
         if(edge&&r1<0.5){k='tuft_'+Math.floor(r2*3);flat=false;g*=1.05;}
         else if(r1<(edge?0.8:0.5)){g*=1.15;k=(kd===1&&r2<0.42)?'clods_'+(r2<0.21?0:1):'pebbles_'+Math.floor(r4*3);}
         else if(r1>(edge?0.88:0.96)){k='rock_'+Math.floor(r2*3);g*=edge?1.05:0.7;}}
       else if(kd===4&&r1<0.12)k='pebbles_'+Math.floor(r4*3);
-      if(!NOLEAF&&(!k||r2>0.6)){const t=treeNear(x,z);if(t&&r3>0.25+0.55*t[1]*t[1]){const pl=t[1]<0.42&&r1>0.72;k=['leaves_'+(pl?3+(r4*2|0):r4*3|0),(pl?1:0.9)+0.5*r2,t[0]];}}
+      if(!NOLEAF&&i<N&&(!k||r2>0.6)){const t=treeNear(x,z);if(t&&r3>0.25+0.55*t[1]*t[1]){const pl=t[1]<0.42&&r1>0.72;k=['leaves_'+(pl?3+(r4*2|0):r4*3|0),(pl?1:0.9)+0.5*r2,t[0]];}}
       if(!k&&extra)k=extra(x,z,h,sl,kd,r1,r2,r3,rr);if(!k)continue;let lc=null;if(Array.isArray(k)){g=k[1];lc=k[2]||null;k=k[0];flat=!!lc;}
       q.setFromAxisAngle(up,r4*6.283+r1*9);if(flat){nn.set(-gx,1,-gz).normalize();q2.setFromUnitVectors(up,nn);q.premultiply(q2);}
-      const gc_=c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z))),tn=lc?[lc[0],lc[1],lc[2]]:/^(pebb|clod|rock)/.test(k)?[gc_.r,gc_.g,gc_.b].map((v,i)=>clamp(v*(0.9+0.25*r3)/[0.36,0.33,0.28][i],0.9,2.9)):null;if(tn&&k[0]!=='c'){const f=clamp((tn[0]+tn[1]+tn[2])/3,1.1,1.5);for(let i=0;i<3;i++)tn[i]=f+(tn[i]-f)*0.12;}   /* Dec 23: the owner's stones keep their own grey and sand colours; only their brightness follows the ground */
+      const gc_=c_.setHex(groundCol(x,h,z,1/Math.sqrt(1+sl*sl),noise(x,z))),tn=lc?[lc[0],lc[1],lc[2]]:/^(pebb|clod|rock)/.test(k)?[gc_.r,gc_.g,gc_.b].map((v,i)=>clamp(v*(0.9+0.25*r3)/[0.36,0.33,0.28][i],0.9,2.9)):null;if(tn&&/^(pebb|rock)/.test(k)){const f=clamp((tn[0]+tn[1]+tn[2])/3,1.1,1.5);for(let i=0;i<3;i++)tn[i]=f+(tn[i]-f)*0.12;}   /* Dec 23: the owner's stones keep their own grey and sand colours; only their brightness follows the ground */
       out.push([k,m4.compose(ps.set(x,h-(flat?0.008:0.02),z),q,sc.set(g,g,g)).clone(),x,z,tn]);}   /* Dec 21 m: tinted by the ground under them (they were dark grey everywhere: the black specks) */
     return out;}
   let extra=null;
@@ -11984,6 +11985,19 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
   addKit('farmkit',/^flower_/);const FK=['flower_daisy','flower_gold','flower_poppy','flower_blue','flower_lupine'];
   extra=(x,z,h,sl,kd,r1,r2,r3,rr)=>{if(kd!==0||sl>0.45||(WORLD_&&WORLD_.snowY&&h>WORLD_.snowY(x,z)-3))return null;const p=noise(x*0.55+31,z*0.55-17)+0.35*noise(z*1.7,x*1.7);if(p<0.55||r1>0.1+0.3*Math.min(1,(p-0.55)*1.6))return null;
     const w=Math.floor((noise(x*0.21-9,z*0.21+5)+1.5)*1.9+(r2<0.22?1:0));return [FK[((w%5)+5)%5],1.15+0.5*r3];};
+  /* Dec 24 b: forest floor (mosskit, folded paper made in Blender). The ground picture is flat, so real leaves, moss cushions, clover, short grass, twigs, little ferns, the owner's pebbles and tiny
+     glowing-cap mushrooms stand on it, coloured by the ground right under them. Moss and leaves come in drifts. ?nofloorlife: off */
+  if(!/[?&]nofloorlife/.test(location.search)){addKit('mosskit',/./);
+    kitGet('mushkit',(A,M)=>{const mat=kitMatOf('pathkit',{});for(const k of['blue','violet','honey','pearl','ember']){try{const g=kitVC('mushkit',A,M,'mush_'+k+'_far');if(!g)continue;const m=new THREE.InstancedMesh(g,mat,300);m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.frustumCulled=false;m.receiveShadow=true;scene.add(m);IM['tiny_'+k]=m;}catch(e){}}clear();});
+    const fl0=extra,LEAFC=[[.60,.62,.27],[.52,.57,.24],[.66,.64,.30],[.46,.53,.22],[.70,.60,.28],[.64,.46,.24],[.56,.60,.26]],MOSS=[[.40,.52,.19],[.34,.48,.20],[.48,.56,.21]],CLOV=[.46,.66,.28],BLAD=[.56,.62,.28],TK=['tiny_blue','tiny_violet','tiny_honey','tiny_pearl','tiny_ember'];
+    extra=(x,z,h,sl,kd,r1,r2,r3,rr)=>{const f=fl0(x,z,h,sl,kd,r1,r2,r3,rr);if(f)return f;if(sl>0.6||(WORLD_&&WORLD_.snowY&&h>WORLD_.snowY(x,z)-2)||(WORLD_&&WORLD_.roadD(x,z)<3)||(TRAILS.length&&hyp(x-FIRE.x,z-FIRE.z)>5.5&&trailDist(x,z)<0.95))return null;
+      const w=noise(x*0.42+7,z*0.42-3),d=noise(x*0.9-13,z*0.9+21),a=rr(),j=0.82+0.36*rr(),v=n=>Math.floor(rr()*n),c=C=>[C[0]*j,C[1]*j,C[2]*j];
+      if(a>0.982)return ['twig_'+v(3),1.2+0.8*rr(),[1,1,1]];if(a>0.968&&d>0)return [TK[v(5)],0.34+0.3*rr()];if(a>0.94)return ['pebbles_'+v(3),0.6+0.4*rr(),[1.15,1.12,1.05]];
+      if(w>0.3&&a<0.5)return ['moss_'+v(3),1.1+1.2*rr(),c(MOSS[v(3)])];
+      if(d>0.3&&a<0.45)return ['clover_'+v(2),1.2+0.6*rr(),c(CLOV)];
+      if(d<-0.35&&a<0.4)return ['blade_'+v(3),0.9+0.7*rr(),c(BLAD)];
+      if(a>0.9&&w>0)return ['sprig_'+v(2),1.2+0.8*rr(),c(MOSS[1])];
+      if(a<0.84)return ['leaf_'+v(4),1.2+0.7*rr(),c(LEAFC[Math.min(6,v(9))])];return null;};}
   return {tick,clear,cells,IM,PM,kind,addKit,setExtra:f=>{extra=f;clear();}};})();
 /* Dec 24: HAND. The owner's ruined stone hand (handkit) half out of the big lake, its wrist on a grassy islet: you can walk up into the palm. His glowing mushrooms (mushkit), ferns and
    flowers grow on it and on the islet; a folded-paper weeping willow (willowkit), young trees, reeds and stepping stones (his stones pack) go with it. Ground: HANDI in the world code */

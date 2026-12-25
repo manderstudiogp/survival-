@@ -737,3 +737,7 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `HAND` (before FLOORS): mesh, feet grid (lowest surface with 1.95 m headroom), mushrooms/plants/willow/stepping stones; night glow U.uG; LMP.glow = two coloured lights shared with the lamps. st.hand = first-visit message.
 - walllamp: lamp_wglass, wbarn, wbox, wbracket, wred, wlog, wtorch, wlanterns; wall only, in Make > Light.
 - To do: forest floor layer (mosskit is in MGLB, not made yet). Story idea agreed to explore: Watchers guard a sleeping giant, the hand is what shows; mood not chosen yet (scary, sad or friendly).
+
+## Dec 24 b: forest floor
+- `models/mosskit.glb` (tools/blender/mosskit.py): leaf, clover, moss, blade, twig, sprig in folded paper, light/dark only; DRESS tints them (LEAFC, MOSS, CLOV, BLAD) and scatters them by noise drifts off trails and roads (NF places per cell), plus pebbles and tiny_* mushrooms (mushkit _far through kitVC). ?nofloorlife = off.
+- Fixed: the stone tint rule bleached every fallen leaf (pale scraps on the ground since Dec 23); now only pebbles and rocks.
