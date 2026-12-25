@@ -781,3 +781,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **STORY** module + storykit (tools/blender/storykit.py, distance fields -> marching cubes): giant_face on the north summit (climbable), giant_knee (arch), giant_foot in the sea, hand = HAND. ?nostory.
 - **Insides** (INT.on = cave / lh / ship) stand at x 900+, y -60; heightAt, walkable, waterAt, inWater, camFloorAt are wrapped there; INT.back = where you came in. Cave: both carved doors; two Watchers by the fire (w.cave, STORY.kinTick), a gift once a day. Lighthouse: spiral stair to the lamp, gallery outside. Ship: light picture of the giant. Fixed inside light (STORY.light), no fog (STORY.fog), camera limits in setCamOff, scenery focus stays outside (NEARP).
 - Watchers outside: wave when you stand still 5-19 m away, vanish only under 2.6 m; some mornings a gift bundle lies by the tent.
+
+## Dec 25 d-g
+- **SEAS**: year one stays autumn to winter; thaw and later years bring blossom (days 1-2), summer (2.5-4.5), autumn. uSp/uSu in AUTU (leafS), uAut fades with them; falls freeze and icicles (ICE) hang when snow is deep. ?season=spring|summer|winter
+- **LIFE** + lifekit: 2 foxes, 2 raccoons (night, near camp), 2 eagles, salmon at the nearest fall, orca pod with a calf off the coast; all instanced, legs/wings moved in the vertex shader (aMv). ?nolife
+- **YARD** + yardkit: placeable yard_* (watchtower and treehouse to climb, smokehouse, greenhouse, hammock, wind chimes, totem, stone Watcher). In PLACE.DEF, menu Outdoors.
+- **WEAR** + wearkit: Actions > Change clothes (st.outfit): pack, winter set (cold x0.55), rain set (wet x0.4).
