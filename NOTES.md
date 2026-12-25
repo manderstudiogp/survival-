@@ -803,3 +803,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 ## Dec 25 j: folded-paper menu icons
 - tools/blender/papericons.py folds all 26 menu icons (one render), papericons_cut.py writes them into index.html as a second PLW_ICONS block. Old set stays: ?icons=old.
   New icon: add a function in papericons.py, its name to K in papericons_cut.py, run both.
+
+## Dec 25 k: carved coast, sea stacks, summit crags, far ranges, axe and rod
+- **Cliffs** (coast band in the world code): rows are spaced evenly along each cliff's profile (the old bunched rows were the tall streaks), then the face is pushed out by `rel(u,y)` into split blocks,
+  ledges and buttresses, coloured in tilted layers with grass on whatever faces the sky. No more triangles to speak of. `window.CLFR(x,z,y)` = the same relief for the free climber (OCL.wallAt).
+- **cragkit** (tools/blender/cragkit.py) + module CRAG: stack_0..5 (radius 1, height = aspect 2.2..6.3), skerry_*, arch (bent to each arch's line), crag_0..2 mossy / 3..5 snowy, drift_snow_*, axe, rod.
+  Merged into 70 m chunks. Old code-built stacks are still made (same random draws, same solid shapes) but not drawn; they come back if the kit fails. The beaches round the stacks (stackAprons) are gone, surf stays.
+- **FARMT**: three folded ranges and two islands (same script, ranges.json embedded), a little moon/sky light on them at night.
+- Bug found: the fishing rod's mesh in the hiker's hand had been hidden, he cast with empty hands. TOOLP/TOOLG put the new axe and rod in.
+- ?oldcliffs = the old coast and no crags.
