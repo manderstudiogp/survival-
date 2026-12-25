@@ -747,3 +747,16 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - MUSH: mushKind(x,z,h) picks [main, edge] by place (autumn trees ember/honey, conifers blue/violet/star, water crystal). Patches where the old glow caps stood plus ~120 in the woods; instanced round the player (60 m, phone 42), sway + bend away (uPush from the grass). mushMat shared with the hand. On the hand: ember patches with blue/pearl edges. ?nomush off.
 - Owner may send his own willow models: swap for willowkit.
 - Phones: bridgekit, campkit, cliffkit, lighthouse and spaceship pictures are halved (about 270 MB less graphics memory). ?bigtex = full size.
+
+## Dec 24 d: owner's big test list
+- **Guns on touch**: Use (reads "Fire" with a gun out and nothing in reach) and Fire raise the gun first, then shoot (`tapFire`, `G.wantF`, `GUN.useFire`).
+- **Stuck in the radio hut**: door gap wider, hut turns so its door faces walkable ground (`freeFrom` flood), on a building's floor/porch only real walls block (`PROPS.onBld` in climbBlocked), and `PROPS.unstick`: pushing in a pocket with no way out makes the hiker scramble to open ground.
+- **Mushrooms** about half size, dense fields, no squash (stiff lean), extra morel fields at the foot of trees; short grass and little litter inside them (`MUSHAT`).
+- **Drone**: grass, forest floor, mushrooms and shadows gather round what it looks at (`window.NEARP`), wider draw distance, far less fog, sea to the horizon, thin horizon haze, softer filter, no see-through dots; rounded cumulus.
+- **Waterfalls**: ferns, shrubs and moss on rims, walls and round pools.
+- **Plain primitives gone** (?oldug): undergrowth cones/boxes/hexagon logs, cone ferns, grey boulders -> `BOULD` mossy rocks, cliff slabs and platforms (?oldledges), clods, twig and flint pickups remade. Crates, packed camp, log seats and tent use the owner's models (?oldcamp).
+- **Edges**: plant/cliff kits seat on the lowest ground under them or are skipped (?oldseat); litter and pickups keep off edges.
+- **Ground**: drifts and clearings instead of litter everywhere, bigger moss/sprigs in drifts, smaller leaves.
+- **FARMT** (?nofar): distant mountains and islands 620-1100 m out from the owner's paper mountains; lit by sun/moon, hazed, snowed on, hidden by storms.
+- **campkit** rebaked from the owner's sheets with real normal maps + camp_tent (campin.py, camp2.py, pc.py, hi3d_rebake2.py, kitpack4.py).
+- Tests: set TOUCH=1, or the headless page runs out of memory. A global called FOC already exists (camera focus).
