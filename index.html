@@ -2523,7 +2523,7 @@ const TREEW={uTW:{value:new THREE.Vector4(1,0.12,0,0)}};
    stands, so its near model, far model and far picture always agree): crimson, orange, gold, rust, plum; about a third stay evergreen. Trunks keep bark, frosted
    and dead trees keep their own look (they are nearly grey). uPap: folded-paper facets (Dec 22 f: the user's choice, on; ?nopaper: off). ?noautumn: old colours */
 const KITSWAY=sh=>{TREESWAY(sh);AUTUMN(sh);};
-const AUTU={uAut:{value:/[?&]noautumn/.test(location.search)?0:1},uPap:{value:/[?&]nopaper\b/.test(location.search)?0:1},uLD:{value:new THREE.Vector3(0,1,0)},uLC:{value:new THREE.Color(0,0,0)}};window.AUTU=AUTU;
+const AUTU={uAut:{value:/[?&]noautumn/.test(location.search)?0:1},uPap:{value:/[?&]nopaper\b/.test(location.search)?0:1},uLD:{value:new THREE.Vector3(0,1,0)},uLC:{value:new THREE.Color(0,0,0)},uSp:{value:0},uSu:{value:0}};window.AUTU=AUTU;
 const AUTUMN=(sh,imp)=>{if(sh.fragmentShader.indexOf('uAut')>=0)return;Object.assign(sh.uniforms,AUTU);
   sh.vertexShader='#ifdef USE_MAP\nattribute float aCr,aFd;varying float vCr,vFd;varying vec3 vPL;varying float vPS;\n#endif\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_MAP
@@ -2536,8 +2536,9 @@ const AUTUMN=(sh,imp)=>{if(sh.fragmentShader.indexOf('uAut')>=0)return;Object.as
   vec2 q=mod(floor(pc.xz*3.+.5),289.);float a=mod((34.*q.x+1.)*q.x,289.)+q.y;a=mod((34.*a+1.)*a,289.);a=mod((34.*a+1.)*a,289.);vPS=(a+.5)/289.;}
 #endif`);
   sh.fragmentShader=`#ifdef USE_MAP
-uniform float uAut,uPap;uniform vec3 uLD,uLC;varying float vCr,vFd;varying vec3 vPL;varying float vPS;float aLeaf=0.;
+uniform float uAut,uPap,uSp,uSu;uniform vec3 uLD,uLC;varying float vCr,vFd;varying vec3 vPL;varying float vPS;float aLeaf=0.;
 vec3 leafC(float s){return s<.13?vec3(.20,.33,.16):s<.22?vec3(.33,.42,.14):s<.26?vec3(.13,.32,.33):s<.43?vec3(.82,.17,.09):s<.64?vec3(.96,.41,.07):s<.82?vec3(.99,.67,.12):s<.94?vec3(.78,.27,.06):vec3(.62,.14,.20);}
+vec3 leafS(float s,vec3 c){if(s<.26)return mix(c,c*vec3(1.15,1.3,.95),uSp);vec3 p=s<.54?vec3(.95,.52,.66):s<.68?vec3(.97,.80,.83):s<.8?vec3(.56,.72,.24):vec3(.66,.76,.32),g=s<.42?vec3(.27,.46,.16):s<.6?vec3(.38,.54,.18):s<.8?vec3(.47,.60,.22):vec3(.22,.42,.20);return mix(mix(c,p,uSp),g,uSu);}   /* Dec 25 d: blossom and summer (SEAS) */
 vec3 paperN(vec3 v){vec3 n=normalize(cross(dFdx(v),dFdy(v)));return dot(n,v)<0.?-n:n;}
 #endif
 `+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -2549,20 +2550,20 @@ vec3 paperN(vec3 v){vec3 n=normalize(cross(dFdx(v),dFdy(v)));return dot(n,v)<0.?
   if(vCr>50.){vec3 fb=${imp?'vec3(0.)':'paperN(vViewPosition)'};float kb=.86+.3*fract(dot(floor(fb*3.+.5),vec3(.37,.61,.83))+vPS*3.);   /* LEAFKIT bark: brown, or white birch with dark dashes */
     if(vCr>100.5){vec2 bq=vec2(atan(vPL.z,vPL.x)*1.6,vPL.y*3.4);float bh=fract(dot(floor(bq),vec2(.7548,.5698))*7.3+vPS*3.);bq.x+=bh*2.;diffuseColor.rgb=vec3(.83,.80,.72)*kb;if(bh>.55&&fract(bq.y)<.08+.12*bh&&fract(bq.x)<.45+.5*bh)diffuseColor.rgb=vec3(.20,.17,.15);}
     else diffuseColor.rgb=mix(vec3(.34,.21,.13),vec3(.42,.29,.20),vPS)*kb;}
-  else if((uAut>0.&&vCr>.1)||vCr<-.5){vec4 t0=texture2D(map,vUv),t1=texture2D(map,vUv,${imp?'2.':'4.'});vec3 lo=t1.rgb/max(t1.a,.25);
+  else if(((uAut>0.||uSp+uSu>0.)&&vCr>.1)||vCr<-.5){vec4 t0=texture2D(map,vUv),t1=texture2D(map,vUv,${imp?'2.':'4.'});vec3 lo=t1.rgb/max(t1.a,.25);
     float l0=dot(t0.rgb,vec3(.3,.59,.11)),l1=max(dot(lo,vec3(.3,.59,.11)),.05);
     /* vCr: height where this kind's crown begins (measured from its model; 0 = frosted or dead, keeps its look) */
     float rr=${imp?'abs(vPL.x)':'length(vPL.xz)'},leaf=vCr<-.5?1.:max(smoothstep(vCr+1.2,vCr+2.4,vPL.y),smoothstep(.55,.85,rr)*smoothstep(vCr-.9,vCr-.4,vPL.y));${imp?`
     /* tree pictures: leaves hanging in front of the trunk are told from bark by their colour (they used to stay blue or tan in a box round the trunk) */
     if(vCr>0.){vec3 q_=t0.rgb/max(t0.r,.05);leaf=max(leaf,${imp==='leaf'?'(1.-smoothstep(.50,.57,q_.b))':'max(smoothstep(.98,1.06,q_.g),smoothstep(.72,.78,q_.g)*(1.-smoothstep(.58,.68,q_.b)))'}*smoothstep(vCr-1.6,vCr-.8,vPL.y));}`:''}
     float s2=fract(vPS*7.31),k=mix(.69,.87,clamp(vPL.y/8.,0.,1.))*mix(.93,1.05,s2);   /* kept below the point where full sun washes a colour out */
-    vec3 c=leafC(vPS);c=mix(c,c*vec3(1.05,1.22,.9),.55*smoothstep(.35,.65,fract(s2*3.+vPL.y*.13)));   /* sunnier toward some of the boughs */
+    vec3 c=leafS(vPS,leafC(vPS));c=mix(c,c*vec3(1.05,1.22,.9),.55*smoothstep(.35,.65,fract(s2*3.+vPL.y*.13)));   /* sunnier toward some of the boughs */
     float det=mix(1.,clamp(l0/l1,.5,1.6),.45);vec3 fn=${imp?'vec3(0.)':'paperN(vViewPosition)'};float fk=mix(det,.90+.26*fract(dot(floor(fn*3.+.5),vec3(.37,.61,.83))+vPS*5.),uPap*${imp?'0.':'.8'});
     vec3 nc=min(c*k*fk,vec3(.88,.70,.60));
 #ifdef USE_COLOR
     nc/=mix(vec3(1.),max(vColor,vec3(.35)),.8);
 #endif
-    diffuseColor.rgb=mix(diffuseColor.rgb,nc,vCr<-.5?1.:leaf*uAut);aLeaf=leaf;}
+    diffuseColor.rgb=mix(diffuseColor.rgb,nc,vCr<-.5?1.:leaf*min(1.,uAut+uSp+uSu));aLeaf=leaf;}
 #endif`);
   if(!imp)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n#ifdef USE_MAP\n  if(uPap>0.)normal=normalize(mix(normal,paperN(vViewPosition),uPap*.85));\n#endif');
   /* light through the leaves: they glow in their own colour when the sun stands behind them, and their shaded sides never go black */
@@ -5195,7 +5196,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -6745,7 +6746,7 @@ const MINI=(()=>{const css=document.createElement('style');css.textContent='#min
 function hud(){setBar(bars.h,st.hunger);setBar(bars.w,st.warmth);setBar(bars.e,st.energy);MINI([st.hunger,st.warmth,st.energy]);
   {const pw=$('bWolf');pw.hidden=!pet;if(pet)setBar(pw,pet.bond);document.body.classList.toggle('haspet',!!pet);}
   $('iSticks').textContent=st.sticks;$('iBerries').textContent=st.berries;$('iFish').textContent=st.fish;$('iFire').textContent=st.fuel>0?Math.ceil(st.fuel*100)+'%':'out';
-  {const dF=yearDay();$('clockTxt').textContent='Day '+st.day+' · '+(dF<7?'Wet season':dF<13.5?'Winter':'Thaw')+' · '+phaseName(st.t);}
+  {const dF=yearDay();$('clockTxt').textContent='Day '+st.day+' · '+SEAS.name()+' · '+phaseName(st.t);}
   const e=Math.sin(st.t*Math.PI*2);$('orb').style.background=e>-0.05?'var(--birch)':'var(--river)';}
 
 /* ---------- interactions ---------- */
@@ -11750,7 +11751,7 @@ const RAYS=(()=>{if(!LOWFOG)return null;const N=14,pos=new Float32Array(N*4*3),a
     const fb=typeof fireBal!=='undefined'?fireBal:1;for(let i=0;i<4;i++){const d=domes[i],q=L[i];if(!q||k<=0){d.visible=false;continue;}
       const op=Math.min(0.35,(0.08+0.5*fogI)*(0.25+0.75*nt)*q[2]*fb*0.45);d.visible=op>0.01;d.position.set(q[0],heightAt(q[0],q[1],'rim')+0.9,q[1]);const sc=4.5+4*fogI;d.scale.set(sc,sc*0.8,1);d.material.opacity=op;}}
   return {tick,u,mesh};})();
-function mistTick(dt){try{LOWFOG&&LOWFOG.tick(dt);}catch(e){}if(FALLS.u){const f=FALLS.u;f.uT.value+=dt;if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
+function mistTick(dt){try{LOWFOG&&LOWFOG.tick(dt);}catch(e){}if(FALLS.u){const f=FALLS.u,fz=SEAS.fr;f.uT.value+=dt*Math.max(0,1-fz*1.05);f.uCol.value.setRGB(.8+.06*fz,.85+.1*fz,.85+.17*fz);if(FALLS.simTick)FALLS.simTick();f.uFogD.value=U.fogDensity.value;f.uFog.value.copy(U_FOG());if(MIST)f.uCol.value.copy(MIST.u.uCol.value);}
   if(!MIST)return;const u=MIST.u;u.uT.value+=dt;u.uScale.value=rt.height*camera.projectionMatrix.elements[5]*0.5;u.uFogD.value=U.fogDensity.value;
   const day=1-(SKY.U.uNight.value||0);u.uCol.value.copy(U_FOG()).lerp(SKY.U.uSunCol.value,0.15*day).multiplyScalar(0.5+0.35*day).addScalar(0.04);}   /* spray: a soft veil the colour of the air, not a glow */
 /* the fall-storm calendar: every dry day of the fall (wet) week; each storm starts at a random hour, takes
@@ -12011,7 +12012,7 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
     u.uBG.value.set(NEWG?'#46592a':GS.bg);u.uTG.value.set(NEWG?'#93a84e':GS.tg);   /* ?newgrass: green, not wheat */u.uBD.value.set(GS.bd);u.uTD.value.set(GS.td);u.uBright.value=0.55+GS.bright*0.9;u.uTrans.value=GS.trans*1.6;
     _sd.copy(sun.position).sub(sun.target.position).normalize();u.uSunDir.value.copy(_sd);u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);};
   return {tick,clear,cells,u,mat,TRAIL,setLife:v=>{life=v;}};})();
-let gseat=0;function grassTick(dt){AMBK.value.copy(hemi.color).lerp(hemi.groundColor,0.25).multiplyScalar(hemi.intensity*0.9);if(GR){AUTU.uLD.value.copy(GR.u.uSunDir.value);AUTU.uLC.value.copy(GR.u.uSunCol.value);}if(WTREES&&WTREES.fade)WTREES.fade(dt);if(gseat<3&&++gseat===3)try{if(WORLD_&&WORLD_.GLOWP)WORLD_.GLOWP.seat();}catch(e){console.warn('glow seat',e);}if(GR)GR.tick(dt);if(DRESS)DRESS.tick(dt);if(typeof HAND!=='undefined'&&HAND)HAND.tick(dt);if(NATURE)NATURE.tick(dt);if(STORY)STORY.tick(dt);if(typeof MUSH!=='undefined'&&MUSH)MUSH.tick(dt);if(MOTES)MOTES.tick(dt);}
+let gseat=0;function grassTick(dt){AMBK.value.copy(hemi.color).lerp(hemi.groundColor,0.25).multiplyScalar(hemi.intensity*0.9);if(GR){AUTU.uLD.value.copy(GR.u.uSunDir.value);AUTU.uLC.value.copy(GR.u.uSunCol.value);}if(WTREES&&WTREES.fade)WTREES.fade(dt);if(gseat<3&&++gseat===3)try{if(WORLD_&&WORLD_.GLOWP)WORLD_.GLOWP.seat();}catch(e){console.warn('glow seat',e);}if(GR)GR.tick(dt);if(DRESS)DRESS.tick(dt);if(typeof HAND!=='undefined'&&HAND)HAND.tick(dt);if(NATURE)NATURE.tick(dt);if(STORY)STORY.tick(dt);SEAS.tick(dt);if(LIFE)LIFE.tick(dt);if(typeof MUSH!=='undefined'&&MUSH)MUSH.tick(dt);if(MOTES)MOTES.tick(dt);}
 /* ---------- Dec 21 g: DRESS. Small things on the ground round the player: pebbles, clods and rocks on the paths and gravel, tufts along a
    path's edge (pathkit). One instanced mesh per piece; ground cells are worked out once and cached. ?nodress: off ---------- */
 const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const CELL=6,R=isTouch?20:30,cells=new Map(),IM={},KIT={};
@@ -12083,7 +12084,7 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
     if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-NEARP.x,(j+0.5)*CELL-NEARP.z)>R*2)cells.delete(k);}
     if(PLAIN){plainTick();return;}
     for(const k in IM)IM[k].count=0;
-    for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN||(snowy&&/^(flower|leaves)_/.test(e[0])))continue;const d=hyp(e[2]-NEARP.x,e[3]-NEARP.z);if(d>R)continue;
+    for(const a of cells.values())for(const e of a){const m=IM[e[0]];if(!m||m.count>=MAXN||(snowy&&/^(flower|leaves)_/.test(e[0]))||(SEAS.green&&/^leaves_/.test(e[0])))continue;const d=hyp(e[2]-NEARP.x,e[3]-NEARP.z);if(d>R)continue;
       if(d>R*0.75){const f=1-(d-R*0.75)/(R*0.25);m4.copy(e[1]).scale(sc.set(f,f,f));m.setMatrixAt(m.count++,m4);}else m.setMatrixAt(m.count++,e[1]);const t_=e[4];c_.setRGB(t_?t_[0]:1,t_?t_[1]:1,t_?t_[2]:1);m.setColorAt(m.count-1,c_);}   /* the last quarter grows in as you come closer */
     for(const k in IM){IM[k].instanceMatrix.needsUpdate=true;if(IM[k].instanceColor)IM[k].instanceColor.needsUpdate=true;}}
   /* meadow flowers: drifts of one or two kinds on open green ground, none in snow */
@@ -12234,6 +12235,49 @@ const NATURE=(()=>{if(!ALP||!WORLD_||/[?&]nonature/.test(location.search))return
     mat.onBeforeCompile=sh=>{sh.uniforms.uG=U.uG;sh.fragmentShader='uniform float uG;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat gwK=step(.985,vColor.b)*step(vColor.r,.6)+step(.985,vColor.r)*step(vColor.b,.4)*step(.7,vColor.g);diffuseColor.rgb+=vColor*.0;totalEmissiveRadiance+=vColor*gwK*(.12+uG*1.5);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=1.0-0.6*uG*gwK;');};mat.customProgramCacheKey=()=>'naturekit';
     land();for(const k in B)inst(k,B[k]);fire();life();ready=true;hand();try{if(GR&&GR.clear)GR.clear();if(DRESS)DRESS.clear();}catch(e){}console.log('Nature: '+Object.entries(B).map(e=>e[0]+' '+e[1].length).join(', '));}catch(e){NAT.err=String(e.stack||e);console.warn('nature',e);}});},4500);
   return NAT;})();
+/* Dec 25 d: SEAS. The year after the first winter: thaw brings blossom, then summer green, then autumn again (year one stays autumn until winter). In deep winter the waterfalls freeze
+   and icicles hang from eaves and lips. ?season=spring|summer|winter for a look */
+const SEAS=(()=>{if(!ALP)return {tick(){},sp:0,su:0,fr:0};const Q=(location.search.match(/[?&]season=(\w+)/)||[])[1],S={sp:0,su:0,fr:0,force:null};let ic=[],built=false,last='';
+  const want=()=>{const f=S.force||Q;if(f)return [f==='spring'?1:0,f==='summer'?1:0,f==='winter'?1:0];const y=Math.floor((st.day-1)/14),d=yearDay(),sn=st.snow||0;let sp=0,su=0;if(d>13.45)sp=smooth(13.45,13.9,d);else if(y>0){sp=1-smooth(1.8,2.5,d);su=smooth(1.8,2.5,d)*(1-smooth(4.4,5.2,d));}return [sp,su,smooth(.72,.95,sn)];};
+  function build(){built=true;const g=new THREE.ConeGeometry(.05,1,5,1);g.rotateX(Math.PI);g.translate(0,-.5,0);const m=new THREE.MeshPhongMaterial({color:0xcfe9f2,transparent:true,opacity:.82,shininess:90,specular:0x9fc4d4,flatShading:true}),L=[],v=new THREE.Vector3();m.userData.noSnow=true;
+    for(const b of WORLD_.BLD){if(!b.obj||/tower|windmill/.test(b.k)||b.k==='lookout')continue;const me=b.obj.levels[0].object,P=me.geometry.attributes.position;me.geometry.computeBoundingBox();const bb=me.geometry.boundingBox,B=new Map();for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<1.9)continue;const x=P.getX(i),z=P.getZ(i),ex=Math.max(Math.abs(x-(bb.min.x+bb.max.x)/2)/((bb.max.x-bb.min.x)/2),0),ez=Math.abs(z-(bb.min.z+bb.max.z)/2)/((bb.max.z-bb.min.z)/2);if(ex<.86&&ez<.86)continue;const k=Math.round(x/.28)+','+Math.round(z/.28),q=B.get(k);if(!q||y<q[1])B.set(k,[x,y,z]);}
+      b.obj.updateMatrixWorld(true);let h=77;const r=()=>{h=(h*16807)%2147483647;return h/2147483647;};for(const q of B.values()){if(r()<.35)continue;v.set(q[0],q[1]+.03,q[2]).applyMatrix4(b.obj.matrixWorld);L.push([v.x,v.y,v.z,.18+r()*r()*.75]);}}
+    for(const g_ of WORLD_.GG){const r=(a)=>{const s=Math.sin(a*91.7+g_.cx)*43758.5;return s-Math.floor(s);};for(let i=0;i<46;i++){const u=g_.L/2+.1-r(i)*.9,w=(r(i+50)-.5)*(g_.Wb+3.5),x=g_.cx+u*g_.ax-w*g_.az,z=g_.cz+u*g_.az+w*g_.ax;L.push([x,g_.top+.1-r(i+99)*1.3,z,.7+r(i+150)*2.1]);}}
+    const M=new THREE.InstancedMesh(g,m,L.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),p=new THREE.Vector3();L.forEach((e,i)=>M.setMatrixAt(i,m4.compose(p.set(e[0],e[1],e[2]),q,s.set(.7+e[3]*.8,e[3],.7+e[3]*.8))));M.frustumCulled=false;M.name='ICE';M.visible=false;scene.add(M);S.ice=M;S.im=m;}
+  S.tick=dt=>{const[a,b,c]=want(),k=S.force||Q?1:Math.min(1,dt*.25);S.sp+=(a-S.sp)*k;S.su+=(b-S.su)*k;S.fr+=(c-S.fr)*k;AUTU.uSp.value=S.sp;AUTU.uSu.value=S.su;AUTU.uAut.value=S.a0*(1-Math.min(1,S.sp+S.su));
+    if(S.fr>.05){if(!built&&WORLD_&&WORLD_.BLD.some(q=>q.obj))try{build();}catch(e){built=true;console.warn('ice',e);}if(S.ice){S.ice.visible=true;S.im.opacity=.82*Math.min(1,S.fr*1.2);}}else if(S.ice)S.ice.visible=false;
+    const g=S.sp+S.su>.5?1:0;if(g+''!==last){last=g+'';S.green=!!g;try{if(DRESS)DRESS.clear();}catch(e){}}};
+  S.a0=AUTU.uAut.value;S.name=()=>{const y=Math.floor((st.day-1)/14),d=yearDay();return d>=13.5?'Thaw':d>=7?'Winter':S.sp>.5?'Spring':S.su>.5?'Summer':y>0?'Autumn':'Wet season';};return S;})();
+/* Dec 25 e: LIFE. Foxes by day, raccoons by night round the camp, eagles circling, salmon leaping up the falls, and a pod of orcas (one calf) off the coast. models/lifekit. ?nolife: off */
+const LIFE=(()=>{if(!ALP||!WORLD_||/[?&]nolife/.test(location.search))return null;const R=Math.random,rr=(a,b)=>a+(b-a)*R(),U={uT:{value:0}},m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e_=new THREE.Euler(),p_=new THREE.Vector3(),s_=new THREE.Vector3(),H=(x,z)=>heightAt(x,z,'rim');const S={};let ready=false;
+  /* legs swing under the body (aMv: stride phase, how far); wings: aMv.y is how hard they beat */
+  const mat=(leg)=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.vertexShader='uniform float uT;attribute vec2 aMv;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(leg==='wing'?' transformed.y+=pow(abs(position.x),1.35)*(sin(aMv.x)*aMv.y*.55+.10);':leg==='fin'?' transformed.x+=sin(aMv.x+position.z*1.6)*.05*max(0.,-position.z)*aMv.y;transformed.y+=sin(aMv.x*.5+position.z*.6)*.10*max(0.,-position.z-.5)*aMv.y;':
+      ' {float lg=max(0.,'+leg+'-position.y)/'+leg+';float sd=sign(position.x*position.z);transformed.z+=sin(aMv.x+(sd>0.?0.:3.14159))*lg*.11*aMv.y;transformed.y+=max(0.,cos(aMv.x+(sd>0.?0.:3.14159)))*lg*.035*aMv.y;if(position.z<-.24)transformed.x+=sin(aMv.x*.5+position.z*4.)*.05*aMv.y*(-position.z-.2)*3.;}'));};m.customProgramCacheKey=()=>'life'+leg;return m;};
+  function make(A){const im=(k,n,l,sh)=>{const g=A[k].clone(),a=new THREE.InstancedBufferAttribute(new Float32Array(n*2),2);g.setAttribute('aMv',a);const m=new THREE.InstancedMesh(g,mat(l),n);m.count=n;m.frustumCulled=false;m.castShadow=!!sh;m.name='LIFE_'+k;m.userData.a=a;scene.add(m);for(let i=0;i<n;i++)hide(m,i);return m;};
+    S.fox=im('fox',2,'.32',true);S.rac=im('raccoon',2,'.2',true);S.eg=im('eagle',2,'wing');S.or=im('orca',3,'fin');S.sa=im('salmon',5,'fin');
+    S.F=[0,1].map(()=>({x:1e9,z:0,y:0,a:0,t:rr(0,8),m:'sit',v:0,ph:0,s:rr(.92,1.08)}));S.C=[0,1].map(()=>({x:1e9,z:0,y:0,a:0,t:rr(0,8),m:'sit',v:0,ph:0,s:rr(.9,1.1)}));S.E=[0,1].map(i=>({a:i*3,r:16+i*9,h:19+i*8,ph:0,fl:0,t:rr(2,8)}));S.O=[0,1,2].map(i=>({k:i,off:i*1.1,s:i===2?.55:1-.12*i}));S.J=[0,1,2,3,4].map(i=>({u:0,t:rr(0,6),g:null}));S.pod={x:1e9,z:0,a:0,t:0};ready=true;}
+  const hide=(m,i)=>m.setMatrixAt(i,m4.makeScale(.0001,.0001,.0001).setPosition(0,-99,0)),set=(m,i,x,y,z,ry,rx,s,ph,am,rz)=>{e_.set(rx||0,ry,rz||0,'YXZ');m.setMatrixAt(i,m4.compose(p_.set(x,y,z),q.setFromEuler(e_),s_.set(s,s,s)));m.userData.a.setXY(i,ph,am);};
+  const free=(x,z)=>{const y=H(x,z);return isFinite(y)&&waterAt(x,z)===null&&!blocked(x,z,.3,'rim')&&Math.abs(H(x+.5,z)-y)<.45&&Math.abs(H(x,z+.5)-y)<.45&&!(WORLD_.inBld&&WORLD_.inBld(x,z,1));};
+  /* a shy four-legged neighbour: noses about, trots off, sits and watches you, runs when you come close */
+  function crit(m,i,c,dt,on,o){const px=player.x,pz=player.z,d=hyp(c.x-px,c.z-pz);if(!on||d>58){hide(m,i);if(!on){c.x=1e9;return;}c.t-=dt;if(c.t<0){c.t=rr(2,6);const a=R()*6.283,D=rr(o.d0,o.d1),bx=o.home&&CAMP.state==='set'&&hyp(FIRE.x-px,FIRE.z-pz)<45?FIRE.x:px,bz=bx===px?pz:FIRE.z,x=bx+Math.sin(a)*D,z=bz+Math.cos(a)*D;if(hyp(x-px,z-pz)>11&&free(x,z)){c.x=x;c.z=z;c.y=H(x,z);c.a=R()*6.283;c.m='sit';c.v=0;}}return;}
+    c.t-=dt;if(d<o.flee&&c.m!=='run'){c.m='run';c.t=rr(2.4,4);c.a=Math.atan2(c.x-px,c.z-pz)+rr(-.5,.5);}else if(c.t<0){if(c.m==='go'||c.m==='run'){c.m=R()<.55?'sit':'nose';c.t=rr(3,8);}else{c.m='go';c.t=rr(2,5);c.ta=c.a+rr(-1.6,1.6);if(o.home&&hyp(c.x-FIRE.x,c.z-FIRE.z)>10)c.ta=Math.atan2(FIRE.x-c.x,FIRE.z-c.z)+rr(-.7,.7);}}
+    const tv=c.m==='run'?o.run:c.m==='go'?o.walk:0;c.v+=(tv-c.v)*Math.min(1,dt*4);if(c.m==='go')c.a=lerpAng(c.a,c.ta,1-Math.exp(-2*dt));else if(c.m==='sit'&&d<16)c.a=lerpAng(c.a,Math.atan2(px-c.x,pz-c.z),1-Math.exp(-2*dt));
+    if(c.v>.05){const x=c.x+Math.sin(c.a)*c.v*dt,z=c.z+Math.cos(c.a)*c.v*dt;if(free(x,z)&&Math.abs(H(x,z)-c.y)<.4){c.x=x;c.z=z;}else{c.ta=c.a=c.a+1.1+R();}c.ph+=c.v*dt*(c.m==='run'?4.2:7.5);}
+    const y=H(c.x,c.z);c.y+=(y-c.y)*Math.min(1,dt*12);const f=H(c.x+Math.sin(c.a)*.4,c.z+Math.cos(c.a)*.4)-H(c.x-Math.sin(c.a)*.4,c.z-Math.cos(c.a)*.4),nose=c.m==='nose'?.16+.05*Math.sin(U.uT.value*7):0;set(m,i,c.x,c.y+Math.abs(Math.sin(c.ph))*.02*Math.min(1,c.v),c.z,c.a,-Math.atan2(f,.8)+nose,c.s*o.s,c.ph,Math.min(1.6,c.v*.9));}
+  return {S,tick(dt){if(!ready||INT.on)return;U.uT.value+=dt;const nt=nightAmt(),wet=(W.I||0)>.35,px=player.x,pz=player.z;
+    S.F.forEach((c,i)=>crit(S.fox,i,c,dt,!wet&&(i===0||nt<.6),{d0:20,d1:38,flee:7,run:5.2,walk:1.1,s:1.05}));S.C.forEach((c,i)=>crit(S.rac,i,c,dt,!wet&&nt>.45,{d0:9,d1:18,flee:3.6,run:3.4,walk:.7,s:1.05,home:true}));
+    S.E.forEach((b,i)=>{if(wet||nt>.5){hide(S.eg,i);return;}if(!S.ex||hyp(S.ex-px,S.ez-pz)>85){S.ex=px+rr(-20,20);S.ez=pz+rr(-20,20);S.ey=Math.max(H(px,pz),0);}b.t-=dt;if(b.t<0){b.fl=b.fl?0:1;b.t=b.fl?rr(1.2,2.4):rr(5,11);}b.k=(b.k||0)+((b.fl?1:.06)-(b.k||0))*Math.min(1,dt*3);b.a+=dt*(5.2/b.r)*(i?-1:1);b.ph+=dt*(3+6*b.k);const x=S.ex+Math.cos(b.a)*b.r,z=S.ez+Math.sin(b.a)*b.r,dir=i?-1:1,ry=Math.atan2(-Math.sin(b.a)*dir,Math.cos(b.a)*dir);set(S.eg,i,x,S.ey+b.h+2*Math.sin(b.a*.7),z,ry,0,1.15,b.ph,b.k,dir*.32);});
+    /* the pod: only where the sea is near enough to see */
+    {const c=S.pod,cd=WORLD_.cdAt(px,pz);c.t-=dt;if(cd<45&&(c.t<0||c.x>1e8)&&hyp(c.x-px,c.z-pz)>75){c.t=3;for(let k=0;k<14;k++){const a=Math.atan2(px,pz)+rr(-1,1),D=rr(24,46),x=px+Math.sin(a)*D,z=pz+Math.cos(a)*D;let ok=true;for(let j=0;j<8&&ok;j++)if(WORLD_.gridH(x+Math.cos(j*.785)*15,z+Math.sin(j*.785)*15)>OCM.y-1.4)ok=false;if(ok&&!(window.STK_||[]).some(t=>hyp(t.x-x,t.z-z)<t.r+15)){c.x=x;c.z=z;break;}}}
+     const near=hyp(c.x-px,c.z-pz)<120;S.O.forEach((o,i)=>{if(!near){hide(S.or,i);return;}c.a+=dt*.075;const a=c.a-o.off*.34,rad=11+o.k*1.6,u=(U.uT.value*.16+o.off*.13)%1,k=Math.sin(u*6.283),x=c.x+Math.cos(a)*rad,z=c.z+Math.sin(a)*rad,y=OCM.y-1.9*o.s+(k>0?k*2.15*o.s:k*1.2);set(S.or,i,x,y,z,Math.atan2(-Math.sin(a),Math.cos(a)),-Math.cos(u*6.283)*.32,o.s,U.uT.value*3+i,1,-.1);
+        if(k>.92&&!o.b){o.b=1;blow(x+Math.cos(a+1.57)*1.4*o.s,y+.9*o.s,z+Math.sin(a+1.57)*1.4*o.s,o.s);}else if(k<0)o.b=0;});}
+    /* salmon leap at the nearest fall while the water runs */
+    {let g=null,gd=48;for(const k of WORLD_.GG){const d=hyp(k.cx+k.ax*(k.L/2-3)-px,k.cz+k.az*(k.L/2-3)-pz);if(d<gd){gd=d;g=k;}}S.J.forEach((j,i)=>{if(!g||SEAS.fr>.4){hide(S.sa,i);return;}j.t-=dt;if(j.t>0){hide(S.sa,i);return;}if(!j.u){j.v=rr(-1.1,1.1);j.h=(g.top-g.wl)*rr(.35,.8);j.win=R()<.25;if(j.win)j.h=g.top-g.wl+.5;}j.u+=dt/1.15;if(j.u>=1){j.u=0;j.t=rr(1.5,8);hide(S.sa,i);return;}const u=j.u,up=g.L/2-4.2+3.4*Math.min(1,u*1.25)+(j.win&&u>.6?(u-.6)*4:0),y=g.wl-.3+j.h*Math.sin(Math.min(1,u*(j.win?.62:1))*Math.PI),x=g.cx+up*g.ax-j.v*g.az,z=g.cz+up*g.az+j.v*g.ax;set(S.sa,i,x,y,z,Math.atan2(g.ax,g.az),-Math.cos(u*Math.PI)*1.15,.85,U.uT.value*26,1.6);});}
+    for(const k of['fox','rac','eg','or','sa']){S[k].instanceMatrix.needsUpdate=true;S[k].userData.a.needsUpdate=true;}puffTick(dt);},make};
+  function blow(x,y,z,s){if(!S.pf){const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(240,250,250,.8)');r.addColorStop(1,'rgba(240,250,250,0)');g.fillStyle=r;g.fillRect(0,0,32,32);S.pt=new THREE.CanvasTexture(c);S.pf=[];}for(let i=0;i<6;i++){let p=S.pf.find(q=>q.t<=0);if(!p){if(S.pf.length>17)return;p={m:new THREE.Sprite(new THREE.SpriteMaterial({map:S.pt,transparent:true,depthWrite:false})),t:0};p.m.renderOrder=5;scene.add(p.m);S.pf.push(p);}p.t=p.l=1.5+R()*.6;p.m.position.set(x,y,z);p.v=[rr(-.3,.3),rr(2,3.6)*s,rr(-.3,.3)];p.s=s;}}
+  function puffTick(dt){for(const p of S.pf||[]){if(p.t<=0){p.m.visible=false;continue;}p.t-=dt;const u=1-p.t/p.l;p.v[1]-=dt*2.4;p.m.visible=true;p.m.position.x+=p.v[0]*dt;p.m.position.y+=p.v[1]*dt;p.m.position.z+=p.v[2]*dt;p.m.scale.setScalar((.35+u*1.5)*p.s);p.m.material.opacity=.7*(1-u);}}
+})();
+if(LIFE)setTimeout(function g(){if(!WTREES||!WTREES.items||!WTREES.items.length||!OCM)return setTimeout(g,1500);kitGet('lifekit',A=>{try{LIFE.make(A);}catch(e){console.warn('life',e);}});},5200);
 /* Dec 25 c: STORY. The sleeping giant (his face on the north summit, a bent knee you can walk under, a foot out in the sea, his hand in the big lake) and places to go inside: the cave
    of the Watchers, the lighthouse with its stair, the crashed ship. Insides stand far off the map (x 900+, y -60, below the sea so nothing grows there); INT swaps the ground, walls and
    water for them while you are in. The Watchers are gentle: they keep the giant asleep. models/storykit (tools/blender/storykit.py). ?nostory: off */
