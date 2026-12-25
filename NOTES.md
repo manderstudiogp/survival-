@@ -760,3 +760,11 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **FARMT** (?nofar): distant mountains and islands 620-1100 m out from the owner's paper mountains; lit by sun/moon, hazed, snowed on, hidden by storms.
 - **campkit** rebaked from the owner's sheets with real normal maps + camp_tent (campin.py, camp2.py, pc.py, hi3d_rebake2.py, kitpack4.py).
 - Tests: set TOUCH=1, or the headless page runs out of memory. A global called FOC already exists (camera focus).
+
+## Dec 25 a: "do them all" (Blender list)
+- **Rebaked light, same look**: lighthouse 150k -> 42k triangles, Watcher 150k -> 32k, spaceship 120k -> 36k, canoe 16k -> 9k, bridges 10-12k -> 7k + far versions; all with real normal maps (hqbake.py bakes colour + normal + glow from the old heavy mesh; bridgein.py fits the owner's sheet onto the game pieces). hqLoad passes r.norm/r.ns, hqNorm(mat,r).
+- **naturekit** (tools/blender/naturekit.py, vertex colours) + **NATURE** module (?nonature): fallen giant logs, lily pads, driftwood, wreck on the coast (in the sea cave), campfire logs + folded flames (?oldfire), vines + glowing signs on the hand, rune stones, rings, shrines (rest once a day: +25 energy), ruins, 2 sealed caves (neutral lore lines, owner has not chosen the Watchers' mood yet), butterflies, moths at the fire, fireflies, fish, frogs, rabbits. Signs glow at night: colour with b>=.985 and r<.6 is a light in the shader.
+- Shader names starting with gl_ are reserved: the mesh silently does not draw.
+- **Idle moves**: wolves shake / stretch / sniff, deer lie down, bears sit and look about (upd3D, e.ix/e.iv).
+- Wreck cars have rust and dust (a black car was a pure black hole). Moss cushions back to normal size.
+- Phones: vehkit, catkit and watcher pictures halved too.
