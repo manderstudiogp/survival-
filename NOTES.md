@@ -741,3 +741,8 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 ## Dec 24 b: forest floor
 - `models/mosskit.glb` (tools/blender/mosskit.py): leaf, clover, moss, blade, twig, sprig in folded paper, light/dark only; DRESS tints them (LEAFC, MOSS, CLOV, BLAD) and scatters them by noise drifts off trails and roads (NF places per cell), plus pebbles and tiny_* mushrooms (mushkit _far through kitVC). ?nofloorlife = off.
 - Fixed: the stone tint rule bleached every fallen leaf (pale scraps on the ground since Dec 23); now only pebbles and rocks.
+
+## Dec 24 c: the hand is a hidden island in the far lake; mushroom patches by colour
+- HANDI now uses the FAR lake (outer land, SW; R 13.8 -> 33, about 65 m across, centre -113,-133). Camp's lake has its original shape again. Dock and canoe on the side facing camp; a path of the owner's stones lies 6 cm under the water from the island to the far shore (secret). Hand, willow and a ring of mist fade it into the haze from >18 m (U.uH, hazy()); embers and H.far glow show at night, not in storms.
+- MUSH: mushKind(x,z,h) picks [main, edge] by place (autumn trees ember/honey, conifers blue/violet/star, water crystal). Patches where the old glow caps stood plus ~120 in the woods; instanced round the player (60 m, phone 42), sway + bend away (uPush from the grass). mushMat shared with the hand. On the hand: ember patches with blue/pearl edges. ?nomush off.
+- Owner may send his own willow models: swap for willowkit.
