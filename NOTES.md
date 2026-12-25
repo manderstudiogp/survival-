@@ -799,3 +799,7 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   curve is zero at u=.58, the calibrated strike); cast whips and settles, small rod twitches while waiting, leans back to reel; climb rolls toward the pulling hand.
 - saveCollect: inside a cave/lighthouse/ship the saved spot is the one outside its door (INT.back), for the lighthouse stepped clear of the tower.
 - Tested headless: treehouse, tower, smokehouse, greenhouse, hammock, stone Watcher, morning bundles, Watchers' wave.
+
+## Dec 25 j: folded-paper menu icons
+- tools/blender/papericons.py folds all 26 menu icons (one render), papericons_cut.py writes them into index.html as a second PLW_ICONS block. Old set stays: ?icons=old.
+  New icon: add a function in papericons.py, its name to K in papericons_cut.py, run both.
