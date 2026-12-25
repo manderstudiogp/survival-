@@ -787,3 +787,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **LIFE** + lifekit: 2 foxes, 2 raccoons (night, near camp), 2 eagles, salmon at the nearest fall, orca pod with a calf off the coast; all instanced, legs/wings moved in the vertex shader (aMv). ?nolife
 - **YARD** + yardkit: placeable yard_* (watchtower and treehouse to climb, smokehouse, greenhouse, hammock, wind chimes, totem, stone Watcher). In PLACE.DEF, menu Outdoors.
 - **WEAR** + wearkit: Actions > Change clothes (st.outfit): pack, winter set (cold x0.55), rain set (wet x0.4).
+
+## Dec 25 h: orange flames by day
+- Flames (mkFire, so camp, built fires and the cave) write "glow" into the picture's alpha like the glowing water does (CustomBlending, alpha = 1 - opacity), so haze does not
+  pale them, and the daylight shoulder in the post pass skips its fade-to-grey for glowing pixels (`1.-0.92*em`). That fade was what made fire pink by day. Night is unchanged.
+- Giant's face stands higher on the summit (mouth and chin clear of the snow).
+- Trailer clips are filmed with the game itself (window.CAMX + step); the trailer is not in the repo.
