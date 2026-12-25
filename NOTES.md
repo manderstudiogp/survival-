@@ -730,3 +730,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - birdkit (sparrow, robin, jay; 6k tris) and new owlkit (11k) re-baked from the originals with catdump -> hi3d_rebake2 -> animpack.py `<out> <kit> <tile> <Mesh>...`. Owl swapped in just before `chillTick`; `?oldanimals` = old owl.
 - Cabin: `roofDeck` (solid deck under every panel), `roofCap` (folded ridge cap) and `chink` (packing between logs) slots; panels overlap 5%. `?oldroof` = without. Not part of cost or saves.
 - Far tree pictures: leaves over the trunk are told from bark by colour in AUTUMN (imp = true or 'leaf'), which removes the tan/blue box.
+
+## Dec 24 a: the stone hand in the big lake, glowing mushrooms, 8 wall lights
+- Sources (~/Downloads): "Realistic Ruined Stone Hand", "Stylized Fantasy Mushrooms 3D Set", "Medieval Wall Lantern & Torch" (all 20261224). Tools: sheetsplit -> packsplit3 -> hi3d_rebake2 (hand: handlow.py first) -> kitpack4. willow.py makes willowkit (folded-paper weeping willow, uv.x = sway).
+- Lake by camp: R 13.6 -> 17.2 (area x1.6), moved away from camp; can't go wider: camp east, stream valley 6 m lower west, road north. World code after BLD: `HANDI`. LAKES/RIVS entries have getters (old lake while OLDG), so the layout is unchanged; cut() drops what stood in the new water; trails crossing it go round the shore (HANDI.tr, swapped in old()). ?oldlake = before, ?handrot= turns the hand.
+- `HAND` (before FLOORS): mesh, feet grid (lowest surface with 1.95 m headroom), mushrooms/plants/willow/stepping stones; night glow U.uG; LMP.glow = two coloured lights shared with the lamps. st.hand = first-visit message.
+- walllamp: lamp_wglass, wbarn, wbox, wbracket, wred, wlog, wtorch, wlanterns; wall only, in Make > Light.
+- To do: forest floor layer (mosskit is in MGLB, not made yet). Story idea agreed to explore: Watchers guard a sleeping giant, the hand is what shows; mood not chosen yet (scary, sad or friendly).
