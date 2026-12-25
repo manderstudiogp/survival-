@@ -5184,6 +5184,7 @@ function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
     const ex=me.userData||{},glow={},fix=t=>{if(t){t.encoding=THREE.LinearEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;}return t;};
     for(const k in(ex.glow||{}))glow[k]=fix(await g.parser.getDependency('texture',ex.glow[k].texture));
+    if(isTouch&&/^(lighthouse|spaceship)$/.test(name)&&!/[?&]bigtex/.test(location.search))halfTex(me.material.map);
     cb({geo:me.geometry,map:fix(me.material.map),glow,anchors:ex.anchors||{},extras:ex});console.log('Model '+name+': loaded');}catch(e){console.warn('Model '+name,e);}},
     undefined,e=>console.warn('Model '+name+' failed, keeping the old one',e));}catch(e){console.warn(e);}});}
 /* the textured Watcher has its own two glowing eyes painted into its textures; the game adds blinking eyes of its own, and where
@@ -7396,7 +7397,8 @@ const PLANTAUT=m=>{m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,AUTU);sh.ver
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n  if(uPap>0.)normal=normalize(mix(normal,ppN(vViewPosition),uPap*.7));');};m.customProgramCacheKey=()=>'plant-aut';};
 function packLoad(name,cb){withGLTF(()=>{try{mLoad(name,g=>{const A={},M={};g.scene.traverse(o=>{if(o.isMesh){A[o.name]=o.geometry;M[o.name]=o.material;}});
   for(const k in A)if(k.endsWith('_lite')){if(isTouch)A[k.slice(0,-5)]=A[k];delete A[k];}   /* trees, plants and rocks carry a lighter copy for phones */
-  if(LOWMEM)for(const k in M)for(const t of['map','normalMap'])halfTex(M[k]&&M[k][t]);console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
+  if(LOWMEM||(isTouch&&/^(bridge|camp|cliff)kit$/.test(name)&&!/[?&]bigtex/.test(location.search)))for(const k in M)for(const t of['map','normalMap'])halfTex(M[k]&&M[k][t]);   /* Dec 24 c: 4096 pictures of rocks, bridges and camp things are halved on phones (67 MB of graphics memory each) */
+  console.log('Pack '+name+': '+Object.keys(A).length+' assets');cb(A,M);},undefined,e=>console.warn('Pack '+name,e));}catch(e){console.warn(e);}});}
 if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.DoubleSide;
   let ks=(ALPSEED*1013+7)>>>0;const kr=()=>{ks=(Math.imul(ks,1664525)+1013904223)>>>0;return ks/4294967296;},krr=(a,b)=>a+(b-a)*kr(),pick=a=>a[(kr()*a.length)|0];
   const H=(x,z)=>W.gridH(x,z),grad=(x,z)=>{const e=0.8,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e);return [Math.hypot(gx,gz),gx,gz];};
