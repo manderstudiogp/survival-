@@ -768,3 +768,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **Idle moves**: wolves shake / stretch / sniff, deer lie down, bears sit and look about (upd3D, e.ix/e.iv).
 - Wreck cars have rust and dust (a black car was a pure black hole). Moss cushions back to normal size.
 - Phones: vehkit, catkit and watcher pictures halved too.
+
+## Dec 25 b
+- FARMT: woods on the island slopes, sea stacks and a far lighthouse (bearing 2.1 rad, 640 m) that blinks at night.
+- Hiker idles (upd3D): warms his hands at the fire, shivers when warmth < 28, looks round after 9 s; none of it with a gun, drone or while busy.
+- BOULD rocks are seated on the ground as it is now (some hung in the air at gorge rims).
+- Folded flames keep at least 72% brightness by day (userData.fbm).
+- Checked: furniture, plants, cabin parts, buildings and cars already have baked normals (Dec 21); the ten hikers and hiker2 have none (their sheets were made without; not redone). Cliffs left as they are.
