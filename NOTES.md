@@ -775,3 +775,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - BOULD rocks are seated on the ground as it is now (some hung in the air at gorge rims).
 - Folded flames keep at least 72% brightness by day (userData.fbm).
 - Checked: furniture, plants, cabin parts, buildings and cars already have baked normals (Dec 21); the ten hikers and hiker2 have none (their sheets were made without; not redone). Cliffs left as they are.
+
+## Dec 25 c: the Watchers are friendly (owner's choice)
+- Story: a giant sleeps under the island; the Watchers came to look after him, keep his hearth and the lighthouse light so he dreams. 14-day loop = he turns over after winter. Tone gentle, never eerie.
+- **STORY** module + storykit (tools/blender/storykit.py, distance fields -> marching cubes): giant_face on the north summit (climbable), giant_knee (arch), giant_foot in the sea, hand = HAND. ?nostory.
+- **Insides** (INT.on = cave / lh / ship) stand at x 900+, y -60; heightAt, walkable, waterAt, inWater, camFloorAt are wrapped there; INT.back = where you came in. Cave: both carved doors; two Watchers by the fire (w.cave, STORY.kinTick), a gift once a day. Lighthouse: spiral stair to the lamp, gallery outside. Ship: light picture of the giant. Fixed inside light (STORY.light), no fog (STORY.fog), camera limits in setCamOff, scenery focus stays outside (NEARP).
+- Watchers outside: wave when you stand still 5-19 m away, vanish only under 2.6 m; some mornings a gift bundle lies by the tent.
