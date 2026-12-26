@@ -918,3 +918,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `window.LURE` + Actions "Set out food for animals": fish or meat on the ground lures a lone wolf. Trust `st.wolfT` (+26..38 a meal, -6 if spooked); at 100 it sits and you hold out your hand. Fox and raccoon may take the food.
 - Wolves only disappear out of view (`wildHid`). Cats: new walk and trot (paws planted while they carry weight).
 - Weather pause from the end of a year no longer lasts the whole next year. Lily pads: small, many sizes.
+
+## Dec 26 l: trees, rhododendrons, giant log, hammock
+- `tools/blender/lodfix.py`: new light versions of oak, maple, birch (`_lite` = what phones show up close, `_far`), rhododendrons, fern, sequoia with flowers, white flower tree. Parts are sorted by colour, leaves are closed into solid lumps (voxel remesh) then thinned; plain decimation had torn them into shards. Rewrites grovekit, woodkit, giantkit.
+- DRESS on phones: small ground things now take their colour from a colour-chart texture (`palMat`), because vertex colours kept coming out black on the owner's phone. Watch his next screenshots.
+- `LOGT` + `RWD.log`: the one giant fallen redwood with the tunnel, scale 4.2, across the north-west road at (-123,-62). Drive through, counts as a roof, rest inside; the top is clipped while you are in it. The small tunnel logs became plain redwood logs and "Hollow log" left the build menu. The standing drive-through redwood is still at (-115,-35) on the same road.
+- `HAM`: lie in the hammock, it swings; use again to nap or sleep.
+- Phones show full trees to 23 m (was 18). Hiker's idle arms-out stretch is a small shrug. No more "scramble down the rocks" inside houses.
