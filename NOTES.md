@@ -887,3 +887,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Loops: Watcherwood Loop, Hidden Lake Loop, Gorge End Loop (appended to TRN, so st.trl bits stay valid).
 - FIXED an old bug: far tree pictures were merged by position.uuid, which r128 attributes do not have, so every far tree of a set showed the first tree's picture.
 - Checked headless: van through the drive-through tree and up all roads, every route clear, village and giant unmoved, day and night shots. Tree triangles in the forest about 1.1-1.2x an ordinary wood on phones. Not checked: a real phone, multiplayer.
+
+## Dec 26 h: the caves under the giant (all eight rooms, plan Cave_plan approved with "do it all")
+- DEEP (after STORY): one inside, INT.on 'deep', at x+1200, z+1000, floor -60 and down. Rooms: mouth, Echo Hall, Crystal Gallery, Underground Lake, Mushroom Garden, the Heart, Watcher Burrow, Root Cathedral. 344 m. ?nocave: off.
+- tools/blender/cavegen.py <models> <layout.json>: distance field -> deepkit.glb (deep_0..7 sections with painted light, deep_nav = every half metre you can stand on) and trailplan/deep.json (things, lanterns, light shafts; pasted into DEEP as D: rerun means pasting again). doorkit.py: mouth, root gap, hatch, ladder, heart, veins, daylight.
+- Doors: DPD (before trailDist): mouth on the Whispering Cave Trail by Hidden Lake (148.5,-46), roots of the oldest tree (-153.4,-18.9), hatch behind the village (-95,-87). A fourth way: crack between the Crystal Gallery and the Watchers' hall (INT 'cave'), opened from the gallery (st.cvc).
+- Correction to what the plan said: the two old cave doors were never sealed, they already lead to the Watchers' hall with the giant's face. So the gallery joins that hall.
+- Kit loads when you come within 22 m of a door. Only the room you are in and its neighbours are drawn. st.cvr = rooms seen (bits), st.cvd / st.cvh = soup / Heart once a day.
+- The no-weather box (INT.room) can now be moved and deep: P.cx, cz, dy in STORY.enter.
+- Checked headless: walked end to end, every room and spot reachable, all doors both ways, canoe, save while inside, village/giant/trees unmoved, day and night shots. Not checked: real phone, multiplayer inside, sound by ear.
