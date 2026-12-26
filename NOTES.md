@@ -868,4 +868,13 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - d) HI.CL clusters (rhododendron bank, ferns, wildflowers), HI.own: every planted bush and tree has a size of its own; rhododendrons are two halves back to back (`half_` = his single one).
 - e) `packglb.py glb|webp|plain`: 16-bit positions, 8-bit normals, kit pictures as webp; DEQ in mLoad unpacks. ALWAYS run `packglb.py glb` + `webp models` on new kits (hipack writes plain + jpg). `plain` turns one back for the Python tools. char0-9 and hiker2 have their own loader: left alone.
 - Models 255 -> 144 MB. Originals before packing were only in the container (/home/claude/orig).
-- Owner asked (Dec 25, 22:05) for new roads toward every corner with trailheads, trails to the coast and inviting trails inside the map; then "we'll catch up on that tomorrow". NOT built.
+- Owner asked (Dec 25, 22:05) for new roads toward every corner with trailheads, trails to the coast and inviting trails inside the map; then "we'll catch up on that tomorrow". Built: Dec 26 f.
+
+## Dec 26 f: new roads and trails (approved plan)
+- 4 roads from the ring road to a trailhead in each corner, 13 named trails and 7 short beach links, 3.6 km. Data and helpers: TRN (before trailDist); everything that stands along them: TRAILFX (before WEAR). Only on seed 7; `?nonet` off. Route tools + net.json: tools/blender/trailplan. Furniture: trailkit.py -> trailkit.glb (packed).
+- Seeded world is unchanged: TRN.pre=true makes gridH/slopeAt/walkW read the ground from before the paths (GHp, SGp, WKp) until TRAILFX.go() switches over (after VILL, CRAG, NATURE, STORY). TRN.dy(x,z) = how much the ground moved. Checked: village, giant, ruins, trees, cars on the same spots.
+- Ground: WORLD_.grade() (small cuts and fills, two paths that meet share one height, one notch through a bank at -157,15). Trees on a path: it.nt (gone, but still counted). Plants, rocks, twigs: put(), TRB, UGROCK, sweep().
+- Paths use the dirt tile now (pmG in the ground shader), also the old trails.
+- Placed things from old saves follow the ground (PLACE.make). st.trl = bits of trails walked (toast with name + metres, name on the map). Names are mine; owner may rename (INFO/D rows in TRN).
+- Checked headless: every route walkable end to end, no water, van drives all four roads. Steepest path bits about 1:1 near the south shore. Not checked: phone speed, multiplayer.
+
