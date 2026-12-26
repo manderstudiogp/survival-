@@ -837,3 +837,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   Material glow in kitMatOf('xmaskit'): star by height (object y > 1.93), gold parts and a little of the whole tree at night.
 - Owner's 24 new Hi3D files: tools/blender/hi_lib.py (short names), hi_take.py (one piece, scaled and turned, for hi3d_rebake2). Caves, forests, locations: WAIT for the owner.
 - Headless runs: more than ~60 rendered steps in one go runs the machine out of memory (black pictures): step fewer times with a bigger ms.
+
+## Dec 25 o: the owner's nine animals are in
+- `anikit` (fox 6.5k, raccoon 6.5k, rabbit 5k, eagle 6.5k, orca 5.5k, salmon 3.5k, frog 5k, butterfly 1.8k, blue fish 3.5k tris; one 3072 colour + 1536 normal sheet), rebaked from his files: hi_take -> hi3d_rebake2 -> `rigani.py`.
+- **ANI** module: posed in the vertex shader. Each corner has `_sk` = (joint, how much, second joint); weights flow over the skin from sure cores (Laplace). Instance `aMv` = phase, strength, nose down, look sideways.
+  Kinds quad (trot, gallop above strength 1.05-1.45), rabbit, wing, orca, fish, frog, flap. ANI.pack sends only what is near and in front of the camera.
+- LIFE (fox, raccoon, eagle, orca, salmon) and NATURE (rabbit, frog, blue fish, butterflies, moths) use them. `?oldlife` = my old ones. Sounds and behaviour unchanged; foxes and raccoons now look at you and sniff with the head only.
+- Eagle is turned from his standing pose into flight in rigani.py (wings out, legs tucked).
