@@ -2566,6 +2566,8 @@ vec3 paperN(vec3 v){vec3 n=normalize(cross(dFdx(v),dFdy(v)));return dot(n,v)<0.?
   if(vCr>50.){vec3 fb=${imp?'vec3(0.)':'paperN(vViewPosition)'};float kb=.86+.3*fract(dot(floor(fb*3.+.5),vec3(.37,.61,.83))+vPS*3.);   /* LEAFKIT bark: brown, or white birch with dark dashes */
     if(vCr>100.5){vec2 bq=vec2(atan(vPL.z,vPL.x)*1.6,vPL.y*3.4);float bh=fract(dot(floor(bq),vec2(.7548,.5698))*7.3+vPS*3.);bq.x+=bh*2.;diffuseColor.rgb=vec3(.83,.80,.72)*kb;if(bh>.55&&fract(bq.y)<.08+.12*bh&&fract(bq.x)<.45+.5*bh)diffuseColor.rgb=vec3(.20,.17,.15);}
     else diffuseColor.rgb=mix(vec3(.34,.21,.13),vec3(.42,.29,.20),vPS)*kb;}
+  else if(vCr<-1.5){vec3 o_=diffuseColor.rgb;float mx=max(o_.r,max(o_.g,o_.b)),mn=min(o_.r,min(o_.g,o_.b)),lf=smoothstep(.52,.66,(mx-mn)/max(mx,.02))*smoothstep(.12,.22,mx),s3=fract(vPS*7.31);   /* the owner's leaves: their own colours, a touch redder or sunnier from tree to tree; blossom and summer as before */
+    o_=mix(o_,o_*mix(vec3(1.03,.84,.92),vec3(.98,1.15,.9),s3),lf*.9);vec3 g_=leafS(.3+.7*vPS,o_);float sk_=clamp(max(uSp,uSu),0.,1.);diffuseColor.rgb=mix(o_,g_*mix(1.,clamp(dot(o_,vec3(.3,.59,.11))/.42,.5,1.5),sk_),lf);}
   else if(((uAut>0.||uSp+uSu>0.)&&vCr>.1)||vCr<-.5){vec4 t0=texture2D(map,vUv),t1=texture2D(map,vUv,${imp?'2.':'4.'});vec3 lo=t1.rgb/max(t1.a,.25);
     float l0=dot(t0.rgb,vec3(.3,.59,.11)),l1=max(dot(lo,vec3(.3,.59,.11)),.05);
     /* vCr: height where this kind's crown begins (measured from its model; 0 = frosted or dead, keeps its look) */
@@ -5228,7 +5230,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "grovekit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 function mLoad(n,ok,pr,err){const L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
@@ -7500,7 +7502,12 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
      so they fog and blur as cleanly as everything else; only with ?facet (the textured Blender trees are the default again) */
   const BALLT=/[?&]balltrees/.test(location.search);   /* Dec 22 e: the last plain faceted ball trees are kit trees now; ?balltrees: keep them */
   const FACETK=/[?&]facet\b/.test(location.search);
-  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search)){let LEAF=null;const TKIT=(A,M)=>{
+  if(WTREES&&WTREES.swap&&!/[?&]oldtrees/.test(location.search)){let LEAF=null,GROVE_=null;
+    /* Dec 25 p: GROVE. The owner's oak, birch, maple, spruce and sapling (models/grovekit) with their own painted colours, instead of my folded-paper leaf trees. Each comes in versions: stretched,
+       turned about its trunk, leaning, crown pushed about (tools/blender/impshot.py does the same sums for the far pictures). ?oldleaf: mine */
+    const OWNT=!/[?&]oldleaf/.test(location.search),GV=[['maple',0],['maple',1.13,.9,.9,.5,.28,1],['maple',.92,1.1,-1.2,-.6,.4,4],['oak',0],['oak',1.1,.9,1.4,-.5,.35,2.2],['birch',0],['birch',1.12,.88,-1,.7,.25,3],['spruce',0],['spruce',1.12,.86,.7,.35,.14,1.6],['sapling',0]],GS=[10.522,11.831,11.117,11.784,11.423,11.08,12.476,10.649,12.001,4.46];
+    const warpG=(g0,[,sy,sx,tw,ln,am,ph])=>{if(!sy)return g0;const g=g0.clone(),P=g.attributes.position,N=g.attributes.normal;g0.computeBoundingBox();const H=g0.boundingBox.max.y;for(let i=0;i<P.count;i++){const X=P.getX(i),y=P.getY(i),Z=P.getZ(i),t=y/H,c=Math.cos(tw*t),s_=Math.sin(tw*t),x=(X*c+Z*s_)*sx,z=(Z*c-X*s_)*sx;let w=Math.min(1,Math.max(0,(t-.28)/.22));w=w*w*(3-2*w)*am;P.setXYZ(i,x+ln*t*t+w*Math.sin(y*.9+ph),y*sy+w*.5*Math.sin(x*1.1+z*.7+ph),z+w*Math.cos(y*.8+ph*1.7));const nx=N.getX(i),nz=N.getZ(i);N.setXYZ(i,nx*c+nz*s_,N.getY(i),nz*c-nx*s_);}return g;};
+    const TKIT=(A,M)=>{
     const KIT={conifer:['redwood_olive','spruce_twist','spruce_blue','pine_bonsai','fir_slim','pine_lodge','pine_scots'],   /* spruce_droop and fir_dark left out: their packed mesh is only a crown, 4 m off to the side (they floated) */
       autumn:['aspen_gold','larch_tiers','redwood_rust','larch_gold','fir_rust','pine_umbrella'],snowy:['spruce_snow','fir_frost','spruce_frost'],dead:['snag_burnt','snag_grey']};
     /* textured kit (tools/hi3d_bake.py): the original albedo baked into one atlas, soft normals for a rounded, leafy shade */
@@ -7516,6 +7523,10 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
       if(!FACETK&&(!kmat||!g0.attributes.uv)){const m=new Merger();m.addC(g0,new THREE.Matrix4());geo=m.build();}   /* old flat-colour pack */
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far:FACETK?g0:geo===g0&&A[nm+'_far']||null,xfar:FACETK?g0:geo===g0&&(()=>{const x=A[nm+'_xfar'];if(!x)return null;x.computeBoundingBox();return x.boundingBox.min.y<0.6?x:(A[nm+'_far']||null);})(),   /* some very-far meshes lost their trunk in decimation (they float): use the far mesh there */fluff:fmat&&geo===g0&&A[nm+'_fluff']||null,fmat,mat:geo===g0?kmat:null,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:c==='conifer'||c==='snowy',name:nm,cat:c});}
     /* Dec 22 f: LEAFKIT, folded-paper broadleaf trees made in Blender (tools/blender/leafkit.py). uv.x marks leaf / brown bark / birch bark: aCr -1 / 100 / 101 */
+    if(GROVE_&&kmat){const GA=GROVE_[0],gm=Object.values(GROVE_[1]).find(x=>x&&x.map);gm.map.encoding=THREE.LinearEncoding;gm.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());gm.map.needsUpdate=true;
+      const m=new THREE.MeshPhongMaterial({map:gm.map,normalMap:gm.normalMap,shininess:0,specular:0,side:THREE.DoubleSide});m.userData.sway=true;m.userData.aut=true;m.onBeforeCompile=KITSWAY;m.customProgramCacheKey=()=>'kit-sway-aut';
+      GV.forEach((q,gi)=>{const g0=!isTouch&&GA[q[0]+'_mid']||GA[q[0]],f0=GA[q[0]+'_far'];if(!g0)return;const geo=warpG(g0,q),far=f0?warpG(f0,q):null,cr=/maple|oak|birch/.test(q[0])?-2:0;for(const g of[geo,far])if(g)g.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(cr),1));geo.computeBoundingBox();const bb=geo.boundingBox;
+        vs.push({geo,far,xfar:null,fluff:null,fmat:null,mat:m,H:bb.max.y,R:Math.min(2.6,Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*.5),pine:q[0]==='spruce'||q[0]==='sapling',name:'g_'+q[0]+(q[1]?gi:''),cat:q[0]==='spruce'?'conifer':'own',crown:cr,own:true,S:GS[gi],gi});});}
     if(LEAF&&kmat)[['maple',2.8,8.31],['oak',2.6,8.79],['birch',3.18,8.9],['birch_twin',3.0,7.58],['young',1.58,4.88],['elder',2.74,8.15]].forEach(([nm,cr,S],li)=>{const geo=LEAF[nm],far=LEAF[nm+'_far'];if(!geo||!far)return;
       for(const g of[geo,far]){const U=g.attributes.uv,a=new Float32Array(U.count);for(let i=0;i<a.length;i++){const u=U.getX(i);a[i]=u<0.5?-1:u<0.85?100:101;}g.setAttribute('aCr',new THREE.BufferAttribute(a,1));}
       geo.computeBoundingBox();const bb=geo.boundingBox;vs.push({geo,far,xfar:null,fluff:null,fmat,mat:kmat,H:bb.max.y,R:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)*0.5,pine:false,name:nm,cat:'leaf',crown:cr,S,li});});
@@ -7541,22 +7552,26 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
         g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
         g.setAttribute('imp',new THREE.Float32BufferAttribute(Array(4).fill([j%16,Math.floor(j/16)]).flat(),2));g.setIndex([0,1,2,0,2,3]);
         e.imp=g;if(!e.xfar)e.xfar=g;});
+      if(GROVE_){const t3=new THREE.TextureLoader().load('models/groveimp.webp');t3.encoding=THREE.LinearEncoding;t3.anisotropy=4;const m3=mkImp(t3,Math.ceil(GV.length/2));m3.color.setScalar(1.12);
+        for(const e of vs){if(!e.own)continue;const s_=e.S,j=e.gi*8,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-s_/2,-0.02*s_,0, s_/2,-0.02*s_,0, s_/2,0.98*s_,0, -s_/2,0.98*s_,0],3));
+          g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setAttribute('imp',new THREE.Float32BufferAttribute(Array(4).fill([j%16,Math.floor(j/16)]).flat(),2));g.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(4).fill(e.crown),1));g.setIndex([0,1,2,0,2,3]);
+          e.imp=e.xfar=g;e.impMat=m3;}}
       if(LEAF){const t2=new THREE.TextureLoader().load('models/leafimp.webp');t2.encoding=THREE.LinearEncoding;t2.anisotropy=4;const m2=mkImp(t2,3);
         for(const e of vs){if(e.cat!=='leaf')continue;const s_=e.S,j=e.li*8,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-s_/2,-0.02*s_,0, s_/2,-0.02*s_,0, s_/2,0.98*s_,0, -s_/2,0.98*s_,0],3));
           g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1,0,0,1],3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));g.setAttribute('imp',new THREE.Float32BufferAttribute(Array(4).fill([j%16,Math.floor(j/16)]).flat(),2));g.setIndex([0,1,2,0,2,3]);
           e.imp=e.xfar=g;e.impMat=m2;}}}
     if(!FACETK&&!/[?&]kitfar/.test(location.search)){const SI={pine:[],dec:[]};for(const it of WTREES.items){const v=it.v;if(v.kit&&!/^art/.test(v.kit))continue;const L=v.pine?SI.pine:SI.dec;if(!L.includes(v))L.push(v);}
-      vs.forEach((e,i)=>{if(e.imp||e.cat==='dead'||(e.cat!=='leaf'&&e.geo!==A[e.name]))return;const L=e.pine?SI.pine:SI.dec;if(!L.length)return;const src=L[(i*7+3)%L.length],g=src.t.geo.clone();
+      vs.forEach((e,i)=>{if(e.own||e.imp||e.cat==='dead'||(e.cat!=='leaf'&&e.geo!==A[e.name]))return;const L=e.pine?SI.pine:SI.dec;if(!L.length)return;const src=L[(i*7+3)%L.length],g=src.t.geo.clone();
         g.computeBoundingBox();const k=e.H/Math.max(0.5,g.boundingBox.max.y);g.scale(k,k,k);e.far=g;e.xfar=g;e.farStand=src;});}
     /* crown height per kind for AUTUMN: down from the widest 25 cm slice until it narrows to 42% of that (so wide roots don't count) */
-    for(const v of vs){if(v.cat==='leaf'){if(v.imp)v.imp.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(4).fill(v.crown),1));continue;}let cr=0;if(v.cat==='conifer'||v.cat==='autumn'){const P=v.geo.attributes.position,F=v.fluff&&v.fluff.attributes.position,b=new Float32Array(60);
+    for(const v of vs){if(v.own)continue;if(v.cat==='leaf'){if(v.imp)v.imp.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(4).fill(v.crown),1));continue;}let cr=0;if(v.cat==='conifer'||v.cat==='autumn'){const P=v.geo.attributes.position,F=v.fluff&&v.fluff.attributes.position,b=new Float32Array(60);
         for(const Q of[P,F])if(Q)for(let i=0;i<Q.count;i++){const k=Math.floor(Q.getY(i)*4);if(k>=0&&k<60)b[k]=Math.max(b[k],Math.hypot(Q.getX(i),Q.getZ(i)));}
         let R=0,w=5;for(let k=5;k<60;k++)if(b[k]>R){R=b[k];w=k;}while(w>3&&b[w-1]>R*0.42)w--;cr=Math.max(0.6,w/4);}
       v.crown=cr;for(const g of new Set([v.geo,v.far,v.xfar,v.fluff,v.imp]))if(g&&g.attributes.position)g.setAttribute('aCr',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(cr),1));}
     if(!vs.length)return;let ts=(ALPSEED*2654435761+97)>>>0;const tr=()=>{ts=(Math.imul(ts,1664525)+1013904223)>>>0;return ts/4294967296;};
     const of=(nv,c)=>nv.filter(v=>v.t.cat===c);
     /* small trees are young ones and birches, big ones maples and oaks; one autumn tree in seven stays a golden larch or its like */
-    const leafPick=(H,r,find)=>{if(!LEAF||r>0.86)return null;const k=r/0.86,T=H<4.6?[['young',.6],['birch',.8],['elder',1]]:[['maple',.36],['oak',.54],['birch',.72],['birch_twin',.86],['elder',1]];return find(T.find(q=>k<=q[1])[0])||null;};
+    const leafPick=(H,r,find)=>{if(GROVE_){if(r>0.9)return null;const k=r/0.9,T=H<4.2?[['g_sapling',.3],['g_birch',.65],['g_birch6',1]]:[['g_maple',.16],['g_maple1',.31],['g_maple2',.44],['g_oak',.58],['g_oak4',.72],['g_birch',.86],['g_birch6',1]];return find(T.find(q=>k<=q[1])[0])||null;}if(!LEAF||r>0.86)return null;const k=r/0.86,T=H<4.6?[['young',.6],['birch',.8],['elder',1]]:[['maple',.36],['oak',.54],['birch',.72],['birch_twin',.86],['elder',1]];return find(T.find(q=>k<=q[1])[0])||null;};
     WTREES.swap(vs,(it,nv)=>{const r=tr(),r2=tr();if((W.vn(it.x/18+40,it.z/18-12)>0.62&&r<0.3)||r<0.005)return of(nv,'dead')[(r2*2)|0];   /* snags in small burnt patches */
       if(it.v.bent){const L=of(nv,'conifer');return L[(r2*L.length)|0];}   /* coast (mountain map): the wind-bent cypress become kit conifers */
       if(it.v.pine){const sy=W.snowY(it.x,it.z);if(tr()<0.85*smooth(sy-8.5,sy-4,it.y)){const L=of(nv,'snowy');return L[(r2*L.length)|0];}const L=of(nv,'conifer');return L[(r2*L.length)|0];}
@@ -7586,7 +7601,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
         if(lvl>=2){m.userData.sway=false;if(m.onBeforeCompile===TREESWAY||m.onBeforeCompile===KITSWAY){m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'kit-still';}}m.needsUpdate=true;}
       if(lvl>=2)clearInterval(iv);},1000);}};
     /* both packs, then the trees; if the leaf trees don't arrive within 12 s of the others, start without them */
-    let got=null,dn=FACETK;const go=()=>{if(got&&(LEAF||dn)){const g=got;got=null;TKIT(...g);}};if(!FACETK)packLoad('leafkit',A=>{LEAF=A;go();});
+    let got=null,dn=FACETK;const go=()=>{if(got&&((OWNT?GROVE_:LEAF)||dn)){const g=got;got=null;TKIT(...g);}};if(!FACETK){const mine=()=>packLoad('leafkit',A=>{LEAF=A;go();});if(OWNT)packLoad('grovekit',(A,M)=>{if(A.oak){GROVE_=[A,M];go();}else mine();});else mine();}
     packLoad(FACETK?'facetkit':'treekit',(A,M)=>{got=[A,M];go();setTimeout(()=>{dn=true;go();},12000);});}
   packLoad('plantkit',(A,M)=>{const mg=new Merger();mg.T=texKit(M);if(mg.T)PLANTAUT(mg.T.mat);let n=0;
     const SHORE_IN=['reeds','cattails'],SHORE=['reeds','cattails','agave_a','agave_b','agave_c','agave_striped','succulent_mat'];

@@ -844,3 +844,7 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   Kinds quad (trot, gallop above strength 1.05-1.45), rabbit, wing, orca, fish, frog, flap. ANI.pack sends only what is near and in front of the camera.
 - LIFE (fox, raccoon, eagle, orca, salmon) and NATURE (rabbit, frog, blue fish, butterflies, moths) use them. `?oldlife` = my old ones. Sounds and behaviour unchanged; foxes and raccoons now look at you and sniff with the head only.
 - Eagle is turned from his standing pose into flight in rigani.py (wings out, legs tucked).
+
+## Dec 25 p: the owner's trees in the forest
+- `grovekit` (maple, oak, birch, spruce, sapling) replaces my folded-paper leaf trees (`?oldleaf`): full 12k, `_mid` 6k (computers), `_lite` 2.5-3k (phones), `_far` 600, every size baked on its own (fsim2.py slims leaves and wood apart).
+  Versions made by the same warp in JS (GV / warpG) and in the far pictures (impshot.py -> groveimp.webp). aCr -2 = own leaf colours, tinted a little per tree, still turning with blossom and summer.
