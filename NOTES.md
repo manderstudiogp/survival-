@@ -878,3 +878,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Placed things from old saves follow the ground (PLACE.make). st.trl = bits of trails walked (toast with name + metres, name on the map). Names are mine; owner may rename (INFO/D rows in TRN).
 - Checked headless: every route walkable end to end, no water, van drives all four roads. Steepest path bits about 1:1 near the south shore. Not checked: phone speed, multiplayer.
 
+
+## Dec 26 g: the Watcherwood (redwood forest in spot A) and three walking loops
+- Owner picked spot A (West Woods) for the redwood forest "because of lore". KEEP SPOTS B (Whispering Cave coast, about 148,-62) AND C (south-east road, about 92,88) FREE for his other ideas: only a loop trail each for now. Map: tools/blender/trailplan/groves.py.
+- RWD (after TRN): 84 of his redwoods + 187 bushes, ferns, logs, laid out by trailplan/redwoods.py -> redwoods.json. The trees that stood there are it.nt. RWD.k(x,z) = how deep in the forest (0..1). Drive-through tree on the North-west road at (-114.8,-34.9). ?noredwood: off.
+- Redwoods are WTREES items with it.rw (kinds r_*, material from giantkit, far pictures models/redimp.webp from impshot.py at 256 px). Not choppable. Seeded placing skips it.rw. A late giantkit triggers a second swap.
+- WOODFX: undergrowth (HI.field), the clearing of the oldest tree (stone Watchers, rune stone, glowing mushrooms), mist, soft shade light, first-visit line. Lore lines there are mine: "one tree for every year the giant has slept".
+- Loops: Watcherwood Loop, Hidden Lake Loop, Gorge End Loop (appended to TRN, so st.trl bits stay valid).
+- FIXED an old bug: far tree pictures were merged by position.uuid, which r128 attributes do not have, so every far tree of a set showed the first tree's picture.
+- Checked headless: van through the drive-through tree and up all roads, every route clear, village and giant unmoved, day and night shots. Tree triangles in the forest about 1.1-1.2x an ordinary wood on phones. Not checked: a real phone, multiplayer.

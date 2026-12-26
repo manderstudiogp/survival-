@@ -1,7 +1,7 @@
 """pictures of trees from 8 sides (impostors) with the game's versions: python3 impshot.py <out.webp> <kit glb> <color.jpg> version,...   version = mesh:sy:sxz:twist:lean:amp:phase"""
 import bpy,sys,json,math,numpy as np
 from PIL import Image,ImageFilter
-O,G,CJ=sys.argv[1:4];VS=[v.split(':') for v in sys.argv[4].split(',')];T=192
+O,G,CJ=sys.argv[1:4];VS=[v.split(':') for v in sys.argv[4].split(',')];T=int(sys.argv[5]) if len(sys.argv)>5 else 192
 d=open(G,'rb').read();k=int.from_bytes(d[12:16],'little');j=json.loads(d[20:20+k]);b=d[28+k:]
 def acc(i):
     q=j['accessors'][i];v=j['bufferViews'][q['bufferView']];c={'VEC3':3,'VEC2':2,'SCALAR':1}[q['type']];t={5126:'<f4',5123:'<u2',5125:'<u4'}[q['componentType']];return np.frombuffer(b,t,q['count']*c,v['byteOffset']).reshape(-1,c) if c>1 else np.frombuffer(b,t,q['count'],v['byteOffset'])
