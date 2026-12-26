@@ -54,6 +54,33 @@ def shape(n,P,Nn,F):
     elif n=='butterfly':
         P-=[0,.68,0];M=np.array([[-1,0,0],[0,0,1],[0,1,0]]);app(M)
     return P,Nn,K,J
+def weld_n(P,I):
+    u,i=np.unique(P.round(4),axis=0,return_inverse=True);i=i.ravel();T=P[I];n=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);A=np.zeros((len(u),3))
+    for k in range(3):np.add.at(A,i[I[:,k]],n)
+    A/=np.maximum(np.linalg.norm(A,axis=1),1e-9)[:,None];return A[i]
+def rot(P,c,deg,w,ax='x'):
+    a=np.radians(deg)*w;Q=P-np.array(c);s,k=np.sin(a),np.cos(a);x,y,z=Q.T
+    q=np.c_[x,y*k-z*s,y*s+z*k] if ax=='x' else np.c_[x*k+z*s,y,z*k-x*s];return q+np.array(c)
+def rest(n,P,K,J,P0,F):
+    """the second pose: sitting fox, sleeping raccoon, eagle on a perch"""
+    b,w,k=K[:,0],K[:,1],K[:,2];one=np.ones(len(P))
+    if n in('fox','raccoon'):
+        Q=P.copy();fr=(b==1)|(b==2);hi=(b==3)|(b==4);hx=np.array(J)
+        def leg(m,kn,h,ak,ah):
+            q=Q[m];q=rot(q,kn,ak,k[m]*w[m]);Q[m]=rot(q,h,ah,w[m])
+        if n=='fox':
+            leg(fr,J[6],J[0],0,44);leg(hi,J[7],J[2],142,-36);m=b==5;Q[m]=rot(Q[m],J[4],44,w[m]);m=b==6;Q[m]=rot(Q[m],J[5],38,w[m]);Q=rot(Q,J[2],-46,one);nk=rot(np.array([J[5]]),J[2],-46,np.ones(1))[0]
+            y0=np.percentile(Q[fr][:,1],2);Q[:,1]=np.maximum(Q[:,1]-y0,0);nk[1]-=y0
+        else:
+            leg(fr,J[6],J[0],25,-78);leg(hi,J[7],J[2],120,-62);m=b==5;Q[m]=rot(rot(Q[m],J[4],70,w[m],'y'),J[4],-14,w[m]);m=b==6;Q[m]=rot(rot(Q[m],J[5],30,w[m]),J[5],24,w[m],'y');nk=np.array(J[5]).astype(float)
+            y0=np.percentile(Q[b==0][:,1],2)+.01;Q[:,1]=np.maximum(Q[:,1]-y0,0);nk[1]-=y0
+        while len(J)<8:J.append([0,0,0])
+        J.append(nk.tolist());return Q
+    if n=='eagle':
+        P=P0.copy();x=np.abs(P[:,0]);nt=1-ss(-.06,-.13,P[:,1]-.55)*(x<.42);W=ss(.15,.27,x)*nt;s=np.sign(P[:,0]);sh=np.c_[s*.17,np.full(len(P),.67),np.full(len(P),-.02)];q=P-sh;a=np.radians(35)
+        l=np.abs(q[:,0])*np.cos(a)+q[:,1]*np.sin(a);c=-np.abs(q[:,0])*np.sin(a)+q[:,1]*np.cos(a);dn=np.array([0,-.86,-.5]);fw=np.array([0,-.30,.95])
+        f=sh+dn*(l*.60)[:,None]+fw*(c*.42+.04)[:,None];f[:,0]=s*(.165+.05*np.sin(np.clip(l/1.0,0,1)*3.1)+.02*q[:,2]);P=P*(1-W[:,None])+f*W[:,None];return P*1.22
+    return None
 RW=3;H=S*RW;C=np.zeros((H,COLS*S,3),np.uint8);NM=np.zeros((H//2,COLS*S//2,3),np.uint8);geo=b'';acc=[];bv=[];meshes=[];nodes=[];JT={}
 def dil(a,m):
     d,l=cv2.distanceTransformWithLabels((~m).astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL);ys,xs=np.nonzero(m);t=np.zeros(l.max()+1,int);t[l[ys,xs]]=np.arange(len(ys));k=t[l];return a[ys[k],xs[k]]
@@ -65,9 +92,9 @@ for q,n in enumerate(N):
     cov=np.zeros((s0,s0),np.uint8);[cv2.fillConvexPoly(cov,t,255,shift=4) for t in (Z['lo_uv'][Z['lo_i'].reshape(-1,3)]*s0*16).round().astype(np.int32)]
     c2=cv2.resize(cov,(h,h),interpolation=cv2.INTER_NEAREST)>0;al=dil(al,cov>0);nm=dil(nm,c2);a=cv2.resize(cv2.GaussianBlur(dil(ao,c2),(0,0),1.2),(s0,s0)).astype(np.float32)/255
     k=.0 if n=='butterfly' else .22;al=np.clip(al*(1-k+k*np.minimum(1,a*1.15))[...,None],0,255).astype(np.uint8);x,y=q%COLS,q//COLS;C[y*S:(y+1)*S,x*S:(x+1)*S]=cv2.resize(al,(S,S),interpolation=cv2.INTER_AREA);NM[y*S//2:(y+1)*S//2,x*S//2:(x+1)*S//2]=cv2.resize(nm,(S//2,S//2),interpolation=cv2.INTER_AREA)
-    P,NN,K,J=shape(n,Z['lo_p'].astype(float),Z['lo_n'].astype(float),Z['lo_i'].reshape(-1,3));JT[n]=np.round(J,3).tolist();U=Z['lo_uv'];U=np.c_[(U[:,0]+x)/COLS,(U[:,1]+y)/RW];I=Z['lo_i'].astype(np.uint16);A=[]
-    for a_,ty in((P,'VEC3'),(NN,'VEC3'),(U,'VEC2'),(K,'VEC4')):a_=a_.astype(np.float32);acc.append(dict(bufferView=add(a_,34962),componentType=5126,count=len(a_),type=ty,min=a_.min(0).tolist(),max=a_.max(0).tolist()));A.append(len(acc)-1)
-    acc.append(dict(bufferView=add(I,34963),componentType=5123,count=I.size,type='SCALAR'));meshes.append(dict(name=n,primitives=[dict(attributes=dict(POSITION=A[0],NORMAL=A[1],TEXCOORD_0=A[2],_SK=A[3]),indices=len(acc)-1,material=0)]));nodes.append(dict(mesh=q,name=n))
+    P0=Z['lo_p'].astype(float);P,NN,K,J=shape(n,P0.copy(),Z['lo_n'].astype(float),Z['lo_i'].reshape(-1,3));F_=Z['lo_i'].reshape(-1,3);J=list(J);PS=rest(n,P,K,J,P0,F_);JT[n]=np.round(J,3).tolist();U=Z['lo_uv'];U=np.c_[(U[:,0]+x)/COLS,(U[:,1]+y)/RW];I=Z['lo_i'].astype(np.uint16);A=[]
+    for a_,ty in((P,'VEC3'),(NN,'VEC3'),(U,'VEC2'),(K,'VEC4'))+(((PS,'VEC3'),(weld_n(PS,F_),'VEC3')) if PS is not None else ()):a_=a_.astype(np.float32);acc.append(dict(bufferView=add(a_,34962),componentType=5126,count=len(a_),type=ty,min=a_.min(0).tolist(),max=a_.max(0).tolist()));A.append(len(acc)-1)
+    acc.append(dict(bufferView=add(I,34963),componentType=5123,count=I.size,type='SCALAR'));meshes.append(dict(name=n,primitives=[dict(attributes=dict(POSITION=A[0],NORMAL=A[1],TEXCOORD_0=A[2],_SK=A[3],**(dict(_PS=A[4],_PN=A[5]) if PS is not None else {})),indices=len(acc)-1,material=0)]));nodes.append(dict(mesh=q,name=n))
     print(n,I.size//3,P.min(0).round(2),P.max(0).round(2))
 K='anikit';cv2.imwrite(O+K+'_color.jpg',C,[1,90]);cv2.imwrite(O+K+'_normal.jpg',NM,[1,88])
 j=dict(asset=dict(version='2.0'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,accessors=acc,bufferViews=bv,buffers=[dict(byteLength=len(geo))],images=[dict(uri=K+'_color.jpg'),dict(uri=K+'_normal.jpg')],samplers=[{}],textures=[dict(source=0,sampler=0),dict(source=1,sampler=0)],materials=[dict(name=K,pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.9),normalTexture=dict(index=1))])

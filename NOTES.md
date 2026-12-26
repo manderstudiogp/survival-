@@ -859,3 +859,13 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - NOT used: rope bridge (owner doesn't like it). Mine still: rope bridge in the village, rock arches between stacks, giant's knee, spaceship cabin, inside of lighthouse and cave.
 - PINNED, waiting for the owner: redwood forest, other forests and fields, cave system, where the galleon and landmarks go.
 - Tests: work/tst.sh copies the repo with small pictures (ROOT_=), otherwise the headless browser runs out of memory.
+
+## Dec 26 a-e: old trees repainted, arches, lights, poses, smaller files
+- a) PNT_: treekit (the owner's older trees) shows its own painted light and shade (fk from the picture against its own blur), about half keep their own leaf colour, no flat leaf cards; paper normals .45 (own leaves .25). `?oldpaint`.
+- b) CRAG arches: his rockkit arch bent along each walkway (prof = its top line), trees cut off, legs down to the sea bed.
+- c) HI.YL / HI.yard / LMP.glows: windows and lanterns of the yard buildings glow after dark, greenhouse has glass panes.
+- d) anikit has a second pose (_PS, _PN; aMv.y below 0 blends to it): fox sits, one raccoon sleeps by day (wakes at 2.3 m), eagle 2 perches on dead treetops and stacks (seatE), RB 5-6 are young rabbits that follow RB 0.
+- d) HI.CL clusters (rhododendron bank, ferns, wildflowers), HI.own: every planted bush and tree has a size of its own; rhododendrons are two halves back to back (`half_` = his single one).
+- e) `packglb.py glb|webp|plain`: 16-bit positions, 8-bit normals, kit pictures as webp; DEQ in mLoad unpacks. ALWAYS run `packglb.py glb` + `webp models` on new kits (hipack writes plain + jpg). `plain` turns one back for the Python tools. char0-9 and hiker2 have their own loader: left alone.
+- Models 255 -> 144 MB. Originals before packing were only in the container (/home/claude/orig).
+- Owner asked (Dec 25, 22:05) for new roads toward every corner with trailheads, trails to the coast and inviting trails inside the map; then "we'll catch up on that tomorrow". NOT built.
