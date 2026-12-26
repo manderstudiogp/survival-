@@ -22,4 +22,13 @@ for i in range(12):
     a=R.normal(size=3);a/=np.linalg.norm(a);b=R.normal(size=3);b/=np.linalg.norm(b);m.tube([a*.24,(a+b)*.16,b*.24],[.008,.012,.006],BK,4)
 for i in range(34):
     a=R.normal(size=3);a/=np.linalg.norm(a);leaf(m,a*.15,a+R.normal(size=3)*.7,.13+.06*R.random(),hx((0xb8461f,0xd8a03a,0xc65a24,0x9a7a3a)[R.integers(4)])*R.uniform(.85,1.1))
+# set-out food on a piece of bark: a fish, a joint of meat
+SV=hx(0x7f9db0);SB=hx(0xdfe6e4);RD=hx(0xa8402f);FA=hx(0xe9cfae)
+def bark(m):
+    m.blob(V(0,.03,0),V(.30,.045,.20),BK,9,top=IN*.8,jit=.16,rows=4)
+m=M('lure_fish');bark(m)
+m.tube([V(-.24,.10,0),V(-.14,.11,.01),V(.02,.115,.0),V(.15,.11,-.01),V(.225,.10,0)],[.018,.05,.066,.05,.02],SV,8,cap=SB,jit=.05)
+for s_ in(-1,1):m.tri(V(-.23,.10,0),V(-.36,.105,s_*.085),V(-.29,.10,0),SV*.8,V(-.28,-9,0));m.tri(V(-.23,.10,0),V(-.36,.105,s_*.085),V(-.29,.10,0),SV*.8,V(-.28,9,0))
+m.blob(V(.17,.135,.035),V(.014,.014,.014),DK if 'DK' in globals() else BK*.4,5,jit=0,rows=3)
+m=M('lure_meat');bark(m);m.blob(V(.03,.13,0),V(.15,.085,.10),RD,8,top=FA,jit=.12,rows=5);m.tube([V(-.08,.12,0),V(-.24,.125,.02)],[.026,.022],IN*1.1,6,cap=IN);m.blob(V(-.25,.125,.03),V(.035,.03,.035),IN*1.1,6,jit=.05,rows=3);m.blob(V(-.25,.125,-.01),V(.03,.028,.03),IN*1.1,6,jit=.05,rows=3)
 exec(TAIL)

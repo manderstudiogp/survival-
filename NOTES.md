@@ -911,3 +911,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `rainPlan()` is the storm calendar of the 14-day year: big ones (`big:1`) are the rain storm on day 2, the gale on day 5, rain on days 6-7, blizzards on days 9, 10-11 and 12. `bigCurve` = calm, warning wind, fast front, long peak. `W.kind` can be `gale`; `W.big`, `W.k`, `W.v`.
 - `window.GALE`: forecast chip (#gale), wind push and drag, soaking (`st.soak`), storm cold (an unsheltered peak empties warmth in ~110 s), fires burn down 4-7x faster unless in a cabin, falling boughs (-18 energy, then +6..8 sticks), leaf balls, lightning and thunder, boughs left behind afterwards. Shelter: tent, van, cabin, any roof. `?nogale`.
 - Model: `tools/blender/stormkit.py` -> `models/stormkit.glb`.
+
+## Dec 26 k: animals
+- `window.HUNT`: one place for shots on every animal (wolf, deer, bear, fox, raccoon, cat, owl, rabbit, eagle, birds). `hit()` tests head/body/leg, `flinch()` is the jolt of a hit (hop, twist, yelp), `kill()` hands the bones to a small ragdoll (`doll`). Carcasses sink after skinning; animals come back later (`back`). Your wolf and tame cats can't be hit.
+- `window.CRIT`: fox and raccoon on real skeletons. `tools/blender/critrig.py` straightens the owner's models, bakes the bone weights and writes `fit` joints -> `models/critkit.glb`; they run the wolf / bear clips in CH3D with the planted-paw leg rig QR. Fox: trot, sniff, listen, mouse pounce, sit, groom. Raccoon: one at a time, every 3-7 min at night, begs, digs, steals berries from crates. `?nocrit` = old ones.
+- `window.LURE` + Actions "Set out food for animals": fish or meat on the ground lures a lone wolf. Trust `st.wolfT` (+26..38 a meal, -6 if spooked); at 100 it sits and you hold out your hand. Fox and raccoon may take the food.
+- Wolves only disappear out of view (`wildHid`). Cats: new walk and trot (paws planted while they carry weight).
+- Weather pause from the end of a year no longer lasts the whole next year. Lily pads: small, many sizes.
