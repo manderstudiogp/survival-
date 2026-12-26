@@ -830,3 +830,10 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
   (many games end before it), kittens 4%. Dead bird: feathers, cat goes quiet, "Bury the little bird". Rest between games 100-240 s (c.bcd). Bold birds start games (CATS.play).
 - BUG found: window.BIRDS was never set, so cats never hunted birds and nothing outside could reach them.
 - Tested headless: 40 games stepped (about 20 s each), real rifle shot, bury. Not tested: sound by ear, phone, other players' view (birds are local to each player).
+
+## Dec 25 n: Christmas tree (the owner's model)
+- `xmaskit` (18k tris, 2048 colour, 1024 normal), `PLACE` piece `xmas_tree`, free, first card in Make > Survive / Furniture and a "Place it" row in Inventory. Goes indoors and out. Saved with the rest.
+- **XMAS** module: star glow sprite, 64 string lights (Points, positions sampled on the gold of his garlands by tools: farthest points), and a warm light in the LMP pair (big 2.3) that stands on the player's side.
+  Material glow in kitMatOf('xmaskit'): star by height (object y > 1.93), gold parts and a little of the whole tree at night.
+- Owner's 24 new Hi3D files: tools/blender/hi_lib.py (short names), hi_take.py (one piece, scaled and turned, for hi3d_rebake2). Caves, forests, locations: WAIT for the owner.
+- Headless runs: more than ~60 rendered steps in one go runs the machine out of memory (black pictures): step fewer times with a bigger ms.
