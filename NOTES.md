@@ -905,3 +905,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `PILES`: each roof blanket knows its building (`userData.b`) and hides while you are inside; icicles near the room are dropped in the vertex shader (ROOMU).
 - Aurora: `NG.dev.aurK` 3 -> .62, screen glow factor 1.1 -> .22.
 - `ruin_arch` is seated by its whole footprint, not a 1.4 m circle.
+
+## Dec 26 j: storms that matter
+- Bug found: particles used the full scene fog, so in the fog of a heavy storm rain, flakes and leaves faded to nothing (and were ~1 px wide on a phone). Fog on particles is capped (.028), sizes grow with the storm, and `wxNear` is a close layer in front of the camera.
+- `rainPlan()` is the storm calendar of the 14-day year: big ones (`big:1`) are the rain storm on day 2, the gale on day 5, rain on days 6-7, blizzards on days 9, 10-11 and 12. `bigCurve` = calm, warning wind, fast front, long peak. `W.kind` can be `gale`; `W.big`, `W.k`, `W.v`.
+- `window.GALE`: forecast chip (#gale), wind push and drag, soaking (`st.soak`), storm cold (an unsheltered peak empties warmth in ~110 s), fires burn down 4-7x faster unless in a cabin, falling boughs (-18 energy, then +6..8 sticks), leaf balls, lightning and thunder, boughs left behind afterwards. Shelter: tent, van, cabin, any roof. `?nogale`.
+- Model: `tools/blender/stormkit.py` -> `models/stormkit.glb`.

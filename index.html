@@ -5274,7 +5274,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "trailkit", "deepkit", "doorkit", "grovekit", "giantkit", "woodkit", "gardenkit", "rockkit", "ruinkit", "crystalkit", "fairykit", "fantasykit", "gearkit", "headkit", "footkit", "galleonkit", "roomkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["stormkit", "papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "trailkit", "deepkit", "doorkit", "grovekit", "giantkit", "woodkit", "gardenkit", "rockkit", "ruinkit", "crystalkit", "fairykit", "fantasykit", "gearkit", "headkit", "footkit", "galleonkit", "roomkit", "stonekit", "furnkit", "hiker2", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 /* Dec 26 e: model files keep their numbers small (tools/blender/packglb.py); back to plain numbers here, before anything else sees them */
 function DEQ(g){const done=new Set();g.scene.traverse(o=>{const G=o.geometry;if(!o.isMesh||!G||done.has(G))return;done.add(G);const q=G.userData&&G.userData.q;if(!q)return;for(const k in q){const n={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',COLOR_0:'color'}[k]||k.toLowerCase(),a=G.attributes[n],e=q[k],w=e.length/2;if(!a)continue;const S=a.array,st=a.itemSize,out=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let c=0;c<w;c++)out[i*w+c]=S[i*st+c]*e[w+c]+e[c];G.setAttribute(n,new THREE.BufferAttribute(out,w));}
@@ -6193,12 +6193,13 @@ function mkFX(n,mode){const g=new THREE.InstancedBufferGeometry();
         float ax=max(abs(vQ.x)-(vHalf-vW),0.0),d=length(vec2(ax,vQ.y))/vW;float a=exp(-d*d*2.6)*vA*exp(-vZ*uFogD*0.5);
         a*=uAl*roomBg(gl_FragCoord.xy/uRes,bd);if(a<0.004)discard;vec3 c=uCol;if(uMode>1.5)c=uCol*(vK<0.33?vec3(0.67,0.27,0.11):vK<0.66?vec3(0.86,0.62,0.27):vec3(0.82,0.51,0.09))*1.6;gl_FragColor=vec4(c,a);}`});
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);return {sc,u,n,on:false,dirS:1};}
-const FLK=mkFX(isTouch?2400:6200,0),RAIN=mkFX(isTouch?3200:8500,1),LEAF=mkFX(isTouch?160:360,2);
+const wxNear=[];const FLK=mkFX(isTouch?3200:6800,0),RAIN=mkFX(isTouch?4600:9500,1),LEAF=mkFX(isTouch?160:360,2);
 /* footprints pressed into the snow; fresh snowfall fills them back in */
 const PRINTS=(()=>{const geo=new THREE.CircleGeometry(0.075,9);geo.rotateX(-Math.PI/2);geo.scale(1,1,1.75);const out=[];
   for(let i=0;i<160;i++){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:P.truck,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;scene.add(m);out.push({m,a:0});}return out;})();
 let printI=0,printD=0,printSide=1,meltR=0,lastPX=0,lastPZ=0;
-function stormSay(){const I=W.I;if(W.kind==='rain'){if(W.on&&W.p<0.5&&I>0.04&&W.said<1){W.said=1;toast('Rain is moving in. Shelter under the tent, in the van or a cabin.',3.5);}
+function stormSay(){const I=W.I;if(W.kind==='gale'||(W.season&&window.GALE))return;   /* GALE speaks for these */
+  if(W.kind==='rain'){if(W.on&&W.p<0.5&&I>0.04&&W.said<1){W.said=1;toast('Rain is moving in. Shelter under the tent, in the van or a cabin.',3.5);}
     if(W.on&&I>0.75&&W.said<2){W.said=2;toast('A downpour. Thick fog swallows the valley. Stay close to camp.',3.5);}if(W.on&&W.p>0.97&&W.said<3){W.said=3;toast('The rain stops. Everything drips and shines.',3);}return;}
   if(W.on&&W.p<0.5&&I>0.04&&W.said<1){W.said=1;toast((W.season?'Winter is coming. ':'')+'Snow is starting to fall. Head for cover: the tent, the van, or a well-fed fire.',4);}
   if(W.on&&I>0.7&&W.said<2){W.said=2;toast(W.season?'The blizzard hits. It will rage for two days. Keep the fire fed and stay sheltered.':'The storm is getting heavy. Stay close to the fire.',4);}
@@ -6207,13 +6208,16 @@ const yearDay=()=>((st.day-1)%14)+st.t;
 /* which days of this year's wet week bring rain, and when it starts: one day in each pair, half a day long */
 let yearPlan=null,yearIdx=-1;
 function rainPlan(){const y=Math.floor((st.day-1)/14);if(y===yearIdx&&yearPlan)return yearPlan;yearIdx=y;let h=(y*2654435761+977)>>>0;const r=()=>{h=(Math.imul(h,1664525)+1013904223)>>>0;return h/4294967296;};
-  const plan=[];for(let d=0;d<7;d+=2){const pick=d===6?(r()<0.5?6:-1):d+(r()<0.5?0:1);if(pick>=0)plan.push({d:pick,start:0.05+r()*0.4});}return yearPlan=plan;}
-function seasonWeather(dF){
-  if(dF<7){const d=Math.floor(dF),f=dF-d;for(const q of rainPlan())if(q.d===d&&f>=q.start&&f<q.start+0.5)return{kind:'rain',p:(f-q.start)/0.5};return null;}
-  if(dF>=7.15&&dF<11.9)return{kind:'snow',p:(dF-7.15)/4.75};return null;}
+  /* Dec 26 j: every week has real storms. s: when it starts (days), l: how long, k: how strong, big: the ones you have to prepare for (GALE) */
+  const j=v=>(r()-.5)*v,plan=[{kind:'rain',s:.58+j(.1),l:.3,k:.42},{kind:'rain',s:1.18+j(.1),l:.56,k:1,big:1},{kind:'gale',s:2.45+j(.2),l:.32,k:.55},{kind:'rain',s:3.2+j(.2),l:.35,k:.5},{kind:'gale',s:4.22+j(.12),l:.5,k:1,big:1},{kind:'rain',s:5.9+j(.12),l:.72,k:1,big:1},
+    {kind:'snow',s:8.3+j(.1),l:.5,k:1,big:1},{kind:'snow',s:9.4+j(.12),l:.8,k:1,big:1},{kind:'snow',s:11.05+j(.12),l:.55,k:1,big:1}];return yearPlan=plan;}
+/* calm, a warning wind, a hard front that comes in fast, a long peak that surges, then it blows itself out */
+const bigCurve=p=>p<=0||p>=1?0:p<.2?.3*smooth(0,.2,p):p<.32?.3+.65*smooth(.2,.32,p):p<.78?.88+.12*Math.sin(p*46)*Math.sin(p*19+1):.95*(1-smooth(.78,1,p));
+function seasonWeather(dF){const q=rainPlan().find(q=>dF>=q.s&&dF<q.s+q.l);if(q&&q.kind!=='snow')return{kind:q.kind,p:(dF-q.s)/q.l,k:q.k,big:q.big};
+  if(dF>=7.15&&dF<11.9){const p=(dF-7.15)/4.75,b=.12+.26*Math.sin(Math.PI*p)*(.75+.25*Math.sin(dF*21));return{kind:'snow',p,big:q&&q.big,v:Math.max(b*smooth(0,.05,p)*(1-smooth(.93,1,p)),q?bigCurve((dF-q.s)/q.l)*q.k:0)};}return null;}
 /* rises over ~1.4 days, then a 2-day peak that surges in and out, then eases off over ~1.3 days */
 const winterCurve=p=>p<=0||p>=1?0:p<0.3?Math.pow(smooth(0,0.3,p),1.3):p<0.72?0.9+0.1*Math.sin(p*60)*Math.sin(p*23):0.2+0.7*(1-smooth(0.72,0.98,p));
-function startStorm(p=0,kind){W.manualUntil=yearDay()+0.5;W.season=false;W.on=true;W.p=p;W.frozen=false;W.said=p>0.05?1:0;W.kind=kind||(rng()<0.55?'rain':'snow');W.dur=W.kind==='rain'?260:330;}
+function startStorm(p=0,kind){W.manualUntil=yearDay()+0.5;W.season=false;W.on=true;W.p=p;W.frozen=false;W.said=p>0.05?1:0;W.kind=kind||(rng()<0.55?'rain':'snow');W.big=true;W.v=undefined;W.dur=W.kind==='snow'?330:260;}
 function endStorm(){W.on=false;W.p=0;W.I=0;W.season=false;W.manualUntil=Math.max(W.manualUntil,yearDay()+0.5);}
 function updWeather(dt,night){
   /* the year: 14 days. Week 1 is the wet season (rain on about every other day, for half a day);
@@ -6221,10 +6225,10 @@ function updWeather(dt,night){
   const dayF=yearDay();
   if(dayF>=W.manualUntil&&!W.scrub){W.manual=false;
     const sw=seasonWeather(dayF);
-    if(sw){if(!W.on||W.kind!==sw.kind||!W.season){W.on=true;W.kind=sw.kind;W.said=sw.p>0.05?1:0;}W.season=true;W.p=sw.p;W.frozen=false;}
+    if(sw){if(!W.on||W.kind!==sw.kind||!W.season){W.on=true;W.kind=sw.kind;W.said=sw.p>0.05?1:0;}W.season=true;W.p=sw.p;W.k=sw.k||1;W.v=sw.v;W.big=!!sw.big;W.frozen=false;}
     else if(W.on&&W.season){W.on=false;W.season=false;W.p=0;}}
   else if(W.on&&!W.frozen&&!st.frozen){W.p+=dt/W.dur;if(W.p>=1)endStorm();}
-  const tI=W.on?(W.season&&W.kind==='snow'?winterCurve(W.p):stormI(W.p))*W.peak:0;W.I+=(tI-W.I)*Math.min(1,dt*(W.frozen?6:0.8));const I=W.I;stormSay();
+  const tI=W.on?(W.season?(W.v!==undefined?W.v:W.big?bigCurve(W.p):stormI(W.p)*(W.k||1)):W.kind==='gale'?bigCurve(W.p):stormI(W.p))*W.peak:0;W.I+=(tI-W.I)*Math.min(1,dt*(W.frozen?6:0.8));const I=W.I;stormSay();
   /* snow builds while it falls and melts slowly once it stops */
   if(!W.scrub){if(I>0.03&&W.kind==='snow')st.snow=Math.min(1,(st.snow||0)+dt*(0.25+I)*I/38);
     else{const dF=yearDay(),hold=dF>=7&&dF<13.5,thaw=dF>=13.5;if(!hold)st.snow=Math.max(0,(st.snow||0)-dt/(thaw?CYCLE*0.45:W.kind==='rain'&&I>0.03?70:260));}}
@@ -6239,11 +6243,15 @@ function updWeather(dt,night){
     const yw=camCur.y*Math.PI/180,rxv=Math.cos(yw),rzv=-Math.sin(yw);u.uVel.value.set(rxv*wind,-fall,rzv*wind);u.uOff.value.addScaledVector(u.uVel.value,dt);
     if(Math.abs(u.uOff.value.x)>4000||Math.abs(u.uOff.value.y)>4000||Math.abs(u.uOff.value.z)>4000)u.uOff.value.set(0,0,0);
     const cp=camera.position;u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+4,camT.z+(cp.z-camT.z)*0.3);
-    u.uFocus.value=cp.distanceTo(camT);u.uI.value=dens;u.uT.value=T;u.uShut.value=shut;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);u.uCol.value.copy(col);};
+    u.uFocus.value=cp.distanceTo(camT);u.uI.value=dens;u.uT.value=T;u.uShut.value=shut;u.uFogD.value=Math.min(U.fogDensity.value,.028);u.uRes.value.set(rt.width,rt.height);u.uCol.value.copy(col);};
+  /* Dec 26 j: drops and flakes were a pixel wide on a phone: they grow with the storm, and a close layer blows past the camera */
+  {const hs=1+.35*clamp(camera.position.distanceTo(camT)/26-1,0,1.4),s_=W.kind==='snow'?I:0,r_=W.kind==='rain'?I:0;FLK.u.uSz.value=(1.45+.95*smooth(.2,.9,s_))*hs;FLK.u.uAl.value=1.5;RAIN.u.uSz.value=(.5+.42*smooth(.25,.9,r_))*hs;RAIN.u.uAl.value=1.4+1.4*r_;}
   FLK.dirS+=((Math.sin(T*0.035+1.3)>-0.25?1:-1)-FLK.dirS)*Math.min(1,dt*0.25);
   const br=(0.32+0.6*(1-night))*(0.85+0.15*wxExp),sI=W.kind==='snow'?I:0,rI=W.kind==='rain'?I:0;
-  fx(FLK,sI<0.7?sI*0.55:0.385+(sI-0.7)*2.05,(0.25+7.5*sI*sI)*(1+0.3*Math.sin(T*0.8)*sI)*FLK.dirS,1.0+0.7*sI,0.035+0.05*sI,_fxc.copy(SNOW_COL).multiplyScalar(br*1.05));
-  fx(RAIN,clamp(rI*1.25,0,1),(0.8+4.5*rI)*FLK.dirS,9.5+4*rI,0.05,_fxc.set(P.river).multiplyScalar(br*0.95));
+  fx(FLK,sI<0.7?sI*0.55:0.385+(sI-0.7)*2.05,(0.25+7.5*sI*sI+9*Math.max(0,sI-.7))*(1+0.3*Math.sin(T*0.8)*sI)*FLK.dirS,1.0+0.7*sI,0.035+0.05*sI,_fxc.copy(SNOW_COL).lerp(_fxw,.6*Math.min(1,night*1.6)).multiplyScalar(br*1.05+.12*night));
+  if(!wxNear.length){wxNear.push(mkFX(isTouch?420:800,0),mkFX(isTouch?380:700,1));for(const F of wxNear){F.u.uBox.value.set(15,10,15);XFX.push(F);}}
+  {const nb=smooth(.35,.95,Math.max(sI,rI)),N0=wxNear[0],N1=wxNear[1];fx(N0,sI>.3?nb:0,(1+13*sI*sI)*(1+.3*Math.sin(T*.8))*FLK.dirS,1.4+1.2*sI,.05,_fxc.copy(SNOW_COL).lerp(_fxw,.6*Math.min(1,night*1.6)).multiplyScalar(br+.12*night));fx(N1,rI>.3?nb:0,(1+6*rI)*FLK.dirS,11+4*rI,.045,_fxc.set(0xcfe0e6).multiplyScalar(br*1.05+.10));camera.getWorldDirection(_ov);const cp=camera.position;for(const F of wxNear){F.u.uFocus.value=10;F.u.uFogD.value=.02;F.u.uCenter.value.set(cp.x+_ov.x*9,cp.y+_ov.y*9,cp.z+_ov.z*9);F.u.uSz.value=F===N0?.8:.42;F.u.uAl.value=F===N0?1:2;}}
+  fx(RAIN,clamp(rI*1.25,0,1),(0.8+4.5*rI+7*Math.max(0,rI-.6))*FLK.dirS,9.5+4*rI,0.05,_fxc.set(0xcfe0e6).multiplyScalar(br*1.05+.10));
   /* a few leaves drift down from the trees most of the time; the wind of a storm hurries them along */
   fx(LEAF,(st.snow>0.05||sI>0.3)?0:0.55*(0.6+0.4*Math.sin(T*0.05))*(GZ?0.7:1),(0.5+2.5*I)*FLK.dirS,0.7+0.5*I,0.03,_fxc.set(0xffffff).multiplyScalar(br*0.62));
   // footprints
@@ -6254,10 +6262,10 @@ function updWeather(dt,night){
   for(const f of PRINTS){if(!f.m.visible)continue;f.a-=dt*(0.004+I*0.045)+(sn<0.08?dt*0.3:0);if(f.a<=0){f.m.visible=false;continue;}
     f.m.material.opacity=0.42*Math.min(1,f.a*1.4)*Math.min(1,sn*3)*(0.55+0.45*(1-night));}
   // HUD in the menu
-  if(!$('wp').hidden&&(panW-=dt)<=0){panW=0.25;$('wBig').textContent=!W.on?((st.snow||0)>0.05?'Clear · snow on the ground':'Clear skies'):(W.frozen?'Paused · ':'')+(W.kind==='rain'?(I<0.3?'Drizzle':I<0.7?'Raining':'Heavy rain'):I<0.25?'Light snow':I<0.6?'Snowing':I<0.85?'Heavy snow':'Whiteout');
+  if(!$('wp').hidden&&(panW-=dt)<=0){panW=0.25;$('wBig').textContent=!W.on?((st.snow||0)>0.05?'Clear · snow on the ground':'Clear skies'):(W.frozen?'Paused · ':'')+(W.kind==='gale'?(I<.4?'Windy':'Gale'):W.kind==='rain'?(I<0.3?'Drizzle':I<0.7?'Raining':'Heavy rain'):I<0.25?'Light snow':I<0.6?'Snowing':I<0.85?'Heavy snow':'Whiteout');
     if(!wScrub)$('wTime').value=Math.round(W.p*1000);$('wTv').value=Math.round(W.p*100)+'%';$('wHv').value=Math.round(W.peak*100)+'%';if(!wScrub2)$('wSnow').value=Math.round((st.snow||0)*100);$('wSv').value=Math.round((st.snow||0)*100)+'%';
     $('wPause').textContent=W.frozen?'Resume storm':'Pause storm';}}
-let panW=0,wScrub=false,wScrub2=false;const _fxc=new THREE.Color();
+let panW=0,wScrub=false,wScrub2=false;const _fxc=new THREE.Color(),_fxw=new THREE.Color(0xdfe8f6);
 /* ---------- owl's-eye view: click a visible owl to look out over the valley from its perch ---------- */
 const owlCam={on:false,k:0,yaw:0,pitch:-0.42};
 const _ov=new THREE.Vector3();
@@ -10249,7 +10257,7 @@ function sim(dt,night){
   /* bench pace: walk 1.3 m/s, jog 3.3 m/s, easing up gently and settling quickly */
   {const tgt=moving?(running?3.3:1.3)*Math.max(len,0.45)*(1-0.55*(player.scr||0)):0,cur=player.spd||0;player.spd=player.climb?0:cur+(tgt-cur)*Math.min(1,dt*(tgt>cur?1.6:5));
    if(moving){const l=hyp(ix,iz)||1;player.dx=ix/l;player.dz=iz/l;}
-   const sp=player.spd*wadeK(depthAt(player.x,player.z,player.level))*(1-0.35*clamp(((st.snow||0)-0.3)/0.7,0,1));
+   const sp=player.spd*wadeK(depthAt(player.x,player.z,player.level))*(1-0.35*clamp(((st.snow||0)-0.3)/0.7,0,1))*(window.GALE?GALE.drag():1);
    if(sp>0.03&&player.dx!==undefined&&!player.climb){const nx=player.x+player.dx*sp*dt,nz=player.z+player.dz*sp*dt;
      if(CLIMBOVER)climbMove(dt,sp,moving);else{
      const here=blocked(player.x,player.z);const bl=(x,z)=>{if(here)return false;if(blocked(x,z))return true;if(GZ)return false;const dh=heightAt(x,z,player.level)-player.y;return dh>0.75||dh<-1.6;};
@@ -10262,12 +10270,13 @@ function sim(dt,night){
   /* Dec 19: stats rebalanced to the 8-minute day. Warmth: coldest winter night in snow empties it in about half a day (~0.42/s); a mild night lasts
      longer than a day. Wading in cold water drains fast, but that loss comes back quickly once you're out. ?oldstats: old rates */
   const OLDS=/[?&]oldstats/.test(location.search);let wLoss=0;
-  if(byFire)st.warmth+=dt*6;else if(OLDS){if(night>0.5)st.warmth-=dt*1.1;else if(fd>22)st.warmth-=dt*0.15;else st.warmth+=dt*0.35;}else if(night>0.5)wLoss+=0.12;else if(fd>22)wLoss+=0.03;else st.warmth+=dt*0.35;
+  if(byFire)st.warmth+=dt*6*(window.GALE&&!IND.in?1-.6*GALE.hit:1);else if(OLDS){if(night>0.5)st.warmth-=dt*1.1;else if(fd>22)st.warmth-=dt*0.15;else st.warmth+=dt*0.35;}else if(night>0.5)wLoss+=0.12;else if(fd>22)wLoss+=0.03;else st.warmth+=dt*0.35;
   {const dF=yearDay(),winter=dF>=7.1&&dF<13.5,sheltered=byFire||(car&&car.occupied)||(TENT&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z)||IND.in;
     if(winter&&!sheltered){if(OLDS)st.warmth-=dt*(0.45+0.6*(night>0.5?1:0)+0.5*(st.snow||0));else wLoss+=0.12+0.1*(night>0.5?1:0)+0.08*(st.snow||0);}
     if((st.snow||0)>0.4&&player.spd>0.3&&!(car&&car.occupied))st.energy=Math.max(0,st.energy-dt*(OLDS?0.35:0.1)*(st.snow||0));}
-  {const cover=byFire||(car&&car.occupied)||(TENT&&CAMP.state==='set'&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z)||IND.in;if(W.I>0.05&&!cover){if(OLDS)st.warmth-=dt*(W.kind==='rain'?0.25+0.8*W.I:0.5+2.2*W.I)*(1+0.6*Math.min(1,depthAt(player.x,player.z,player.level)*2));else wLoss+=(W.kind==='rain'?0.04+0.1*W.I:0.05+0.12*W.I);}
-    if(!OLDS&&!byFire){wLoss=Math.min(wLoss,0.42)*WEAR.cold;   /* the cold itself never beats half a day */
+  {const cover=byFire||(car&&car.occupied)||(TENT&&CAMP.state==='set'&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z)||IND.in;if(W.I>0.05&&!cover){if(OLDS)st.warmth-=dt*(W.kind==='rain'?0.25+0.8*W.I:0.5+2.2*W.I)*(1+0.6*Math.min(1,depthAt(player.x,player.z,player.level)*2));else wLoss+=(W.kind==='rain'?0.04+0.1*W.I:W.kind==='gale'?.03*W.I:0.05+0.12*W.I);}
+    if(window.GALE)GALE.cover(cover,byFire,dt);
+    if(!OLDS&&!byFire){wLoss=Math.min(wLoss,0.42)*WEAR.cold;if(window.GALE)wLoss+=GALE.cold*WEAR.cold;   /* the cold itself never beats half a day */
       const dep=depthAt(player.x,player.z,player.level)||0,cold=yearDay()>=7.1&&yearDay()<13.5||W.kind==='snow';
       if(dep>0.12&&!(car&&car.occupied)){const k=(cold?1.3:0.35)*Math.min(1,dep*2.5);st.warmth-=dt*k;st.wetLoss=Math.min(100,(st.wetLoss||0)+dt*k);}   /* wading: fast chill */
       else if((st.wetLoss||0)>0){const r=Math.min(st.wetLoss,dt*0.9);st.warmth+=r;st.wetLoss-=r;}   /* dry off: the water's chill comes back quickly */
@@ -10278,7 +10287,7 @@ function sim(dt,night){
   if(st.hunger<=0)st.energy-=dt*0.6;if(st.warmth<=0)st.energy-=dt*0.8;
   if(st.hunger<20&&st.berries>0){st.berries--;st.hunger=Math.min(100,st.hunger+12);toast('You snack on a handful of saved berries.');}
   st.hunger=clamp(st.hunger,0,100);st.warmth=clamp(st.warmth,0,100);st.energy=clamp(st.energy,0,100);
-  if(st.fuel>0){{const dF=yearDay();st.fuel=Math.max(0,st.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1)*(1+0.5*(W.kind==='snow'?W.I:0)));}if(st.fuel===0)toast('The campfire has gone out. Bring sticks!',3.5);}
+  if(st.fuel>0){{const dF=yearDay();st.fuel=Math.max(0,st.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1)*(1+0.5*(W.kind==='snow'?W.I:0))*(window.GALE?GALE.fire(FIRE.x,FIRE.z):1));}if(st.fuel===0)toast(window.GALE&&GALE.hit>.5?'The storm has put out your campfire.':'The campfire has gone out. Bring sticks!',3.5);}
   if(st.fuel>0&&st.fuel<0.15&&night>0.5&&!st.warned.low){st.warned.low=1;toast('The fire is burning low…');}
   if(st.fuel>0.3)st.warned.low=0;
   // respawns
@@ -10325,7 +10334,7 @@ function visuals(dt){
   const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.0*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.2*HEADL.k(night)*L.flash;
   // post uniforms
-  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.93*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.85*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.kind==='gale'?W.I*.28:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.93*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.85*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   if(STORY)STORY.fog();
   if(WOODFX)WOODFX.fog(dt);
   if(window.GUN&&GUN.scoped&&GUN.aimK>0.01){U.fogDensity.value*=1-0.5*GUN.aimK;U.mist.value*=1-0.5*GUN.aimK;}   /* good glass cuts through some of the haze */
@@ -10337,7 +10346,7 @@ function visuals(dt){
    if(WOODFX&&WOODFX.k>.01)hemi.intensity*=1+1.1*WOODFX.k*(1-night);   /* soft light in the shade of the redwoods */
    const damp=1/Math.sqrt(expoCur);truckLight.intensity*=damp;player.flash.intensity*=damp;}
   {const sf=Math.max(W.kind==='snow'?W.I:0,st.snow||0),rf=W.kind==='rain'?W.I:0;wxExp+=(1-0.45*sf-0.28*rf-wxExp)*Math.min(1,dt*0.8);}
-  U.exposure.value=L.exposure*wxExp*expoCur;FIREL.tick(dt,night,U.exposure.value);
+  U.exposure.value=L.exposure*wxExp*expoCur*(window.GALE?1+GALE.flash*1.5-.16*GALE.dark:1);FIREL.tick(dt,night,U.exposure.value);
   /* Dec 21: fire balance: flames keep their colour, but only ~a third of the extra exposure reaches them (storms still glow hot) */
   {const ex=L.exposure*wxExp*expoCur,st_=Math.max(W.kind==='rain'||W.kind==='snow'?W.I:0,0),k=clamp(Math.pow(1/Math.max(ex,0.3),0.85)*0.88,0.34,0.9);fireBal=k+(1-k)*st_*0.3;for(const[m,c]of(window.FIREM_||[]))m.color.copy(c).multiplyScalar(Math.max(fireBal,m.userData.fbm||0));}U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
   UT.time.value=T;UT.vignette.value=L.vignette*(window.DRONE?1-0.5*DRONE.dk:1);UT.grain.value=L.grain*0.3;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.85*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
@@ -11421,7 +11430,7 @@ function unpackExtras(ax,az){if(!CAMP.extra.length)return 0;const r0=player.rot,
 {const _cc=confirmCampPlace;confirmCampPlace=function(){const had=CAMP.extra.length;_cc();if(CAMP.state==='set'&&had){const n=unpackExtras(FIRE.x,FIRE.z);if(n)setTimeout(()=>toast('Camp pitched, and your '+n+' built piece'+(n>1?'s are':' is')+' set up around it.',3),1200);}};}
 const exFireNear=(x,z,r)=>EXTRA.fires.some(f=>f.fuel>0&&hyp(x-f.x,z-f.z)<r)||ringNear(x,z,r),exTentNear=(x,z,r)=>EXTRA.tents.some(t=>hyp(x-t.x,z-t.z)<r);
 {const _n=netLitOther;netLitOther=function(x,z,r){return _n(x,z,r)||exFireNear(x,z,r)||STOVE.near(x,z,r);};const _t=netTentNear;netTentNear=function(x,z,r){return _t(x,z,r)||exTentNear(x,z,r);};}
-function extraTick(dt){try{RING.tick(dt);}catch(e){}try{FLOORS.tick(dt);}catch(e){}try{FARM.tick(dt);}catch(e){}const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
+function extraTick(dt){try{RING.tick(dt);}catch(e){}try{FLOORS.tick(dt);}catch(e){}try{FARM.tick(dt);}catch(e){}const dF=yearDay();for(const f of EXTRA.fires){f.fuel=Math.max(0,f.fuel-dt/(CYCLE/5*FIRE_CAP)*(dF>=7.1&&dF<13.5?1.6:1)*(window.GALE?GALE.fire(f.x,f.z):1));f.fl.visible=true;f.fx.tick(dt,0.75+0.35*Math.min(1,f.fuel*2),f.fuel>0);}}
 /* Dec 17: the fire that lights, glows and melts snow is the lit fire nearest you (the spawn fire or one you built) */
 function activeFire(){let best=null,bd=1e9;if(st.fuel>0){best={x:FIRE.x,z:FIRE.z,fuel:st.fuel};bd=hyp(player.x-FIRE.x,player.z-FIRE.z);}
   if(typeof EXTRA!=='undefined')for(const f of EXTRA.fires)if(f.fuel>0){const d=hyp(player.x-f.x,player.z-f.z);if(d<bd){bd=d;best={x:f.x,z:f.z,fuel:f.fuel};}}
@@ -11449,7 +11458,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Make & build']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{setTimeout(()=>{if(window.makeMenu)makeMenu('camp');},0);};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTI.build='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{XMAS.tick(dd);}catch(e){}try{DEEP&&DEEP.tick(dd);}catch(e){}try{TRAILFX&&TRAILFX.tick(dd);}catch(e){}try{LMP.tick(dd);}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{XMAS.tick(dd);}catch(e){}try{DEEP&&DEEP.tick(dd);}catch(e){}try{TRAILFX&&TRAILFX.tick(dd);}catch(e){}try{window.GALE&&GALE.tick(dd);}catch(e){if(!GALE.err){GALE.err=String(e.stack||e);console.warn('gale',e);}}try{LMP.tick(dd);}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -12127,18 +12136,18 @@ const mkStorm=(n,band)=>{const g=new THREE.InstancedBufferGeometry();
         vec3 c=base*(uAmb+uLight*(.35+.65*face))+base*uLight*glint*1.6+uLight*glint*.22+base*uLight*(1.-face)*.3*uGlint;  /* back-lit glow when edge-on */
         gl_FragColor=vec4(c,a);}`});
   const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;const sc=new THREE.Scene();sc.add(mesh);const F={sc,u,n,on:false,band};XFX.push(F);return F;};
-const STORM=[mkStorm(isTouch?900:2400,'far'),mkStorm(isTouch?500:1300,'mid'),mkStorm(isTouch?60:140,'near')];
+const STORM=[mkStorm(isTouch?1500:3000,'far'),mkStorm(isTouch?700:1500,'mid'),mkStorm(isTouch?110:180,'near')];
 const _lc=new THREE.Color(),_fw=new THREE.Vector3();
-function stormTick(dt){const want=(LS.on?1:fallStormK())*(1-smooth(0.02,0.12,st.snow||0));   /* no falling leaves while snow lies on the ground */lsK+=(want-lsK)*Math.min(1,dt*(LS.on?1.5:0.4));
-lsT+=dt*LS.speed;for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=F.u,cp=camera.position;
+function stormTick(dt){const Gw=window.GALE?GALE.w:0,want=Math.max(LS.on?1:fallStormK(),window.GALE?GALE.leaf:0)*(1-smooth(0.02,0.12,st.snow||0));   /* no falling leaves while snow lies on the ground */lsK+=(want-lsK)*Math.min(1,dt*(LS.on?1.5:0.4));
+lsT+=dt*LS.speed*(1+Gw*.8);for(const F of STORM){F.on=lsK>0.004;if(!F.on)continue;const u=F.u,cp=camera.position;
     /* speed scales everything (travel, spin, flutter); gravity sets how fast they sink: 0 = hanging in the air, 100% = dropping fast */
-    const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+LS.wind*7)*LS.speed,fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
+    const yw=(LS.dir*360+camCur.y)*Math.PI/180,wx=Math.cos(yw),wz=-Math.sin(yw),ws=(0.6+(LS.wind+Gw*1.15)*7)*LS.speed*(1+Gw*.8),fall=(0.15+LS.grav*3.8+LS.wind*0.3)*LS.speed;
     u.uVel.value.set(wx*ws,-fall,wz*ws);u.uOff.value.addScaledVector(u.uVel.value,dt);if(u.uOff.value.lengthSq()>4e6)u.uOff.value.set(0,0,0);
     camera.getWorldDirection(_fw);
-    if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount*lsK;u.uSz.value=LS.size;}
-    else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount*lsK;u.uSz.value=LS.size*1.05;}
-    else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4)*lsK;u.uSz.value=LS.size*1.25;}
-    u.uFocus.value=cp.distanceTo(camT);u.uT.value=lsT;u.uShut.value=(0.008+LS.blur*0.09)/Math.max(0.35,LS.speed);u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=U.fogDensity.value;u.uRes.value.set(rt.width,rt.height);
+    if(F.band==='far'){u.uBox.value.set(64,26,64);u.uCenter.value.set(camT.x+(cp.x-camT.x)*0.3,camT.y+(cp.y-camT.y)*0.3+5,camT.z+(cp.z-camT.z)*0.3);u.uI.value=LS.amount*lsK*(.62+.9*Gw);u.uSz.value=LS.size*(1+1.15*Gw);}
+    else if(F.band==='mid'){u.uBox.value.set(18,10,18);u.uCenter.value.set(camT.x,camT.y+3,camT.z);u.uI.value=LS.amount*lsK*(.72+.5*Gw);u.uSz.value=LS.size*(1.05+1.0*Gw);}
+    else{const d=Math.min(9,cp.distanceTo(camT)*0.25);u.uBox.value.set(10,7,10);u.uCenter.value.copy(cp).addScaledVector(_fw,d+3);u.uI.value=LS.near*Math.min(1,LS.amount*1.4)*lsK*(.55+.8*Gw);u.uSz.value=LS.size*1.25;}
+    u.uFocus.value=cp.distanceTo(camT);u.uT.value=lsT;u.uShut.value=(0.008+LS.blur*0.09)/Math.max(0.35,LS.speed);u.uBlurK.value=0.4+LS.blur*1.4;u.uAl.value=F.band==='near'?0.7:1;u.uFogD.value=Math.min(U.fogDensity.value,.035);u.uRes.value.set(rt.width,rt.height);
     const day=1-(SKY.U.uNight.value||0);_lc.copy(SKY.U.uSunCol.value).multiplyScalar(0.25+0.9*day);if(day<0.3)_lc.lerp(new THREE.Color(0x9fb4ff),0.6*(1-day/0.3)).multiplyScalar(0.55);
     u.uLight.value.copy(_lc);u.uAmb.value.copy(U_FOG()).multiplyScalar(0.35+0.35*day);u.uGlint.value=LS.glint;u.uPal.value=LS.pal;}}
 
@@ -12302,8 +12311,8 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
       for(const[key,c]of cells){const[i,j]=key.split(',').map(Number);if(hyp((i+0.5)*CELL-NEARP.x,(j+0.5)*CELL-NEARP.z)>Rr+CELL*1.5){scene.remove(c.me);drop(c);cells.delete(key);}}
       want.sort((a,b)=>a[0]-b[0]);want.slice(0,cells.size?(NEARP.dr?8:3):400).forEach(([d,i,j,key])=>cells.set(key,build(i,j)));}
     /* wind: the leaf storm's wind and direction, stronger in a storm */
-    const yw=(LS.dir*360+camCur.y)*Math.PI/180;u.uWind.value.set(Math.cos(yw),-Math.sin(yw),GS.sway*(0.06+LS.wind*0.45)*(1+lsK*1.2));
-    {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2)*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
+    const yw=(LS.dir*360+camCur.y)*Math.PI/180;u.uWind.value.set(Math.cos(yw),-Math.sin(yw),GS.sway*(0.06+LS.wind*0.45)*(1+lsK*1.2+(window.GALE?GALE.g*2.4:0)));
+    {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2+(window.GALE?GALE.g*2.2:0))*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
     /* things that push the grass aside: hiker, van, animals, wolves, bears, Watchers (the 8 nearest) */
     /* Dec 22 c: [x, z, reach, strength]: just enough to brush past legs; what gets stepped on is TRAIL's job */
     const P_=[[player.x,player.z,0.85,0.75+0.35*Math.min(1,(player.spd||0)/3)]];if(car)P_.push([car.x,car.z,1.7,car.occupied?1:0.6]);
@@ -12625,6 +12634,58 @@ const LIFE=(()=>{if(!ALP||!WORLD_||/[?&]nolife/.test(location.search))return nul
   function puffTick(dt){for(const p of S.pf||[]){if(p.t<=0){p.m.visible=false;continue;}p.t-=dt;const u=1-p.t/p.l;p.v[1]-=dt*2.4;p.m.visible=true;p.m.position.x+=p.v[0]*dt;p.m.position.y+=p.v[1]*dt;p.m.position.z+=p.v[2]*dt;p.m.scale.setScalar((.35+u*1.5)*p.s);p.m.material.opacity=.7*(1-u);}}
 })();
 if(LIFE)setTimeout(function g(){if(!WTREES||!WTREES.items||!WTREES.items.length||!OCM)return setTimeout(g,1500);const old=()=>kitGet('lifekit',A=>{try{LIFE.make(A);}catch(e){console.warn('life',e);}});if(/[?&]oldlife/.test(location.search))old();else kitGet('anikit',(A,M)=>{try{LIFE.make(A,M);}catch(e){console.warn('life',e);}});},5200);
+/* Dec 26 j: GALE. What makes a storm matter. Big storms (rainPlan) are announced, come in fast, and while they rage: wind shoves you and slows you, rain soaks you through (soaked = you lose
+   heat far quicker until a fire or a roof dries you), open fires burn down fast, boughs crack off the trees above you, lightning flickers over the hills. Tent, van, cabin or any roof keeps it all out.
+   Afterwards the woods are full of broken boughs worth sticks. models/stormkit. ?nogale: off */
+window.GALE=/[?&]nogale/.test(location.search)?null:(()=>{const G={w:0,g:0,leaf:0,hit:0,flash:0,dark:0,cold:0,ix:0},R=Math.random,rr=(a,b)=>a+(b-a)*R(),H=(x,z)=>heightAt(x,z,'rim');let A=null,mat=null,cov=true,roof=true,tB=6,tL=8,tT=1,phase='',after=0,sx=0,sz=0,chip=null,chT=0,wn=null;const B=[],F=[],TU=[];
+  const NAMES={rain:['Rain storm','The sky turns black. A rain storm is close.','Downpour! Get under a roof, into the tent or the van.','The rain storm passes. Everything drips.'],gale:['Gale','The wind is getting up. A gale is on its way.','The gale hits! Keep away from the trees, boughs are coming down.','The gale blows itself out.'],snow:['Blizzard','The air goes still and white. A blizzard is close.','Blizzard! You will freeze out here. Get inside.','The blizzard lets go. The valley lies deep in snow.']};
+  G.cover=(c,byFire,dt)=>{cov=c;roof=!!((car&&car.occupied)||IND.in||INT.on||(TENT&&CAMP.state==='set'&&hyp(player.x-TENT.x,player.z-TENT.z)<2.6)||netTentNear(player.x,player.z,2.6)||CABINKIT.isSheltered(player.x,player.z));
+    const I=W.I||0,s=roof?0:smooth(.55,.92,I);G.hit+=(s-G.hit)*Math.min(1,dt*1.5);let k=st.soak||0;if(!roof&&W.kind==='rain'&&I>.12)k+=dt*(.002+.014*I)*(byFire?.4:1);else if(!roof&&W.kind==='snow'&&I>.5)k+=dt*.005;else k-=dt*(byFire?.045:roof?.022:.004);if(roof&&byFire)k-=dt*.03;st.soak=clamp(k,0,1);
+    G.cold=st.soak*.22+G.hit*(W.kind==='snow'?.5:W.kind==='rain'?.28:.1);if(G.hit>.4&&player.moving)st.energy=Math.max(0,st.energy-dt*.22*G.hit);};
+  G.fire=(x,z)=>{const s=smooth(.5,.9,W.I||0);if(s<=0||W.kind==='gale'&&s<.3)return 1;let safe=false;try{safe=CABINKIT.isSheltered(x,z);}catch(e){}return safe?1:1+s*(W.kind==='rain'?6:W.kind==='snow'?4:3);};
+  G.drag=()=>{if(roof||G.g<.35||player.climb)return 1;const d=(player.dx||0)*G.wx+(player.dz||0)*G.wz;return clamp(1+d*G.g*(d>0?.18:.42),.5,1.2);};G.wx=1;G.wz=0;
+  /* noise for wind and thunder */
+  const buf=()=>{const c=SND.ctx;if(wn)return wn;wn=c.createBuffer(1,c.sampleRate*3,c.sampleRate);const d=wn.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.97+(R()*2-1)*.03;d[i]=(R()*2-1)*.35+l*6;}return wn;};
+  function wind(){const c=SND.ctx;if(!c||c.state!=='running'||!SND.master)return;if(!G.sn){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=buf();s.loop=true;f.type='bandpass';f.Q.value=.9;g.gain.value=0;s.connect(f);f.connect(g);g.connect(SND.lp||SND.master);s.start();G.sn={f,g};}
+    const t=c.currentTime;G.sn.f.frequency.setTargetAtTime(230+620*G.g,t,.35);G.sn.g.gain.setTargetAtTime(SND.on?.34*G.g*G.g*(INT.on?.1:IND.in?.4:1):0,t,.3);}
+  function boom(d){const c=SND.ctx;if(!c||c.state!=='running'||!SND.master||!SND.on)return;const t=c.currentTime+d/110,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),v=clamp(1.1-d/110,.2,.9)*(IND.in?.5:1);s.buffer=buf();s.loop=true;s.playbackRate.value=.5;f.type='lowpass';f.frequency.setValueAtTime(d<45?900:320,t);f.frequency.exponentialRampToValueAtTime(70,t+2.6);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(d<45?.03:.25));for(let i=1;i<5;i++)g.gain.linearRampToValueAtTime(v*(.75-.14*i)*rr(.6,1.2),t+.45*i);g.gain.linearRampToValueAtTime(0,t+3.6);s.connect(f);f.connect(g);g.connect(SND.master);s.start(t);s.stop(t+3.8);}
+  /* a bolt: a jagged ribbon far out over the trees */
+  function bolt(){const a=camCur.y*Math.PI/180+Math.PI+rr(-1.1,1.1),d=rr(32,95),x=player.x+Math.sin(a)*d,z=player.z+Math.cos(a)*d,y0=H(x,z);G.fl=1;G.flN=2+(R()*2|0);boom(d);if(!G.bm){G.bm=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({color:0xdfe9ff,side:THREE.DoubleSide,transparent:true,opacity:1,fog:false}));G.bm.frustumCulled=false;G.bm.name='BOLT';scene.add(G.bm);}
+    const P=[],rx=Math.cos(a),rz=-Math.sin(a),seg=(x0,yA,z0,yB,w,n)=>{let px=x0,pz=z0,py=yA;for(let i=1;i<=n;i++){const q=px+rx*rr(-2.6,2.6),r_=pz+rz*rr(-2.6,2.6),y=yA+(yB-yA)*i/n,w0=w*(1-(i-1)/n*.6),w1=w*(1-i/n*.6);P.push(px-rx*w0,py,pz-rz*w0,px+rx*w0,py,pz+rz*w0,q+rx*w1,y,r_+rz*w1,px-rx*w0,py,pz-rz*w0,q+rx*w1,y,r_+rz*w1,q-rx*w1,y,r_-rz*w1);if(w>.12&&R()<.4)seg(q,y,r_,y-rr(5,11),w*.45,4);px=q;pz=r_;py=y;}};seg(x+rr(-6,6),y0+46,z,y0,.22,11);G.bm.geometry.dispose();G.bm.geometry=new THREE.BufferGeometry();G.bm.geometry.setAttribute('position',new THREE.Float32BufferAttribute(P,3));}
+  /* a bough breaks off: a crack, a growing shadow where it will land, then it comes down */
+  const ring=()=>{const m=new THREE.Mesh(new THREE.CircleGeometry(1,18),new THREE.MeshBasicMaterial({color:0x120d0a,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.rotation.x=-Math.PI/2;return m;};
+  function crack(){const c=SND.ctx;if(!c||c.state!=='running'||!SND.on||!SND.master)return;const t=c.currentTime;for(let i=0;i<4;i++){const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),q=t+i*.07+R()*.04;s.buffer=buf();f.type='highpass';f.frequency.value=900;g.gain.setValueAtTime(.5,q);g.gain.exponentialRampToValueAtTime(.001,q+.06+.05*i);s.connect(f);f.connect(g);g.connect(SND.master);s.start(q,R()*2);s.stop(q+.3);}}
+  function bough(x,z,quiet){if(!A)return null;const y=H(x,z);if(!isFinite(y)||waterAt(x,z)!==null)return null;const k=R()*3|0,m=new THREE.Mesh(A['bough_'+k],mat),b={m,x,z,y,k,t:quiet?9:0,a:R()*6.28,on:!!quiet,life:260};m.castShadow=m.receiveShadow=true;m.name='BOUGH';scene.add(m);if(!quiet){b.r=ring();b.r.position.set(x,y+.05,z);scene.add(b.r);crack();}else land(b);B.push(b);
+    inter.push({get x(){return b.gone?1e9:x;},z,lv:'rim',r:1.7,on:()=>b.on&&!b.gone&&!INT.on,label:()=>'Break up the fallen bough (+'+[8,7,6][k]+' sticks)',can:()=>true,act(){const n=Math.min([8,7,6][k],CAP.sticks-st.sticks);if(n<=0){toast('You can not carry more sticks.',1.8);return;}st.sticks+=n;drop(b);toast('+'+n+' sticks.',1.6);}});while(B.length>14)drop(B[0]);return b;}
+  const drop=b=>{b.gone=true;scene.remove(b.m);if(b.r)scene.remove(b.r);const i=B.indexOf(b);if(i>=0)B.splice(i,1);};
+  function land(b){const e=.7,c=Math.cos(b.a),s=Math.sin(b.a),rz=Math.atan2(H(b.x+c*e,b.z-s*e)-H(b.x-c*e,b.z+s*e),2*e);b.m.position.set(b.x,b.y-.03,b.z);b.m.rotation.set(0,b.a,rz,'YXZ');b.on=true;}
+  const treeNear=(x,z,r)=>{const L=[];for(const t of WTREES.items){if(t.gone)continue;const d=hyp(t.x-x,t.z-z);if(d<r&&(t.H||6)>4)L.push([d,t]);}return L;};
+  function boughs(dt){if(G.g>.55&&!roof&&!INT.on&&!(car&&car.occupied)&&(tB-=dt)<0){tB=rr(7,14)/clamp(G.g,.5,1);const L=treeNear(player.x,player.z,8);if(L.length){const t=L[R()*L.length|0][1],a=R()*6.28,near=R()<.7,x=near?player.x+(player.dx||0)*(player.spd||0)*1.1+rr(-.8,.8):t.x+Math.sin(a)*2.2,z=near?player.z+(player.dz||0)*(player.spd||0)*1.1+rr(-.8,.8):t.z+Math.cos(a)*2.2;if(!blocked(x,z,.2,'rim'))bough(x,z);}}
+    for(const b of B.slice()){if(b.t<9){b.t+=dt;const w=.75,f=.55,u=clamp((b.t-w)/f,0,1);b.r.scale.setScalar(.4+1.0*clamp(b.t/(w+f),0,1));b.r.material.opacity=.42*clamp(b.t/(w+f),0,1);b.m.visible=b.t>w*.5;b.m.position.set(b.x,b.y+9*(1-u*u),b.z);b.m.rotation.set(.8*(1-u),b.a+1.4*(1-u),.6*(1-u));
+        if(u>=1){b.t=9;land(b);scene.remove(b.r);b.r=null;const d=hyp(player.x-b.x,player.z-b.z);st.shake=Math.max(st.shake||0,d<6?.35:0);try{for(let i=0;i<8;i++)puff_(b.x+rr(-1,1),b.y+.1,b.z+rr(-1,1));}catch(e){}
+          if(d<1.05&&!roof&&Math.abs(player.y-b.y)<2){st.energy=Math.max(1,st.energy-18);st.shake=.6;toast('A bough comes down on you! (-18 energy)',2.6);}else if(d<3)toast('A bough crashes down right beside you!',2);}}
+      else if((b.life-=dt)<0&&hyp(player.x-b.x,player.z-b.z)>18)drop(b);}}
+  const puff_=(x,y,z)=>{};
+  /* balls of leaves and twigs that bowl past in the wind */
+  function tufts(dt){if(!A)return;const want=G.g>.45&&!roof&&(st.snow||0)<.2?(isTouch?5:9):0;if(TU.length<want&&R()<dt*2){const m=new THREE.Mesh(A.tuft,mat);m.castShadow=true;scene.add(m);TU.push({m,t:99});}
+    for(let i=TU.length-1;i>=0;i--){const u=TU[i],p=u.m.position;u.t+=dt;if(u.t>9||hyp(p.x-player.x,p.z-player.z)>26){if(TU.length>want){scene.remove(u.m);TU.splice(i,1);continue;}const s=rr(-14,14);p.x=player.x-G.wx*rr(12,18)-G.wz*s;p.z=player.z-G.wz*rr(12,18)+G.wx*s;u.t=0;u.v=rr(3.5,7);u.h=0;u.vy=0;u.s=rr(.7,1.4);u.m.scale.setScalar(u.s);}
+      const v=u.v*(.4+G.g);p.x+=G.wx*v*dt;p.z+=G.wz*v*dt;const w=waterAt(p.x,p.z),g=Math.max(H(p.x,p.z),w===null?-1e9:w)+.24*u.s;u.vy-=dt*6;u.h+=u.vy*dt;if(u.h<0){u.h=0;u.vy=rr(.6,2.6)*G.g;}p.y=(u.py===undefined||Math.abs(g-u.py)>3?g:u.py+(g-u.py)*Math.min(1,dt*10));u.py=p.y;p.y+=u.h;u.m.rotation.z-=G.wx*v*dt*3.4;u.m.rotation.x+=G.wz*v*dt*3.4;}}
+  /* the forecast chip under the bars */
+  function hud(dt){if((chT-=dt)>0)return;chT=.4;if(!chip){chip=document.createElement('div');chip.id='gale';chip.setAttribute('role','status');const c=document.createElement('style');c.textContent='#gale{position:fixed;left:14px;top:calc(env(safe-area-inset-top,0px) + 112px);z-index:9;display:flex;align-items:center;gap:8px;max-width:min(250px,46vw);padding:6px 12px 6px 6px;border-radius:12px;background:rgba(9,15,14,.62);border:1px solid rgba(183,215,208,.28);color:#E8EEEC;font:700 13px/1.2 Nunito,sans-serif;pointer-events:none;transition:opacity .4s}#gale[hidden]{display:none}#gale img{width:30px;height:30px;border-radius:8px}#gale small{display:block;font-weight:600;opacity:.85}#gale.bad{border-color:#e2553c;background:rgba(70,18,10,.72)}body.menuOpen #gale,body.photoMode #gale,body.labClean #gale{display:none}';document.head.appendChild(c);document.body.appendChild(chip);}
+    if(!st.playing||INT.on){chip.hidden=true;return;}const dF=yearDay(),q=rainPlan().find(q=>q.big&&dF>q.s-.2&&dF<q.s+q.l),I=W.I||0;let t='',m='',bad=false;const now=W.on&&W.big&&I>.5;
+    if(now){t=NAMES[W.kind][0];m=roof?'You are sheltered':W.kind==='snow'?'Get inside or freeze':W.kind==='gale'?'Stay clear of the trees':'Find a roof, keep the fire fed';bad=!roof;}else if(q&&dF<q.s+q.l*.3&&W.manualUntil<=dF){const s=Math.max(0,(q.s+q.l*.24-dF)*CYCLE);t=NAMES[q.kind][0]+' in '+(s>75?Math.ceil(s/60)+' min':Math.max(5,Math.ceil(s/5)*5)+' s');m='Stock wood, find shelter';}
+    if(!t&&(st.soak||0)>.3){t=st.soak>.7?'Soaked through':'Wet';m='Dry off at a fire or indoors';bad=st.soak>.7;}else if(t&&(st.soak||0)>.45&&!roof)m='You are soaked. '+m;
+    chip.hidden=!t;if(t){const h='<img alt="" src="'+icon('storm')+'"><div>'+t+'<small>'+m+'</small></div>';if(G.h!==h){G.h=h;chip.innerHTML=h;}chip.classList.toggle('bad',bad);const hb=$('hud');if(hb&&chT){const r=hb.getBoundingClientRect();if(r.height>10)chip.style.top=Math.round(r.bottom+8)+'px';}}}
+  function speak(){const I=W.I||0,big=W.on&&W.big&&W.season!==undefined;let p='';if(big&&W.p>0&&I>.03)p=I>.6?'peak':phase==='peak'||phase==='ease'?'ease':'warn';if(p!==phase){const N=NAMES[W.kind]||NAMES.rain;if(p==='warn')toast(N[1],4);else if(p==='peak'){toast(N[2],4);G.did=1;}else if(p===''&&G.did){G.did=0;toast(N[3]+(W.kind==='snow'?'':' Broken boughs lie all around.'),4);after=W.kind==='snow'?3:7;}phase=p;if(p)G.kd=W.kind;}}
+  G.tick=dt=>{const I=W.I||0,k=W.kind,t=T;if(!A&&I>.02&&!G.ask){G.ask=1;kitGet('stormkit',a=>{A=a;mat=kitMatOf('yardkit');});}
+    const w=W.on||I>.02?(k==='gale'?I:k==='rain'?(W.big?.25+.75*I:.4*I)*smooth(0,.3,I):.15*I+.85*smooth(.5,.95,I)):0;G.w+=(w-G.w)*Math.min(1,dt*.7);const gu=.62+.38*Math.sin(t*.9+2*Math.sin(t*.37))*Math.sin(t*.53+1)+.12*Math.sin(t*3.1);G.g=clamp(G.w*gu,0,1.15);G.leaf=(st.snow||0)<.12?clamp(G.w*1.25,0,1):0;G.dark+=((k==='gale'?.6*I:k==='rain'?I:.3*I)-G.dark)*Math.min(1,dt*.8);
+    const yw=camCur.y*Math.PI/180,dx=Math.cos(yw)*FLK.dirS,dz=-Math.sin(yw)*FLK.dirS,l=hyp(dx,dz)||1;G.wx+=(dx/l-G.wx)*Math.min(1,dt*.6);G.wz+=(dz/l-G.wz)*Math.min(1,dt*.6);
+    /* shoved by the gusts */if(!roof&&G.g>.7&&!player.climb&&!player.pose&&!(car&&car.occupied)&&!player.canoe&&!INT.on&&!st.busy&&st.playing){const v=(G.g-.7)*2.2*dt,x=player.x+G.wx*v,z=player.z+G.wz*v;if(!blocked(x,z,.3,'rim')&&waterAt(x,z)===null&&Math.abs(H(x,z)-player.y)<.25){player.x=x;player.z=z;}if(G.g>1&&(st.shake||0)<.05)st.shake=.07;}
+    /* lightning */if(k==='rain'&&W.big&&I>.55&&(tL-=dt)<0&&!INT.on){tL=rr(6,17);bolt();}
+    if(G.fl>0){G.fl-=dt*3.2;const f=Math.max(0,G.fl);G.flash=f*(.55+.45*Math.sin(f*G.flN*9));if(G.bm){G.bm.visible=f>.35&&Math.sin(f*G.flN*9)>-.3;}}else{G.flash=0;if(G.bm)G.bm.visible=false;}if(IND.in)G.flash*=.4;if(INT.on)G.flash=0;
+    if(after>0&&A&&(sx+=dt)>.4){sx=0;const L=treeNear(player.x,player.z,26).filter(q=>q[0]>4);if(L.length){const t_=L[R()*L.length|0][1],a=R()*6.28,x=t_.x+Math.sin(a)*rr(1.6,3),z=t_.z+Math.cos(a)*rr(1.6,3);if(!blocked(x,z,.4,'rim')&&trailDist(x,z)>.8)bough(x,z,true);}after--;}
+    speak();boughs(dt);tufts(dt);hud(dt);if((tT-=dt)<0){tT=.2;wind();}G.B=B;};
+  G.bolt=bolt;G.bough=bough;G.roof=()=>roof;return G;})();
 /* Dec 26 f: TRAILFX. What makes the trails inviting: a gate and map board at every trailhead, sign posts at the forks, lookouts with a bench, cairns where the ground is bare, and the owner's ferns, flowers, mushroom logs and stumps along the edges */
 const TRAILFX=(()=>{if(!TRN.ok||!WORLD_)return null;const S={ready:false,n:{}};let sd=4177;const r=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;},H=(x,z)=>heightAt(x,z,'rim');let A=null,mat=null;
   const wood=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;};
