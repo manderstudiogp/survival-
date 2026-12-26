@@ -820,3 +820,13 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - **Flames**: fire_0..7 shown at 10 frames a second like stop motion (mkFire setFrames). ?oldflames. **Splash**: splash_0..5 the same way at 9 fps under each fall, hidden when the falls freeze.
 - **PILES**: thick snow blankets made from any mesh's shape seen from above (highest surface per cell), grown with st.snow: buildings, cars, tents, logs, ruins, village, yard pieces. Ice plates grow from
   the lake shores above st.snow .3. Test with LAB_NOSNOW=0 (the lab's clean mode erases snow every frame). ?nopiles
+
+## Dec 25 m: bird life, flocks, cats and birds play
+- **BIRDS** brain: they land mostly where the camera looks, on logs, tents, tables (`topOf` drops rays and creeps to the crest), by trees, in feeding parties; hop, peck, preen, look, sing (small synth voices).
+  Startle distance depends on you (still / walking / running) and on the bird (b.bold ~40%: come closer when you sit still). Folded wings are real now (shader fold along the body).
+- **BIRDS.scare(x,z,loud)** from the gun code: birds near leave, FLK flocks burst from trees in view (flockkit: the owner's birds slimmed in Blender, instanced, max 22 of each), woods quiet ~40-60 s,
+  foxes/raccoons/eagles bolt (LIFE.scare). BIRDS.felled(tree) from chopping. A small flock leaves by itself every 90-210 s.
+- **Cat game** (CATS case 'bird'): trot, stalk, pounce; the bird darts away (over the head, behind, up on a log) 3-7 rounds, then flies off. c.oops: ~17% of adult games pick a round where the paw lands
+  (many games end before it), kittens 4%. Dead bird: feathers, cat goes quiet, "Bury the little bird". Rest between games 100-240 s (c.bcd). Bold birds start games (CATS.play).
+- BUG found: window.BIRDS was never set, so cats never hunted birds and nothing outside could reach them.
+- Tested headless: 40 games stepped (about 20 s each), real rifle shot, bury. Not tested: sound by ear, phone, other players' view (birds are local to each player).
