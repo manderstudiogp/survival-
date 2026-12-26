@@ -896,3 +896,12 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Kit loads when you come within 22 m of a door. Only the room you are in and its neighbours are drawn. st.cvr = rooms seen (bits), st.cvd / st.cvh = soup / Heart once a day.
 - The no-weather box (INT.room) can now be moved and deep: P.cx, cz, dy in STORY.enter.
 - Checked headless: walked end to end, every room and spot reachable, all doors both ways, canoe, save while inside, village/giant/trees unmoved, day and night shots. Not checked: real phone, multiplayer inside, sound by ear.
+
+## Dec 26 i: play-through fixes, batch 1
+- One build menu: the old text panel `#bp` is out of the dock (`dockOpen('bp')` opens `makeMenu()`). First tab is **Camp** (axe, campfire, tent, fire ring, seats, hammock, lights, sheds, pack/set up camp); new **Food** tab; `makeMenu('live')` still works (= camp). Christmas tree moved to the end of Furniture.
+- `FOOD` (before `paintInv`): everything edible at the top of the inventory. Berries +12, fish 45 cooked / 12 raw, lake fish 100 / 20, meat 55 / 15, can 35. Cooking = lit fire or stove within 3.5 m. Auto-snack only under 20 food.
+- Tent icon: `tools/blender/icon_tent.py`, inlined as `ICO.tent`.
+- `fireSeat(o,x,z)`: fire pits lean with the slope; a new campfire looks for the flattest spot in reach.
+- `PILES`: each roof blanket knows its building (`userData.b`) and hides while you are inside; icicles near the room are dropped in the vertex shader (ROOMU).
+- Aurora: `NG.dev.aurK` 3 -> .62, screen glow factor 1.1 -> .22.
+- `ruin_arch` is seated by its whole footprint, not a 1.4 m circle.
