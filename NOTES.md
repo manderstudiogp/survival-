@@ -933,3 +933,9 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `LOADQ`: models round the camp first (N1), then the rest; built one at a time, with 220 ms between them while playing. `?noqueue` = all at once.
 - `?autostart` holds the loading picture (gold bar) until N1 is in place and a few frames were drawn, at most 30 s + 9 s. `?nohold` = off.
 - intro.html fetches the camp's models while the video and menu are up (web only). plantkit was loaded twice: now once.
+
+## Dec 26 n: coast, giant's face, arches
+- `tools/blender/coastkit.py` -> `models/coastkit.glb` (own class-M shapes, colours turned into a colour chart picture in `VERGE.chart`): turf over edges, hanging leaves, heather, dune grass, wind pines, berry bushes, thrift, tide rocks, kelp, roots, moss, urns, column, cairn, bowl, reserve board, rope posts, bird box, antlers. All plants have `_far`.
+- `VERGE` places it (own random row, nothing else moves): five plant communities that change along the coast, cliff lip and walls, beaches and tide line, a planted strip 5 to 35 m inland, tops and sides of the sea stacks, giant's face (hidden when snow > .45), foot of the grey peaks, all three ruined arches with old things and a readable board. `?noverge`: off. Points on real meshes come from `rays()`.
+- Cliff-top facets take the meadow's own colour (was one bright green). Open ground blends 86 % smooth, rust patches are amber brown, desktop litter tile no longer switches in 9 m squares. Giant's hill is green in summer. Sea glow softer and less saturated. Sea stacks lean a little.
+- Grey peaks (WMT): lowest ring is pulled 1.2 m into the ground all round.
