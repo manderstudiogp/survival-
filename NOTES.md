@@ -848,3 +848,14 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 ## Dec 25 p: the owner's trees in the forest
 - `grovekit` (maple, oak, birch, spruce, sapling) replaces my folded-paper leaf trees (`?oldleaf`): full 12k, `_mid` 6k (computers), `_lite` 2.5-3k (phones), `_far` 600, every size baked on its own (fsim2.py slims leaves and wood apart).
   Versions made by the same warp in JS (GV / warpG) and in the far pictures (impshot.py -> groveimp.webp). aCr -2 = own leaf colours, tinted a little per tree, still turning with blossom and summer.
+
+## Dec 25 q: all the owner's other models are in
+- **HI** module (before LMP). `HI.T`: 69 pieces anyone can place from Make > "Nature & places", free (cost 0), saved like furniture (`hi_<name>`). Kits come when first needed: giantkit (redwoods, sequoia, willow, white flower tree),
+  woodkit, gardenkit, rockkit, ruinkit, crystalkit, fairykit, galleonkit, headkit, footkit, roomkit (open lighthouse, open cave home); grovekit is always there. Flags: t tree, r rock, w water, f floats; [6] = several bump circles.
+- Standing in for my code-made ones (`?oldprops` = mine): NATURE spots (HI.REP: arches, walls, shrines, rune stones, cave doors, wreck, lily pads, driftwood, big logs), VILL houses (HI.V), CRAG sea stacks, sea rocks, crags,
+  giant's face (outside and in the cave) and foot, yard_* buildings (fantasykit), beehive and berry bush, clothes, axe and rod (gearkit, tools/blender/gearfit.py puts them in the hiker's frame).
+- HI.field: many copies in two draw calls (near full, rest light). Phones load all these pictures at half size.
+- Pipeline: hi_props.py / hi_trees.py (sizes) -> hi3d_rebake2 -> hipack (yaw per piece, half tiles with @) ; icons are his own pictures.
+- NOT used: rope bridge (owner doesn't like it). Mine still: rope bridge in the village, rock arches between stacks, giant's knee, spaceship cabin, inside of lighthouse and cave.
+- PINNED, waiting for the owner: redwood forest, other forests and fields, cave system, where the galleon and landmarks go.
+- Tests: work/tst.sh copies the repo with small pictures (ROOT_=), otherwise the headless browser runs out of memory.
