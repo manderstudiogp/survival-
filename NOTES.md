@@ -925,3 +925,11 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `LOGT` + `RWD.log`: the one giant fallen redwood with the tunnel, scale 4.2, across the north-west road at (-123,-62). Drive through, counts as a roof, rest inside; the top is clipped while you are in it. The small tunnel logs became plain redwood logs and "Hollow log" left the build menu. The standing drive-through redwood is still at (-115,-35) on the same road.
 - `HAM`: lie in the hammock, it swings; use again to nap or sleep.
 - Phones show full trees to 23 m (was 18). Hiker's idle arms-out stretch is a small shrug. No more "scramble down the rocks" inside houses.
+
+## Dec 26 m: faster start
+- `tools/look-lab/loadprof.py [secs]`: what the first minute costs (JS profile, long pauses, shader count, model order).
+- `SEGIX`: exact but ~20x faster "distance to nearest road or trail". World build about 40% shorter; the seeded world is unchanged (cmpnet).
+- The mirror no longer uses a clip plane (three.js built every shader twice for it and swapped them each mirror frame): the mirror camera's near plane lies along the water. Shaders 126 -> 69. `?clipmirror` = old way.
+- `LOADQ`: models round the camp first (N1), then the rest; built one at a time, with 220 ms between them while playing. `?noqueue` = all at once.
+- `?autostart` holds the loading picture (gold bar) until N1 is in place and a few frames were drawn, at most 30 s + 9 s. `?nohold` = off.
+- intro.html fetches the camp's models while the video and menu are up (web only). plantkit was loaded twice: now once.

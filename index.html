@@ -765,7 +765,13 @@ const RWD=(()=>{const W={ok:false,k:()=>0,t:[],v:[]};if(!TRN.ok||/[?&](noredwood
   const d0=TRN.d;TRN.d=(x,z)=>{let m=d0(x,z);if(Math.abs(x-W.c[0])<60&&Math.abs(z-W.c[1])<60)for(const c of W.cols)m=Math.min(m,Math.hypot(x-c[0],z-c[1])-c[2]*1.25);return m;};return W;})();
 /* Dec 26 h: the doors to the caves under the giant: kept clear of trees and rocks. [x, z, facing, clear] */
 const DPD={mouth:[148.5,-46,4.712,5],hatch:[-95,-87,2.6,1.9],root:[-153.4,-18.9,-.42,2.4]};if(TRN.ok&&!/[?&]nocave/.test(location.search)){DPD.ok=true;const d0=TRN.d,Q=Object.values(DPD).filter(Array.isArray);TRN.d=(x,z)=>{let m=d0(x,z);for(const q of Q)m=Math.min(m,Math.hypot(x-q[0],z-q[1])-q[3]);return m;};}
-const trailDist=(x,z)=>{let m=99;for(const L of TRAILS)for(let i=0;i<L.length-1;i++)m=Math.min(m,segD(x,z,L[i],L[i+1]));return m;};
+/* Dec 26 m: SEGIX. Distance to the nearest of many line pieces (roads, trails), up to 99: each 8 m square of ground remembers the few pieces that can be the
+   nearest there, so the answer is exactly the same as asking all of them, about 20 times faster (it was the slowest part of the world build) */
+const SEGIX=S=>{const C=8,HD=C*Math.SQRT1_2+1e-6,G=new Map();return(x,z)=>{const i=Math.floor(x/C),j=Math.floor(z/C),k=i*65536+j;let L=G.get(k);
+  if(!L){const cx=(i+.5)*C,cz=(j+.5)*C,D=S.map(e=>segD(cx,cz,e[0],e[1]));let mn=1e9;for(const d of D)if(d<mn)mn=d;L=mn-HD>99?[]:S.filter((e,q)=>D[q]<=mn+2*HD);G.set(k,L);}
+  let m=99;for(let q=0;q<L.length;q++){const d=segD(x,z,L[q][0],L[q][1]);if(d<m)m=d;}return m;};};
+let TRIX=null,TRIXO=null,TRIXN=-1;
+const trailDist=(x,z)=>{if(TRIXO!==TRAILS||TRIXN!==TRAILS.length){TRIXO=TRAILS;TRIXN=TRAILS.length;const S=[];for(const L of TRAILS)for(let i=0;i<L.length-1;i++)S.push([L[i],L[i+1]]);TRIX=SEGIX(S);}return TRIX(x,z);};
 let MTS=[],RIVER=null,snapRiver=(x,z)=>[rx(z),z],rx,BR=null,ST=null,inWater,onBridge=()=>false,onStones=()=>false,walkable,heightAt,gh,terrainY,groundCol,waterAt,freeMap,sampleWater,
   FIRE,TENT,TRUCK=null,START,BEAR=null,DEN=null,DEER,BUSH_POS,CLIMBS=[],MIST_BASE=-0.2,GZ=null,OC=null;
 if(MAP==='meadow'){
@@ -862,7 +868,7 @@ if(MAP==='meadow'){
     const RING=[];for(let k=0;k<=48;k++){const a=k/48*6.2832,r=ringR(a);RING.push([Math.cos(a)*r,Math.sin(a)*r]);}
     const aW=Math.atan2(-16,-60),SPOKE=[[-20,-8.8],[-27,-9.4],[-35,-10.8],[-45,-12.8],[Math.cos(aW)*ringR(aW),Math.sin(aW)*ringR(aW)]];
     const ROADS=[RING,SPOKE],RSEG=[];ROADS.forEach(L=>{for(let i=0;i<L.length-1;i++)RSEG.push([L[i],L[i+1]]);});
-    const roadD=(x,z)=>{let m=99;for(const[a,b]of RSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
+    const roadD=SEGIX(RSEG);
     const low=(x,z)=>2.6*vn(x/34+11,z/34-7),
       plat=(x,z)=>{const n=vn(x/38+20,z/38-13),w1=0.03+0.055*(0.5+0.5*vn(x/17+4,z/17+8));return 3.1*smooth(0.16-w1,0.16+w1,n)+2.7*smooth(0.5-w1,0.5+w1,n);},
       base=(x,z)=>(low(x,z)+1.1*vn(x/13+7,z/13-3)+0.35*vn(x/4.7,z/4.7)+plat(x,z))*(ALP?0.12+0.88*smooth(7,26,hyp(x,z)):smooth(30,46,ew(x,z)))+(ALP?mtn(x,z):0);
@@ -895,14 +901,14 @@ if(MAP==='meadow'){
     WMT.forEach(m=>{m.r=3.4*(m.s[0]+m.s[2])/2;});
     const wmBump=(x,z)=>{let y=0;for(const m of WMT){const d=hyp(x-m.x,z-m.z)/(m.r*1.2);if(d<1)y=Math.max(y,(1-d)*(1-d)*3.2*m.s[1]/2.5);}return y;};
     /* the channel feeding each fall: 2.6 m wide, flaring to the sim's 4.9 m over the last few metres so the river spreads out to the lip */
-    const rimHW=(g,u)=>/[?&]nosim/.test(location.search)?1.3:1.3+1.15*(1-smooth(g.L/2+2.2,g.L/2+4.5,u));
+    const NOSIM_=/[?&]nosim/.test(location.search),rimHW=(g,u)=>NOSIM_?1.3:1.3+1.15*(1-smooth(g.L/2+2.2,g.L/2+4.5,u));
     const rimCh=(x,z)=>{for(const g of GG){const[u,v]=gLoc(g,x,z),hw=rimHW(g,u);if(u>g.L/2-0.4&&u<g.L/2+16&&Math.abs(v)<hw)return [g,u,v*1.3/hw];if(hyp(u-g.L/2-16.5,v)<2.6)return [g,g.L/2+1,hyp(u-g.L/2-16.5,v)*0.5];}return null;};
     /* ===== COAST: the world ends at the sea. Same build as the Ocean Test bench, scaled up: a ragged shore line Rb(θ) round a
        rounded square (about 94 m out on the axes, 118 m on the diagonals); inland of it a three-step cliff, or a long walkable
        slope in the gradual patches (one long-beach cove, three grassy slopes, three narrow gullies); seaward a rock shelf at every
        cliff foot and the long sandy beach; then the sea. Ragged bits are set by arc length so they look the same size as on the bench. */
     const SEA=-8.5,CWc=2.8,CZ=31;
-    const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,gau=(a,c,w)=>{const d=wA(a-c)/w;return Math.exp(-d*d);};
+    const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,gau=(a,c,w)=>{const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
     const BEACH=-1.15,HEADS=[[-2.05,9,0.06],[0.95,7,0.05],[2.12,8,0.055],[-0.6,6,0.045],[2.86,6,0.05]],
       DIPS=[[BEACH,-9,0.22],[0.42,-4,0.1],[2.55,-4,0.12],[-2.45,-5,0.1],[1.2,-3,0.05],[-0.35,-3,0.05],[-2.68,-3,0.05],[1.62,-2.5,0.08]];
     const RSQ=a=>{const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return 94*WXK*Math.pow(c**6+s**6,-1/6);};
@@ -1241,7 +1247,7 @@ if(MAP==='meadow'){
      cove and a walkable rock bench along every cliff foot, then the sea. Heights are baked into a 0.25 m grid. North is -z. */
   const SEA=-8.5,CWc=2.8,CWs=10.5,HEAD=-2.3,COVE=0.78,NESL=-0.75,GULLY=2.75;
   const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
-  const gau=(a,c,w)=>{const d=wA(a-c)/w;return Math.exp(-d*d);};
+  const gau=(a,c,w)=>{const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
   const Rlow=a=>17+1.5*Math.sin(3*a+0.7)+0.85*Math.sin(5*a+2.1)+3.2*gau(a,HEAD,0.22)+1.6*gau(a,1.95,0.2)-1.8*gau(a,COVE,0.42)-1.2*gau(a,-1.55,0.1);
   const rag=a=>0.5*Math.sin(9*a+0.3)+0.3*Math.sin(17*a+1.1)+0.18*Math.sin(29*a+2.6);   /* the ragged bits: only near the shore */
   const Rb=a=>Rlow(a)+rag(a);
@@ -1570,7 +1576,7 @@ float dkSky(vec3 p){float r=uDk[2].y;for(int i=0;i<${DARKN};i++){vec4 a=uDk[3+i*
   b=b.replace(/(directionalLightShadow = directionalLightShadows\[ i \];\s*directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow) \) \)/,'$1&&!dkI ) )');
   C.lights_fragment_begin=b;for(const k of['phong','standard','physical'])if(THREE.ShaderLib[k]){THREE.ShaderLib[k].uniforms.uDk={value:DARKR};THREE.ShaderLib[k].uniforms.tDk={value:DARKT};}}
 THREE.ShaderChunk.bsdfs=THREE.ShaderChunk.bsdfs.replace('pow( dotNH, shininess )',/[?&#]nanpow/.test(location.href)?'( dotNH <= 0.0 && shininess <= 0.0 ? sqrt( dotNH - 1.0 ) : pow( dotNH, shininess ) )':'pow( max( dotNH, 1e-4 ), max( shininess, 1e-3 ) )');
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.localClippingEnabled=true;
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=/[?&]sherr/.test(location.search);   /* Dec 26 m: asking after every shader made the page wait for each one */renderer.localClippingEnabled=true;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouch?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
@@ -5282,7 +5288,22 @@ const MGLB=new Set(["critkit", "stormkit", "papervan", "leafkit", "pathkit", "fl
 /* Dec 26 e: model files keep their numbers small (tools/blender/packglb.py); back to plain numbers here, before anything else sees them */
 function DEQ(g){const done=new Set();g.scene.traverse(o=>{const G=o.geometry;if(!o.isMesh||!G||done.has(G))return;done.add(G);const q=G.userData&&G.userData.q;if(!q)return;for(const k in q){const n={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',COLOR_0:'color'}[k]||k.toLowerCase(),a=G.attributes[n],e=q[k],w=e.length/2;if(!a)continue;const S=a.array,st=a.itemSize,out=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let c=0;c<w;c++)out[i*w+c]=S[i*st+c]*e[w+c]+e[c];G.setAttribute(n,new THREE.BufferAttribute(out,w));}
   delete G.userData.q;G.boundingBox=null;G.boundingSphere=null;G.computeBoundingBox();G.computeBoundingSphere();});return g;}
-function mLoad(n,ok_,pr,err){const ok=g=>ok_(DEQ(g)),L=new THREE.GLTFLoader(),u=mURL(n);L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,err);else if(err)err(e);});}
+/* Dec 26 m: LOADQ. Models used to be asked for all at once (148 files, 135 MB) and each was built the moment it arrived, so the first minute stuttered. Now what
+   stands round the camp comes first (N1), four at a time, the rest after it, and they are built one by one with a breath in between once you are playing.
+   LOADQ.ready(cb): N1 is in place (or 30 s have gone by); the loading picture stays until then */
+const LOADQ=(()=>{const N1=new Set('treekit grovekit giantkit plantkit cliffkit campkit hiker2 pathkit buildkit cabinkit bridgekit vehkit yardkit furnkit mosskit papervan leafkit artkit westkit farmkit animalkit floorkit walllamp'.split(' ')),
+    OFF=/[?&]noqueue/.test(location.search),A=[[],[]],D=[[],[]],busy=[0,0],left=[0,0];let t0=0,rd=[],fired=false,tm=0,seen=0;
+  const S={all:0,got:0,frac:()=>S.n1?Math.min(1,S.g1/S.n1):0,n1:0,g1:0,log:[]};
+  function next(){for(let p=0;p<2;p++)while(A[p].length&&busy[0]+busy[1]<(p?3:5)&&(p===0||!left[0])){const j=A[p].shift();busy[p]++;j.go(()=>{busy[p]--;next();});}}
+  function pump(){tm=0;const p=D[0].length?0:D[1].length?1:-1;if(p<0){chk();return;}const j=D[p].shift(),t=performance.now();try{j.f();}catch(e){console.warn('build',j.n,e);}S.got++;left[p]--;if(!p)S.g1++;S.log.push([j.n,Math.round(t),Math.round(performance.now()-t)]);next();if(D[0].length+D[1].length)kick(p);chk();}
+  const play=()=>typeof st!=='undefined'&&st.playing;
+  function kick(p){if(!tm)tm=setTimeout(pump,play()?(p?220:60):0);}
+  function chk(){if(fired||!rd.length)return;const now=performance.now();if((S.n1&&!left[0]&&!D[0].length&&now-seen>250)||now-t0>30000){fired=true;for(const f of rd.splice(0))f();}else setTimeout(chk,120);}
+  S.ready=f=>{if(!t0)t0=performance.now();if(fired)f();else{rd.push(f);setTimeout(chk,60);}};
+  S.add=(n,go,late)=>{if(OFF){go(f=>f(),()=>{});return;}const p=N1.has(n)?0:1;S.all++;left[p]++;if(!p){S.n1++;seen=performance.now();}
+    A[p].push({go:free=>{let fin=false;const done=()=>{if(!fin){fin=true;free();}};go(f=>{D[p].push({n,f});done();kick(p);},()=>{left[p]--;if(!p)S.g1++;done();chk();});}});next();};
+  return S;})();window.LOADQ=LOADQ;
+function mLoad(n,ok_,pr,err){LOADQ.add(n,(built,bad)=>{const L=new THREE.GLTFLoader(),u=mURL(n),ok=g=>built(()=>ok_(DEQ(g))),no=e=>{bad();if(err)err(e);};L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,no);else no(e);});});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
     const ex=me.userData||{},glow={},fix=t=>{if(t){t.encoding=THREE.LinearEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;}return t;};
     for(const k in(ex.glow||{}))glow[k]=fix(await g.parser.getDependency('texture',ex.glow[k].texture));
@@ -7759,7 +7780,7 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
     for(let i=0,m=0;i<9000&&m<2;i++){const[x,z]=rnd(),y=H(x,z);if(y>W.snowY(x,z)-5||grad(x,z)[0]>0.3||!dry(x,z)||!clear(x,z,2.5)||hyp(x,z)<22)continue;put(mS,A.rock_arch,x,y-0.25,z,kr()*6.283,1.1);m++;n++;}
     for(let i=0,m=0;i<9000&&m<70*NB;i++){const[x,z]=rnd(),[g,gx,gz]=grad(x,z);if(g<0.6||g>1.15||!dry(x,z)||!clear(x,z,0.8)||H(x,z)>W.snowY(x,z)-2)continue;put(mV,A[kr()<0.6?'fern_cliff':'sprout_cliff'],x,H(x,z)-0.05,z,kr()*6.283,krr(0.8,1.2));m++;n++;}
     KITS.cliff=[build(mS,true,true),build(mV,true,false)];console.log('Cliff kit placed: '+n);});
-})((n_,cb_)=>packLoad(n_,(A_,M_)=>{WORLD_.old(1);try{cb_(A_,M_);}finally{WORLD_.old(0);}}));}
+})((n_,cb_)=>{const f_=(A_,M_)=>{WORLD_.old(1);try{cb_(A_,M_);}finally{WORLD_.old(0);}};if(n_==='plantkit')setTimeout(()=>kitGet(n_,f_),0);else packLoad(n_,f_);});}   /* plantkit is shared with the other plant code (it was loaded twice) */
 /* shared loader for the Dec 16 kits (cabinkit, buildkit): each loads once, callbacks queue until it's in. KITMAT: the baked texture on a
    matt Phong (as the PROPS buildings). kitLod: light mesh near, _far copy past `far` metres. kitVC: a kit mesh as flat vertex colours
    sampled from its texture (for the cabin builder, which draws everything as one vertex-coloured mesh). */
@@ -10115,7 +10136,10 @@ const MAPKEY=ALP?'alpine':MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAP
   b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
 var titleT=0;const TITLEBG=!DEV&&!LAB;
-if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>setTimeout(()=>{try{$('startBtn').click();}catch(e){}},150));   /* Dec 19: Start was pressed on the light intro page */
+if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>setTimeout(()=>{const go=()=>{try{$('startBtn').click();}catch(e){}};if(!ALP||LAB||/[?&]nohold/.test(location.search)){go();return;}
+  const b=document.createElement('div');b.id='ldBar';b.style.cssText='position:fixed;left:50%;bottom:7vh;width:min(320px,60vw);height:5px;margin-left:calc(max(-160px,-30vw));border-radius:4px;background:rgba(232,238,236,.18);z-index:100000;overflow:hidden';const f=document.createElement('i');f.style.cssText='display:block;height:100%;width:4%;border-radius:4px;background:#DB9F44;transition:width .35s';b.appendChild(f);document.body.appendChild(b);
+  const iv=setInterval(()=>{f.style.width=Math.round(4+92*LOADQ.frac())+'%';},200);
+  LOADQ.ready(()=>{LOADQ.warm=1;let n=0,t=performance.now();const w=()=>{if(++n<7&&performance.now()-t<9000){requestAnimationFrame(w);return;}clearInterval(iv);b.remove();go();};requestAnimationFrame(w);});},150));   /* Dec 19: Start was pressed on the light intro page */
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
   toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 /* Dec 21 i: help used to bring the title screen back, whose card is hidden when the game was started from intro.html: Esc left you on the loading
@@ -10466,6 +10490,7 @@ const moon=(()=>{const c=document.createElement('canvas');c.width=c.height=128;c
   x.globalCompositeOperation='destination-over';const g=x.createRadialGradient(64,64,18,64,64,64);g.addColorStop(0,'rgba(183,215,208,0.45)');g.addColorStop(1,'rgba(183,215,208,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,opacity:0}));sp.scale.set(11,11,1);sp.visible=false;scene.add(sp);return sp;})();
 let frameN=0;const _ru=new THREE.Vector3(),_rf=new THREE.Vector3();
+const CLIPM=/[?&]clipmirror/.test(location.search),_rp=new THREE.Plane(),_rq=new THREE.Vector4();
 function renderReflection(){let h=WATER_Y;const c=camera;
   /* mountain map: every lake sits at its own height, so mirror about the nearest lake's surface (the mirror was fixed at y=-0.95: trees
      came out as stretched columns or not at all) */
@@ -10481,7 +10506,11 @@ function renderReflection(){let h=WATER_Y;const c=camera;
   /* the forest in the mirror (mountain map): each tree in its light distant version (near ones too), and the ground, so lakes reflect the shore */
   const rShow=[];if(ALP&&WTREES&&!isTouch){for(let i=0;i<hide.length;i++){const o=hide[i];if(!vis_[i])continue;const nr=o.userData&&o.userData.far;
       if(WTREES.meshes.includes(o)&&nr){nr.visible=true;rShow.push(nr);}else if(WTREES.far.includes(o)||WTREES.xfar.includes(o)||o===(WORLDM&&WORLDM.ground)||(WORLDM&&WORLDM.band.includes(o))){o.visible=true;rShow.push(o);}}}
-  const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.clippingPlanes=[clipPlane];
+  /* Dec 26 m: the mirror used a clip plane, and three.js builds every shader twice for that (with and without) and swaps them every mirror frame. The near plane of
+     the mirror camera is laid along the water instead (Lengyel's oblique near plane): same cut, half the shaders. ?clipmirror: as before */
+  if(!CLIPM){const P=reflCam.projectionMatrix,e=P.elements;_rp.copy(clipPlane).applyMatrix4(reflCam.matrixWorldInverse);const n=_rp.normal;_rq.set(n.x,n.y,n.z,_rp.constant);
+    const qx=(Math.sign(_rq.x)+e[8])/e[0],qy=(Math.sign(_rq.y)+e[9])/e[5],qw=(1+e[10])/e[14];_rq.multiplyScalar(2/(_rq.x*qx+_rq.y*qy-_rq.z+_rq.w*qw));e[2]=_rq.x;e[6]=_rq.y;e[10]=_rq.z+1;e[14]=_rq.w;reflCam.projectionMatrixInverse.copy(P).invert();}
+  const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;if(CLIPM)renderer.clippingPlanes=[clipPlane];
   const rH2=[];try{for(const c of GR.cells.values())if(c.me.visible){c.me.visible=false;rH2.push(c.me);}}catch(e){}try{for(const o of GLOWS.STREAKS)if(o.visible){o.visible=false;rH2.push(o);}}catch(e){}   /* Dec 20 i: grass cards face the main camera, so the mirror saw them edge-on as floating streaks */
   renderer.setRenderTarget(reflRT);renderer.render(scene,reflCam);rH2.forEach(o=>o.visible=true);
   renderer.clippingPlanes=[];renderer.shadowMap.autoUpdate=au;rShow.forEach(o=>o.visible=false);hide.forEach((o,i)=>o.visible=vis_[i]);}
@@ -10493,7 +10522,7 @@ function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return
   if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01&&(isTouch||PERF.ema>33&&PERF.refl2&&PERF.sh2)){   /* desktop: halve mirror and shadow updates first; render scale only drops below today's sharpness under 30 fps */
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
-function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('intro').classList.contains('hide')){if(now-titleT<1500)return;titleT=now;}   /* Dec 19: behind the title menu the game draws ~4 fps, so the Fold answers Start at once */frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
+function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('intro').classList.contains('hide')&&!LOADQ.warm){if(now-titleT<1500)return;titleT=now;}   /* Dec 19: behind the title menu the game draws ~4 fps, so the Fold answers Start at once */frameN++;perfTick(now-last);const dt=Math.max(0,Math.min(0.05,(now-last)/1000));last=now;T+=dt;
   if(st.playing&&!st.busy)sim(dt,night);PADB.tick(dt);indoorTick(dt);chillTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
@@ -12252,7 +12281,7 @@ const GR=(()=>{
     g.setAttribute('normal',n);g.setAttribute('aH',new THREE.Float32BufferAttribute(hh,1));g.setIndex(idx);return g;};
   /* where grass may grow: dry, gentle, walkable ground off roads, trails, beaches, rocks, trees, tent and fire */
   const TSEG=[];for(const T of TRN.ok?TRAILS.concat(TRN.trails()):TRAILS)for(let i=0;i<T.length-1;i++)TSEG.push([T[i],T[i+1]]);
-  const trailD=(x,z)=>{let m=99;for(const[a,b]of TSEG){const d=segD(x,z,a,b);if(d<m)m=d;}return m;};
+  const trailD=SEGIX(TSEG);
   const SEA_=OC?OC.SEA:WORLD?-8.5:-1e9;
   const rr=s=>()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
   const build=(ci,cj)=>{window.__noDeck=true;try{return build_(ci,cj);}finally{window.__noDeck=false;}};   /* Dec 20: grass ignores bridge decks (it grew in mid-air) */

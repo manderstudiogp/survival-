@@ -1,0 +1,4 @@
+(()=>{const P=renderer.info.programs,K=['iid','pre','supV','oenc','map','matcap','envm','envMode','envC','lm','aom','emM','bump','nrmM','tsnm','clear','x','disp','rough','metal','spec','alphaM','grad','sheen','transm','comb','vtan','vcol','valpha','vuv','uvV','fog','useFog','fogE2','flat','sizeA','logD','skin','maxB','fvt','mT','mN','mMT','mMN','nDir','nPt','nSp','nRA','nHe','nDirS','nPtS','nSpS','nClip','nClipI','dith','shE','shT','tm','phys','pma','aTest','dbl','flip','dP'];
+const rows=P.map(p=>p.cacheKey);const g=new Map();
+for(const r of rows){const a=r.split(',');const i=a.length;const k=r;const base=a.map(x=>x.length>60?('#'+x.length+x.slice(0,40).replace(/\s/g,'')):x);g.set(k,base);}
+const L=[...g.values()].map(a=>a.join(',').slice(0,420));return P.length+'\n'+L.sort().join('\n');})()
