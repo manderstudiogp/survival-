@@ -977,3 +977,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 
 ## Dec 26 t: wolf and cats ride along
 - `RIDE` (after PMAP, ticks after `visuals` so it has the last word on `a.g`): your wolf and following cats within 9 m hop in when you sit in a car (car slower than 2.5), hop out with you. `SEATS` per model: wolf window, two cat windows, roof spot; a fifth animal rides unseen inside. The head bone is put at the window, the body stays inside the closed paint model. `a.ride` set = `updatePets` / cats' `think` leave it alone. `?noride`.
+
+## Dec 26 u: baked soft light, breaking waves, splashes, ancient place (owner: "everything but the car insides")
+- `tools/blender/aobake.py kit out.png` (Cycles AO, each piece on its own, ground under it) then `aoapply.py kit ao.png .75` multiplies it into `<kit>_color.webp`. ONCE per kit, from the untouched sheet in git (before Dec 26 u). Done: westkit, roomkit, cabinkit, furnkit, buildkit, ruinkit. No cost at run time.
+- `SURF`: three ribbons of rollers round the whole coast (`P` = shore line points [x,z,nx,nz,cliff,room]); rise, lean, break and run out in the vertex shader; same clock in JS for splashes at cliffs, stacks and river falls. `tools/blender/splashsim.py` -> `models/splash_film.webp`. `SURF.fire(x,y,z,size,seconds,width,alpha)`. `?nosurf`.
+- `oldkit` (`tools/blender/oldkit.py`: blocks laid one by one, chipped copy baked onto the light one) and `OLDP`: gate, round floor, pillars, altar, broken wall in the woods near a trail; three lone remains at `NATURE.old` where the brick walls were. `?noold`.
