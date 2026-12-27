@@ -949,3 +949,7 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `RVX.strip`: fine ground strip per river, coarse ground triangles under it dropped (`hide`). Water = waterMat with aS > 8900 (own look in the shader).
 - IMPORTANT: Dec 26 n had shifted the seeded world (one `wr()` less per cliff-top facet: village, ruins and some trees moved). Fixed; the `wr` row continues from fixed numbers after the coast band when rivers are on. Always run `cmpnet` after touching the WORLD block.
 - `TRAILFX.sweep` no longer touches the coast ground (`band`): it tore holes in cliffs near beach trails.
+
+## Dec 26 p: one kind of weather at a time, leaves that wax and wane (owner's wish)
+- `DRYK()`: leaves (leaf storm and the few drifting ones) are gone before rain or snow gets thick and return after it. Rain and snow never overlap (a change of kind starts from 0). GALE makes leaves only when the storm is a gale.
+- `LEAFY()`: leaves left to fall by day of the 14-day year (most on days 4 and 5, none in winter) with a bit of luck per day. `LEAFW()`: waves of 30 s to 2 min with lulls; in a gale they follow the gusts. Gales now show about half as many leaves as before, hardly bigger. The Look Lab's leaf switch ignores the season, not the waves.
