@@ -1021,3 +1021,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `BREAK`: `burst(x,y,z,{kind:n},{v,up,s,life,dir,flat,ry,w})` = flying pieces with simple physics. 27 crates/barrels by old houses and trailheads, `st.smash[i]=day`, back after 4 days. Felled trees break into halves on landing. Ice: `iceAt`, shore plates carry you when snow > ~.75; strain per 1.15 m cell, cracks, hole, you drag yourself out soaked. ?nobreak
 - `BIGW`: `front` (uses rainPlan, comes in during the "storm in x min" time; drawn with a depth just in front of the sky so fog leaves it alone), `target()` lets GALE.bolt hit a tree (38 %, max 4 per session, burns 85 s and warms you), `slide()` avalanches (snow on the ground, player above 5 m, every 2-4 min). ?nobigw. DEV > Weather: a button for each, plus Frozen lakes and Next season.
 - Winter: `AUTU.uBa` drops up to 90 % of the leaf facets of leaf trees (evergreens keep theirs), `uSnB` swells the tops of boughs with snow. Treehouse trees follow blossom, summer, winter too.
+
+## Dec 27 f: two old halls, village life
+- `HALLS` + hallkit0-2 (tools/blender/hallkit.py; `prev` = pictures, `rest` = only the small things). The Root Crypt (mound at 2.5, 122) and the Drowned Temple (mound at 88, -7), each with a little sign at the nearest trail. Light is baked in Blender from real lamps (point lights, float bake, lifted darks); walls are one-sided. Insides are STORY.P places 'crypt' and 'temple' (INT.on).
+- Crypt: lever in the side room on the left opens the gate, stone Watcher, chest (Ember Stone: wLoss x .67), crystal nook gives 3 flint a day. Temple: bells big, small, middle; crystal flares, chest rises (Moon Shard: wading chill x .3). st.hl bits, st.rel bits.
+- bake(): the object must stay where its lamps are (`lite is None` moves it aside). `userData.labT=1` keeps the paper steps (labTint) off soft baked light.
+- Village life (`VILL.life`): four Watchers (two more are made when you come near): cook (vstir), fisher (vfish) at the nearest water, sweeper by day / lantern round by night, a small one. Fisher and small one sleep on mats at night. Kin in the caves still use WATCHERS 2 and 3.
+- Dev map: Go: Village / Root Crypt / Drowned Temple / Caves.
+- ?nohalls
