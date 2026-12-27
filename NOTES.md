@@ -939,3 +939,5 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - `VERGE` places it (own random row, nothing else moves): five plant communities that change along the coast, cliff lip and walls, beaches and tide line, a planted strip 5 to 35 m inland, tops and sides of the sea stacks, giant's face (hidden when snow > .45), foot of the grey peaks, all three ruined arches with old things and a readable board. `?noverge`: off. Points on real meshes come from `rays()`.
 - Cliff-top facets take the meadow's own colour (was one bright green). Open ground blends 86 % smooth, rust patches are amber brown, desktop litter tile no longer switches in 9 m squares. Giant's hill is green in summer. Sea glow softer and less saturated. Sea stacks lean a little.
 - Grey peaks (WMT): lowest ring is pulled 1.2 m into the ground all round.
+
+River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.py draws the map from map.json, rplan.py finds the routes, rgo.py lists the five rivers, rivers.json has points and water levels). Run from that folder.
