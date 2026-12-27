@@ -1006,3 +1006,6 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `FLOORS.fell` is used to take away trees that would grow through a treehouse.
 - Sway: `HOUSESWAY` (only above 4.9 m), far picture trees (`mkImp`) now sway with the same gusts, `WINDY(material)` for ferns, rhododendrons, flowers, reeds.
 - `tools/blender/fillsheet.py`: fills the empty black between UV islands of the kits' pictures (dark edges on small and far pieces). Run it on new kits.
+
+## Dec 27 c: dev spawn
+- DEV only, Menu > Map: tap the drone map, card button "Dev: spawn here"; list "Dev: go to a place" (`fill` in the wm block); "Dev: whole map" (`WM.all`, FOW.over / FOW.seen wrapped, the saved fog is untouched). `devSpawn(x,z,name)` finds the nearest dry, open, level ground within 60 m, gets you out of car or canoe, brings the wolf. `?play` links switch DEV off.
