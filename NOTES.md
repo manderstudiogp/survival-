@@ -953,3 +953,12 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 ## Dec 26 p: one kind of weather at a time, leaves that wax and wane (owner's wish)
 - `DRYK()`: leaves (leaf storm and the few drifting ones) are gone before rain or snow gets thick and return after it. Rain and snow never overlap (a change of kind starts from 0). GALE makes leaves only when the storm is a gale.
 - `LEAFY()`: leaves left to fall by day of the 14-day year (most on days 4 and 5, none in winter) with a bit of luck per day. `LEAFW()`: waves of 30 s to 2 min with lulls; in a gale they follow the gusts. Gales now show about half as many leaves as before, hardly bigger. The Look Lab's leaf switch ignores the season, not the waves.
+
+## Dec 26 q: signs you can read, glowing stones, lamps at the old houses, a cosy leaf fall
+- `SIGN.show({title,sub,text,rows,img,tone})`: the panel for anything readable (trailhead maps, sign posts, the reserve board). Any key / tap / walking 1.2 m away closes it. New readable things should use it, not a toast.
+- Arches stand .46 deep (`HI.REP.ruin_arch` and `VERGE.arches` must match) with stones and moss at the feet. `ruin_wall` is left out until the owner has a plan (`?walls` shows them; the random draws are still made so nothing else moves).
+- Rune stones: glyph glow by day and night in `kitMatOf('ruinkit')`, halo + real blue light from `VERGE.runes()` through `LMP`.
+- Old houses (cabin, shack, radio tower): `lampkit` lamps outside the door and on the inner walls, placed by rays after `packLoad('westkit')`; always lit.
+- `gale` is now "Leaf fall": many leaves, light wind, no boughs, no damage, no cold, no dark (`cz` in `stormTick`).
+- `LEAFLIT(material)`: thin leaves went black on the phone because the chip reports the wrong side of tiny triangles. Used for palms/dress plants and the coast kit; `kitMatOf` lambert kits got the same.
+- Bank grass takes the meadow colour (`RVX.grass`), dune grass has fuller far shapes.

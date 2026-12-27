@@ -53,7 +53,7 @@ for v,cl in enumerate((HEA,AUT[:4],HEA[:2]+GR[:2])):
 # dune and brink grass, straw gold to green
 for v,(cl,h) in enumerate(((STRAW,.75),(STRAW[:2]+GR[2:],.55),(GR,.5))):
     def f(m,q,cl=cl,h=h):
-        for i in range(4 if q else 3):a=i*1.6+U(-.3,.3);d=.26*(i>0);clump(m,V(np.cos(a)*d,-.02,np.sin(a)*d),15 if q else 6,h*U(.8,1.1),cl,w=.05 if q else .1,seg=3 if q else 2)
+        for i in range(4 if q else 3):a=i*1.6+U(-.3,.3);d=.26*(i>0);clump(m,V(np.cos(a)*d,-.02,np.sin(a)*d),15 if q else 9,h*U(.8,1.1),cl,w=.05 if q else .075,lean=(.2,.8) if q else (.35,1.1),seg=3 if q else 2)
         if q and v==0:
             for _ in range(7):a=U(0,6.28);L=h*U(1,1.3);e=V(np.cos(a)*.2,L,np.sin(a)*.2);blade(m,V(0,0,0),a,L,.02,.2,pk(STRAW),2);m.blob(e,V(.03,.1,.03),hx(0xe0cc94),4,rows=3)
     both(f'dune_{v}',f)
@@ -183,7 +183,7 @@ for v in(0,1):
     both(f'rv_jam_{v}',f)
 for v,(h,cl) in enumerate(((1.15,GR+STRAW[:2]),(.85,STRAW+GR[2:]))):
     def f(m,q,h=h,cl=cl):
-        for i in range(5 if q else 3):a=U(0,6.28);d=.32*np.sqrt(U(0,1));clump(m,V(np.cos(a)*d,-.05,np.sin(a)*d),7 if q else 4,h*U(.75,1.15),cl,.07,.045 if q else .09,(.05,.35),3 if q else 2)
+        for i in range(5 if q else 3):a=U(0,6.28);d=.32*np.sqrt(U(0,1));clump(m,V(np.cos(a)*d,-.05,np.sin(a)*d),7 if q else 6,h*U(.75,1.15),cl,.07,.045 if q else .06,(.05,.35) if q else (.1,.55),3 if q else 2)
         if v==0:
             for _ in range(4 if q else 2):a=U(0,6.28);b=V(np.cos(a)*.2,0,np.sin(a)*.2);H_=h*U(.95,1.2);m.tube([b,b+V(0,H_,0)],[.012,.01],pk(GR),3);m.tube([b+V(0,H_*.84,0),b+V(0,H_,0)],[.035,.03],hx(0x6a4028),5,cap=hx(0x6a4028))
     both(f'rv_reeds_{v}',f)
