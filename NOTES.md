@@ -990,3 +990,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `CLOTH`: films from Blender's cloth simulation (`tools/blender/clothsim.py` -> `models/cloth.json`: flag, pennant, blanket, sail). `mk(type, picture, size)`. Flags on lookouts, trading posts, lighthouse; washing lines at cabins; pennants and tiny washing in the Watcher village; mast, sail, lamp and barrels at the wreck. `?nocloth`.
 - `TREESWAY`: gusts (`gw`) travel through the woods along the wind.
 - `kneekit` (`tools/blender/kneekit.py`): the giant's knee as cracked, mossy stone, same place and size as before.
+
+## Dec 27 a: a new treehouse, phone buttons, the speck finder
+- `housekit` (`tools/blender/housekit.py`, `prev` = pictures only): yard_treehouse, _mid, _far, one 2048 sheet. Tree and cabin are procedural; the leaves are the oak's clumps from grovekit. Same place and footprint as before, deck at 2.9 m. `KIT('yard_treehouse')` = housekit (fantasykit still holds the old one).
+- `YARD.TOP.yard_treehouse`: porch and side deck to walk on (`boxes`), circles for cabin, trunk and rope rail at deck height, gap at the ladder (u 1.55).
+- `kitMatOf('housekit')`: leaves (strong orange) lifted, light floor, only the pale yellow glass glows at night.
+- Phones: the open icon column makes more columns and ends above Act / Use / Run (`--dkw` = its width, moves #dockPane). The hide-controls eye sits left of Actions.
+- `SPECK` (DEV > Weather > Find specks): paints small ground things in one flat colour per group with a list, grass hidden. For the black specks, which show only on the owner's phone and were never reproduced.
