@@ -854,15 +854,77 @@ const RVX=(()=>{const N={ok:false,on:false,L:[],D:[],F:[],rocks:[],at:()=>null,d
         for(let i=0;i<P;i++){const k=key(i);let e=M.get(k);if(!e)M.set(k,e=[0,0,0,0,0,0,0]);e[0]+=col[i*3];e[1]+=col[i*3+1];e[2]+=col[i*3+2];e[3]+=fn[i*3];e[4]+=fn[i*3+1];e[5]+=fn[i*3+2];e[6]++;}
         for(let i=0;i<P;i++){const e=M.get(key(i)),up=fn[i*3+1]>.75?.22:.6;for(let c=0;c<3;c++)col[i*3+c]=col[i*3+c]*up+e[c]/e[6]*(1-up);const l=Math.hypot(e[3],e[4],e[5])||1;for(let c=0;c<3;c++)nr[i*3+c]=fn[i*3+c]*up+e[3+c]/l*(1-up);}
         g.setAttribute('normal',new THREE.BufferAttribute(nr,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=false;m.name='RVX_ground';scene.add(m);(N.gm=N.gm||[]).push(m);}}
-    /* the water: rows across, edges tucked into the real banks; falls bow outward */
-    N.wg=[];for(const R of N.L){const nc=8,rows=[],RK=N.rocks.filter(q=>q.R===R&&q.w);let land=-1;const row=(i,fx,y,f)=>{const i0=Math.min(R.m-1,Math.floor(i)),i1=Math.min(R.m-1,i0+1),t=i-i0,[tx,tz]=R.tn(i0),h=R.hw[i0]*(1-t)+R.hw[i1]*t,x=R.X[i0]*(1-t)+R.X[i1]*t+tx*fx,z=R.Z[i0]*(1-t)+R.Z[i1]*t+tz*fx,E=[-1,1].map(s=>{let v=h*.7;while(v<h+1.5&&W.gridH(x-tz*s*v,z+tx*s*v)<y+.02)v+=.1;return v+.16;});rows.push({x,z,tx,tz,y,f,E,s:i*.5+fx});};
-      const fo=i=>{const g=R.wl[Math.max(0,i-1)]-R.wl[Math.min(R.m-1,i+1)];let f=clamp(g*4.2,0,.85);for(const[k,d]of R.f){const e=(i-k)*.5;if(e>=0&&e<4.5)f=Math.max(f,Math.min(1,.55+d*.5)*Math.exp(-e/1.5));else if(e<0&&e>-1.5)f=Math.max(f,.3*(1+e/1.5));}return f;};
-      for(let i=0;i<R.m;i++){const F=R.f.find(f=>f[0]===i);if(F){const d=F[1],y1=R.wl[i],y0=y1+d,o=.38*Math.sqrt(d)+.12,n=d>1.5?9:6;for(let k=1;k<=n;k++){const t=k/n;row(i-1+t*.9,o*t,y0-d*t*t*(.25+.75*t),Math.min(1,.5+t*.6));}land=i+Math.ceil(o*2);continue;}if(i<=land)continue;row(i,0,R.wl[i],fo(i));}
-      for(const s of[0,1]){for(let p=0;p<2;p++)for(let i=1;i<rows.length-1;i++)rows[i].E[s]=(rows[i-1].E[s]+2*rows[i].E[s]+rows[i+1].E[s])/4;}
-      const V=rows.map(q=>{const L=[];for(let k=0;k<=nc;k++){const c=k/nc*2-1,v=c<0?c*q.E[0]:c*q.E[1],x=q.x-q.tz*v,z=q.z+q.tx*v;let f=q.f;for(const w of RK){const d=Math.hypot(w.x-x,w.z-z);{const dn=(x-w.x)*q.tx+(z-w.z)*q.tz,e=Math.hypot(d,0)-Math.max(0,dn)*.55;if(e<w.s*1.5)f=Math.max(f,.95*(1-e/(w.s*1.5)));}}L.push([x,q.y+(q.f>.25?.03*Math.sin(q.s*5+k*1.9)*q.f:0),z,q.s,f,c]);}return L;});
-      for(let r0=0;r0<V.length-1;r0+=70){const pos=[],S=[],Fo=[],Cx=[];for(let i=r0;i<Math.min(V.length-1,r0+70);i++)for(let k=0;k<nc;k++)for(const T of[[V[i][k],V[i+1][k],V[i][k+1]],[V[i][k+1],V[i+1][k],V[i+1][k+1]]]){let[A,B,D]=T;const nx=(B[1]-A[1])*(D[2]-A[2])-(B[2]-A[2])*(D[1]-A[1]),ny=(B[2]-A[2])*(D[0]-A[0])-(B[0]-A[0])*(D[2]-A[2]),nz=(B[0]-A[0])*(D[1]-A[1])-(B[1]-A[1])*(D[0]-A[0]);if(nx*rows[i].tx*.5+ny+nz*rows[i].tz*.5<0)[B,D]=[D,B];for(const v of[A,B,D]){pos.push(v[0],v[1],v[2]);S.push(9000+R.k*400+v[3]);Fo.push(v[4]);Cx.push(v[5]);}}
-        N.wg.push([pos,S,Fo,Cx]);}}});
-  N.water=mat=>{for(const[p,S,F,C_]of N.wg||[]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();g.setAttribute('aS',new THREE.Float32BufferAttribute(S,1));g.setAttribute('aFoam',new THREE.Float32BufferAttribute(F,1));g.setAttribute('aNear',new THREE.Float32BufferAttribute(F.map(f=>f*.8),1));g.setAttribute('aC',new THREE.Float32BufferAttribute(C_,1));g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=2;m.name='RVX_water';scene.add(m);N.wm.push(m);}N.wg=null;};
+    /* Dec 26 r: the water. Rows every quarter metre, 14 columns; one smooth surface between two falls, falls are thrown clear of the lip in ragged tongues.
+       Every point knows its depth, the speed and direction of the water (it parts round the stones), how white it is, how steep, and how far to fade. */
+    N.wg=[];for(const R of N.L){const nc=14,m=R.m,RK=N.rocks.filter(q=>q.R===R&&q.w&&/rock|slab/.test(q.k)),cl=(a,b,t)=>a+(b-a)*t,hs=n=>{const q=Math.sin(n*127.1+R.k*31.7)*43758.5453;return q-Math.floor(q);},vn=u=>{const a=Math.floor(u),t=u-a,k=t*t*(3-2*t);return hs(a)*(1-k)+hs(a+1)*k;};
+      /* the surface, smoothed between the falls */
+      const Y=Float32Array.from(R.wl.subarray(0,m)),cut=[0,...R.f.map(f=>f[0]),m];for(let q=0;q<cut.length-1;q++){const a=cut[q],b=cut[q+1];for(let p=0;p<7;p++){let pr=Y[a];for(let k=a+1;k<b-1;k++){const y=(pr+2*Y[k]+Y[k+1])/4;pr=Y[k];Y[k]=y;}}}
+      const sl=new Float32Array(m);for(let k=0;k<m;k++){const a=Math.max(0,k-1),b=Math.min(m-1,k+1);let d=Y[a]-Y[b];for(const f of R.f)if(a<f[0]&&b>=f[0])d=.12;sl[k]=Math.max(0,d)/((b-a)*.5||1);}
+      for(let p=0;p<3;p++)for(let k=1;k<m-1;k++)sl[k]=(sl[k-1]+2*sl[k]+sl[k+1])/4;
+      const rows=[];const row=(i,fx,y,st,fo,cap,jag)=>{const i0=Math.min(m-1,Math.floor(i)),i1=Math.min(m-1,i0+1),t=i-i0,A=R.tn(i0),B=R.tn(i1);let tx=cl(A[0],B[0],t),tz=cl(A[1],B[1],t);const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const h=cl(R.hw[i0],R.hw[i1],t),x=cl(R.X[i0],R.X[i1],t),z=cl(R.Z[i0],R.Z[i1],t);
+        const E=[-1,1].map(q=>{let v=h*.7;const M=h+cap;while(v<M&&W.gridH(x-tz*q*v,z+tx*q*v)<y+.03)v+=.08;return Math.min(v+.14,M);});rows.push({x,z,tx,tz,y,st,fo,E,h,fx,jag,sl:cl(sl[i0],sl[i1],t),s:i*.5+fx,i});};
+      let fi=0;for(let u=0;u<=(m-1)*2;u++){const i=u/2,F=R.f[fi];
+        if(F&&i>F[0]-1){const d=F[1],k0=F[0],y0=Y[k0-1],y1=Y[k0],D=y0-y1,o=.42*Math.sqrt(D)+.1,n=Math.max(6,Math.min(20,Math.ceil(D*5)));for(let k=1;k<=n;k++){const t=k/n;row(k0-1,.3*t+o*t,y0-D*(t*t*.9+.1*t),Math.min(1,.35+t*2.2),Math.min(1,.35+t*.75),.12,t*(.16+.07*D));}
+          fi++;u=Math.ceil((k0-1+(o+.3)*2)*2+.01)-1;continue;}
+        const k0=Math.floor(i),t=i-k0,b=Math.min(m-1,k0+1),pf=R.f[fi-1],nf=F&&(F[0]-1-i)*.5;let y=cl(Y[k0],Y[R.f.some(f=>f[0]===b)?k0:b],t),q=clamp(cl(sl[k0],sl[b],t)*3.4-.1,0,.8),st=0,cap=1.4;
+        if(nf!==false&&nf!==undefined&&nf<1.1){const e=1-nf/1.1;y-=.07*e*e*Math.sqrt(Math.min(3,F[1]));q=Math.max(q,.28*e*e);st=.3*e*e;cap=1.4-1.25*e;}
+        if(pf){const e=(i-pf[0])*.5,w=Math.sqrt(Math.min(6,pf[1]));if(e<8){q=Math.max(q,Math.min(1,.86+.2*pf[1])*Math.exp(-Math.max(0,e-.6*w)/(1.0+.7*w)));y+=.05*w*Math.exp(-Math.pow((e-.5*w)/(.35*w),2));}}
+        row(i,0,y,st,q,cap,0);}
+      for(const q of[0,1])for(let p=0;p<4;p++){let pr=rows[0].E[q];for(let k=1;k<rows.length-1;k++){const e=(pr+2*rows[k].E[q]+rows[k+1].E[q])/4;pr=rows[k].E[q];rows[k].E[q]=Math.min(e,rows[k].E[q]+.12);}}
+      let eq=m;if(R.end==='sea')while(eq>1&&R.wl[eq-1]<R.wl[m-1]+.03)eq--;/* from here the river is the sea: it thins out into it */
+      const tot=rows.length,V=rows.map((q,ri)=>{const L=[],U=clamp(.42+q.sl*3.4+q.fo*.7,.42,2.4),wv=q.st>0?0:.045*clamp(q.sl*4-.25,0,1);
+        const fade=Math.min(1,ri/4,(tot-1-ri)/12,q.i>eq+5?Math.max(0,1-(q.i-eq-5)/10):1);
+        for(let k=0;k<=nc;k++){let c=k/nc*2-1;const ca=Math.abs(c);c=Math.sign(c)*(1-Math.pow(1-ca,1.25));let v=c<0?-c*-q.E[0]:c*q.E[1];if(q.st>=1||q.jag)v=v*(1-.12*Math.min(1,q.jag*4)*Math.abs(c)+.05*q.jag)+(vn(q.y*.9+R.k*9+(c<0?0:40))-.5)*.5*Math.min(.5,q.jag)*Math.abs(c);
+          const tg=q.jag?(vn(v*2.3+q.i*7)-.4)*q.jag*2.4:0,f0=q.fx+tg;let x=q.x-q.tz*v+q.tx*f0,z=q.z+q.tx*v+q.tz*f0,y=q.y,f=q.fo,vx=U*(1-.72*Math.pow(ca,3)),vy=0;
+          for(const w of RK){const dx=x-w.x,dz=z-w.z,dn=dx*q.tx+dz*q.tz,la=-dx*q.tz+dz*q.tx;if(Math.abs(dn)>5||Math.abs(la)>3)continue;const a=w.s*.62,r2=Math.max(a*a,dn*dn+la*la),r=Math.sqrt(r2),k2=a*a/(r2*r2);vx-=U*k2*(dn*dn-la*la)*.9;vy-=U*k2*2*dn*la*.9;
+            const sp=clamp(U*.75,.3,1),near=Math.exp(-Math.max(0,Math.hypot(dn,la)-a)/.2)*(dn<0?1:.8),wk=dn>0?Math.exp(-Math.pow(la/(a*.75+.10*dn),2))*Math.exp(-dn/(1.3*a+.9*U)):0;f=Math.max(f,sp*Math.max(near,wk*.85));if(!q.jag)y+=.05*U*near*(dn<0?1:-.8);if(dn>0)vx*=1-.6*wk;}
+          y+=wv*Math.sin(q.s*5.2+c*1.3+vn(q.s*.7+k)*2)+(q.jag?0:.02*f*(vn(q.s*2.7+k*5.3)-.5));const G=W.gridH(x,z);if(ca>.99&&!q.jag&&G<y)y=Math.max(G-.03,y-.3);
+          L.push([x,y,z,q.tx*vx-q.tz*vy,q.tz*vx+q.tx*vy,q.jag?.5:Math.max(0,y-G),f,q.st,fade,q.s,v,c]);}return L;});
+      let sy=0;for(let r=0;r<tot;r++){if(r)sy+=Math.hypot(V[r][7][0]-V[r-1][7][0],V[r][7][1]-V[r-1][7][1],V[r][7][2]-V[r-1][7][2]);for(const q of V[r])q[9]=sy;}
+      for(let r0=0;r0<tot-1;r0+=110){const n=Math.min(tot-r0,111),P=[],F=[],D=[],C=[],I=[];for(let a=0;a<n;a++)for(let k=0;k<=nc;k++){const q=V[r0+a][k];P.push(q[0],q[1],q[2]);F.push(q[3],q[4],q[5],q[6]);D.push(q[7],q[8],q[9],q[10]);C.push(q[11]);if(a<n-1&&k<nc){const e=a*(nc+1)+k,g=e+nc+1;(k<nc/2)?I.push(e,g,e+1,e+1,g,g+1):I.push(e,g,g+1,e,g+1,e+1);}}
+        N.wg.push([P,F,D,C,I]);}}});
+  /* the look: clear at the edge and over stones, dark in the deep, sky and dark woods mirrored on real ripples (maps from Blender's ocean, tools/blender/riverwater.py),
+     carried by the current in two overlapping phases, so nothing ever stretches. Foam gathers in torn threads; falls break into strands with air between them. */
+  N.mat=WU=>{const T=f=>{const t=new THREE.TextureLoader().load(f);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;t.anisotropy=4;return t;},U={tW:{value:T('models/river_w.png')},tF:{value:T('models/river_f.png')},uT:WU.uT,uNt:WU.uNt,uBio:WU.uBio,uBioK:WU.uBioK};
+    const m=new THREE.MeshPhongMaterial({color:0xffffff,shininess:1,specular:0,transparent:true,side:THREE.DoubleSide});m.name='river';
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader='uniform float uT;attribute vec4 aFl;attribute vec4 aSt;attribute float aC;varying vec4 vFl;varying vec4 vSt;varying float vCr;varying vec3 vP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vFl=aFl;vSt=aSt;vCr=aC;{float w=aFl.w*(1.0-aSt.x)*(1.0-aC*aC);transformed.y+=w*(.035*sin(aSt.z*4.1-uT*2.6+aSt.w*2.0)+.022*sin(aSt.z*7.3+uT*3.9-aSt.w*3.1));}vP=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      sh.fragmentShader='uniform sampler2D tW;uniform sampler2D tF;uniform float uT;uniform float uNt;uniform vec4 uBio[6];uniform float uBioK;varying vec4 vFl;varying vec4 vSt;varying float vCr;varying vec3 vP;\n'+sh.fragmentShader.replace(/\( gl_FrontFacing \)/g,'( true )').replace('#include <envmap_fragment>',`
+  {vec3 L=max(outgoingLight,vec3(.02));float lm=dot(L,vec3(.33));L=mix(L,vec3(lm),.35);float ds=length(vViewPosition),nr=1.0-smoothstep(14.0,70.0,ds),st=vSt.x,dp=vFl.z,fo=vFl.w;vec2 fl=vFl.xy;float sp=length(fl);
+   float ph=uT*.62+texture2D(tW,vP.xz*.043).b*.9,p0=fract(ph),p1=fract(ph+.5),w1=abs(p0*2.0-1.0),w0=1.0-w1;vec2 o0=fl*(p0-.5)*1.6,o1=fl*(p1-.5)*1.6,k1=vec2(.37,.71);
+   vec2 a=(vP.xz-o0),b=(vP.xz-o1);
+   vec2 n=((texture2D(tW,a*.34).xy*2.0-1.0)*w0+(texture2D(tW,b*.34+k1).xy*2.0-1.0)*w1)*.9+((texture2D(tW,a.yx*.93).xy*2.0-1.0)*w0+(texture2D(tW,b.yx*.93+k1).xy*2.0-1.0)*w1)*.6*nr;
+   n*=(.20+.34*min(sp,1.6)+.35*fo)*mix(.35,1.0,nr);
+   vec3 N0=normalize(cross(dFdx(vP),dFdy(vP)));if(N0.y<0.0)N0=-N0;vec3 V=normalize(cameraPosition-vP),Nw=normalize(vec3(n.x,1.0,n.y)+vec3(N0.x,0.0,N0.z)*.35);
+   float nv=clamp(dot(Nw,V),0.0,1.0),fr=.05+.80*pow(1.0-nv,3.2);vec3 Rf=reflect(-V,Nw);
+   #ifdef USE_FOG
+   vec3 sky=fogColor;
+   #else
+   vec3 sky=vec3(.6,.7,.74);
+   #endif
+   vec3 LF=max(L,sky*mix(.78,.55,uNt));vec3 mir=mix(sky*vec3(.40,.48,.46),sky*vec3(1.0,1.04,1.06),smoothstep(.02,.46,Rf.y+n.x*.7+n.y*.45));
+   float th=dp/max(.30,V.y),ab=1.0-exp(-th*.85);vec3 body=mix(vec3(.36,.50,.42),vec3(.075,.215,.215),ab)*L;float al=1.0-exp(-th*1.7);al=max(al,.10);
+   body+=vec3(.05,.13,.11)*L*clamp(n.x*1.3+n.y*.9,0.0,.6);
+   vec3 c=mix(body,mir,fr);al=mix(al,1.0,fr);
+   #if NUM_DIR_LIGHTS > 0
+   {vec3 H=normalize(directionalLights[0].direction+normalize(vViewPosition));float s=pow(clamp(dot(normalize((viewMatrix*vec4(Nw,0.0)).xyz),H),0.0,1.0),240.0)*nr;c+=directionalLights[0].color*s*.55*min(1.0,lm*1.6);al=max(al,min(1.0,s));}
+   #endif
+   /* foam */
+   float ft=texture2D(tF,a*.31).r*w0+texture2D(tF,b*.31+k1).r*w1,fb=nr>.02?texture2D(tF,a*.95).r*w0+texture2D(tF,b*.95+k1).r*w1:.5,bu=nr>.3?max(texture2D(tF,a*.8).g*w0,texture2D(tF,b*.8+k1).g*w1):0.0;
+   float ctr=.5+.5*abs(w0-w1);ft=(ft-.5)/mix(.72,1.0,ctr)+.5;
+   float shr=smoothstep(.16,.02,dp)*smoothstep(.0,.03,dp)*.30,am=clamp(max(fo,shr+.10*min(sp,1.0)),0.0,1.0),th0=1.02-am*.86,cv=smoothstep(th0,th0+.20,ft*.72+fb*.30);
+   cv=max(cv*(.55+.45*am),bu*smoothstep(.12,.5,am)*.55);vec3 fc=LF*vec3(.93,.98,.97)*(.70+.30*fb);fc=min(fc,vec3(1.0));
+   /* churned water under the foam is milky green */
+   c=mix(c,LF*vec3(.40,.56,.53),fo*fo*.55);al=mix(al,1.0,fo*.6);
+   c=mix(c,fc,cv*.92);al=max(al,cv);
+   /* falls */
+   if(st>.02){float t1=texture2D(tF,vec2(vSt.w*.30+.13,-vSt.z*.13+uT*.62)).b,t2=texture2D(tF,vec2(vSt.w*.83,-vSt.z*.22+uT*.95)).b,t3=texture2D(tF,vec2(vSt.w*.55+.4,-vSt.z*.42+uT*1.5)).r,s=t1*.55+t2*.33+t3*.22,wh=smoothstep(.46-fo*.26,.98-fo*.20,s);
+     vec3 g=mix(LF*vec3(.24,.40,.41),LF*vec3(.55,.70,.69),s);g=mix(g,min(LF*vec3(.95,.99,.99),vec3(.97)),wh);float ed=abs(vCr),tear=smoothstep(ed*ed*ed*.95-.12,ed*ed*ed*.95+.12,s);
+     float fa=mix(.50,1.0,max(wh,.25+.45*fo))*tear;float q=smoothstep(.05,.6,st);c=mix(c,g,q);al=mix(al,fa,q);}
+   if(uBioK>.001){float bs=0.;for(int i=0;i<6;i++){vec4 q=uBio[i];if(q.w<=0.)continue;float d=distance(vP.xz,q.xy),ag=max(uT-q.z,0.);bs+=q.w*exp(-d*d*2.2)*exp(-ag*1.4)*(0.65+0.35*sin(d*9.-ag*6.));}c+=vec3(0.18,0.62,0.95)*clamp(bs,0.,1.4)*uBioK;}
+   al*=smoothstep(0.0,1.0,vSt.y)*mix(smoothstep(1.0,.90,abs(vCr)),1.0,step(.05,st));outgoingLight=c;diffuseColor.a=al;}
+#include <envmap_fragment>`);};m.customProgramCacheKey=()=>'river1';return m;};
+  N.water=(mat0,WU)=>{const mat=N.wmat=N.mat(WU);for(const[P,F,D,C,I]of N.wg||[]){const g=new THREE.BufferGeometry(),at=(k,a,n)=>g.setAttribute(k,new THREE.Float32BufferAttribute(a,n));at('position',P,3);at('aFl',F,4);at('aSt',D,4);at('aC',C,1);g.setIndex(I);g.computeVertexNormals();const n=g.attributes.normal.array;for(let k=0;k<n.length;k+=3)if(n[k+1]<0){n[k]*=-1;n[k+1]*=-1;n[k+2]*=-1;}g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.renderOrder=2;m.name='RVX_water';scene.add(m);N.wm.push(m);}N.wg=null;};
   return N;})();
 let MTS=[],RIVER=null,snapRiver=(x,z)=>[rx(z),z],rx,BR=null,ST=null,inWater,onBridge=()=>false,onStones=()=>false,walkable,heightAt,gh,terrainY,groundCol,waterAt,freeMap,sampleWater,
   FIRE,TENT,TRUCK=null,START,BEAR=null,DEN=null,DEER,BUSH_POS,CLIMBS=[],MIST_BASE=-0.2,GZ=null,OC=null;
@@ -2493,7 +2555,7 @@ if(WORLD){const W_=WORLD_,pos=[],aS=[],aF=[],aN=[],aCx=[];
   if(ALP&&!/[?&]oldwater/.test(location.search)){const t=new THREE.TextureLoader().load('models/water_n.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;
     WU.tWN.value=t;WU.uWN.value=1;{const f=new THREE.TextureLoader().load('models/water_foam.png');f.wrapS=f.wrapT=THREE.RepeatWrapping;f.encoding=THREE.LinearEncoding;WU.tFoam.value=f;WU.uFM.value=1;
       const fs=new THREE.TextureLoader().load('models/fall_streaks.png');fs.wrapS=fs.wrapT=THREE.RepeatWrapping;fs.encoding=THREE.LinearEncoding;WU.tFall.value=fs;}ge.computeVertexNormals();waterMat.flatShading=false;if(GROUND_SOFT_WATER){waterMat.transparent=true;}waterMat.needsUpdate=true;}   /* smooth lakes and rivers with drifting ripples (?oldwater: faceted) */
-  const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;RVX.water(waterMat);}   /* after the canoe masks (renderOrder 1) */
+  const m=new THREE.Mesh(ge,waterMat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);WORLDM.water=m;RVX.water(waterMat,WU);}   /* after the canoe masks (renderOrder 1) */
 
 /* ---------- Ocean Test bench: the open sea. A polar grid from just inside the cliffs out past the far plane, swell and surge
    in the vertex shader, surf foam from the distance to the nearest rock, kelp-dark water, and a fade into the fog/horizon colour
@@ -2528,7 +2590,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=Math.round((WLD?(isTouch?900:1320):isTo
     g.computeBoundingSphere();g.boundingSphere.radius+=1.5;return g;};
   const g=WLD?null:piece(0,NA,NA,RHO,SEA);if(g)g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,SEA,0),200);
   const SU={uT:{value:0},uStorm:{value:0},uFogC:{value:new THREE.Color()},uFade:{value:new THREE.Vector2(72,116)},uNight:{value:0},
-    uGlow:{value:0},uGlowB:{value:1},uGT:{value:0},uDst:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,9,0))}};
+    uGlow:{value:0},uGlowB:{value:1},uGT:{value:0},tFo:{value:(()=>{const t=new THREE.TextureLoader().load('models/river_f.png');t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})()},uDst:{value:Array.from({length:12},()=>new THREE.Vector4(0,0,9,0))}};
   const seaMat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0});seaMat.userData.noSnow=true;   /* the sea never takes snow (the mountain map snows) */
   seaMat.onBeforeCompile=shd=>{Object.assign(shd.uniforms,WU,SU);
     shd.vertexShader='uniform mat4 tMat;\nuniform float uT;\nuniform float uStorm;\nattribute float aSh;\nvarying float vSh;\nattribute float aSk;\nvarying float vSk;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
@@ -2539,7 +2601,7 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=Math.round((WLD?(isTouch?900:1320):isTo
     float near=exp(-max(aSh,0.0)*0.45);h+=near*(0.22+0.3*uStorm)*sin(ph-aSh*0.35);
     float fd=1.0-smoothstep(32.0,85.0,distance(w0.xz,cameraPosition.xz));transformed.y+=h*fd;
     vSh=aSh;vSk=aSk;vSw=sin(ph-aSh*0.35);vCr=h/(A*1.03+0.001);}`).replace('#include <project_vertex>','#include <project_vertex>\n  { vec4 wpR=modelMatrix*vec4(transformed,1.0);vRefl=tMat*wpR;vW=wpR.xyz; }');
-    shd.fragmentShader='uniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[12];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
+    shd.fragmentShader='uniform sampler2D tFo;\nuniform sampler2D reflMap;\nuniform float refl;\nuniform float uT;\nuniform float uStorm;\nuniform float uNight;\nuniform float uGlow;\nuniform float uGlowB;\nuniform float uGT;\nuniform vec4 uDst[12];\nvarying float vSk;\nuniform vec3 uFogC;\nuniform vec2 uFade;\nvarying float vSh;\nvarying float vSw;\nvarying float vCr;\nvarying vec3 vW;\nvarying vec4 vRefl;\n'+
       'float oh(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}\nfloat on2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1.,0.)),f.x),mix(oh(i+vec2(0.,1.)),oh(i+vec2(1.,1.)),f.x),f.y);}\n'+
       /* bdot: a field of small soft round specks (one jittered speck per cell, each breathing, a few flaring) for the night glow */
       'float bdot(vec2 bp,float t){vec2 bi=floor(bp),bf=fract(bp);float s=0.0;for(int by=-1;by<=1;by++)for(int bx=-1;bx<=1;bx++){vec2 o=vec2(float(bx),float(by));float h=oh(bi+o);vec2 c=o+0.15+0.7*vec2(oh(bi+o+3.7),oh(bi+o+9.1))-bf;float d=length(c)/(0.2+0.12*h);if(d<1.0){float k=1.0-d*d;k*=k;float tw=0.5+0.5*sin(t*(0.8+1.6*h)+h*40.0);s+=k*(0.25+0.75*tw*tw+step(0.9,h)*pow(max(0.0,sin(t*0.5+h*70.0)),14.0)*3.0);}}return s;}\n'+
@@ -2556,6 +2618,8 @@ if(CST){const O=CST,SEA=O.SEA,WLD=!OC,NA=Math.round((WLD?(isTouch?900:1320):isTo
     float cr=smoothstep(0.5,0.95,vCr)*smoothstep(0.45,0.7,on2(vW.xz*0.8+vec2(uT*0.12,uT*0.05)))*smoothstep(0.08,0.6,uStorm);
     float bb=step(0.62,on2(vW.xz*6.0+vec2(uT*0.3,0.0)))*smoothstep(0.62,0.7,on2(vW.xz*6.0+vec2(uT*0.3,0.0)))*(1.0-smoothstep(0.0,1.6,vSh))*0.45;
     float foam=clamp(max(max(f1,f2),max(cr,bb)),0.0,1.0)*(1.0-smoothstep(30.0,70.0,dist)*0.6);
+    foam*=mix(0.10,1.0,smoothstep(-1.7,-0.25,vSh));   /* Dec 26 r: inland of the shore line (river mouths, lagoons) the whole sheet counted as breaking foam: milky white water */
+    {float tx=texture2D(tFo,vW.xz*.27+vec2(uT*.018,uT*.011)).r*.6+texture2D(tFo,vW.zx*.61-vec2(uT*.02,uT*.013)).r*.4;foam*=mix(1.0,smoothstep(.72-.55*foam,.95-.45*foam,tx),1.0-smoothstep(24.0,60.0,dist));}
     gl_FragColor.rgb=mix(gl_FragColor.rgb,hi*lk*0.92,foam*0.8);
     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(0.33)))*vec3(0.86,0.95,0.96),uStorm*0.3);
     float gE=0.0;

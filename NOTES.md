@@ -962,3 +962,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `gale` is now "Leaf fall": many leaves, light wind, no boughs, no damage, no cold, no dark (`cz` in `stormTick`).
 - `LEAFLIT(material)`: thin leaves went black on the phone because the chip reports the wrong side of tiny triangles. Used for palms/dress plants and the coast kit; `kitMatOf` lambert kits got the same.
 - Bank grass takes the meadow colour (`RVX.grass`), dune grass has fuller far shapes.
+
+## Dec 26 r: realistic river water
+- `tools/blender/riverwater.py` bakes `models/river_w.png` (ripple normals from Blender's ocean modifier + height) and `models/river_f.png` (R torn foam, G bubbles, B falling strands).
+- `RVX.strip` (second half) builds the mesh: rows every .25 m, 15 points across, attributes `aFl` = flow x, flow z, depth, foam; `aSt` = steepness, fade, distance along the surface, metres across; `aC` = -1..1 across. Level is smoothed between falls; falls are thrown in ragged tongues; the flow parts round the stones and leaves wakes.
+- `RVX.mat(WU)` is the river's own material (no longer `waterMat`): two-phase flow map in world space, depth colour, mirrored sky/woods, foam, strands. Old river branch in `waterMat` (`vS>8900`) is unused by the new rivers.
+- The sea: foam no longer fills river mouths and lagoons (milky white water at the beach), and surf uses the torn foam map.
