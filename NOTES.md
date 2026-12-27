@@ -1009,3 +1009,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 
 ## Dec 27 c: dev spawn
 - DEV only, Menu > Map: tap the drone map, card button "Dev: spawn here"; list "Dev: go to a place" (`fill` in the wm block); "Dev: whole map" (`WM.all`, FOW.over / FOW.seen wrapped, the saved fog is untouched). `devSpawn(x,z,name)` finds the nearest dry, open, level ground within 60 m, gets you out of car or canoe, brings the wolf. `?play` links switch DEV off.
+
+## Dec 27 d: cabins on the ground, rope bridges, trail pieces
+- `cabkit` (`tools/blender/cabkit.py`, uses the builders of housekit.py; `prev`, `prev icon`): body_/in_/door_ 0-3 (logs, stone and thatch, timber and slate, upturned boat), porch_ 0-2, yard_ 0-2, step_ 0-2, arch_ 0-1, logx, rb_plank/2/side/post. /tmp/cab_meta.json is pasted in as `MC`.
+- `HOUSES` now does both kinds: `yard_treehouse` (floor 2.9) and `yard_cabin` (floor .45, 72 looks). `plot()` = how uneven, max 1.05 m; `settle()` seats it by its highest corner; `WORLD_.inBld` also answers for cabins (no grass, plants).
+- Rope bridges: `relink()` joins treehouses 2-19 m apart, one per side (front, left, right), `uGap` cuts the rail open. `HOUSES.BR`.
+- `TRAILP`: rock steps on steep path, 9 mossy arches, up to 8 logs across water (walkable). ?notrailbits
