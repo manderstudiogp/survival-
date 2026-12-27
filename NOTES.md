@@ -997,3 +997,12 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `kitMatOf('housekit')`: leaves (strong orange) lifted, light floor, only the pale yellow glass glows at night.
 - Phones: the open icon column makes more columns and ends above Act / Use / Run (`--dkw` = its width, moves #dockPane). The hide-controls eye sits left of Actions.
 - `SPECK` (DEV > Weather > Find specks): paints small ground things in one flat colour per group with a list, grass hidden. For the black specks, which show only on the owner's phone and were never reproduced.
+
+## Dec 27 b: treehouses that differ, with rooms; everything sways; the black specks
+- **Black specks: found.** `labFacets` (every 2 s, new meshes get a shade per facet) wrote `Math.min(1, ...)` into colour arrays. Kits loaded from .glb keep colours as 0..255 bytes, so all of them became 1/255. The lab uses .json copies (floats), which is why it never showed there. Fixed with `mx`. **Test phone things with `HASH_='?lowmem'` (real .glb path), not only `#lab`.**
+- `HOUSES`: treehouse = tree (4) x cabin (4) x deck (3) x mirrored (2) = 96, number in `it.hv` (saved as 7th value). `pick()` takes the one least like those standing. Names from tree + cabin. "New look" and "Move it" in the bar after placing.
+- Kits: `housekit` (cab_, in_, door_, deck_) and `htreekit` (tree_), both from `tools/blender/housekit.py`; its /tmp/house_meta.json is pasted in as `META` (door, walls, lights, bed, furniture circles). `HI.load('housekit')` brings both.
+- Room: joins `PROPS.bld` (room, isIn), own clip plane per house at 1.7 m above the floor, `uCut` paints cut boards as wood. Door swings by itself. Bed: sleep or nap.
+- `FLOORS.fell` is used to take away trees that would grow through a treehouse.
+- Sway: `HOUSESWAY` (only above 4.9 m), far picture trees (`mkImp`) now sway with the same gusts, `WINDY(material)` for ferns, rhododendrons, flowers, reeds.
+- `tools/blender/fillsheet.py`: fills the empty black between UV islands of the kits' pictures (dark edges on small and far pieces). Run it on new kits.
