@@ -982,3 +982,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `tools/blender/aobake.py kit out.png` (Cycles AO, each piece on its own, ground under it) then `aoapply.py kit ao.png .75` multiplies it into `<kit>_color.webp`. ONCE per kit, from the untouched sheet in git (before Dec 26 u). Done: westkit, roomkit, cabinkit, furnkit, buildkit, ruinkit. No cost at run time.
 - `SURF`: three ribbons of rollers round the whole coast (`P` = shore line points [x,z,nx,nz,cliff,room]); rise, lean, break and run out in the vertex shader; same clock in JS for splashes at cliffs, stacks and river falls. `tools/blender/splashsim.py` -> `models/splash_film.webp`. `SURF.fire(x,y,z,size,seconds,width,alpha)`. `?nosurf`.
 - `oldkit` (`tools/blender/oldkit.py`: blocks laid one by one, chipped copy baked onto the light one) and `OLDP`: gate, round floor, pillars, altar, broken wall in the woods near a trail; three lone remains at `NATURE.old` where the brick walls were. `?noold`.
+
+## Dec 26 v: habits, hands, cloth, gusts, the knee
+- Soft light baked into 9 more kits (campkit, fantasykit, bridgekit, rockkit, lighthouse, galleonkit, headkit, handkit, footkit; amount .7).
+- Clips: wolf yawn / scratch / curl / dig, deer shake / scratch / nibble, bear shake / yawn / rub (back on a tree, only with a tree within 1.5 m). Chosen in `upd3D` (idle list; a sitting wolf goes yawn, scratch, curl over 46 s).
+- Hiker: `ACT.play('pet'|'readmap'|'stretch', seconds, x, z)`; `HOP` = stepping in and out of a car; the map in his hands is a sheet on the chest bone.
+- `CLOTH`: films from Blender's cloth simulation (`tools/blender/clothsim.py` -> `models/cloth.json`: flag, pennant, blanket, sail). `mk(type, picture, size)`. Flags on lookouts, trading posts, lighthouse; washing lines at cabins; pennants and tiny washing in the Watcher village; mast, sail, lamp and barrels at the wreck. `?nocloth`.
+- `TREESWAY`: gusts (`gw`) travel through the woods along the wind.
+- `kneekit` (`tools/blender/kneekit.py`): the giant's knee as cracked, mossy stone, same place and size as before.
