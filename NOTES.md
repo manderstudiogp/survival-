@@ -941,3 +941,11 @@ Transfer: Blender writes to /Users/newlocal/surival-/blender_out/, stage into th
 - Grey peaks (WMT): lowest ring is pulled 1.2 m into the ground all round.
 
 River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.py draws the map from map.json, rplan.py finds the routes, rgo.py lists the five rivers, rivers.json has points and water levels). Run from that folder.
+
+## Dec 26 o: five rivers
+- `RVX` (before `let MTS`): Redwood River (into the pond, `Lake Run` on to the big lake), Long Bend, Ember, Heron Creek, Giant's Run. `?noriver`: off. Routes: `tools/riverplan/rgo2.py` (map.json + obst.json dumped from the game with `?play&noriver`).
+- `RVX.carve` runs at the end of `grade()`: water level = lowest of the banks going downhill, cut into pools with rapids (< .42 m) and falls. Coast cells keep the difference in `RVX.DL` (added in `hAt`). Layout code never sees it (TRN.pre / OLDG); what stood in the water goes through `TRN.d`. Redwoods step aside.
+- Bridges `RVX.D` (also in `bridgeDeck`, `walkW`), falls `RVX.F` (spray, louder stream sound), stones `RVX.rocks`; `VERGE.rivers()` places coastkit `rv_*` pieces and bank plants.
+- `RVX.strip`: fine ground strip per river, coarse ground triangles under it dropped (`hide`). Water = waterMat with aS > 8900 (own look in the shader).
+- IMPORTANT: Dec 26 n had shifted the seeded world (one `wr()` less per cliff-top facet: village, ruins and some trees moved). Fixed; the `wr` row continues from fixed numbers after the coast band when rivers are on. Always run `cmpnet` after touching the WORLD block.
+- `TRAILFX.sweep` no longer touches the coast ground (`band`): it tore holes in cliffs near beach trails.

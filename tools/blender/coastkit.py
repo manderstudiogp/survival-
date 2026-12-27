@@ -145,4 +145,65 @@ m=M('antlers');m.blob(V(0,.1,0),V(.09,.1,.17),hx(0xd8ccb0),7,rows=4)
 for s in(-1,1):
     P=[V(s*.06,.17,-.06),V(s*.2,.34,-.14),V(s*.33,.52,-.1),V(s*.36,.74,.02)];m.tube(P,[.026,.024,.018,.006],hx(0xb89a70),5)
     for i,e in((1,V(s*.05,.18,.16)),(2,V(s*.17,.1,.1)),(2,V(-s*.02,.2,-.1))):m.tube([P[i],P[i]+e],[.018,.004],hx(0xc4a87e),4)
+# Dec 26 o: rivers. Boulders worn round by water (wet and dark at the foot, moss on top), slabs, gravel, stepping stones, log jams, reeds, two bridges (deck top at y=0, along x)
+WETR=(0x4c4a47,0x56524c,0x433f3b);RIV=(0x8d877c,0x9c9486,0x7a746a,0xa39a88)
+def stone(m,c,r,n=9,rows=5,moss=.5,jit=.09,wet=.12):
+    c=np.asarray(c,float);r=np.asarray(r,float);G=[];f=U(-.22,.22,(6,3));w=U(0,6.28,6);base=pk(RIV)
+    for i in range(rows+1):
+        t=np.pi*i/rows;ring=[]
+        for k in range(n if 0<i<rows else 1):
+            a=k*6.2832/n+i*.35;d=V(np.sin(t)*np.cos(a),np.cos(t),np.sin(t)*np.sin(a));q=1+sum(.13*np.sin(3.1*(d@f[j])*4+w[j]) for j in range(6))/2+jit*U(-1,1);e=np.sign(d)*np.abs(d)**.82;ring.append(c+e*r*q)
+        G.append(ring if len(ring)>1 else ring*n)
+    for i in range(rows):
+        for k in range(n):
+            q=[G[i][k],G[i][(k+1)%n],G[i+1][(k+1)%n],G[i+1][k]];mid=sum(q)/4;nn=(mid-c)/r;y=mid[1]
+            cl=pk(MO)*U(.95,1.15) if moss and nn[1]>1-moss+U(-.18,.18) else pk(WETR) if y<wet+U(-.05,.05) else base*U(.9,1.08);s_=.8+.22*nn[1];m.quad(*q,cl*s_,c)
+for v,(r,mo) in enumerate((((.62,.42,.5),.45),((.5,.5,.46),0),((.95,.6,.7),.55),((.42,.26,.36),0),((1.15,.95,.9),.5),((.75,.34,.6),.35))):
+    def f(m,q,r=r,mo=mo):
+        stone(m,V(0,r[1]*.32,0),r,10 if q else 8,6 if q else 5,mo)
+        if q and v in(2,4):stone(m,V(r[0]*.95,r[1]*.1,r[2]*.35),np.array(r)*.42,7,4,mo);stone(m,V(-r[0]*.7,r[1]*.05,-r[2]*.7),np.array(r)*.34,7,4,0);clump(m,V(.1,r[1]*1.25,0),8,.24,GR,.12,.05)
+    both(f'rv_rock_{v}',f)
+for v,(w,h,d) in enumerate(((1.5,.26,.95),(2.1,.34,.8))):
+    def f(m,q,w=w,h=h,d=d):
+        for i in range(3 if q else 2):stone(m,V(U(-.12,.12),h*(.1+i*.75),U(-.1,.1)),V(w*(1-.17*i)/2,h*.62,d*(1-.14*i)/2),10 if q else 6,4 if q else 3,.3 if i==2 else 0,.07,.1)
+    both(f'rv_slab_{v}',f)
+for v in(0,1):
+    def f(m,q):
+        for i in range(17 if q else 7):a=U(0,6.28);e=np.sqrt(U(0,1))*.95;s=U(.05,.17)*(1 if q else 1.5);m.blob(V(np.cos(a)*e*1.3,s*.25,np.sin(a)*e*.7),V(s*1.2,s*.6,s),pk(RIV+WETR[:2])*U(.9,1.1),6 if q else 4,rows=3 if q else 2,jit=.1)
+    both(f'rv_gravel_{v}',f)
+def f(m,q):stone(m,V(0,-.1,0),V(.44,.2,.38),10 if q else 6,4 if q else 3,.18,.05,-.05)
+both('rv_step',f)
+for v in(0,1):
+    def f(m,q,v=v):
+        for i in range((5,7)[v] if q else (4,5)[v]):
+            a=U(-.45,.45)+(i%2)*.7;L=U(1.1,2.2);y=.12+.13*i*.6;c=V(U(-.3,.3),y,U(-.25,.25));u=V(np.cos(a),U(-.12,.12),np.sin(a))*L/2;r=U(.07,.16);m.tube([c-u,c+V(0,.03,0),c+u],[r,r*.95,r*.7],(BK if i%3 else hx(0x9b8b76))*U(.85,1.1),7 if q else 5,cap=hx(0xc9a374),moss=.35)
+        if q:
+            for _ in range(7):a=U(0,6.28);p=V(U(-.7,.7),U(.2,.5),U(-.3,.3));m.tube([p,p+V(np.cos(a)*.35,U(0,.3),np.sin(a)*.35)],[.02,.005],BK,4)
+            leafball(m,V(0,.15,0),.55,AUT,16,.13,.06)
+    both(f'rv_jam_{v}',f)
+for v,(h,cl) in enumerate(((1.15,GR+STRAW[:2]),(.85,STRAW+GR[2:]))):
+    def f(m,q,h=h,cl=cl):
+        for i in range(5 if q else 3):a=U(0,6.28);d=.32*np.sqrt(U(0,1));clump(m,V(np.cos(a)*d,-.05,np.sin(a)*d),7 if q else 4,h*U(.75,1.15),cl,.07,.045 if q else .09,(.05,.35),3 if q else 2)
+        if v==0:
+            for _ in range(4 if q else 2):a=U(0,6.28);b=V(np.cos(a)*.2,0,np.sin(a)*.2);H_=h*U(.95,1.2);m.tube([b,b+V(0,H_,0)],[.012,.01],pk(GR),3);m.tube([b+V(0,H_*.84,0),b+V(0,H_,0)],[.035,.03],hx(0x6a4028),5,cap=hx(0x6a4028))
+    both(f'rv_reeds_{v}',f)
+def f(m,q):   # the footbridge: split-log deck on two beams, one rail of branches
+    for s in(-1,1):m.tube([V(-3.7,-.2,s*.55),V(0,-.13,s*.55),V(3.7,-.2,s*.55)],[.15,.16,.15],BK,8 if q else 5,moss=.4,cap=hx(0xc9a374))
+    n=27 if q else 13
+    for i in range(n):x=-3.6+7.2*i/(n-1);m.box(V(x,-.035,U(-.04,.04)),V(3.35/n,.035,.86*U(.95,1.05)),pk((0x9a7a55,0x8a6a48,0xa98a62,0x7c6248)),rot=U(-.03,.03))
+    for s in(-1,1):
+        for x in(-3.3,-1.1,1.1,3.3):m.tube([V(x,-.3,s*.86),V(x+U(-.03,.03),.92,s*.9)],[.06,.05],BK*U(.9,1.15),6 if q else 4,cap=hx(0xc9a374))
+        m.tube([V(x,.88+.02*np.sin(x*2),s*.9) for x in np.linspace(-3.5,3.5,7)],[.05]*7,hx(0x9b7f5a),6 if q else 4,moss=.5);m.tube([V(x,.45,s*.88) for x in(-3.4,0,3.4)],[.032]*3,hx(0x8a6a48),5 if q else 3)
+both('rv_foot',f)
+def f(m,q):   # the road bridge: stone feet, heavy beams, cross planks, low log curbs
+    for s in(-1,1):
+        for i in range(5 if q else 3):stone(m,V(s*(5.05+U(-.15,.15)),-.75+U(-.1,.1),-2.1+4.2*i/(4 if q else 2)),V(.62,.75,.62),9 if q else 6,5 if q else 3,.35,.06,-1.1)
+        for z in(-1.7,-.6,.6,1.7):m.box(V(s*2.6,-.27,z),V(2.65,.15,.13),pk((0x6d5743,0x7a624b)))
+    n=34 if q else 15
+    for i in range(n):x=-5.15+10.3*i/(n-1);m.box(V(x,-.055,U(-.05,.05)),V(5.0/n,.055,2.45*U(.97,1.03)),pk((0x9a7a55,0x8a6a48,0xa98a62,0x7c6248,0x8f7350)),rot=U(-.012,.012))
+    for s in(-1,1):
+        m.tube([V(x,.12,s*2.3) for x in np.linspace(-5.2,5.2,6)],[.13]*6,BK,7 if q else 5,moss=.4,cap=hx(0xc9a374))
+        for x in(-4.9,-1.65,1.65,4.9):m.tube([V(x,-.5,s*2.5),V(x,1.0,s*2.52)],[.1,.085],BK*1.1,6 if q else 4,cap=hx(0xc9a374))
+        m.tube([V(x,.92,s*2.52) for x in np.linspace(-5.1,5.1,6)],[.075]*6,hx(0x9b7f5a),6 if q else 4,moss=.5)
+both('rv_road',f)
 exec(TAIL)
