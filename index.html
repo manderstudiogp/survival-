@@ -8930,6 +8930,7 @@ function updatePets(dt,night){
       if(d>2.8){amove(w,player.x-w.x,player.z-w.z,d>8?3.6:1.6,dt);w.sit=Math.max(0,w.sit-dt*4);}else{face(w,player.x,player.z,dt);w.sit=Math.min(1,w.sit+dt*2);}}
     else if(w.role==='pet'){
       w.bond-=dt*100*(st.speed||1)/CYCLE;   /* one feeding (100) lasts a game day */
+      if(w.ride){w.spd=0;w.guard=null;w.idleT=3;w.lagT=0;w.sit=w.ride.out||w.ride.t<w.ride.T*.8?Math.max(0,w.sit-dt*4):Math.min(1,w.sit+dt*3);continue;}   /* on the window seat (RIDE) */
       if(w.cmd!=='camp'&&!(car&&car.occupied)){w.giftT=(w.giftT===undefined?rr(70,120):w.giftT)-dt;const far=!camps().some(c=>hyp(player.x-c[0],player.z-c[1])<c[2]+10);
         if(w.giftT<=0){w.giftT=rr(80,140);if(far&&d<10){if(rng()<0.6){const n=Math.min(2,(CAP.berries||MAXS)-st.berries);if(n>0){st.berries+=n;w.heartT=1.5;toast('Your wolf trots back and drops '+n+' berr'+(n===1?'y':'ies')+' at your feet.',3);}}else if(st.fish<(CAP.fish||MAXS)){st.fish++;w.heartT=1.5;toast('Your wolf comes back from the creek with a fish for you!',3);}}}}
       if(w.bond<30&&!w.warned){w.warned=true;toast('Your wolf is getting hungry. Feed it a fish.',3.5);}
@@ -10127,7 +10128,7 @@ const CATS=(()=>{if(/[?&]nocats/.test(location.search))return null;
     c.toy=null;if(m==='play'&&c.y!==undefined&&!(c.lift>0.05)){const T=toys(c);if(T.length&&Math.random()<0.75){c.toy=pick(T);const e=edgeOf(c,c.toy);if(dry(e[0],e[1])){c.tx=e[0];c.tz=e[1];}else c.toy=null;}}
     if(m==='watch'||m==='tag')say(c,'curious',2);
     if(m==='play'||m==='roll'||m==='kplay')say(c,'happy',2);}
-  function think(c,dt,night){const pd=Math.hypot(player.x-c.x,player.z-c.z),k=dt*W_.ff;c.mt-=dt;
+  function think(c,dt,night){if(c.ride){c.v=0;c.jp=null;c.ex=null;c.mode='ride';c.mt=1;setPose(c,c.ride.t<c.ride.T&&c.ride.s!=='R'||c.ride.out?'run':c.ride.s==='R'?'loaf':'sit');return;}const pd=Math.hypot(player.x-c.x,player.z-c.z),k=dt*W_.ff;c.mt-=dt;
     /* threats: wolves (not your own), bears; a hiker running right past a shy cat */
     let th=null,td=1e9;for(const a of animals){if(!a.g.visible||a===pet||(a.kind!=='wolf'&&a.kind!=='bear'))continue;const d=Math.hypot(a.x-c.x,a.z-c.z);if(d<td){td=d;th=a;}}
     if(th&&td<(th.kind==='bear'?11:7)){if(c.mode!=='flee'){begin(c,'flee',4);say(c,'scared',2.5);c.comfort=Math.max(0,c.comfort-15);}c.thx=th.x;c.thz=th.z;if(td<0.9)c.hp-=dt*30;}
@@ -10739,6 +10740,7 @@ function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('in
   if(st.playing&&!st.busy)sim(dt,night);PADB.tick(dt);indoorTick(dt);chillTick(dt);if(window.GUN)GUN.pre(dt);if(window.DRONE)DRONE.pre(dt);if(labTick)labTick(dt);if(STYLE.facets||STYLE.tint)styleTick(dt);if(typeof stormTick==='function')stormTick(dt);if(typeof mistTick==='function')mistTick(dt);if(typeof grassTick==='function')grassTick(dt);
   night=visuals(dt);apronTick(dt);if(LHB.on)lhTick(dt,night);
   if((hudT-=dt)<=0){hudT=0.1;hud();}
+  try{RIDE.tick(dt);}catch(e){if(!RIDE.err){RIDE.err=String(e.stack||e);console.warn('ride',e);}}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(isTouch||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
   renderer.shadowMap.autoUpdate=!PERF.sh2;if(PERF.sh2&&(frameN&1))renderer.shadowMap.needsUpdate=true;   /* last resort when slow: the sun's shadows redraw every other frame */
   renderer.setRenderTarget(rt);renderer.render(scene,camera);SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on)){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
@@ -13591,6 +13593,48 @@ const PMAP=(()=>{const S={ready:false,L:[],n:0};if(!ALP||!WORLD_||!TRN.ok||/[?&]
   /* the Map page of the menu: map case first, drone map behind the second button */
   {const p=$('gmMap'),h=document.createElement('div');h.className='pmH';h.innerHTML='<button data-v="case" class="on">Paper maps</button><button data-v="drone">Drone map</button>';const s=document.createElement('div');s.id='pmShelf';s.innerHTML='<p class="pmN">Your map case is empty. Look for paper maps in the old houses.</p>';p.prepend(h,s);p.classList.add('case');h.addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;p.classList.toggle('case',v==='case');[...h.children].forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='case')S.shelf();else{WM.dirty=1;wmSize();dispatchEvent(new Event('resize'));}});}
   return S;})();window.PMAP=PMAP;
+/* Dec 26 t: RIDE. Your wolf and the cats that follow you ride along. They run up and hop in when you sit in a car, look out of a side window (the glass
+   of every car is closed paint, so the head simply comes out through it), one cat lies on the roof, and they hop out when you do.
+   SEATS per car, in metres in the car's own frame (+z = nose, +x = left, the driver's side): W wolf window, C cat windows [side,z,y], R roof [x,z]. ?noride */
+const RIDE=(()=>{const S={L:[],n:0};if(!car||/[?&]noride/.test(location.search))return Object.assign(S,{tick(){}});
+  const SEATS={van:{W:[-1,.92,1.50],C:[[-1,-1.05,1.50],[1,-1.02,1.50]],R:[0,.55]},suv_cargo:{W:[-1,.14,1.58],C:[[-1,-.7,1.56],[1,-.7,1.56]],R:[.1,.35]},hatch_red:{W:[-1,.12,1.35],C:[[-1,-.72,1.33],[1,-.72,1.33]],R:[0,-.4]},
+    jeep_orange:{W:[-1,.2,1.77],C:[[-1,-.55,1.75],[1,-.55,1.75]],R:[0,.1]},wagon_yellow:{W:[-1,.35,1.46],C:[[-1,-.55,1.44],[1,-.55,1.44]],R:[0,.25]},truck_lights:{W:[-1,.4,1.58],C:[[1,-.2,1.55],[-1,-.15,1.55]],R:[0,-1.2]},
+    van_blue:{W:[-1,.72,1.7],C:[[-1,-.42,1.68],[1,-.42,1.68]],R:[0,.75]},jeep_safari:{W:[-1,.02,1.88],C:[[1,-.2,1.86],[-1,-.3,1.86]],R:[.1,.1]},suv_rack:{W:[-1,.35,1.63],C:[[-1,-.5,1.6],[1,-.5,1.6]],R:[0,.45]},
+    truck_old:{W:[-1,.05,1.79],C:[[-1,-1,1.76],[1,-1,1.76]],R:[0,-.3]},suv_offroad:{W:[-1,.35,1.9],C:[[-1,-.65,1.88],[1,-.65,1.88]],R:[.2,.5]}};
+  const RC=new THREE.Raycaster(),HIT={},V=()=>new THREE.Vector3(),v1=V(),v2=V(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),m1=new THREE.Matrix4(),UP_=new THREE.Vector3(0,1,0);
+  const geo=()=>{const n=car.model||'van';if(n==='van')return typeof VAN!=='undefined'&&VAN.me?VAN.full||VAN.me.geometry:null;const F=WHEELS.sets&&WHEELS.sets[n];return F&&F.full||car.kitMe&&car.kitMe.geometry;};
+  /* where the paint is: from the side (window) or from above (roof), once per car */
+  function hit(kind,a,b,c){const k=(car.model||'van')+kind+a+','+b+','+c;if(HIT[k]!==undefined)return HIT[k];const g=geo();if(!g)return null;const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));m.updateMatrixWorld(true);
+    if(kind==='s')RC.set(new THREE.Vector3(a*4,c,b),new THREE.Vector3(-a,0,0));else RC.set(new THREE.Vector3(a,6,b),new THREE.Vector3(0,-1,0));RC.near=0;RC.far=9;const h=RC.intersectObject(m,false)[0];return HIT[k]=h?(kind==='s'?h.point.x:h.point.y):(kind==='s'?a*.95:2);}
+  const st_=()=>SEATS[car.model||'van']||SEATS.van;
+  const headOf=r=>{if(r.k==='cat')return r.a.B.head;if(r.hb)return r.hb;let sk=null;r.a.g.traverse(o=>{if(o.isSkinnedMesh)sk=sk||o;});if(!sk)return null;r.a.g.updateMatrixWorld(true);let best=null;for(const b of sk.skeleton.bones.slice(0,7)){const y=r.a.g.worldToLocal(b.getWorldPosition(V())).y;if(!best||y>best[0])best=[y,b];}return r.hb=best&&best[1];};
+  S.on=a=>S.L.find(r=>r.a===a&&!r.out);
+  const free=()=>{const T=st_(),used=S.L.map(r=>r.s);return{win:T.C.map((c,i)=>'C'+i).filter(s=>!used.includes(s)),roof:!used.includes('R')};};
+  function board(a,k){const d=hyp(a.x-car.x,a.z-car.z),r={a,k,t:0,T:clamp(d/6.5,.45,1.5),p:a.g.position.clone(),q:a.g.quaternion.clone(),h:null,sd:Math.random()*9};
+    if(k==='wolf')r.s='W';else{const f=free();r.s=f.win.length===2&&!a.kit?'C0':f.roof&&!a.kit?'R':f.win[0]||'in';}
+    a.ride=r;S.L.push(r);S.n++;if(k==='wolf')a.sit=0;else CATS.say(a,'happy',2);
+    if(!st.rode){st.rode=1;toast(k==='wolf'?'Your wolf jumps in and takes the window seat.':'The cat hops in. It was going to sit there anyway.',3.5);}}
+  function leave(r){r.out=1;r.t=0;r.T=.55;r.p.copy(r.a.g.position);r.q.copy(r.a.g.quaternion);const sx=Math.sin(car.rot),cz=Math.cos(car.rot),i=S.L.indexOf(r);let P=null;
+    for(const[lx,lz]of[[-1.9,.9-i*.7],[-2.2,-.4-i*.5],[1.9,-.6-i*.6],[0,-3-i*.4],[0,3+i*.4]]){const x=car.x+cz*lx+sx*lz,z=car.z-sx*lx+cz*lz;if(!aBlocked(x,z,.3,player.level)&&waterAt(x,z)===null){P=[x,z];break;}}
+    if(!P)P=[player.x-sx*.8,player.z-cz*.8];r.e=P;r.a.x=P[0];r.a.z=P[1];if('lv'in r.a)r.a.lv=player.level;}
+  S.tick=dt=>{const in_=!!car.occupied,still=Math.abs(car.v||0)<2.5;
+    if(in_&&still&&st.playing){if(pet&&pet.role==='pet'&&!pet.dead&&!pet.ride&&pet.cmd!=='camp'&&!pet.guard&&pet.g.visible&&hyp(pet.x-car.x,pet.z-car.z)<9)board(pet,'wolf');
+      if(window.CATS)for(const c of CATS.camp.cats)if(c.ok&&c.follow&&!c.ride&&c.mode!=='flee'&&c.mode!=='away'&&hyp(c.x-car.x,c.z-car.z)<9)board(c,'cat');}
+    if(!S.L.length)return;car.g.updateMatrixWorld(true);const T=st_(),wind=clamp(Math.abs(car.v||0)/9,0,1);
+    for(let i=S.L.length-1;i>=0;i--){const r=S.L[i],a=r.a,g=a.g;if(!r.out&&!in_)leave(r);if(a.dead||r.k==='wolf'&&a!==pet){a.ride=null;S.L.splice(i,1);g.rotation.set(0,a.rot||0,0);continue;}
+      r.t+=dt;const u=clamp(r.t/r.T,0,1),e=u*u*(3-2*u);
+      if(r.out){const y=heightAt(r.e[0],r.e[1],player.level);v1.set(r.e[0],y,r.e[1]);g.visible=true;g.position.lerpVectors(r.p,v1,e);g.position.y+=Math.sin(u*Math.PI)*.45;q1.setFromAxisAngle(UP_,car.rot-1.4);g.quaternion.copy(r.q).slerp(q1,e);a.rot=a.yaw=car.rot-1.4;a.y=y;a.sY=y;
+        if(u>=1){a.ride=null;if(r.k==='wolf'&&a.band)a.band.visible=true;S.L.splice(i,1);g.rotation.set(0,car.rot-1.4,0);}continue;}
+      a.x=car.x;a.z=car.z;
+      if(r.s==='in'){g.visible=u<1;g.position.lerpVectors(r.p,v1.set(car.x,car.y+.7,car.z),e);continue;}
+      g.visible=true;const roof=r.s==='R',Q=roof?[0,T.R[1],0]:r.s==='W'?T.W:T.C[+r.s[1]],tt=T_()+r.sd;let yaw;
+      if(roof){yaw=.5+.25*Math.sin(tt*.21);const y=hit('r',T.R[0],T.R[1],0);m1.makeRotationY(yaw);m1.setPosition(T.R[0],(y||2)-.015,T.R[1]);}
+      else{const sd=Q[0],x=hit('s',sd,Q[1],Q[2]),B=headOf(r);if(x===null)continue;yaw=sd*(1.571-.42-.30*wind+.22*Math.sin(tt*.37)*(1-wind*.7));g.updateMatrixWorld(true);const h=B?g.worldToLocal(B.getWorldPosition(v2)):v2.set(0,.8,.25);r.h?r.h.lerp(h,Math.min(1,dt*8)):r.h=h.clone();
+        const o=r.k==='wolf'?.05:.01,lean=r.k==='wolf'?.42:.40,bob=.012*Math.sin(tt*2.1)+wind*.014*Math.sin(tt*13);m1.makeRotationFromEuler(new THREE.Euler(lean-.10*wind+.03*Math.sin(tt*.9),yaw,-(car.steer||0)*.22*sd,'YXZ'));v1.copy(r.h).applyMatrix4(m1);m1.setPosition(x+sd*o-v1.x,Q[2]+(r.k==='wolf'?.06:-.05)+bob-v1.y,Q[1]-v1.z);}
+      m1.premultiply(car.g.matrixWorld);m1.decompose(v1,q1,v2);
+      if(u<1){g.position.lerpVectors(r.p,v1,e);g.position.y+=Math.sin(u*Math.PI)*.6;g.quaternion.copy(r.q).slerp(q1,Math.max(0,e*2-1));}else{g.position.copy(v1);g.quaternion.copy(q1);}
+      if(r.k==='wolf'&&a.band)a.band.visible=false;else if(a.em)a.B.head.getWorldPosition(a.em.position).y+=.2;g.updateMatrixWorld(true);}};
+  const T_=()=>performance.now()/1000;return S;})();window.RIDE=RIDE;
 /* Dec 25 l: PILES. Thick snow: every roof, tent, car, log and wall near you gets its own folded snow blanket, made from its shape seen from above (highest surface per cell, thick in the middle,
    thinning to nothing at the edges). It grows and melts with st.snow. The same cold grows plates of ice from the lake shores. ?nopiles */
 const PILES=(()=>{if(!ALP||/[?&]nopiles/.test(location.search))return null;const U={uS:{value:0},uI:{value:0}},CACHE=new Map(),DONE=new Map(),S={n:0,t:0,ice:0};

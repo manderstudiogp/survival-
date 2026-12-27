@@ -974,3 +974,6 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Next to the first camp: a relief model of the island in a wooden box (from `gridH`), opens a drawing of the whole island without a position. The live map and its fog are untouched: still uncovered by walking and mostly by the drone.
 - Menu: warm wood theme in one CSS block ("Dec 26 s" in the first style tag), one row of tabs, no all-caps, nothing of the game shining through. Map page = Paper maps / Drone map.
 - To add a map: a line in `DEF` (append at the end, bits are positions) and one in `HANG`.
+
+## Dec 26 t: wolf and cats ride along
+- `RIDE` (after PMAP, ticks after `visuals` so it has the last word on `a.g`): your wolf and following cats within 9 m hop in when you sit in a car (car slower than 2.5), hop out with you. `SEATS` per model: wolf window, two cat windows, roof spot; a fifth animal rides unseen inside. The head bone is put at the window, the body stays inside the closed paint model. `a.ride` set = `updatePets` / cats' `think` leave it alone. `?noride`.
