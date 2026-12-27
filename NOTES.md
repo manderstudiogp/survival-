@@ -968,3 +968,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `RVX.strip` (second half) builds the mesh: rows every .25 m, 15 points across, attributes `aFl` = flow x, flow z, depth, foam; `aSt` = steepness, fade, distance along the surface, metres across; `aC` = -1..1 across. Level is smoothed between falls; falls are thrown in ragged tongues; the flow parts round the stones and leaves wakes.
 - `RVX.mat(WU)` is the river's own material (no longer `waterMat`): two-phase flow map in world space, depth colour, mirrored sky/woods, foam, strands. Old river branch in `waterMat` (`vS>8900`) is unused by the new rivers.
 - The sea: foam no longer fills river mouths and lagoons (milky white water at the beach), and surf uses the torn foam map.
+
+## Dec 26 s: paper maps, island model, calmer menu
+- `PMAP` (after VILL): nine paper maps, each one area with a red ring, trail names and directions in words, no "you are here". They hang inside the old houses (rays find a flat piece of wall; `WORLD_.INS` = INSIDE), one on a post at Ember Hollow. Found maps = bits in `st.maps`. `PMAP.open(i)`, `PMAP.island()`, `PMAP.shelf()`. `?nomaps`.
+- Next to the first camp: a relief model of the island in a wooden box (from `gridH`), opens a drawing of the whole island without a position. The live map and its fog are untouched: still uncovered by walking and mostly by the drone.
+- Menu: warm wood theme in one CSS block ("Dec 26 s" in the first style tag), one row of tabs, no all-caps, nothing of the game shining through. Map page = Paper maps / Drone map.
+- To add a map: a line in `DEF` (append at the end, bits are positions) and one in `HANG`.
