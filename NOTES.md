@@ -1029,3 +1029,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Village life (`VILL.life`): four Watchers (two more are made when you come near): cook (vstir), fisher (vfish) at the nearest water, sweeper by day / lantern round by night, a small one. Fisher and small one sleep on mats at night. Kin in the caves still use WATCHERS 2 and 3.
 - Dev map: Go: Village / Root Crypt / Drowned Temple / Caves.
 - ?nohalls
+
+## Dec 27 g: new hikers and a wardrobe
+- hikerkit (tools/blender/hikerkit.py; `prev` = pictures): head_0-2 (with forearms and hands), body_0-3 + hat_0-3 (flannel, parka, raincoat, explorer), pack_0-2 (day, big, satchel). Same T-pose frame as hiker2, so any mix fits. Lights: baked AO, plaid and knit are shaders in the bake.
+- `WEAR` rewritten: joins head + hat + clothes, KIT.reskin, head parts bound to the head bone only; packs hang on the chest bone. st.who (0 = the owner's hiker2, 1-3 new, default 1, also plw-who), st.outfit, st.pack. Actions > Change clothes opens the Wardrobe panel (WEAR.open).
+- hikerkit is loaded first instead of hiker2 (1.4 MB instead of 3 MB); hiker2 loads only when picked.
