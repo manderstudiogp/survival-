@@ -1015,3 +1015,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `HOUSES` now does both kinds: `yard_treehouse` (floor 2.9) and `yard_cabin` (floor .45, 72 looks). `plot()` = how uneven, max 1.05 m; `settle()` seats it by its highest corner; `WORLD_.inBld` also answers for cabins (no grass, plants).
 - Rope bridges: `relink()` joins treehouses 2-19 m apart, one per side (front, left, right), `uGap` cuts the rail open. `HOUSES.BR`.
 - `TRAILP`: rock steps on steep path, 9 mossy arches, up to 8 logs across water (walkable). ?notrailbits
+
+## Dec 27 e: things that break, big weather, bare winter trees
+- `breakkit` (`tools/blender/breakkit.py`): chip_, plank_, ice_, rock_, snow_, half_, halfb, crate, barrel, crack_0-2, hole, split (struck tree), front (storm front, 1/20 size).
+- `BREAK`: `burst(x,y,z,{kind:n},{v,up,s,life,dir,flat,ry,w})` = flying pieces with simple physics. 27 crates/barrels by old houses and trailheads, `st.smash[i]=day`, back after 4 days. Felled trees break into halves on landing. Ice: `iceAt`, shore plates carry you when snow > ~.75; strain per 1.15 m cell, cracks, hole, you drag yourself out soaked. ?nobreak
+- `BIGW`: `front` (uses rainPlan, comes in during the "storm in x min" time; drawn with a depth just in front of the sky so fog leaves it alone), `target()` lets GALE.bolt hit a tree (38 %, max 4 per session, burns 85 s and warms you), `slide()` avalanches (snow on the ground, player above 5 m, every 2-4 min). ?nobigw. DEV > Weather: a button for each, plus Frozen lakes and Next season.
+- Winter: `AUTU.uBa` drops up to 90 % of the leaf facets of leaf trees (evergreens keep theirs), `uSnB` swells the tops of boughs with snow. Treehouse trees follow blossom, summer, winter too.
