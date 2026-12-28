@@ -1034,3 +1034,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - hikerkit (tools/blender/hikerkit.py; `prev` = pictures): head_0-2 (with forearms and hands), body_0-3 + hat_0-3 (flannel, parka, raincoat, explorer), pack_0-2 (day, big, satchel). Same T-pose frame as hiker2, so any mix fits. Lights: baked AO, plaid and knit are shaders in the bake.
 - `WEAR` rewritten: joins head + hat + clothes, KIT.reskin, head parts bound to the head bone only; packs hang on the chest bone. st.who (0 = the owner's hiker2, 1-3 new, default 1, also plw-who), st.outfit, st.pack. Actions > Change clothes opens the Wardrobe panel (WEAR.open).
 - hikerkit is loaded first instead of hiker2 (1.4 MB instead of 3 MB); hiker2 loads only when picked.
+
+## Dec 27 h: intro centred, living title screen, played music
+- tools/intro/prep.py makes everything from the previous audio/intro.mp4 (git blob 416789f2, 1280x720): the video grown to 1446x720 so "Riftwood" (centre x 722.5) is in the middle; intro_end.jpg (no flying leaves); title_fire.webp (54 frames, 9 per row, 24 fps, loops); title_watch.webp (clean background, body, face, roof edge, 4x size).
+- audio/title.js (in audio/ because the APK workflow copies that folder): `TITLE.show()` draws the living scene on #stage, `TITLE.music()` plays the generated music (pads, thumb piano, Watcher hum, fire crackle; key from the end of the video), `TITLE.leave()` on Start. Menu starts at 7.2 s of the video, crossfaded, sound too.
+- intro.html menu is now a low bar; the guide is behind "How to play"; Sound button uses plw-sound. All title pictures: object-position / background 50% 15%.
