@@ -1060,3 +1060,13 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Trees' wind is set before the "grass off" exit in GR.tick (grass off used to stop all trees).
 - Gun table: at camp (was: near the saved position), 2.4 m from the island model and map post (`GUN.table`, `PMAP.at`), checked both ways.
 - Test: DEV with bad saved settings (grass off, seed 9, exposure .5) = same picture, seed, table as `?play`.
+
+## Dec 27 m: the caves, second build (owner: "too low poly, empty, make it alive like the outside; love the rooms")
+- Same rooms, way, things, doors, saves. `tools/blender/cavegen2.py <models> <layout.json>` (+ `cave_stream.py`; 25 s, no Blender needed) makes `deepkit.glb` (200k triangles, .2 m rock with ledges), `deep_air.png` (how much air per metre, x across, y*104+z down) and D (paste: ../work/ed_b24.py). `cavebits.py` (bpy) makes `cavebits.glb`: bit_0-22 = gravel, stones, crystal shards and clusters, mushrooms, moss, ferns, hanging stones, roots, leaves. 19,000 of them, placed and lit by cavegen2 (deep_c).
+- deep_N: COLOR = painted light x rock, UV = moss, trail; UV2 = daylight, wet. Daylight is separate, so `uDay` (sky()) follows sun, dusk, night, storm, lightning. DEEP.X = the shared numbers for all cave materials (rockMat, bitMat, watMat, beams, falls, mist).
+- 17 cracks to the sky (D.cracks): beams, dust; rain, snow, leaves and splashes fall through them. Stream from a spring in the Echo Hall through the gallery into the lake, a high fall into the lake, 4 pools, brook sound.
+- Lake door and roots: no button. walkIn / walkOut (DEEP), dark for a moment, camera stays behind you. The hatch and the crack keep their buttons. A real hole in the ground is not possible: the land is one height per spot, so the cave stands elsewhere.
+- Camera: `DEEP.cam` keeps it in the air, camTick swings it behind you while you walk (2.6 s after your own hand), pulls back in high rooms. Pitch and zoom free inside.
+- Outdoor rabbits, butterflies and the wolf pack used to follow the player underground (glitchy): off for every INT. 5 calm rabbits of its own (S.rab). Outdoor rain in front of the lens is off inside.
+- Checked: every room, dock, ladder and exit reachable; 0.7-1.6M triangles; build 91 ms on the test machine. Not checked: real phone speed, sound by ear.
+- NOT redone yet: the Watchers' hall (INT 'cave'), the Heart model, the giant mushrooms. Enemies: the owner brings them.
