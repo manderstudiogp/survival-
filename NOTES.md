@@ -1084,3 +1084,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - UNDERG (index.html, ?nowild): what grows follows the ground (wood, open, wet, high, snow, rock); kinds stand in drifts; turf is laid on the ground itself (WILD_turf); ivy lies on cliffs; vines hang over edges, cave doors, arches. Own random stream, the rest of the world is unchanged. Makes room for the camp and closed cabins (room()). About 26,000 things on phones, more on computers; drawn to 45-90 m; not in the water mirror.
 - Plants ask solid(), not blocked(): blocked() is also true where the ground is only steep.
 - Test trap: window.CAMX pictures show no undergrowth near the hiker (the game's own camera decides what is near). Use the real camera (go()).
+
+## Dec 28 c: quality pass on the models
+- Audit (share of near-black surface, picture points per metre): cabkit, housekit, htreekit, halls and breakkit were the blurriest (11-30 px/m) and 35-50 % black. tools/blender/relight.py fills near-black patches with the shaded colour of what is round them (cabkit, housekit, htreekit, hallkit0-2, breakkit, rockkit; run once each).
+- DETAILADD (DTK = strength per kit; models/paper_detail.webp, `relight.py detail`): paper grain from three sides, fades by 21 m, not on lit windows. Also gives those kits the sky's share as a floor (uAmbK). ?nodetail
+- labTint's colour steps rounded red, green and blue separately: purple and green blotches in dark textures. Dark parts now step brightness only; bright parts as before.
+- BOOT waits for UNDERG. Start-up on the slow test machine 67.8 -> 72.1 s.
