@@ -1097,3 +1097,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Undergrowth right in front of the camera fades out. Glow and grain pictures are one channel (a quarter of the memory).
 - Not checked: speed and heat on a real phone; sound by ear. No doors yet on village and toadstool houses, smokehouse, greenhouse.
 - For the owner to choose: camp tree look A/B/C (sheet made Dec 27).
+
+## Dec 28 e: the owner chose tree look A (folded paper)
+- Every leafy tree is a LEAFKIT tree again (`ABT`): his oak, maple and birch in their light shapes (lumps, loose leaves) and the layered autumn trees are out. Within 45 m of camp the pines with gappy clumps (redwood_olive, pine_bonsai, pine_scots) are leafy trees too. Evergreens, redwoods and snags elsewhere as before. ?lumptrees: as before. "For now": he may pick again.
+- Trees keep their leaves all year; winter only puts snow on them. ?baretrees: the old bare winter.
+- Test machine: `swapon /swapfile` again after a long pause, or the browser is killed.
