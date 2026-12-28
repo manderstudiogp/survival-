@@ -1048,3 +1048,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - World script: tree thinning with a counting tree, gau() early out, no coat clean-up for stand-in animals. World unchanged (cmpnet).
 - intro.html fetches all kits while the title is up (web only).
 - tools: ../work/lp.py = load profiler (not in the repo).
+
+## Dec 27 k: Riftwood Studios, then Paper Trails
+- tools/intro/letters.py (Blender, Fraunces font, OFL): 'Paper Trails' with a vine and 'Studios'. tools/intro/title.py: scene without letters (title_plate.jpg), Riftwood cut out (title_logo.webp), open sky (title_sky.webp), the video with "Studios" (1.5 to 2.9 s) and its sound sinking from 5.9 s (10 s long now). Order: prep.py, letters.py, title.py, all with the old intro.mp4 (blob 416789f2).
+- title.js `title(t)`: Riftwood Studios fades at 2 s of the living scene, Paper Trails wipes in; ?menu shows Paper Trails at once (`TITLE.named`). Music: fire and night air first, notes 1.7 s later.
+- intro_end.jpg (the game's loading picture) carries Paper Trails.

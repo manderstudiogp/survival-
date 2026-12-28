@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Paper Trails</title>
 <link rel="prefetch" href="index.html">
-<style>html,body{margin:0;height:100%;background:#000 url(audio/intro_end.jpg) 50% 15%/cover no-repeat;overflow:hidden}
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;background:#000}
 #tap{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);color:#E8EEEC;font:600 15px Nunito,system-ui,sans-serif;letter-spacing:.12em;opacity:.75;text-transform:uppercase}
 /* Dec 27 h: the menu is a low bar, so the living scene (title, cabin, Watcher, fire) stays in view */
@@ -40,9 +40,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:0}dt{font-weigh
 (function(){const T=window.TITLE,v=document.getElementById('v'),tap=document.getElementById('tap'),skip=document.getElementById('skip');let done=false,playing=false;
 const q=location.search.replace(/^\?/,'').split('&').filter(x=>x&&x!=='menu').join('&'),GO='index.html'+'?nointro'+(q?'&'+q:'')+location.hash;
 let mute=false;try{mute=localStorage.getItem('plw-sound')==='off';}catch(e){}
-/* the video runs on under the living scene while that fades in over it, and its sound hands over to the played music */
-function end(){if(done)return;done=true;tap.hidden=true;skip.hidden=true;T.show();T.music(!mute,1.6);const t0=performance.now(),v0=v.volume,vis=!v.paused&&v.currentTime>.1;
-  const f=()=>{const k=Math.min(1,(performance.now()-t0)/1100);try{v.volume=v0*(1-k);}catch(e){}if(k<1)return setTimeout(f,40);try{v.pause();}catch(e){}v.style.display='none';};vis?f():(v.pause(),setTimeout(()=>{v.style.display='none';},900));setTimeout(()=>T.lit(),500);menu();}
+/* the video runs on under the living scene while that fades in over it. At its own end its sound has already been sinking for a second (that is in the file); the fire and the night air come in under it, the first notes 1.7 s later.
+   Skipped early: the sound is turned down over a second */
+function end(why){if(done)return;done=true;tap.hidden=true;skip.hidden=true;const own=why===1,vis=!v.paused&&v.currentTime>.1;if(!vis&&why===2)T.named();T.show();T.music(!mute,own?2.6:1.4,own?1.7:vis?.9:.1);
+  if(own){v.addEventListener('ended',()=>{v.style.display='none';});}else if(vis){const t0=performance.now(),v0=v.volume,f=()=>{const k=Math.min(1,(performance.now()-t0)/1300);try{v.volume=v0*(1-k)*(1-k);}catch(e){}if(k<1)return setTimeout(f,40);try{v.pause();}catch(e){}v.style.display='none';};f();}else{try{v.pause();}catch(e){}setTimeout(()=>{v.style.display='none';},900);}
+  setTimeout(()=>T.lit(),500);menu();}
 function menu(){const m=document.getElementById('menu');m.classList.add('on');
   let slot='A';try{const v_=localStorage.getItem('plw-slot');if(/^[ABC]$/.test(v_))slot=v_;}catch(e){}
   const key=k=>'plw-save-v1-alpine'+(k==='A'?'':'-'+k),info=k=>{try{const j=JSON.parse(localStorage.getItem(key(k))||'null');return j&&j.at?'Day '+((j.st&&j.st.day)||1):'Empty';}catch(e){return 'Empty';}};
@@ -66,12 +68,12 @@ addEventListener('keydown',e=>{if(!done)return;if(e.target&&e.target.tagName==='
   if(b[0]&&!pv[0]||b[9]&&!pv[9])go2();const y=(g.axes[1]||0)+(b[13]?1:0)-(b[12]?1:0);if(Math.abs(y)>0.25)sc.scrollTop+=y*14;pv=b;break;}}requestAnimationFrame(pp);};requestAnimationFrame(pp);}document.getElementById('dev').onclick=()=>location.replace(GO);
 function ok(){playing=true;tap.hidden=true;skip.hidden=false;}
 function go(){v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(()=>{tap.hidden=false;});});}
-function press(e){if(done)return;if(playing)end();else{v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(end);});}}
+function press(e){if(done)return;if(playing)end();else{v.muted=mute;v.play().then(ok).catch(()=>{v.muted=true;v.play().then(ok).catch(()=>end());});}}
 addEventListener('pointerdown',press);addEventListener('keydown',press);
 {let prev=[];const poll=()=>{if(done)return;const gs=navigator.getGamepads?navigator.getGamepads():[];for(const g of gs){if(!g||!g.connected)continue;const b=g.buttons.map(x=>x.pressed||x.value>0.5);if(b.some((x,i)=>x&&!prev[i]))press();prev=b;break;}requestAnimationFrame(poll);};requestAnimationFrame(poll);}
-v.addEventListener('ended',end);
+v.addEventListener('ended',()=>end());
 /* from 7.2 s the living title screen (title.js) fades in over the last second of the video, which has no fade to black any more */
-v.addEventListener('timeupdate',()=>{if(v.currentTime>=7.2)end();});v.addEventListener('error',end);
-setTimeout(()=>{if(!playing&&!done)tap.hidden=false;},1500);setTimeout(()=>{if(!playing&&!done)end();},6000);setTimeout(end,15000);
-if(/[?&]menu\b/.test(location.search))end();else go();})();   /* ?menu: back from Save and exit, straight to the title menu */
+v.addEventListener('timeupdate',()=>{if(v.currentTime>=7.2)end(1);});v.addEventListener('error',()=>end());
+setTimeout(()=>{if(!playing&&!done)tap.hidden=false;},1500);setTimeout(()=>{if(!playing&&!done)end();},6000);setTimeout(()=>end(),15000);
+if(/[?&]menu\b/.test(location.search))end(2);else go();})();   /* ?menu: back from Save and exit, straight to the title menu */
 </script></body></html>
