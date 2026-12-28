@@ -42,3 +42,8 @@ for i in range(X):t=ss(0,1,(i+.5)/X);lp[i]=fl[N+i]*(1-t)+fl[i]*t
 h,w=lp.shape[1:3];fa=fe(h,w,34);fa=fa*fa*(3-2*fa);cols=9;g=np.vstack([np.hstack([rgba(lp[r*cols+c],fa) for c in range(cols)]) for r in range(N//cols)]);Image.fromarray(g).save(OUT+'title_fire.webp',quality=76,method=6);print('fire',N,w,h,g.shape)
 still=st.copy();cv2.imwrite(OUT+'intro_end.jpg',widen(still),[cv2.IMWRITE_JPEG_QUALITY,90]);os.replace(T+'intro.mp4',OUT+'intro.mp4')
 bg=np.full(sheet.shape[:2]+(3,),(200,60,200),np.float32);a=sheet[:,:,3:]/255.;cv2.imwrite('/tmp/h.png',np.vstack([(bg*(1-a)+sheet[:,:,2::-1]*a),]))
+# ---- the sky behind the title: left half without aurora, right half where the sky shows (not the letters, vines, trees)
+Z=np.stack([al(k)[0:180,480:1040] for k in range(72,204,4)]).astype(np.float32);lo=np.percentile(Z,8,0);h,w=lo.shape[:2];b,g_,r_=[cv2.GaussianBlur(lo[:,:,k],(0,0),.8) for k in range(3)]
+sky=ss(13,24,b-r_)*ss(30,44,(b+g_+r_)/3)*(1-ss(-2,5,g_-b));sky=np.clip(cv2.GaussianBlur(sky.astype(np.float32),(0,0),.9)*1.1-.05,0,1);YY,XX=np.mgrid[0:h,0:w];sky=sky*(1-ss(110,176,YY))*ss(4,60,XX)*(1-ss(w-70,w-6,XX))
+ed=np.minimum(1,np.minimum(np.minimum(XX+.5,w-.5-XX)/30,(h-.5-YY)/34));Image.fromarray(np.hstack([rgba(lo,ed),rgba(np.full_like(lo,255),sky)])).save(OUT+'title_sky.webp',quality=92,method=6,exact=True)
+cv2.imwrite('/tmp/mask.png',np.vstack([lo,np.repeat(sky[:,:,None]*255,3,2)]))

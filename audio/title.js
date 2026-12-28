@@ -14,13 +14,26 @@ window.TITLE=(()=>{const S={},R=Math.random,cl=(v,a,b)=>Math.min(b,Math.max(a,v)
       const fx=W.x*(W.x<0?1.7:5),fy=W.y*2.4;g.save();g.translate(X+51+fx,Y+51+fy);g.scale(1-.10*Math.abs(W.x),1);g.translate(-X-51,-Y-51);D(2);const o=1-Math.sin(Math.min(1,W.b)*Math.PI);
       for(const q of[[46,54.2,3.5],[54,48.2,3.7]]){const x=X+q[0]+fx*.55,y=Y+q[1]+fy*.6;g.save();g.translate(x,y);g.scale(1,Math.max(.12,o));let a=g.createRadialGradient(0,0,0,0,0,q[2]*1.25);a.addColorStop(0,'rgba(255,255,255,1)');a.addColorStop(.62,'rgba(250,250,255,.97)');a.addColorStop(1,'rgba(214,214,232,0)');g.fillStyle=a;g.fillRect(-6,-6,12,12);g.globalCompositeOperation='lighter';a=g.createRadialGradient(0,0,0,0,0,11);a.addColorStop(0,'rgba(200,205,235,.26)');a.addColorStop(1,'rgba(200,205,235,0)');g.fillStyle=a;g.fillRect(-11,-11,22,22);g.restore();}
       g.restore();g.restore();}D(3);}
+  /* ---- the aurora of the video goes on: two curtains of light that drift, fold and flare, seen only where the sky shows between letters, vines and trees (title_sky.webp) */
+  const SK=img('title_sky.webp'),AW=280,AH=90;let ac=null,ag=null,oc=null,og=null,ST=null;
+  const strip=(top,mid,low)=>{const k=document.createElement('canvas');k.width=2;k.height=128;const q=k.getContext('2d'),l=q.createLinearGradient(0,0,0,128),c=(v,a)=>'rgba('+v+','+a+')';l.addColorStop(0,c(top,0));l.addColorStop(.22,c(top,.34));l.addColorStop(.52,c(mid,.62));l.addColorStop(.80,c(low,1));l.addColorStop(.90,c(low,.62));l.addColorStop(1,c(low,0));q.fillStyle=l;q.fillRect(0,0,2,128);return k;};
+  /* smooth noise */
+  const H=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v);},N1=x=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return H(i)*(1-u)+H(i+1)*u;};
+  function aurora(t){if(!ok(SK))return;if(!ac){const mk=(w,h)=>{const k=document.createElement('canvas');k.width=w;k.height=h;return k;};ac=mk(AW,AH);ag=ac.getContext('2d');oc=mk(560,180);og=oc.getContext('2d');ST=[strip('126,70,190','78,186,104','122,228,104'),strip('150,70,196','160,84,204','104,190,116')];}
+    g.drawImage(SK,0,0,560,180,480,0,560,180);ag.globalCompositeOperation='source-over';ag.clearRect(0,0,AW,AH);ag.globalCompositeOperation='lighter';
+    /* it starts as the last violet curtain of the video, then the green comes back; now and then it flares */
+    const wake=ss(.5,9,t),flare=.62+.38*N1(t*.09+7)+.55*Math.pow(N1(t*.055+31),3);
+    for(let L=0;L<2;L++){const T=t*(L?.8:1)+L*40,mid=(L?152:128)+(L?46:62)*(N1(T*.035+3.3)*2-1)*wake,wid=(L?58:88)*(.75+.5*N1(T*.05+9));for(let x=0;x<AW;x+=2){const e=1-Math.abs(x-mid)/wid;if(e<=0)continue;
+        const fold=x*.021+1.5*Math.sin(x*.017+T*.21)+T*.075,ray=.30+.70*Math.pow(N1(fold*7+T*.16),1.5),fine=.72+.28*N1(x*.2-T*.6),v=ss(0,.55,e)*ray*fine*flare*(L?.62:.78*wake);if(v<.012)continue;
+        const base=44+13*Math.sin(x*.026+T*.24)+7*Math.sin(x*.061-T*.37)+(L?14:4),len=66+34*N1(fold*4+T*.11+5);ag.globalAlpha=Math.min(1,v);ag.drawImage(ST[L],0,0,2,128,x,base-len,2,len*1.12);}}
+    og.globalCompositeOperation='source-over';og.globalAlpha=1;og.clearRect(0,0,560,180);og.imageSmoothingEnabled=true;og.drawImage(ac,0,0,560,180);og.globalCompositeOperation='destination-in';og.drawImage(SK,560,0,560,180,0,0,560,180);
+    g.globalCompositeOperation='lighter';g.globalAlpha=.8;g.drawImage(oc,480,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';}
   /* ---- small life */
   const LV=[];const leaf=(any)=>({x:250+R()*1000,y:any?R()*560:-12,v:15+R()*13,s:3.4+R()*3.4,p:R()*6.3,w:.5+R()*.7,q:R()*6.3,a:R()<.7?[126,158,66]:[186,176,84]}),EY=[[566,372,2.1],[212,352,2.4],[1012,300,0],[1226,392,2.2],[398,404,1.9],[770,386,1.7]].filter(e=>e[2]).map(e=>({x:e[0],y:e[1],s:e[2],k:0,t:0,n:4+R()*14,l:0}));
   const SP=[];
   function frame(now){if(!on)return;requestAnimationFrame(frame);if(now-last<30||document.hidden)return;const dt=Math.min(.1,(now-last)/1000);last=now;const t=(now-t0)/1000;act=Math.max(0,act-dt*.12);calmT+=(calm-calmT)*(1-Math.exp(-2*dt));if(!ok(BG))return;g.globalCompositeOperation='source-over';g.globalAlpha=1;g.drawImage(BG,0,0,1446,720);
     const fk=.5+.22*Math.sin(t*9.1)+.16*Math.sin(t*13.7+1)+.12*Math.sin(t*23.3+2);
-    /* aurora: slow curtains behind the title, kept to the open sky */
-    g.save();g.beginPath();g.moveTo(612,0);g.lineTo(900,0);g.lineTo(866,58);g.lineTo(820,96);g.lineTo(700,96);g.lineTo(640,64);g.closePath();g.clip();g.globalCompositeOperation='lighter';for(let i=0;i<4;i++){const x=762+62*Math.sin(t*(.07+.021*i)+i*1.9),w=26+14*Math.sin(t*.11+i*2.3),a=(.10+.09*Math.sin(t*.23+i*1.7))*ss(0,4,t),q=g.createLinearGradient(x-w,0,x+w,0),c=i%2?'70,190,130':'122,74,190';q.addColorStop(0,'rgba('+c+',0)');q.addColorStop(.5,'rgba('+c+','+Math.max(0,a).toFixed(3)+')');q.addColorStop(1,'rgba('+c+',0)');g.fillStyle=q;g.fillRect(x-w,0,w*2,66);const v=g.createLinearGradient(0,66,0,96);v.addColorStop(0,'rgba('+c+','+Math.max(0,a*.45).toFixed(3)+')');v.addColorStop(1,'rgba('+c+',0)');g.fillStyle=v;g.fillRect(x-w*.6,66,w*1.2,30);}g.restore();
+    aurora(t);
     /* lamps breathe a little */
     g.globalCompositeOperation='lighter';for(const q of[[438,318,34,.10],[1158,334,30,.12],[923,304,34,.05],[1070,374,46,.06],[897,376,30,.05]]){const a=q[3]*(.6+.4*Math.sin(t*(1.3+q[0]%7*.21)+q[0])*Math.sin(t*3.1+q[1])),r=g.createRadialGradient(q[0],q[1],0,q[0],q[1],q[2]);r.addColorStop(0,'rgba(255,176,84,'+Math.max(0,a).toFixed(3)+')');r.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=r;g.fillRect(q[0]-q[2],q[1]-q[2],q[2]*2,q[2]*2);}
     g.globalCompositeOperation='source-over';if(ok(FI)){const n=Math.floor(t*24)%54;g.drawImage(FI,n%9*180,(n/9|0)*248,180,248,632,318,180,248);}
