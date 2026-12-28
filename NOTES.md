@@ -1053,3 +1053,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - tools/intro/letters.py (Blender, Fraunces font, OFL): 'Paper Trails' with a vine and 'Studios'. tools/intro/title.py: scene without letters (title_plate.jpg), Riftwood cut out (title_logo.webp), open sky (title_sky.webp), the video with "Studios" (1.5 to 2.9 s) and its sound sinking from 5.9 s (10 s long now). Order: prep.py, letters.py, title.py, all with the old intro.mp4 (blob 416789f2).
 - title.js `title(t)`: Riftwood Studios fades at 2 s of the living scene, Paper Trails wipes in; ?menu shows Paper Trails at once (`TITLE.named`). Music: fire and night air first, notes 1.7 s later.
 - intro_end.jpg (the game's loading picture) carries Paper Trails.
+
+## Dec 27 l: dev = the players' game; gun table
+- `intro.html`: the Dev button asks for the password right on the title page (`DV`; same hash as `DEV_HASH`, tools/set_dev_password.py changes both), no loading before or after. Start always opens the game with `&autostart` (BOOT/WARMUP), also for dev. Dev on takes `?play` out of the address for that visit.
+- Dev no longer brings back saved sliders: `DEVKEEP` ("Keep my changes" in the Visual Lab panel, off) for light, grass, low fog; `DEVEASY` ("Never hungry or cold", off) for hunger and fainting. Preset and map number live in sessionStorage. Saved grass and low fog also leaked into the owner's normal game before.
+- Trees' wind is set before the "grass off" exit in GR.tick (grass off used to stop all trees).
+- Gun table: at camp (was: near the saved position), 2.4 m from the island model and map post (`GUN.table`, `PMAP.at`), checked both ways.
+- Test: DEV with bad saved settings (grass off, seed 9, exposure .5) = same picture, seed, table as `?play`.

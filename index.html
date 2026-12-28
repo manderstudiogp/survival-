@@ -727,6 +727,8 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 const DEV_HASH='e5cd8e2b6e874b975932eee9cd3d00c5349bb3c88827c19d5e91b1d2f0f086ed';
 let DEV=false;try{DEV=localStorage.getItem('plw-dev')===DEV_HASH;}catch(e){}if(/[?&]play\b/.test(location.search))DEV=false;   /* Dec 18: ?play = exactly what a new player sees, even on a dev browser */
 if(DEV)document.body.classList.add('dev');
+/* Dec 27 l: dev shows the players' game. What the Visual Lab's sliders saved (light, grass, low fog) only comes back when "Keep my changes" is on there; preset and map number last for the visit; hunger and fainting are normal unless "Never hungry or cold" is on */
+const devOpt=k=>{try{return DEV&&localStorage.getItem('plw-dev-'+k)==='1';}catch(e){return false;}},DEVKEEP=devOpt('keep'),DEVEASY=devOpt('easy');
 /* the address: "#hollow" (dev picks a map), "#pn-k3m9qa" (invite, main map) or "#hollow.pn-k3m9qa" (invite to the host's map) */
 const HASHP=(()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase(),m=h.match(/^(?:([a-z]+)[.~])?([a-z]{2}-[a-z0-9]{6})$/);return m?{map:m[1]||'meadow',code:m[2]}:{map:h,code:''};})();
 /* ---------- Look Lab (#lab, dev only): a small showcase on the Ocean bench for trying whole new looks.
@@ -753,7 +755,7 @@ const STYLE_PRESETS={
     tint:0xF3D2BC,posterize:14}   /* Dec 18: 7 colour steps banded gradients into blocks; 14 keeps the faceted look but smooth light */
 };
 const STYLE_DEFAULT='autumn';   /* the game's look. 'current' = the look before Autumn Facets (one-line switch back) */
-let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}else if(DEV){try{const k=localStorage.getItem('plw-dev-style');if(k&&STYLE_PRESETS[k])STYLE_KEY=k;}catch(e){}}   /* DEV: the Visual Lab's preset */
+let STYLE_KEY=STYLE_DEFAULT;if(LAB){const hk=HASHP.map.slice(4);if(hk&&STYLE_PRESETS[hk])STYLE_KEY=hk;else{try{STYLE_KEY=localStorage.getItem('plw-lab-style')||STYLE_DEFAULT;}catch(e){}}if(!STYLE_PRESETS[STYLE_KEY])STYLE_KEY=STYLE_DEFAULT;}else if(DEV){try{const k=sessionStorage.getItem('plw-dev-style');if(k&&STYLE_PRESETS[k])STYLE_KEY=k;}catch(e){}}   /* DEV: the Visual Lab's preset */
 const STYLE=STYLE_PRESETS[STYLE_KEY];
 const P0=Object.assign({},P);   /* today's palette: the sky/fog colours keep using it */
 if(STYLE.P)Object.assign(P,STYLE.P);
@@ -783,7 +785,7 @@ const WXK=ALP&&!/[?&]wk=1/.test(location.search)?2:1;
    lighthouse with its light) in place of the wall of peaks at the edge. ?nocoast: the old ring of peaks */
 const ALPC=ALP&&!/[?&]nocoast/.test(location.search);
 /* its layout comes from a seed (the Visual Lab's "New map" button rolls a new one): every noise the world build reads is shifted by it */
-let ALPSEED=7;if(ALP){try{ALPSEED=+localStorage.getItem('plw-alp-seed')||7;}catch(e){}}const ALPO=[(ALPSEED*137.13)%911,(ALPSEED*71.37)%733];
+let ALPSEED=7;if(ALP){try{ALPSEED=+(DEV||LAB?sessionStorage.getItem('plw-alp-seed'):0)||7;}catch(e){}}const ALPO=[(ALPSEED*137.13)%911,(ALPSEED*71.37)%733];
 const LIM=MAP==='ocean'?29:18, RHW=2.1, CYCLE=480;   /* Dec 17: days twice as long (was 240 s) */
 const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1];const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1e-9),0,1);return hyp(x-a[0]-t*dx,z-a[1]-t*dz);};
 const noise=(x,z)=>Math.sin(x*0.31+1.3)*Math.cos(z*0.27)+0.5*Math.sin((x-z)*0.19+2);
@@ -1803,7 +1805,7 @@ const PRESETS={
   'Original':{exposure:1,contrast:1,saturation:1,split:0,vignette:0.25,grain:0,bloom:0,fogDensity:0.015,fogStart:8,mist:0,mistNoise:0,fogBright:1,glow:0,sun:1,sunHeight:1,ambient:1,shadowSoft:1,fire:1,flash:1,head:1,tilt:0,autoExp:0}};
 const L=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('plw-light-v3')||localStorage.getItem('plw-light-v2')||'null');const fresh=!localStorage.getItem('plw-light-v3');
-  if(sv)for(const k in DEF)if(typeof sv[k]==='number'&&!(fresh&&CAMK.includes(k))&&(DEV||CAMK.includes(k)))L[k]=sv[k];}catch(err){}
+  if(sv)for(const k in DEF)if(typeof sv[k]==='number'&&!(fresh&&CAMK.includes(k))&&(DEVKEEP||CAMK.includes(k)))L[k]=sv[k];}catch(err){}
 try{if(!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-lens2')){Object.assign(L,{tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,split:0.45,vignette:0.42});localStorage.setItem('plw-lens2','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-zoom80')){L.camDist=37;localStorage.setItem('plw-zoom80','1');}}catch(err){L.camDist=37;}
@@ -8432,10 +8434,10 @@ window.GUN=(()=>{
     h+='<p class="pnote">Quick slots: '+[1,2,3].map(i=>i+' '+(st['gs'+i]?LOOT.nice(st['gs'+i]):'–')).join(' · ')+'</p>';return h;}
   function setSlot(i,n){for(const s of[1,2,3])if(st['gs'+s]===n)st['gs'+s]='';st['gs'+i]=n;G.barS='';paint();}
   /* Look Lab (coastal map) and the main WORLD maps (meadow/alpine; taken once, saved in PROPS.taken): a table near the start with a scoped rifle, a hunting rifle, a pistol and a box of ammo, for testing */
-  function labTable(){kitGet('cabinkit',(A,M)=>{G.A=A;G.M=M;const mat=kitMatOf('cabinkit',M),x0=player.x,z0=player.z;let sx=null,sz=0;
-    for(let r=2.6;r<8&&sx===null;r+=0.4)for(let k=0;k<16;k++){const a=k/16*6.283+0.4,x=x0+Math.sin(a)*r,z=z0+Math.cos(a)*r;if(waterAt(x,z)!==null&&waterAt(x,z)!==undefined)continue;
+  function labTable(){kitGet('cabinkit',(A,M)=>{G.A=A;G.M=M;const mat=kitMatOf('cabinkit',M),x0=ALP?-3.33:player.x,z0=ALP?-.5:player.z,PA=()=>((window.PMAP&&PMAP.at)||[]).filter(Boolean);let sx=null,sz=0;   /* Dec 27 l: at camp, not where you were standing when the game was saved */
+    for(let r=2.6;r<8&&sx===null;r+=0.4)for(let k=0;k<16;k++){const a=k/16*6.283+0.4,x=x0+Math.sin(a)*r,z=z0+Math.cos(a)*r;if(waterAt(x,z)!==null&&waterAt(x,z)!==undefined)continue;if(PA().some(p=>hyp(p[0]-x,p[1]-z)<2.4))continue;
       const h0=heightAt(x,z,'rim');let ok=!blocked(x,z,0.9,'rim');for(const[dx,dz]of[[0.8,0.5],[-0.8,0.5],[0.8,-0.5],[-0.8,-0.5]])if(Math.abs(heightAt(x+dx,z+dz,'rim')-h0)>0.22)ok=false;if(ok){sx=x;sz=z;break;}}
-    if(sx===null)return;const rot=Math.atan2(x0-sx,z0-sz),gy=heightAt(sx,sz,'rim');
+    if(sx===null)return;G.table=[sx,sz];const rot=Math.atan2(x0-sx,z0-sz),gy=heightAt(sx,sz,'rim');
     const t=kitLod(A,'table_lantern',mat,28);t.position.set(sx,gy-0.03,sz);t.rotation.y=rot;scene.add(t);t.updateMatrixWorld(true);colliders.push({x:sx,z:sz,r:0.72});
     const ray=new THREE.Raycaster(),down=V(0,-1,0),c=Math.cos(rot),s_=Math.sin(rot);
     [['rifle_scoped',-0.05,-0.22,0],['rifle',0.05,0.16,0],['pistol_a',0.52,0.32,0.4],['ammo_box',-0.5,0.3,0.2]].forEach(([nm,u,v,ph],i)=>{if(!A[nm])return;
@@ -8443,7 +8445,7 @@ window.GUN=(()=>{
       const id=(LAB?'lab:':'gt:')+i,tk=!LAB&&PROPS.taken.has(id);const o=kitLod(A,nm,mat,18);o.position.set(x,y,z);o.rotation.y=rot+ph;o.visible=!tk;scene.add(o);const sp={id,nm,x,z,y,o,taken:tk};
       inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;if(!LAB)PROPS.taken.add(sp.id);}}});});
     console.log('Gun table at '+sx.toFixed(1)+', '+sz.toFixed(1));});}
-  return {SPEC,get aimK(){return G.aimK;},get shotT(){return G.shotT;},get sx(){return G.sx;},get sz(){return G.sz;},get fovNow(){return G.fovNow;},get drawn(){return G.drawn;},get cur(){return G.cur;},get scoped(){return SCOPED();},zoomBy,
+  return {SPEC,get table(){return G.table;},get aimK(){return G.aimK;},get shotT(){return G.shotT;},get sx(){return G.sx;},get sz(){return G.sz;},get fovNow(){return G.fovNow;},get drawn(){return G.drawn;},get cur(){return G.cur;},get scoped(){return SCOPED();},zoomBy,
     S:G,ik,puff,hitWolf,killWolf,CORPSES,got,draw,holster,toggle,reload,fire,useFire:()=>G.useFire(),pre,post,cam,fov,look,eat,html,setSlot,obj,march};
 })();
 /* ---------- DRONE (Dec 16 e): a Mavic-style quadcopter, after the "Alpenglow" prototype. You start with the kit (drone, controller, landing
@@ -8902,7 +8904,7 @@ function rest(){
   else fadeSeq('You stretch out for a short nap…',()=>{if(!netGuest())st.t+=0.05;st.energy=Math.min(100,st.energy+35);st.hunger=Math.max(0,st.hunger-4);},'Refreshed. Back to the trail.');
 }
 function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0;});wolves.forEach((w,i)=>{if(w.role)return;w.state='roam';w.x=DEN.x+i-1;w.z=DEN.z;});pack.cd=12;}
-function ko(cause){if(LAB||(ALP&&DEV))return;   /* the Look Lab (and dev on the mountain map): the hiker never faints. Players on the main map can */
+function ko(cause){if(LAB||DEVEASY)return;   /* the Look Lab (and dev on the mountain map): the hiker never faints. Players on the main map can */
   netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
   const inVan=!!(car&&car.occupied),home=!inVan&&typeof SPWN!=='undefined'&&SPWN?spawnSpot(SPWN[0],SPWN[1]):null;
@@ -10476,7 +10478,7 @@ syncLP();markPreset(Object.keys(DEF).every(k=>CAMK.includes(k)||L[k]===DEF[k])?'
 const MAPKEY=ALP?'alpine':MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAPBTN=LAB?'lab':MAPKEY;document.querySelectorAll('.maps button').forEach(b=>{b.classList.toggle('on',b.dataset.map===MAPBTN);
   b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
-var titleT=0;const TITLEBG=!DEV&&!LAB;
+var titleT=0;const TITLEBG=!LAB;
 if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>BOOT.RS(()=>{const go=()=>{try{$('startBtn').click();}catch(e){}};if(!ALP||LAB||/[?&]nohold/.test(location.search)){go();return;}
   const b=document.createElement('div');b.id='ldBar';b.style.cssText='position:fixed;left:50%;bottom:7vh;width:min(320px,60vw);height:5px;margin-left:calc(max(-160px,-30vw));border-radius:4px;background:rgba(232,238,236,.18);z-index:100000;overflow:hidden';const f=document.createElement('i');f.style.cssText='display:block;height:100%;width:4%;border-radius:4px;background:#DB9F44;transition:width .35s';b.appendChild(f);document.body.appendChild(b);
   const iv=setInterval(()=>{f.style.width=Math.round(4+(BOOT.on||BOOT.why?34*LOADQ.frac()+46*BOOT.frac()+14*WARMUP.k:92*LOADQ.frac()))+'%';},200);
@@ -10485,7 +10487,7 @@ if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>BOOT.RS((
 /* Dec 27 j: WARMUP. Before you see a place: its grass and litter at once instead of three patches at a time, and one look in every direction so shaders and pictures are on the graphics chip already */
 const WARMUP={k:0,run(cb){const c=new THREE.PerspectiveCamera(75,1.4,.1,camera.far),D=6;let n=0;const t=performance.now();this.k=0;BOOT.flood=1;const w=()=>{n++;this.k=Math.min(1,n/(D+4));if(performance.now()-t<9000&&n<D+4){if(n>2&&n<=2+D){try{const a=(n-3)/D*Math.PI*2,y=player.y+2.2;c.position.set(player.x,y,player.z);c.lookAt(player.x+Math.sin(a)*10,y-.6,player.z+Math.cos(a)*10);c.updateMatrixWorld(true);const rt0=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(scene,c);renderer.setRenderTarget(rt0);}catch(e){console.warn('warmup',e);}}requestAnimationFrame(w);return;}BOOT.flood=0;cb&&cb();};requestAnimationFrame(w);}};
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
-  toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
+  toast(ALP?'The mountains. Find wood, build a fire, survive.':OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 /* Dec 21 i: help used to bring the title screen back, whose card is hidden when the game was started from intro.html: Esc left you on the loading
    text for good. Esc now opens the pause menu, help its guide page; the title screen never returns once the game runs. */
 function openHelp(){if(st.started)PAUSE.open('guide');}
@@ -12354,7 +12356,7 @@ if(ALP&&!NEWFALL&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/
    before and after a storm and at dawn / dusk. Tunable in the Low fog test panel (Look Lab / dev). ?nolowfog: off ---------- */
 const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORLD_!=='undefined'&&WORLD_))return null;
   const D={on:1,dens:0.6,size:1,dist:110,time:0.6,weather:0.35,thick:2.6,patches:isTouch?60:95};const P=Object.assign({},D);
-  try{Object.assign(P,JSON.parse(localStorage.getItem('plw-lowfog1')||'{}'));}catch(e){}const save=()=>{try{localStorage.setItem('plw-lowfog1',JSON.stringify(P));}catch(e){}};
+  if(LAB||DEVKEEP)try{Object.assign(P,JSON.parse(localStorage.getItem('plw-lowfog1')||'{}'));}catch(e){}const save=()=>{try{localStorage.setItem('plw-lowfog1',JSON.stringify(P));}catch(e){}};
   const W_=WORLD_,WSz=W_.WS||100,rnd=(()=>{let s=1234567;return()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296;})();
   let pts=null,u=null;const OLD=/[?&]oldfog/.test(location.search);   /* Dec 20 l: fluffy cloud-bank puffs (models/fog_puffs.png, tools/cloud_atlas.py); ?oldfog: the soft round dots */
   const PUFF=new THREE.TextureLoader().load('models/fog_puffs.png');PUFF.encoding=THREE.LinearEncoding;
@@ -12570,7 +12572,7 @@ lsT+=dt*LS.speed*(1+Gw*.6);for(const F of STORM){F.on=lsK*LV>0.004;if(!F.on)cont
    burying under deep snow. Fewer blades and a shorter reach on touch devices and with Lighter graphics. ---------- */
 const grDef=()=>({on:true,dens:1,edge:0.71,rnd:0.85,len:0.53,wid:0.32,dry:0.16,bright:0.37,trans:0.92,sway:0.73,bend:0.79,
   bg:'#7d8048',tg:'#c9c27a',bd:'#'+new THREE.Color(P.fern).getHexString(),td:'#'+new THREE.Color(P.sage).getHexString()}),GS=grDef();
-try{Object.assign(GS,JSON.parse(localStorage.getItem('plw-lab-grass1')||'{}'));}catch(e){}   /* the Look Lab's grass settings, per device, in every map */
+if(LAB||DEVKEEP)try{Object.assign(GS,JSON.parse(localStorage.getItem('plw-lab-grass1')||'{}'));}catch(e){}   /* the Look Lab's grass settings, per device, in every map */
 const BAREB=/[?&]barebanks/.test(location.search);
 const grSave=()=>{try{localStorage.setItem('plw-lab-grass1',JSON.stringify(GS));}catch(e){}};
 const GR=(()=>{
@@ -12714,6 +12716,8 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
   const tick=dt=>{u.uT.value+=dt;
     /* life: once snow has settled the grass dies back (about a minute); after the thaw it greens up again over about half a day */
     {const sn=st.snow||0;if(sn>0.3)life=Math.max(0,life-dt/60);else if(sn<0.25)life=Math.min(1,life+dt/(CYCLE*0.5));if(window.LAB_NOSNOW)life=1;u.uLife.value=life;}
+    /* the trees' wind comes first: with the grass off they used to stand still */
+    {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2+(window.GALE?GALE.g*2.2:0))*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
     if(!GS.on){if(cells.size)clear();return;}if(!geo)geo=mkGeo();
     const Rr=Math.max(low?(isTouch&&LITE?15:18):30,NEARP.dr?26:0);u.uR.value=Rr;u.uCam.value.set(NEARP.x,NEARP.y,NEARP.z);
     /* cells: build the nearest missing ones (a few per frame), thin the far ones, drop the ones out of reach */
@@ -12725,7 +12729,6 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
       want.sort((a,b)=>a[0]-b[0]);want.slice(0,cells.size&&!BOOT.flood?(NEARP.dr?8:3):400).forEach(([d,i,j,key])=>cells.set(key,build(i,j)));}
     /* wind: the leaf storm's wind and direction, stronger in a storm */
     const yw=(LS.dir*360+camCur.y)*Math.PI/180;u.uWind.value.set(Math.cos(yw),-Math.sin(yw),GS.sway*(0.06+LS.wind*0.45)*(1+lsK*1.2+(window.GALE?GALE.g*2.4:0)));
-    {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2+(window.GALE?GALE.g*2.2:0))*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
     /* things that push the grass aside: hiker, van, animals, wolves, bears, Watchers (the 8 nearest) */
     /* Dec 22 c: [x, z, reach, strength]: just enough to brush past legs; what gets stepped on is TRAIL's job */
     const P_=[[player.x,player.z,0.85,0.75+0.35*Math.min(1,(player.spd||0)/3)]];if(car)P_.push([car.x,car.z,1.7,car.occupied?1:0.6]);
@@ -13874,7 +13877,7 @@ const PMAP=(()=>{const S={ready:false,L:[],n:0};if(!ALP||!WORLD_||!TRN.ok||/[?&]
     return best?hung(b,i,best[1],best[2],best[3]):false;}
   function build(){S.L=DEF();const id=k=>S.L.findIndex(m=>m[0]===k);
     /* the camp: free, level ground near the fire pit */
-    const F0=[-1,-2],free=(x,z,r)=>{if(waterAt(x,z)!==null||W.roadD(x,z)<2.4+r||TRN.d(x,z)<.6+r)return false;for(let a=0;a<6;a++){const X=x+Math.cos(a*1.047)*r,Z=z+Math.sin(a*1.047)*r;if(blocked(X,Z,.35,'rim')||waterAt(X,Z)!==null||Math.abs(G0(X,Z)-G0(x,z))>.22)return false;}return !inter.some(q=>q.lv==='rim'&&hyp(q.x-x,q.z-z)<r+.55);},spot=(r,o)=>{for(let d=3.6;d<13;d+=.45)for(let k=0;k<26;k++){const a=2.2+(k%2?-1:1)*Math.ceil(k/2)*.242,x=F0[0]+Math.cos(a)*d,z=F0[1]+Math.sin(a)*d;if((!o||hyp(x-o[0],z-o[1])>2.4)&&free(x,z,r))return[x,z];}return null;};
+    const F0=[-1,-2],free=(x,z,r)=>{const gt=window.GUN&&GUN.table;if(gt&&hyp(gt[0]-x,gt[1]-z)<r+1.15)return false;if(waterAt(x,z)!==null||W.roadD(x,z)<2.4+r||TRN.d(x,z)<.6+r)return false;for(let a=0;a<6;a++){const X=x+Math.cos(a*1.047)*r,Z=z+Math.sin(a*1.047)*r;if(blocked(X,Z,.35,'rim')||waterAt(X,Z)!==null||Math.abs(G0(X,Z)-G0(x,z))>.22)return false;}return !inter.some(q=>q.lv==='rim'&&hyp(q.x-x,q.z-z)<r+.55);},spot=(r,o)=>{for(let d=3.6;d<13;d+=.45)for(let k=0;k<26;k++){const a=2.2+(k%2?-1:1)*Math.ceil(k/2)*.242,x=F0[0]+Math.cos(a)*d,z=F0[1]+Math.sin(a)*d;if((!o||hyp(x-o[0],z-o[1])>2.4)&&free(x,z,r))return[x,z];}return null;};
     const T=spot(1.25);if(T){relief(T[0],T[1],.18);inter.push({x:T[0],z:T[1],lv:'rim',r:2.1,on:()=>!INT.on&&!player.climb&&!(car&&car.occupied),label:()=>'Look at the island model',can:()=>true,act:()=>S.island()});}
     const Q=spot(.7,T);if(Q)post(Q[0],Q[1],Math.atan2(F0[0]-Q[0],F0[1]-Q[1]),id('village'));S.at=[T,Q];
     const J=HANG.slice();(function step(){const q=J.shift();if(!q){S.ready=true;S.shelf();return;}try{const b=(W.BLD||[]).filter(b=>b.k===q[1]).sort((a,b)=>hyp(a.x-q[2],a.z-q[3])-hyp(b.x-q[2],b.z-q[3]))[0];if(!b||hyp(b.x-q[2],b.z-q[3])>6||!hang(b,id(q[0])))(S.miss=S.miss||[]).push(q[0]+':'+q[1]);}catch(e){S.err=String(e.stack||e);}setTimeout(step,60);})();}
@@ -14381,7 +14384,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   const setTime=v=>{st.t=v;setFreeze(true);};
   const setGlow=on=>{NG.dev.sky=on?1:0;NG.dev.aur=on?1:0;NG.dev.glow=on?1:0;};
   /* 7. presets: picking one reloads the page (palette colours are baked into the meshes when the map is built) */
-  const goStyle=k=>{try{localStorage.setItem(SHOW?'plw-lab-style':'plw-dev-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}
+  const goStyle=k=>{try{if(SHOW)localStorage.setItem('plw-lab-style',k);else sessionStorage.setItem('plw-dev-style',k);if(k!=='current')localStorage.setItem('plw-lab-b',k);}catch(e){}
     if(SHOW)location.hash='lab-'+k;else if(typeof MAPKEY!=='undefined'&&MAPKEY!=='meadow')location.hash=MAPKEY;location.reload();};   /* the game reloads on the same map */
   let shotReq=false;
   labPost=()=>{if(!shotReq)return;shotReq=false;try{const url=renderer.domElement.toDataURL('image/png'),nm='look-lab-'+STYLE_KEY+'-'+Date.now()+'.png';
@@ -14391,7 +14394,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
       ov.innerHTML='<img style="max-width:92vw;max-height:78vh;border-radius:6px"><div>Right-click or long-press the picture to save it.</div><button class="mini">Close</button>';ov.querySelector('button').onclick=()=>ov.remove();document.body.appendChild(ov);}
     ov.querySelector('img').src=url;}catch(e){toast('Screenshot failed',2);}};
   {const r0=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{if(sc===scene)pin();r0(sc,cam);};}
-  if(ALP&&!SHOW)labTick=dt=>{st.hunger=100;st.warmth=100;st.energy=100;};   /* the mountain lab map: nothing runs down */
+  if(DEVEASY&&!SHOW)labTick=dt=>{st.hunger=100;st.warmth=100;st.energy=100;};   /* the mountain lab map: nothing runs down */
   if(SHOW)labTick=dt=>{pin();st.fuel=1;st.hunger=100;st.warmth=100;st.energy=100;   /* fire never runs out; never hungry, cold or tired *//* only a safety net now: it used to send you back to the middle once you were 40 m out, which caught you exploring the lighthouse */
     if(INT.on)return;if(!isFinite(player.x)||!isFinite(player.z)||hyp(player.x-C0.x,player.z-C0.z)>400||(player.y!==undefined&&player.y<-40))putPlayer();};
   /* the panel */
@@ -14419,6 +14422,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
     <h5>Map</h5><div class="r" id="labM"></div>
     <h5>Look preset</h5><div class="r"><select id="labS">${keys_.map(k=>`<option value="${k}"${k===STYLE_KEY?' selected':''}>${STYLE_PRESETS[k].name||k}</option>`).join('')}</select>
       <button id="labAB" title="Swap between today's look and the new preset">A/B</button></div>
+    ${SHOW?'':`<h5>Same as the players</h5><div class="r"><button id="dvK">Keep my changes: ${DEVKEEP?'On':'Off'}</button><button id="dvE">Never hungry or cold: ${DEVEASY?'On':'Off'}</button><button id="dvR">Back to the players' look</button></div>`}
     <h5>Camera</h5><div class="r" id="labC"></div>
     <h5>Play as character</h5><div class="r" id="labZ"></div><div class="r" style="margin-top:4px"><button id="labRig" title="Planted paws and leg bending (before / after)">Leg rig: On</button><button id="labHRig" title="The hiker's planted-foot walk (before / after)">Hiker rig: On</button></div>
     <h5>Speed</h5><div class="r"><button id="labPerf" title="Times each part of a frame, then turns one feature off at a time">⏱ Profile</button><button id="labAuto">Auto quality: On</button><button id="labPerfCp" hidden>Copy</button></div>
@@ -14429,6 +14433,8 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   $('labX').onclick=()=>{box.hidden=true;open.hidden=false;};open.onclick=()=>{box.hidden=false;open.hidden=true;};
   if(!SHOW){box.hidden=true;open.hidden=false;}   /* the game: starts folded to its button */
   $('labNow').textContent=STYLE.name||STYLE_KEY;
+  if(!SHOW){const go=()=>{try{saveNow();}catch(e){}location.reload();},sw=(id,k,v)=>$(id).onclick=()=>{try{if(v)localStorage.removeItem('plw-dev-'+k);else localStorage.setItem('plw-dev-'+k,'1');}catch(e){}go();};sw('dvK','keep',DEVKEEP);sw('dvE','easy',DEVEASY);
+    $('dvR').onclick=()=>{try{for(const k of['plw-dev-keep','plw-lab-grass1','plw-lowfog1'])localStorage.removeItem(k);for(const k of['plw-dev-style','plw-alp-seed'])sessionStorage.removeItem(k);}catch(e){}go();};}
   const tS=$('labT');tS.value=Math.round(st.t*1000);tS.oninput=()=>setTime(tS.value/1000);
   $('labTB').innerHTML=[['Dawn',0.01],['Day',0.15],['Dusk',0.49],['Night',0.75]].map(([n,v])=>`<button data-v="${v}">${n}</button>`).join('');
   $('labTB').onclick=e=>{const v=e.target.dataset.v;if(v){setTime(+v);tS.value=Math.round(v*1000);}};
@@ -14460,7 +14466,7 @@ if(LAB||DEV){(()=>{const SHOW=LAB,BENCH=LAB&&MAPH==='ocean';   /* BENCH: the Lab
   $('labS').onchange=()=>goStyle($('labS').value);
   {const MS=(SHOW?[]:[['meadow','Oregon Wilds']]).concat([['ocean','Ocean'],['alpine','All Mountain Terrain']]),cur=typeof MAPKEY!=='undefined'?MAPKEY:'';   /* reloads on the picked map */
     $('labM').innerHTML=MS.map(([k,n])=>`<button data-k="${k}"${k===cur?' class="on"':''}>${n}</button>`).join('')+(cur==='alpine'?`<button id="labSeed" title="Roll a new layout for this map">🎲 New map (#${ALPSEED})</button>`:'');
-    if($('labSeed'))$('labSeed').onclick=e=>{e.stopPropagation();try{localStorage.setItem('plw-alp-seed',String(ALPSEED+1));}catch(e_){}location.reload();};
+    if($('labSeed'))$('labSeed').onclick=e=>{e.stopPropagation();try{sessionStorage.setItem('plw-alp-seed',String(ALPSEED+1));}catch(e_){}location.reload();};
     $('labM').onclick=e=>{const k=e.target.dataset.k;if(!k||k===cur)return;if(SHOW){try{localStorage.setItem('plw-lab-map2',k);}catch(e_){}}else location.hash=k==='meadow'?'':k;location.reload();};
     /* a small Map button (top centre), always there, so maps can be changed without the panel or the main menu */
     const mb=document.createElement('button');mb.id='labMapBtn';mb.className='mini';mb.textContent='🗺 Map';

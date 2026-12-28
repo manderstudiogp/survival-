@@ -18,4 +18,9 @@ new, n = re.subn(r"const DEV_HASH='[0-9a-f]{64}';", f"const DEV_HASH='{h}';", sr
 if n != 1:
     sys.exit('DEV_HASH line not found')
 open(path, 'w', encoding='utf-8').write(new)
+intro = os.path.join(os.path.dirname(path), 'intro.html')   # the title page checks it too
+t, m = re.subn(r"const DV=\{H:'[0-9a-f]{64}'", f"const DV={{H:'{h}'", open(intro, encoding='utf-8', newline='').read())
+if m != 1:
+    sys.exit('intro.html: DV line not found')
+open(intro, 'w', encoding='utf-8', newline='').write(t)
 print('Dev password changed.')
