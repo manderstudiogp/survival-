@@ -1078,3 +1078,9 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Coast things are drawn up to 260-300 m and grow in at the edge of their range instead of popping.
 - GLOWADD + tools/blender/glowmask.py -> models/<kit>_glow.webp (ruinkit, oldkit, headkit, handkit, kneekit, footkit): light only in the carved lines. GLOWRUNE draws rows of runes on the walls of the two halls in the shader. ANCIENT: pools of light on the ground, rising specks, halos, light coming out of the cave doors. ?noglow
 - FOUND: snowify() named shaders after the text of onBeforeCompile. All kits share that text, so ruins got the plain wood shader as soon as the number of lights changed, and the blue signs went dark. The key now carries the material's own key too. Any new material hook must set customProgramCacheKey.
+
+## Dec 28 b: undergrowth everywhere
+- tools/blender/wildkit.py -> models/wildkit.glb (no Blender needed; then packglb.py glb): grasses, ferns, ivy, trunk ivy, hanging vines, brambles, branches, logs, stumps, mushrooms (two kinds that shine), flowers, heather, berries, boulders, bent pines, and ten beds (w_patch_*, 2.4 m, many plants grown together; the far shape is built from the light shapes of the same plants).
+- UNDERG (index.html, ?nowild): what grows follows the ground (wood, open, wet, high, snow, rock); kinds stand in drifts; turf is laid on the ground itself (WILD_turf); ivy lies on cliffs; vines hang over edges, cave doors, arches. Own random stream, the rest of the world is unchanged. Makes room for the camp and closed cabins (room()). About 26,000 things on phones, more on computers; drawn to 45-90 m; not in the water mirror.
+- Plants ask solid(), not blocked(): blocked() is also true where the ground is only steep.
+- Test trap: window.CAMX pictures show no undergrowth near the hiker (the game's own camera decides what is near). Use the real camera (go()).
