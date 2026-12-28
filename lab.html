@@ -695,6 +695,20 @@ v.addEventListener('ended',end);v.addEventListener('error',end);setTimeout(()=>{
 <script>
 (function(){
 const $=id=>document.getElementById(id);
+/* Dec 27 j: BOOT. The world used to go on building for a minute after Start: some thirty parts waited on fixed timers (6 to 15 s) and on each other. While the loading picture is up, every timer of the game goes into one list on a
+   clock of its own: as long as models are still being read it runs like a normal clock; when nothing is left to wait for it jumps straight to the next timer. Same order as before, no waiting. The picture stays until all is built
+   (LOADQ.ready -> BOOT.whenDone), at most 45 s. ?noboot: the old way */
+const BOOT=(()=>{const W_=window,RS=W_.setTimeout.bind(W_),RC=W_.clearTimeout.bind(W_),q=[],S={on:/[?&]autostart\b/.test(location.search)&&!/[?&](noboot|nohold)\b/.test(location.search)&&location.hash.indexOf('-')<0,vt:0,n:0,RS,flood:0,log:[]},END=95000,T0=performance.now();
+  let id=1e9,last=performance.now(),dn=[],fin=false,ft=0;if(!S.on){S.whenDone=f=>f();S.frac=()=>1;return S;}
+  W_.setTimeout=(f,d,...a)=>{if(!S.on||typeof f!=='function')return RS(f,d,...a);const e={id:++id,at:S.vt+Math.max(0,+d||0),f,a};let i=q.length;while(i&&q[i-1].at>e.at)i--;q.splice(i,0,e);return e.id;};
+  W_.clearTimeout=x=>{if(x>1e9){const i=q.findIndex(e=>e.id===x);if(i>=0){q.splice(i,1);return;}if(late.has(x)){RC(late.get(x));late.delete(x);}return;}RC(x);};const late=new Map();
+  const mc=new MessageChannel(),again=()=>mc.port2.postMessage(0);
+  /* the parts that must stand before the picture goes */
+  S.need=()=>true;S.busy=()=>false;
+  function end(why){if(fin)return;fin=true;S.on=false;S.why=why;S.ms=Math.round(performance.now()-T0);for(const e of q.splice(0)){const g=e.f,a=e.a;late.set(e.id,RS(()=>{late.delete(e.id);g(...a);},Math.max(0,e.at-S.vt)));}W_.setTimeout=RS;for(const f of dn.splice(0))f();}
+  mc.port1.onmessage=()=>{if(fin)return;const t=performance.now();if(S.go){const b=S.busy();if(b)S.vt+=Math.min(200,t-last);last=t;let k=0;while(q.length&&performance.now()-t<24){if(q[0].at>S.vt){if(b||S.busy())break;S.vt=q[0].at;}const e=q.shift(),t1=performance.now();try{e.f(...e.a);}catch(x){console.error(x);}S.n++;k++;const u=performance.now()-t1;if(u>60)S.log.push([Math.round(S.vt),Math.round(u)]);}
+      if(!S.busy()&&(S.vt>END||(S.vt>12000&&S.need())))return end('done');if(t-S.go>45000)return end('time');if(!k)return RS(again,8);}else last=t;RS(again,0);};
+  S.start=()=>{if(!S.go){S.go=last=performance.now();again();}};S.whenDone=f=>{if(fin)f();else dn.push(f);};S.frac=()=>fin?1:Math.min(1,S.vt/40000);return S;})();window.BOOT=BOOT;
 if(!window.THREE){$('fadeTxt').textContent='Three.js could not load. Check your connection and reload the page.';$('fade').classList.add('on');$('intro').classList.add('hide');return;}
 
 /* ---------- palette ---------- */
@@ -1098,7 +1112,7 @@ if(MAP==='meadow'){
        slope in the gradual patches (one long-beach cove, three grassy slopes, three narrow gullies); seaward a rock shelf at every
        cliff foot and the long sandy beach; then the sea. Ragged bits are set by arc length so they look the same size as on the bench. */
     const SEA=-8.5,CWc=2.8,CZ=31;
-    const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,gau=(a,c,w)=>{const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
+    const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI,gau=(a,c,w)=>{const e=Math.abs(a-c),t=w*7.0712+1e-9;if(e>t&&2*Math.PI-e>t)return 0;const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
     const BEACH=-1.15,HEADS=[[-2.05,9,0.06],[0.95,7,0.05],[2.12,8,0.055],[-0.6,6,0.045],[2.86,6,0.05]],
       DIPS=[[BEACH,-9,0.22],[0.42,-4,0.1],[2.55,-4,0.12],[-2.45,-5,0.1],[1.2,-3,0.05],[-0.35,-3,0.05],[-2.68,-3,0.05],[1.62,-2.5,0.08]];
     const RSQ=a=>{const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));return 94*WXK*Math.pow(c**6+s**6,-1/6);};
@@ -1437,7 +1451,7 @@ if(MAP==='meadow'){
      cove and a walkable rock bench along every cliff foot, then the sea. Heights are baked into a 0.25 m grid. North is -z. */
   const SEA=-8.5,CWc=2.8,CWs=10.5,HEAD=-2.3,COVE=0.78,NESL=-0.75,GULLY=2.75;
   const wA=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
-  const gau=(a,c,w)=>{const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
+  const gau=(a,c,w)=>{const e=Math.abs(a-c),t=w*7.0712+1e-9;if(e>t&&2*Math.PI-e>t)return 0;const d=wA(a-c)/w,q=d*d;return q>50?0:Math.exp(-q);};
   const Rlow=a=>17+1.5*Math.sin(3*a+0.7)+0.85*Math.sin(5*a+2.1)+3.2*gau(a,HEAD,0.22)+1.6*gau(a,1.95,0.2)-1.8*gau(a,COVE,0.42)-1.2*gau(a,-1.55,0.1);
   const rag=a=>0.5*Math.sin(9*a+0.3)+0.3*Math.sin(17*a+1.1)+0.18*Math.sin(29*a+2.6);   /* the ragged bits: only near the shore */
   const Rb=a=>Rlow(a)+rag(a);
@@ -2912,7 +2926,8 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
       dec=NEWF?wr()<(hy>sy_-11?(hy>sy_-8?0:fm2>-0.4?0.07:0.3):W_.vn(px/22+5,pz/22-7)>-0.15?0.82:0.25)
         :ALP?wr()<(hy<sy_-11?(au?0.7:0.35):0.06):au?wr()<0.75:wr()<0.18,v=dec?VAR[PINES.length+((wr()*DECID.length)|0)]:VAR[(wr()*PINES.length)|0];
     const s=wrr(0.75,1.2)*(NEWF?(fm2>0.35?1.15:fm2<-0.1?0.85:1):(fm>0.4?1.15:1))*(gf_?0.6:1);const yw_=wr()*6.28,k_=wrr(0.86,1.06);if(!(W_.inBld&&W_.inBld(px,pz,4)))items.push({x:px,z:pz,y:W_.gridH(px,pz),yaw:yw_,s,v,k:k_,H:v.t.H*s});}
-  const cap=(NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1))*(WXK>1?(isTouch?1.8:2.4):1);   /* WXK: keep the forest as dense as the old map (4x land) */while(items.length>cap)items.splice((wr()*items.length)|0,1);
+  const cap=(NEWF?(isTouch?4500:15000):(isTouch?2300:4600)*(ALP?1.4:1))*(WXK>1?(isTouch?1.8:2.4):1);   /* WXK: keep the forest as dense as the old map (4x land) *//* Dec 27 j: the same trees go as when they were cut out of the list one by one (that took a second): a counting tree finds the k-th one still standing */
+  if(items.length>cap){const n0=items.length,B=new Int32Array(n0+1),gone=new Uint8Array(n0);for(let i=1;i<=n0;i++){B[i]+=1;const j=i+(i&-i);if(j<=n0)B[j]+=B[i];}let top=1;while(top*2<=n0)top*=2;for(let n=n0;n>cap;n--){let k=((wr()*n)|0)+1,p=0;for(let s=top;s;s>>=1)if(p+s<=n0&&B[p+s]<k){p+=s;k-=B[p];}gone[p]=1;for(let i=p+1;i<=n0;i+=i&-i)B[i]--;}let w=0;for(let i=0;i<n0;i++)if(!gone[i])items[w++]=items[i];items.length=w;}
   /* the coast: wind-bent cypress on the exposed brink and top, Sitka spruce and red alder in the shelter of the gradual slopes,
      and a bent tree on the tallest stacks (out of reach, so not solid) */
   if(!ALP||ALPC){const C=W_.C,s0=seed,BW_=[bentGeo(0.3),bentGeo(1.7),bentGeo(2.9)];seed=s0;
@@ -3869,7 +3884,8 @@ function autoSkin(R,tips,V,n,size){
 /* coat clean-up: snapping each face to the paper palette and taking its own light/dark from the texture left fur speckled
    (a dark face here, a pale one there). Stray colour patches of 4 faces or fewer take the colour around them, and each face's
    shade is blended with its neighbours' (two passes), so coats read as soft patches; eyes, noses and markings stay. */
-function furClean(idx,pal,shade,n,nf){const cnt=new Uint32Array(n+1);for(let i=0;i<nf*3;i++)cnt[idx[i]+1]++;for(let v=0;v<n;v++)cnt[v+1]+=cnt[v];
+function furClean(idx,pal,shade,n,nf){if(!/[?&](oldanimals|oldhiker)/.test(location.search))return{pal,sh:shade};   /* Dec 27 j: these coats are only stand-ins now: the kits with real fur replace them during the load */
+  const cnt=new Uint32Array(n+1);for(let i=0;i<nf*3;i++)cnt[idx[i]+1]++;for(let v=0;v<n;v++)cnt[v+1]+=cnt[v];
   const vf=new Uint32Array(nf*3),fill=cnt.slice(0,n);for(let t=0;t<nf;t++)for(let c=0;c<3;c++)vf[fill[idx[t*3+c]]++]=t;
   const nbr=t=>{const o=new Set();for(let c=0;c<3;c++){const v=idx[t*3+c];for(let k=cnt[v];k<cnt[v+1];k++)if(vf[k]!==t)o.add(vf[k]);}return o;};
   const N=[];for(let t=0;t<nf;t++)N.push([...nbr(t)]);
@@ -5525,16 +5541,16 @@ function DEQ(g){const done=new Set();g.scene.traverse(o=>{const G=o.geometry;if(
    LOADQ.ready(cb): N1 is in place (or 30 s have gone by); the loading picture stays until then */
 const LOADQ=(()=>{const N1=new Set('treekit grovekit giantkit plantkit cliffkit campkit hikerkit pathkit buildkit cabinkit bridgekit vehkit yardkit furnkit mosskit papervan leafkit artkit westkit farmkit animalkit floorkit walllamp'.split(' ')),
     OFF=/[?&]noqueue/.test(location.search),A=[[],[]],D=[[],[]],busy=[0,0],left=[0,0];let t0=0,rd=[],fired=false,tm=0,seen=0;
-  const S={all:0,got:0,frac:()=>S.n1?Math.min(1,S.g1/S.n1):0,n1:0,g1:0,log:[]};
-  function next(){for(let p=0;p<2;p++)while(A[p].length&&busy[0]+busy[1]<(p?3:5)&&(p===0||!left[0])){const j=A[p].shift();busy[p]++;j.go(()=>{busy[p]--;next();});}}
+  const S={all:0,got:0,bad:0,frac:()=>S.n1?Math.min(1,S.g1/S.n1):0,n1:0,g1:0,log:[]};
+  function next(){for(let p=0;p<2;p++)while(A[p].length&&busy[0]+busy[1]<(BOOT.on?6:p?3:5)&&(p===0||!left[0])){const j=A[p].shift();busy[p]++;j.go(()=>{busy[p]--;next();});}}
   function pump(){tm=0;const p=D[0].length?0:D[1].length?1:-1;if(p<0){chk();return;}const j=D[p].shift(),t=performance.now();try{j.f();}catch(e){console.warn('build',j.n,e);}S.got++;left[p]--;if(!p)S.g1++;S.log.push([j.n,Math.round(t),Math.round(performance.now()-t)]);next();if(D[0].length+D[1].length)kick(p);chk();}
   const play=()=>typeof st!=='undefined'&&st.playing;
   function kick(p){if(!tm)tm=setTimeout(pump,play()?(p?220:60):0);}
   function chk(){if(fired||!rd.length)return;const now=performance.now();if((S.n1&&!left[0]&&!D[0].length&&now-seen>250)||now-t0>30000){fired=true;for(const f of rd.splice(0))f();}else setTimeout(chk,120);}
   S.ready=f=>{if(!t0)t0=performance.now();if(fired)f();else{rd.push(f);setTimeout(chk,60);}};
   S.add=(n,go,late)=>{if(OFF){go(f=>f(),()=>{});return;}const p=N1.has(n)?0:1;S.all++;left[p]++;if(!p){S.n1++;seen=performance.now();}
-    A[p].push({go:free=>{let fin=false;const done=()=>{if(!fin){fin=true;free();}};go(f=>{D[p].push({n,f});done();kick(p);},()=>{left[p]--;if(!p)S.g1++;done();chk();});}});next();};
-  return S;})();window.LOADQ=LOADQ;
+    A[p].push({go:free=>{let fin=false;const done=()=>{if(!fin){fin=true;free();}};go(f=>{D[p].push({n,f});done();kick(p);},()=>{left[p]--;S.bad++;if(!p)S.g1++;done();chk();});}});next();};
+  return S;})();window.LOADQ=LOADQ;BOOT.busy=()=>LOADQ.all>LOADQ.got+LOADQ.bad;
 function mLoad(n,ok_,pr,err){LOADQ.add(n,(built,bad)=>{const L=new THREE.GLTFLoader(),u=mURL(n),ok=g=>built(()=>ok_(DEQ(g))),no=e=>{bad();if(err)err(e);};L.load(u,ok,pr,e=>{if(u.endsWith('.glb'))L.load('models/'+n+'.json',ok,pr,no);else no(e);});});}
 function hqLoad(name,cb){withGLTF(()=>{try{mLoad(name,async g=>{try{let me=null;g.scene.traverse(o=>{if(o.isMesh&&!me)me=o;});if(!me)return;
     const ex=me.userData||{},glow={},fix=t=>{if(t){t.encoding=THREE.LinearEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;}return t;};
@@ -10462,10 +10478,13 @@ const MAPKEY=ALP?'alpine':MAP==='meadow'&&MAPH==='hollow'?'hollow':MAP;const MAP
   b.addEventListener('click',()=>{if(b.dataset.map===MAPBTN)return;location.hash=b.dataset.map;location.reload();});});
 addEventListener('hashchange',()=>location.reload());
 var titleT=0;const TITLEBG=!DEV&&!LAB;
-if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>setTimeout(()=>{const go=()=>{try{$('startBtn').click();}catch(e){}};if(!ALP||LAB||/[?&]nohold/.test(location.search)){go();return;}
+if(/[?&]autostart\b/.test(location.search))addEventListener('load',()=>BOOT.RS(()=>{const go=()=>{try{$('startBtn').click();}catch(e){}};if(!ALP||LAB||/[?&]nohold/.test(location.search)){go();return;}
   const b=document.createElement('div');b.id='ldBar';b.style.cssText='position:fixed;left:50%;bottom:7vh;width:min(320px,60vw);height:5px;margin-left:calc(max(-160px,-30vw));border-radius:4px;background:rgba(232,238,236,.18);z-index:100000;overflow:hidden';const f=document.createElement('i');f.style.cssText='display:block;height:100%;width:4%;border-radius:4px;background:#DB9F44;transition:width .35s';b.appendChild(f);document.body.appendChild(b);
-  const iv=setInterval(()=>{f.style.width=Math.round(4+92*LOADQ.frac())+'%';},200);
-  LOADQ.ready(()=>{LOADQ.warm=1;let n=0,t=performance.now();const w=()=>{if(++n<7&&performance.now()-t<9000){requestAnimationFrame(w);return;}clearInterval(iv);b.remove();go();};requestAnimationFrame(w);});},150));   /* Dec 19: Start was pressed on the light intro page */
+  const iv=setInterval(()=>{f.style.width=Math.round(4+(BOOT.on||BOOT.why?34*LOADQ.frac()+46*BOOT.frac()+14*WARMUP.k:92*LOADQ.frac()))+'%';},200);
+  BOOT.need=()=>!!(TRAILFX&&(TRAILFX.ready||TRAILFX.err)&&VILL&&(VILL.ready||VILL.err)&&VERGE&&(VERGE.ready||VERGE.err)&&PMAP&&(PMAP.ready||PMAP.err)&&HALLS&&(HALLS.C||HALLS.err)&&CRAG&&(CRAG.ready||CRAG.err)&&BOOT.vt>40000);BOOT.start();
+  LOADQ.ready(()=>BOOT.whenDone(()=>{LOADQ.warm=1;WARMUP.run(()=>{clearInterval(iv);b.remove();go();});}));},150));   /* Dec 19: Start was pressed on the light intro page */
+/* Dec 27 j: WARMUP. Before you see a place: its grass and litter at once instead of three patches at a time, and one look in every direction so shaders and pictures are on the graphics chip already */
+const WARMUP={k:0,run(cb){const c=new THREE.PerspectiveCamera(75,1.4,.1,camera.far),D=6;let n=0;const t=performance.now();this.k=0;BOOT.flood=1;const w=()=>{n++;this.k=Math.min(1,n/(D+4));if(performance.now()-t<9000&&n<D+4){if(n>2&&n<=2+D){try{const a=(n-3)/D*Math.PI*2,y=player.y+2.2;c.position.set(player.x,y,player.z);c.lookAt(player.x+Math.sin(a)*10,y-.6,player.z+Math.cos(a)*10);c.updateMatrixWorld(true);const rt0=renderer.getRenderTarget();renderer.setRenderTarget(rt);renderer.render(scene,c);renderer.setRenderTarget(rt0);}catch(e){console.warn('warmup',e);}}requestAnimationFrame(w);return;}BOOT.flood=0;cb&&cb();};requestAnimationFrame(w);}};
 function start(){$('intro').classList.add('hide');st.playing=true;if(!st.started){st.started=true;
   toast(ALP?(DEV?'Visual Lab · All Mountain Terrain (test map). Open the Visual Lab panel (bottom left) to change the look.':'The mountains. Find wood, build a fire, survive.'):OC?'Ocean Test bench. Trails lead down to the beach and the rock shelf; at any cliff edge or rock face, press E to free climb.':GZ?'Canyon Gorge (test map). Take a ladder down to the plunge pool, free climb any rock wall (E), or try fishing from the rope bridge.':'Gather sticks and berries before dark. Your camp is right here.',4.5);}}
 /* Dec 21 i: help used to bring the title screen back, whose card is hidden when the game was started from intro.html: Esc left you on the loading
@@ -11087,13 +11106,15 @@ $('wmAct').addEventListener('click',e=>{const a=e.target.dataset.a,m=WM.sel;if(!
   wmCard();WM.dirty=1;});
 /* Dec 27 c: dev tools: tap the map, then Spawn here; or pick a place from the list. Puts you on the nearest dry, open ground */
 if(DEV){const o=FOW.over,n=FOW.seen;FOW.over=function(...a){if(!WM.all)return o.apply(this,a);};FOW.seen=function(...a){return WM.all||n.apply(this,a);};const c=document.createElement('style');c.textContent='#wmCard{display:flex;flex-direction:column;z-index:4;max-height:calc(100% - 84px);overflow-y:auto}#wmCard[hidden]{display:none}#wmCard #wmAct{order:1;margin:8px 0;flex-wrap:wrap}#wmCard #wmRows{order:2}';document.head.appendChild(c);}
-function devSpawn(x,z,name){if(!DEV)return false;if(INT.on){setMenu(false);toast('Go back outside first, then spawn.',2.5);return false;}
+function devSpawn(x,z,name){if(!DEV)return false;if(WARMUP.cover)return false;if(INT.on){setMenu(false);toast('Go back outside first, then spawn.',2.5);return false;}
   const old=[player.x,player.y,player.z,player.level];let s=null;player.level='rim';player.y=heightAt(x,z,'rim');
   for(let r=0;r<=60&&!s;r+=r<6?.75:2)for(let k=0,n=r?Math.ceil(r*4)+4:1;k<n&&!s;k++){const X=x+Math.cos(k/n*6.283)*r,Z=z+Math.sin(k/n*6.283)*r;if(waterAt(X,Z)!==null)continue;const y=heightAt(X,Z,'rim');if(!isFinite(y))continue;player.y=y;if(blocked(X,Z,.4,'rim'))continue;let m=0;for(const[a,b]of[[.7,0],[-.7,0],[0,.7],[0,-.7]])m=Math.max(m,Math.abs(heightAt(X+a,Z+b,'rim')-y));if(m<.9)s=[X,y,Z];}
   if(!s){[player.x,player.y,player.z,player.level]=old;toast('No dry ground near there. Try a spot a bit further on.',2.5);return false;}
   if(player.canoe){player.y=old[1];leaveCanoe({x:s[0],z:s[2]});}if(car&&car.occupied){player.y=old[1];exitCar();if(car.occupied)car.occupied=false;player.g.visible=true;}
   player.climb=null;player.pose=null;player.bed=null;player.chopTree=null;player.sitOnLog=false;player.x=s[0];player.y=s[1];player.z=s[2];player.level='rim';
-  if(pet){pet.x=s[0]+1.2;pet.z=s[2]+.8;}setMenu(false);WM.sel=null;wmCard();toast('Spawned: '+(name||'here'),2.2);return true;}
+  if(pet){pet.x=s[0]+1.2;pet.z=s[2]+.8;}setMenu(false);WM.sel=null;wmCard();
+  /* Dec 27 j: behind a short dark curtain the camera jumps there, grass and litter grow at once and every direction is drawn once; then it opens on a finished place */
+  const f=$('fade');WARMUP.cover=1;f.style.transition='none';f.classList.add('on');$('fadeTxt').textContent=name||'';snapCam();WARMUP.run(()=>{WARMUP.cover=0;snapCam();f.style.transition='';f.classList.remove('on');$('fadeTxt').textContent='';toast('Spawned: '+(name||'here'),2.2);});return true;}
 if(DEV){const go=$('wmGo');let P=[];const fill=()=>{P=[];const a=(n,o,z)=>{const x=o&&typeof o==='object'?(Array.isArray(o)?o[0]:o.x):o,Z=o&&typeof o==='object'?(Array.isArray(o)?o[2]!==undefined?o[2]:o[1]:o.z):z;if(isFinite(x)&&isFinite(Z)&&x!==null)P.push([n,x,Z]);},t=f=>{try{f();}catch(e){}};
   t(()=>a('Camp fire',{x:FIRE.x+2.5,z:FIRE.z+2.5}));t(()=>a('Van',TRUCK));t(()=>a('Watcher village',VILL));t(()=>a('Sleeping giant',9,-94));t(()=>a('Lighthouse',LH));t(()=>a('Watcherwood redwoods',RWD.c));t(()=>a('Oldest tree',-150,-22));t(()=>a('Whispering Cave',146,-48));t(()=>a('Carved door, east',96,-23));t(()=>a('Carved door, south',13,87));t(()=>{if(OLDP.x||OLDP.z)a('Ancient place',OLDP);});t(()=>a('Shipwreck',NATURE.B.wreck[0]));
   t(()=>{const N={cabin:'Old cabin',shack:'Trading post',radio_tower:'Radio hut',lookout:'Fire lookout',water_tower:'Water tower',outhouse:'Outhouse',windmill:'Windmill'},c={};for(const b of PROPS.bld)if(b.k!=='treehouse'){c[b.k]=(c[b.k]||0)+1;a((N[b.k]||b.k.replace(/_/g,' '))+(c[b.k]>1?' '+c[b.k]:''),b);}});t(()=>{for(const it of HOUSES.L)if(!it.gone)a(it.nm,it);});
@@ -12702,7 +12723,7 @@ const NEWG=!/[?&]oldgrass/.test(location.search);   /* Dec 21: default (user); ?
         if(d>Rr+CELL*1.5){if(c){scene.remove(c.me);drop(c);cells.delete(key);}continue;}
         if(d>Rr+CELL)continue;if(!c)want.push([d,i,j,key]);else{c.me.count=Math.round(c.n*(1-0.75*smooth(Rr*0.25,Rr,d)));if(c.gN){const nr=Math.max(Math.abs((i+0.5)*CELL-NEARP.x),Math.abs((j+0.5)*CELL-NEARP.z))<CELL*0.5+(low?2.5:6),w=nr?c.gN:c.g;if(c.me.geometry!==w)c.me.geometry=w;}}}
       for(const[key,c]of cells){const[i,j]=key.split(',').map(Number);if(hyp((i+0.5)*CELL-NEARP.x,(j+0.5)*CELL-NEARP.z)>Rr+CELL*1.5){scene.remove(c.me);drop(c);cells.delete(key);}}
-      want.sort((a,b)=>a[0]-b[0]);want.slice(0,cells.size?(NEARP.dr?8:3):400).forEach(([d,i,j,key])=>cells.set(key,build(i,j)));}
+      want.sort((a,b)=>a[0]-b[0]);want.slice(0,cells.size&&!BOOT.flood?(NEARP.dr?8:3):400).forEach(([d,i,j,key])=>cells.set(key,build(i,j)));}
     /* wind: the leaf storm's wind and direction, stronger in a storm */
     const yw=(LS.dir*360+camCur.y)*Math.PI/180;u.uWind.value.set(Math.cos(yw),-Math.sin(yw),GS.sway*(0.06+LS.wind*0.45)*(1+lsK*1.2+(window.GALE?GALE.g*2.4:0)));
     {const a=LS.dir*6.2832;TREEW.uTW.value.set(Math.cos(a),(0.05+LS.wind*0.3)*(1+lsK*1.2+(window.GALE?GALE.g*2.2:0))*(0.4+0.6*GS.sway),Math.sin(a),performance.now()/1000);}
@@ -12786,9 +12807,9 @@ const DRESS=(()=>{if(!ALP||/[?&]nodress/.test(location.search))return null;const
     for(const[k,L]of cells){const[i,j]=k.split(',').map(Number),d=hyp((i+0.5)*CELL-player.x,(j+0.5)*CELL-player.z);
       if(d<R+CELL*0.5){if(!PM.has(k))PM.set(k,plain(L));const m=PM.get(k);if(m)m.visible=true;}else if(PM.has(k)){if(d>R*1.8)plainDrop(k);else{const m=PM.get(k);if(m)m.visible=false;}}}}
   function clear(){cells.clear();for(const k of[...PM.keys()])plainDrop(k);dirty=true;}
-  function tick(dt){if((acc-=dt)>0)return;acc=0.15;const pi=Math.floor(NEARP.x/CELL),pj=Math.floor(NEARP.z/CELL),K=Math.ceil(R/CELL);const want=[];
+  function tick(dt){if((acc-=dt)>0&&!BOOT.flood)return;acc=0.15;const pi=Math.floor(NEARP.x/CELL),pj=Math.floor(NEARP.z/CELL),K=Math.ceil(R/CELL);const want=[];
     for(let j=pj-K;j<=pj+K;j++)for(let i=pi-K;i<=pi+K;i++){const d=hyp((i+0.5)*CELL-NEARP.x,(j+0.5)*CELL-NEARP.z);if(d<R+CELL&&!cells.has(i+','+j))want.push([d,i,j]);}
-    if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of want.slice(0,cells.size?3:30)){window.__noDeck=true;try{cells.set(i+','+j,build(i,j));}finally{window.__noDeck=false;}}dirty=true;}
+    if(want.length){want.sort((a,b)=>a[0]-b[0]);for(const[,i,j]of want.slice(0,cells.size&&!BOOT.flood?3:BOOT.flood?200:30)){window.__noDeck=true;try{cells.set(i+','+j,build(i,j));}finally{window.__noDeck=false;}}dirty=true;}
     {const sn=(st.snow||0)>0.3;if(sn!==snowy){snowy=sn;dirty=true;for(const k of[...PM.keys()])plainDrop(k);}}if(!dirty&&hyp(NEARP.x-lx,NEARP.z-lz)<2)return;dirty=false;lx=NEARP.x;lz=NEARP.z;
     if(cells.size>260)for(const k of cells.keys()){const[i,j]=k.split(',').map(Number);if(hyp((i+0.5)*CELL-NEARP.x,(j+0.5)*CELL-NEARP.z)>R*2)cells.delete(k);}
     if(PLAIN){plainTick();return;}
@@ -13845,10 +13866,13 @@ const PMAP=(()=>{const S={ready:false,L:[],n:0};if(!ALP||!WORLD_||!TRN.ok||/[?&]
   const inn=(x,z,r,i)=>inter.push({x,z,lv:'rim',r,bias:.3,on:()=>!INT.on&&!player.climb&&!(car&&car.occupied),label:()=>has(i)?'Look at the map':'Take a look at the paper map',can:()=>true,act:()=>{ACT.play('readmap',30);clearTimeout(S.tm);S.tm=setTimeout(()=>S.open(i),620);}});
   function post(px,pz,ry,i){const m=new Merger();bx(m,0x6a4a30,-.36,.72,-.05,.075,1.5,.075);bx(m,0x6a4a30,.36,.72,-.05,.075,1.5,.075);bx(m,0x8d6846,0,1.12,.0,.98,.74,.035);bx(m,0x5f422b,0,1.53,.03,1.12,.05,.20);const mt=new THREE.MeshLambertMaterial({vertexColors:true}),g=new THREE.Group(),b=new THREE.Mesh(m.build(),mt),s=sheet(S.L[i],.84);b.castShadow=true;s.position.set(0,1.13,.03);g.add(b,s);g.position.set(px,G0(px,pz)-.06,pz);g.rotation.y=ry;g.name='PMAP_post';scene.add(g);colliders.push({x:px,z:pz,r:.3});inn(px+Math.sin(ry)*.6,pz+Math.cos(ry)*.6,1.5,i);S.post=g;}
   /* a flat, free piece of inner wall: five rays must all meet it at the same distance */
-  function hang(b,i){const I=(W.INS||{})[b.k];if(!I||!b.obj)return false;const RC=new THREE.Raycaster(),o=b.obj.levels[0].object;b.obj.updateMatrixWorld(true);const c=Math.cos(b.rot),sn=Math.sin(b.rot),P=(u,y,v)=>new THREE.Vector3(b.x+u*c+v*sn,b.y+y,b.z-u*sn+v*c),D=(u,v)=>new THREE.Vector3(u*c+v*sn,0,-u*sn+v*c),B=I.body,mu=(B[0]+B[1])/2,mv=(B[2]+B[3])/2;let best=null;
+  /* Dec 27 j: the rays took 23 s in all and found the same walls every time, so what they found is kept: map, building, its x z, then where (y from its floor), which way, size. ?maprays: search again */
+  const WALLS=[["giant","shack",49.539,-14.172,46.2992,2.26,-13.7651,0.9614,-0.275,0.66],["caves","cabin",136.451,-12.605,139.7793,2.34,-13.013,-0.9958,0.092,0.66],["knee","cabin",143.97,35.781,147.2475,2.34,36.4929,-0.9705,-0.2412,0.66],["doore","shack",109.097,-114.482,111.6849,2.26,-116.4733,-0.6899,0.7239,0.66],["oldest","radio_tower",-67.657,-15.079,-68.4692,2.62,-17.3698,0.07,0.9975,0.66],["ship","shack",-118.916,12.567,-122.1776,2.26,12.4087,0.9945,-0.1051,0.66],["doors","cabin",-44.937,157.953,-45.758,2.34,161.2043,0.2736,-0.9618,0.66],["light","cabin",-103.141,-89.584,-105.7369,2.34,-91.7068,0.755,0.6557,0.66],["village","cabin",-126.476,-93.668,-128.7885,2.34,-96.0974,0.6676,0.7445,0.66],["caves","radio_tower",-161.118,-34.853,-161.9141,2.62,-32.5566,0.5683,-0.8228,0.66],["giant","shack",88.524,127.132,89.9578,2.26,130.0652,-0.5714,-0.8206,0.66]];
+  const hung=(b,i,p,d,w)=>{const s=sheet(S.L[i],w);s.position.copy(p);s.rotation.y=Math.atan2(d.x,d.z);s.name='PMAP_sheet';scene.add(s);inn(p.x+d.x*.7,p.z+d.z*.7,1.35,i);S.n++;return true;};
+  function hang(b,i){const k=/[?&]maprays/.test(location.search)?null:WALLS.find(q=>q[0]===S.L[i][0]&&q[1]===b.k&&hyp(q[2]-b.x,q[3]-b.z)<.05);if(k)return hung(b,i,new THREE.Vector3(k[4],b.y+k[5],k[6]),{x:k[7],z:k[8]},k[9]);const I=(W.INS||{})[b.k];if(!I||!b.obj)return false;const RC=new THREE.Raycaster(),o=b.obj.levels[0].object;b.obj.updateMatrixWorld(true);const c=Math.cos(b.rot),sn=Math.sin(b.rot),P=(u,y,v)=>new THREE.Vector3(b.x+u*c+v*sn,b.y+y,b.z-u*sn+v*c),D=(u,v)=>new THREE.Vector3(u*c+v*sn,0,-u*sn+v*c),B=I.body,mu=(B[0]+B[1])/2,mv=(B[2]+B[3])/2;let best=null;
     for(const w of[.66,.5]){for(const[du,dv]of[[0,-1],[1,0],[-1,0],[0,1]])for(const y of[1.62,1.45,1.8])for(let a=-2.4;a<=2.4;a+=.15){const u=dv?mu+a:mu,v=du?mv+a:mv;if(u<B[0]+.4||u>B[1]-.4||v<B[2]+.4||v>B[3]-.4)continue;const d=[];for(const[p,q]of[[0,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,1],[0,-1]]){const A=P(u+(dv?p*w*.52:0),I.floor+y+q*w*.39,v+(du?p*w*.52:0));RC.set(A,D(du,dv));RC.near=0;RC.far=6;const h=RC.intersectObject(o,false)[0];d.push(h?h.distance:99);}
           const mn=Math.min(...d),mx=Math.max(...d);if(mx>5||mn<.8||mx-mn>.13)continue;const near=(b.lamps||[]).reduce((q,l)=>{const p=P(u+du*mn,I.floor+y,v+dv*mn);return Math.min(q,p.distanceTo(l.position));},9);if(near<.62)continue;const sc=near+(mx-mn)*8+Math.abs(y-1.62)+(dv===1?.6:0);if(!best||sc<best[0])best=[sc,P(u+du*(mn-.055),I.floor+y,v+dv*(mn-.055)),D(-du,-dv),w];}if(best)break;}
-    if(!best)return false;const s=sheet(S.L[i],best[3]);s.position.copy(best[1]);s.rotation.y=Math.atan2(best[2].x,best[2].z);s.name='PMAP_sheet';scene.add(s);inn(best[1].x+best[2].x*.7,best[1].z+best[2].z*.7,1.35,i);S.n++;return true;}
+    return best?hung(b,i,best[1],best[2],best[3]):false;}
   function build(){S.L=DEF();const id=k=>S.L.findIndex(m=>m[0]===k);
     /* the camp: free, level ground near the fire pit */
     const F0=[-1,-2],free=(x,z,r)=>{if(waterAt(x,z)!==null||W.roadD(x,z)<2.4+r||TRN.d(x,z)<.6+r)return false;for(let a=0;a<6;a++){const X=x+Math.cos(a*1.047)*r,Z=z+Math.sin(a*1.047)*r;if(blocked(X,Z,.35,'rim')||waterAt(X,Z)!==null||Math.abs(G0(X,Z)-G0(x,z))>.22)return false;}return !inter.some(q=>q.lv==='rim'&&hyp(q.x-x,q.z-z)<r+.55);},spot=(r,o)=>{for(let d=3.6;d<13;d+=.45)for(let k=0;k<26;k++){const a=2.2+(k%2?-1:1)*Math.ceil(k/2)*.242,x=F0[0]+Math.cos(a)*d,z=F0[1]+Math.sin(a)*d;if((!o||hyp(x-o[0],z-o[1])>2.4)&&free(x,z,r))return[x,z];}return null;};

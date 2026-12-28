@@ -1040,3 +1040,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - audio/title.js (in audio/ because the APK workflow copies that folder): `TITLE.show()` draws the living scene on #stage, `TITLE.music()` plays the generated music (pads, thumb piano, Watcher hum, fire crackle; key from the end of the video), `TITLE.leave()` on Start. Menu starts at 7.2 s of the video, crossfaded, sound too.
 - intro.html menu is now a low bar; the guide is behind "How to play"; Sound button uses plw-sound. All title pictures: object-position / background 50% 15%.
 - Dec 27 i: title aurora moves: title_sky.webp (left: sky without aurora, right: mask of open sky, both made by prep.py), `aurora(t)` in audio/title.js draws two folding curtains, 280x90, masked. No comb: columns are exactly 2 wide.
+
+## Dec 27 j: loading
+- `BOOT` (top of the main script, only with ?autostart): while the loading picture is up every setTimeout goes on a clock of its own that skips waits when no model is being read. Same order, no idle time. Ends when TRAILFX, VILL, VERGE, PMAP, HALLS, CRAG are ready and its clock is past 40 s (about 10 s real), or after 45 s. BOOT.RS = the real setTimeout. New parts with a long start timer need nothing extra. ?noboot.
+- `WARMUP.run(cb)`: grass and litter all at once (BOOT.flood) and one drawing in six directions, before the picture lifts and behind the dark curtain of devSpawn.
+- PMAP: the wall spots of the paper maps are a table now (WALLS); the rays that found them froze the game for about 23 s after every start. ?maprays searches again (needed if a building moves).
+- World script: tree thinning with a counting tree, gau() early out, no coat clean-up for stand-in animals. World unchanged (cmpnet).
+- intro.html fetches all kits while the title is up (web only).
+- tools: ../work/lp.py = load profiler (not in the repo).
