@@ -1090,3 +1090,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - DETAILADD (DTK = strength per kit; models/paper_detail.webp, `relight.py detail`): paper grain from three sides, fades by 21 m, not on lit windows. Also gives those kits the sky's share as a floor (uAmbK). ?nodetail
 - labTint's colour steps rounded red, green and blue separately: purple and green blotches in dark textures. Dark parts now step brightness only; bright parts as before.
 - BOOT waits for UNDERG. Start-up on the slow test machine 67.8 -> 72.1 s.
+
+## Dec 28 d: last details
+- Windmills can be climbed too (nest() at 2.55 m, wheel turns above it).
+- WALKG.free: if every step from where you stand is blocked, you go back to the last spot with room (or p.home). Checked with long random walks on the deck, in the hold, lookout and lighthouse: no falls, never stuck.
+- Undergrowth right in front of the camera fades out. Glow and grain pictures are one channel (a quarter of the memory).
+- Not checked: speed and heat on a real phone; sound by ear. No doors yet on village and toadstool houses, smokehouse, greenhouse.
+- For the owner to choose: camp tree look A/B/C (sheet made Dec 27).
