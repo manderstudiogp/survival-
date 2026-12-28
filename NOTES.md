@@ -1070,3 +1070,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Outdoor rabbits, butterflies and the wolf pack used to follow the player underground (glitchy): off for every INT. 5 calm rabbits of its own (S.rab). Outdoor rain in front of the lens is off inside.
 - Checked: every room, dock, ladder and exit reachable; 0.7-1.6M triangles; build 91 ms on the test machine. Not checked: real phone speed, sound by ear.
 - NOT redone yet: the Watchers' hall (INT 'cave'), the Heart model, the giant mushrooms. Enemies: the owner brings them.
+
+## Dec 28 a: the wreck, the lighthouse inside, doors, towers, light in the old stones
+- WALKG (index.html, data models/walkgrid.json, made by tools/blender/walkgen.py + walkgen_models.json): models with several floors you can walk on. It wraps heightAt/waterAt/inWater/blocked. A rock top more than 1 m above your head is not the floor. ?nowalkg
+- PLACES: the owner's galleon replaces the small fishing wreck (hold, deck, ladder, five chests, taken ones kept in PROPS.taken). HULLU cuts the sea and the breakers out of the hull. Lighthouse interior = his roomkit tower_lighthouse in STORY place 'lh', entered at the three doors; hatch ladder to the lamp room. Doors that swing (cabin, shack, radio hut, outhouse, water tower shed, lookout). Radio mast nest and lookout cabin can be climbed to. ?noplaces
+- tools/blender/liftdark.py lifted near-black patches of galleonkit and westkit textures (run once).
+- Coast things are drawn up to 260-300 m and grow in at the edge of their range instead of popping.
+- GLOWADD + tools/blender/glowmask.py -> models/<kit>_glow.webp (ruinkit, oldkit, headkit, handkit, kneekit, footkit): light only in the carved lines. GLOWRUNE draws rows of runes on the walls of the two halls in the shader. ANCIENT: pools of light on the ground, rising specks, halos, light coming out of the cave doors. ?noglow
+- FOUND: snowify() named shaders after the text of onBeforeCompile. All kits share that text, so ruins got the plain wood shader as soon as the number of lights changed, and the blue signs went dark. The key now carries the material's own key too. Any new material hook must set customProgramCacheKey.
