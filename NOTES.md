@@ -1133,3 +1133,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - The owner's phone videos: near leaves smeared into blobs (lens blur), haze like mud, speckled ground, reeds crowding camp, soft picture. CLEAR (constant beside DEF, ?oldlook = before): no lens blur or tilt-shift in play (photo mode keeps its lens), fog .065 -> .021 starting later, mist .5 -> .13, weather thickens the air less, calmer grading, exposure 1.13, light sharpening after FXAA (UT.sharp), phones keep at least .85 of css resolution before anything else gives.
 - Ground: forest floor colours (earth and moss in broad patches) over the pale tan, tile detail at a third. Low fog banks .26. UNDERG: within 13 m of the fire only low plants, half the reeds everywhere.
 - Compare: work/lk.js + lkrun.sh "?a=1[&oldlook]" prefix (six views with the real camera).
+
+## Dec 28 j: the Dweller (owner's great spider)
+- Source 720 k tris without bones -> tools/blender/dweller.py (low / rig / glb): models/dweller.glb (near 26 k, far 5.2 k tris, 37 bones: body head abd palpL/R + fem tib met claw for L1..R4; joints in geometry.userData.rig), dweller_color/normal/glow.webp.
+- index.html `DWELL` (after UNDERG): 8 homes picked from the map (2 caves, Deep door, one ~50 m from camp, 2 in the redwood grove, thick woods). `survey(t)` cuts the shown tree every 40 cm: real bark radius + lowest branch a thread can hang from (redwoods are hollow: outer wall counts).
+- Legs: each claw is planted in the world and steps by itself (tetrapod groups), 2-bone reach in `reach()`. Surfaces: ground / trunk / air (thread, runs through the hind claws).
+- States: hide, lower, hang, rise, land, climbdown, climb, rest, creep, watch, threat (rears up under 6.6 m), retreat. It NEVER hurts the player; `d.anger` is counted for later. 34 health (27 AK hits; big rifle 5-6, eyes x1.8); dies on its back, back after ~10 min.
+- HUNT.hit is wrapped for shots. Dev: "Go to a Dweller" on the map; tests `DWELL.go('lower'|'down'|'ground', i)`. `?nodwell` off. About .07 ms a frame.
