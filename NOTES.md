@@ -1168,3 +1168,7 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `U.shMat.value` IS `sun.shadow.matrix` (was a copy from the frame before: map and matrix did not belong together, everything reading it jittered). Sun shadows are drawn every frame again (`?halfsh`; PERF.sh2 still halves them as a last resort).
 - The shadow camera moves in whole texels round a spot close by (`NEARP.sa`), the light turns in 0.13 degree steps (`NEARP.sd`): no crawling edges.
 - Moon shadows: `moonS` in SOFTP, half size, 18 taps over 0.5 m of ground, smoothed along surfaces (`tMoon`). Moonlight uses the ground's direction for near-level faces and tiny leaves.
+
+## Dec 29 d: the tilt-shift look is back (owner: "a huge visual aspect"). Do not switch it off again
+- Dec 28 i had removed it with the lens blur. Now `UT.ts` / `L.tshift` (Look panel "Tilt-shift while playing", `?notilt`): blur by distance (cocZ, ts branch): crisp round the hiker, distance melts from f*1.1 to f*1.8+10 m, near things a quarter of that, sky a third. 11 px at 1080 (the old lens had 21), 20 samples at half size (bokMat). Sharpening only where the picture is in focus. Less while aiming, half in the drone, none in photo mode (own lens) and owl view (own tilt).
+- Camera: the lower corners of the near plane stay above the ground (pale see-through wedge in the owner's video). `window.__nohc=1` = before. Tests: work/ts.js, work/tv.js (low camera, as the owner plays).

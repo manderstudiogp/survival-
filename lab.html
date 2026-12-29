@@ -1807,6 +1807,9 @@ const DEF={exposure:1,autoExp:0.65,contrast:1.16,saturation:0.9,split:0.45,vigne
    of bright specks. Now: no lens blur while you play (photo mode keeps its lens), light haze that starts further off, calmer grading. ?oldlook: as before */
 const CLEAR=!/[?&]oldlook/.test(location.search);
 if(CLEAR)Object.assign(DEF,{exposure:1.13,contrast:1.1,saturation:1.04,split:.22,vignette:.22,grain:.008,bloom:.5,fogDensity:.021,fogStart:5,mist:.13,mistNoise:.6,fogBright:1,glow:1,tilt:0,lens:0,autoExp:.6,ambient:.78});
+/* Dec 29 d: the owner missed the miniature look. TS = the tilt-shift while you play: everything round the hiker stays crisp, the distance melts softly, near leaves
+   only get a touch (never the blobs of before). Amount: L.tshift (Look panel), ?notilt off */
+DEF.tshift=CLEAR&&!/[?&]notilt/.test(location.search)?1:0;const TSON=()=>UT.ts.value>.02;
 const CAMK=['camDist','camPitch','camYaw'];
 const PRESETS={
   'Heavy mist':{},
@@ -1956,16 +1959,17 @@ const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));
 const rtB=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false});
 const UT={tIn:{value:rtB.texture},res:{value:new THREE.Vector2(2,2)},time:{value:0},tilt:{value:0},tiltWidth:{value:0.12},tiltCenter:{value:0.5},vignette:{value:0},grain:{value:0},
-  tDepth:{value:rt.depthTexture},tBok:{value:null},cN:{value:1.5},cF:{value:120},focusZ:{value:30},sharp:{value:CLEAR?.38:0},lens:{value:0},maxCoc:{value:20},focusRange:{value:0.12},bokeh:{value:1},catEye:{value:0.3}};
+  tDepth:{value:rt.depthTexture},tBok:{value:null},cN:{value:1.5},cF:{value:120},focusZ:{value:30},sharp:{value:CLEAR?.38:0},lens:{value:0},maxCoc:{value:20},ts:{value:0},focusRange:{value:0.12},bokeh:{value:1},catEye:{value:0.3}};
 const tiltMat=new THREE.ShaderMaterial({uniforms:UT,depthTest:false,depthWrite:false,defines:{NS:LOWQ?18:40},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
 uniform sampler2D tIn;uniform vec2 res;uniform float time;uniform float tilt;uniform float tiltWidth;uniform float tiltCenter;uniform float vignette;uniform float grain;
-uniform float sharp;uniform sampler2D tDepth,tBok;uniform float cN,cF,focusZ,lens,maxCoc,focusRange,bokeh,catEye;
+uniform float sharp;uniform sampler2D tDepth,tBok;uniform float ts,cN,cF,focusZ,lens,maxCoc,focusRange,bokeh,catEye;
 varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
 /* circle of confusion in pixels: zero inside the focus depth around the hiker, growing in front of and behind it */
-float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */
+float cocZ(float z){if(ts>0.){float f=focusZ,b=smoothstep(f*1.1+.8,f*1.8+10.,z)*(z>cF*.97?.35:1.),a=.27*smoothstep(.8,.4,z/f);return max(a,b)*maxCoc;}
+  float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=texture2D(tIn,uv+vec2(1.,-1.)*rp).rgb,sw=texture2D(tIn,uv+vec2(-1.,1.)*rp).rgb,se=texture2D(tIn,uv+vec2(1.,1.)*rp).rgb,m=texture2D(tIn,uv).rgb;
   vec3 lu=vec3(0.299,0.587,0.114);float a=dot(nw,lu),b=dot(ne,lu),c=dot(sw,lu),d=dot(se,lu),e=dot(m,lu);
@@ -1976,9 +1980,10 @@ vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=tex
   vec3 B=A*0.5+0.25*(texture2D(tIn,uv-dir*0.5).rgb+texture2D(tIn,uv+dir*0.5).rgb);float lb=dot(B,lu);
   return (lb<lo||lb>hi)?A:B;}
 void main(){
-  vec3 col=fxaa(vUv,1./res);
-  if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.35,7.,c));}
-  if(lens<0.5&&sharp>0.){vec2 rp=1./res;vec3 bl=(texture2D(tIn,vUv+vec2(rp.x,0.)).rgb+texture2D(tIn,vUv-vec2(rp.x,0.)).rgb+texture2D(tIn,vUv+vec2(0.,rp.y)).rgb+texture2D(tIn,vUv-vec2(0.,rp.y)).rgb)*.25;col+=clamp((col-bl)*sharp,-.09,.09);}
+  vec3 col=fxaa(vUv,1./res);float shp=lens<0.5?sharp:0.;
+  if(ts>0.){vec4 bk=texture2D(tBok,vUv);float c=max(cocZ(vz(vUv)),bk.a*maxCoc),k=smoothstep(.3,2.6,c);col=mix(col,bk.rgb,k);shp*=1.-k;}
+  else if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.35,7.,c));}
+  if(shp>0.){vec2 rp=1./res;vec3 bl=(texture2D(tIn,vUv+vec2(rp.x,0.)).rgb+texture2D(tIn,vUv-vec2(rp.x,0.)).rgb+texture2D(tIn,vUv+vec2(0.,rp.y)).rgb+texture2D(tIn,vUv-vec2(0.,rp.y)).rgb)*.25;col+=clamp((col-bl)*shp,-.09,.09);}
   float tb=lens>0.5?0.:tilt*0.009*smoothstep(tiltWidth,tiltWidth+0.32,abs(vUv.y-tiltCenter));
   if(tb>0.0003){vec3 acc=col;float a0=h21(vUv*res)*6.2831;float asp=res.y/res.x;
     for(int i=0;i<16;i++){float fi=float(i);float a=a0+fi*2.39996;vec2 o=vec2(cos(a)*asp,sin(a))*sqrt((fi+0.5)/16.)*tb;acc+=texture2D(tIn,vUv+o).rgb;}
@@ -2037,19 +2042,20 @@ const tiltScene=new THREE.Scene();tiltScene.add(new THREE.Mesh(new THREE.PlaneGe
    cat's-eyes toward the frame edges), (2) a soft pass melts the samples together so discs are smooth, not dotted,
    (3) the final pass blends that over the sharp image wherever things are out of focus. */
 const rtH1=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false}),rtH2=rtH1.clone(),rtP=rtH1.clone();
-const BU={tIn:{value:rtP.texture},tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(2,2)},hres:{value:new THREE.Vector2(1,1)},cN:UT.cN,cF:UT.cF,focusZ:UT.focusZ,maxCoc:UT.maxCoc,focusRange:UT.focusRange,bokeh:UT.bokeh,catEye:UT.catEye};
-const BOKCOMMON=`uniform sampler2D tIn,tDepth;uniform vec2 res,hres;uniform float cN,cF,focusZ,maxCoc,focusRange,bokeh,catEye;varying vec2 vUv;
+const BU={tIn:{value:rtP.texture},tDepth:{value:rt.depthTexture},res:{value:new THREE.Vector2(2,2)},hres:{value:new THREE.Vector2(1,1)},cN:UT.cN,cF:UT.cF,focusZ:UT.focusZ,maxCoc:UT.maxCoc,ts:UT.ts,focusRange:UT.focusRange,bokeh:UT.bokeh,catEye:UT.catEye};
+const BOKCOMMON=`uniform sampler2D tIn,tDepth;uniform vec2 res,hres;uniform float ts,cN,cF,focusZ,maxCoc,focusRange,bokeh,catEye;varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
-float cocZ(float z){float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */`;
+float cocZ(float z){if(ts>0.){float f=focusZ,b=smoothstep(f*1.1+.8,f*1.8+10.,z)*(z>cF*.97?.35:1.),a=.27*smoothstep(.8,.4,z/f);return max(a,b)*maxCoc;}
+  float k=abs(1.-focusZ/z),t=clamp((k-focusRange*0.6)/(0.9+focusRange),0.,1.);return t*t*(3.-2.*t)*maxCoc;}   /* eases in and out: no sudden onset at the edge of focus */`;
 const bokMat=new THREE.ShaderMaterial({uniforms:BU,depthTest:false,depthWrite:false,defines:{NS:LOWQ?32:72},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:BOKCOMMON+`
 void main(){float zc=vz(vUv),c0=cocZ(zc);vec3 cc=texture2D(tIn,vUv).rgb;vec3 acc=cc;float ws=1.,reach0=c0;
   vec2 px=1./res,q2=vUv-0.5;q2.x*=res.x/res.y;float rot=fract(dot(floor(gl_FragCoord.xy),vec2(0.375,0.625)))*6.2831;
-  if(maxCoc>0.5)for(int i=0;i<NS;i++){float fi=float(i),r=sqrt((fi+0.5)/float(NS)),a=rot+fi*2.39996;vec2 dv=vec2(cos(a),sin(a))*r;
+  float n_=ts>0.?20.:float(NS),ed=ts>0.?.9:2.5;if(maxCoc>0.5)for(int i=0;i<NS;i++){float fi=float(i);if(fi>=n_)break;float r=sqrt((fi+0.5)/n_),a=rot+fi*2.39996;vec2 dv=vec2(cos(a),sin(a))*r;
     float ce=length(dv+q2*catEye*1.4);if(ce>1.)continue;
     vec2 uv=vUv+dv*maxCoc*px;float zs=vz(uv),cs=cocZ(zs),dist=r*maxCoc;
-    float reach=zs<zc?cs:min(cs,c0),cov=smoothstep(dist-2.5,dist+1.,reach);if(cov<=0.)continue;
+    float reach=zs<zc?cs:min(cs,c0),cov=smoothstep(dist-ed,dist+1.,reach);if(cov<=0.)continue;
     vec3 sc=texture2D(tIn,uv).rgb;float l=dot(sc,vec3(.299,.587,.114));
     float w=cov*(1.+bokeh*10.*pow(max(0.,l-0.5),2.))*(1.+0.35*bokeh*smoothstep(0.65,1.,dist/max(cs,1.)));acc+=sc*w;ws+=w;reach0=max(reach0,cov*min(cs,dist+2.));}
   gl_FragColor=vec4(acc/ws,clamp(reach0/max(maxCoc,1.),0.,1.));}`});
@@ -9430,7 +9436,7 @@ const SPEC=[['Grade'],['exposure','Exposure',0.5,1.8,0.01],['autoExp','Day/night
   ['mistNoise','Mist patchiness',0,1,0.01],['fogBright','Fog brightness',0.5,1.5,0.01],['glow','Lights in fog',0,2.5,0.01],
   ['Lights'],['sun','Sun / moon',0,2,0.01],['sunHeight','Sun height',0.3,1.6,0.01],['ambient','Ambient',0,2,0.01],['shadowSoft','Shadow softness',0,8,0.1],
   ['fire','Campfire',0,2.5,0.01],['flash','Flashlight',0,2.5,0.01],['head','Headlights',0,2.5,0.01],['reflect','Water reflection',0,1,0.01],
-  ['Lens (50 mm, full frame)'],['lens','Lens blur on (0 = old tilt-shift)',0,1,1],['fstop','Aperture f/',1.4,4,0.1],['focusRange','Focus depth',0.02,0.5,0.01],['bokeh','Bokeh highlights',0,2,0.01],['catEye','Cat\'s-eye at edges',0,1,0.01],
+  ['Lens (50 mm, full frame)'],['lens','Lens blur on (0 = old tilt-shift)',0,1,1],['tshift','Tilt-shift while playing',0,2,.05],['fstop','Aperture f/',1.4,4,0.1],['focusRange','Focus depth',0.02,0.5,0.01],['bokeh','Bokeh highlights',0,2,0.01],['catEye','Cat\'s-eye at edges',0,1,0.01],
   ['Tilt-shift (when lens is off)'],['tilt','Blur amount',0,1.5,0.01],['tiltWidth','Sharp band',0,0.4,0.01],['tiltCenter','Band position',0.25,0.75,0.01],
   ['Camera'],['camDist','Zoom (distance)',17,54,0.1],['camPitch','Tilt angle',12,70,0.5],['camYaw','Turn',-180,180,1]];
 $('sliders').innerHTML=SPEC.map(sp=>sp.length===1?`<h4>${sp[0]}</h4>`:
@@ -10896,7 +10902,9 @@ function visuals(dt){
   {const ex=L.exposure*wxExp*expoCur,st_=Math.max(W.kind==='rain'||W.kind==='snow'?W.I:0,0),k=clamp(Math.pow(1/Math.max(ex,0.3),0.85)*0.88,0.34,0.9);fireBal=k+(1-k)*st_*0.3;for(const[m,c]of(window.FIREM_||[]))m.color.copy(c).multiplyScalar(Math.max(fireBal,m.userData.fbm||0));}U.fogExpo.value=L.exposure*wxExp;U.contrast.value=L.contrast;U.saturation.value=L.saturation;U.split.value=L.split;U.bloom.value=L.bloom;WU.refl.value=L.reflect;WU.uNt.value=typeof SKY!=='undefined'&&SKY.U?SKY.U.uNight.value:0;
   UT.time.value=T;UT.vignette.value=L.vignette*(window.DRONE?1-0.5*DRONE.dk:1);UT.grain.value=L.grain*0.3;UT.tilt.value=L.tilt*(1-0.85*owlCam.k)*(window.DRONE?1-0.85*DRONE.dk:1);   /* Dec 19: the drone keeps a little miniature depth */UT.lens.value=L.lens;UT.cN.value=camera.near;UT.cF.value=camera.far;
   UT.focusZ.value=window.DRONE&&DRONE.on?Math.max(10,(camera.position.y-heightAt(camera.position.x,camera.position.z,'rim'))*1.25):window.GUN&&GUN.aimK>0.3?GUN.S.focus:owlCam.k>0.5?12:camera.position.distanceTo(_fz.set(player.x,player.y+0.9,player.z));UT.maxCoc.value=Math.min(40,24*(1.8/L.fstop)*(rt.height/1080)*(1-0.6*owlCam.k)*(window.GUN?1-(GUN.scoped?0.97:0.75)*GUN.aimK:1)*(window.DRONE&&DRONE.on?0.4:1));
-  UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
+  UT.focusRange.value=L.focusRange;UT.bokeh.value=L.bokeh;UT.catEye.value=L.catEye;
+  {const k=L.lens>.5||PH.on?0:L.tshift*(1-owlCam.k)*(window.GUN?1-(GUN.scoped?1:.6)*GUN.aimK:1)*(window.DRONE&&DRONE.on?.5:1);UT.ts.value=k>.02?k:0;if(k>.02){UT.maxCoc.value=11*k*rt.height/1080;UT.bokeh.value=.7;UT.catEye.value=.4;}}
+  UT.tiltWidth.value=L.tiltWidth;UT.tiltCenter.value=L.tiltCenter;focTick();
   if(car)U.lp.value[1].set(car.x+Math.sin(car.rot)*5,0.7,car.z+Math.cos(car.rot)*5);U.lc.value[1].set(1,0.78,0.45).multiplyScalar(truckLight.intensity*0.09*L.glow*(IND.room&&IND.room.roof&&Math.abs(U.lp.value[1].x-IND.room.x)<IND.room.hx+0.5&&Math.abs(U.lp.value[1].z-IND.room.z)<IND.room.hz+0.5?0:1));   /* no glow in a cabin the car only shines at */
   U.lp.value[2].set(player.x+Math.sin(player.rot)*2.4,player.y+0.7,player.z+Math.cos(player.rot)*2.4);U.lc.value[2].set(1,0.88,0.62).multiplyScalar(player.flash.intensity*0.08*L.glow);
   // water ripple + glints + fireflies
@@ -10964,10 +10972,13 @@ function visuals(dt){
   if(camDirty){if((camSaveT-=dt)<=0){camDirty=false;saveL();if(!$('lp').hidden)syncLP();}}
   camera.position.copy(camT).add(camOff);if(INT.on==='deep'&&DEEP)DEEP.cam(camera,camT,camOff,dt);
   /* low tilts: never below the ground (or a climbable prop) or the water under the camera */
-  {const C=camera.position,w=waterAt(C.x,C.z),gy=Math.max((camFloorAt||heightAt)(C.x,C.z,'rim'),w===null||w===undefined?-1e9:w+TIDE.h)+0.8;
+  {const C=camera.position,w=waterAt(C.x,C.z);let gy=Math.max((camFloorAt||heightAt)(C.x,C.z,'rim'),w===null||w===undefined?-1e9:w+TIDE.h)+0.8,gh_=gy-.5;
+   if(!INT.on&&!(window.DRONE&&DRONE.on)&&!window.__nohc){const dx=camT.x-C.x,dz=camT.z-C.z,l=Math.hypot(dx,dz)||1,dy=C.y+camLift-camT.y,q=Math.hypot(l,dy),n=camera.near,s=n*dy/q,hh=n/camera.projectionMatrix.elements[5],hw=n/camera.projectionMatrix.elements[0],ux=dx/l,uz=dz/l;let m=-1e9;
+     for(const e of[-1,0,1])for(const o of[1,1.5]){const h=(camFloorAt||heightAt)(C.x+ux*n*o-uz*hw*e*o,C.z+uz*n*o+ux*hw*e*o,'rim');if(isFinite(h)&&h<camT.y+camCur.d)m=Math.max(m,h);}
+     const nd=m+s+hh;gy=Math.max(gy,nd+.5);gh_=Math.max(gh_,nd+.18);}   /* Dec 29 d: the lower edge of the picture stays above the ground, else you see through it */
    /* eased lift over cliffs and rocks (no sudden jumps while orbiting); never more than 0.5 m into the safety margin */
    let nd_=0;if(!INT.on&&!(window.DRONE&&DRONE.on)&&!/[?&]oldcut/.test(location.search)){const hy=camT.y+1.1;for(let i=1;i<9;i++){const u_=i/9.5,h_=heightAt(camT.x+(C.x-camT.x)*u_,camT.z+(C.z-camT.z)*u_,'rim');if(isFinite(h_))nd_=Math.max(nd_,(h_+.45-(hy+(C.y-hy)*u_))/u_);}nd_=Math.min(nd_,camCur.d*.75);}   /* Dec 29 a: a hill between you and the lens: it climbs until it sees you */
-   camLift+=(Math.max(0,gy-C.y,nd_)-camLift)*Math.min(1,dt*(nd_>camLift?4:1.6));C.y+=camLift;if(C.y<gy-0.5)C.y=gy-0.5;}
+   camLift+=(Math.max(0,gy-C.y,nd_)-camLift)*Math.min(1,dt*(nd_>camLift?4:1.6));C.y+=camLift;if(C.y<gh_)C.y=gh_;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   if(INT.on==='deep'&&DEEP)camera.lookAt(camT.x,camT.y+1.05+.45*(DEEP.vk||0),camT.z);else camera.lookAt(camT);
   if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const dOn=window.DRONE&&DRONE.on,R2=(dOn?(LOWQ?165:220):owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=dOn?DRONE.D.pos.x:camT.x,cz_=dOn?DRONE.D.pos.z:camT.z;   /* drone: cull around the drone, far wider */
@@ -11076,7 +11087,7 @@ function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('in
   try{RIDE.tick(dt);}catch(e){if(!RIDE.err){RIDE.err=String(e.stack||e);console.warn('ride',e);}}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(LOWQ||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
   {const h_=PERF.sh2||/[?&]halfsh/.test(location.search);renderer.shadowMap.autoUpdate=!h_;if(h_&&(frameN&1))renderer.shadowMap.needsUpdate=true;}   /* Dec 29 b: mirror on even frames, shadows on odd ones */   /* last resort when slow: the sun's shadows redraw every other frame */
-  renderer.setRenderTarget(rt);renderer.render(scene,camera);SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(!INT.on&&(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on))){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
+  renderer.setRenderTarget(rt);renderer.render(scene,camera);SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(!INT.on&&(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on))){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on||TSON()){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);if(labPost)labPost();}
 
 /* ---------- render profiler (Look Lab "Profile" button): times each part of a frame with the GPU finished after each
@@ -11090,7 +11101,7 @@ function benchFrames(n){const gl=renderer.getContext(),px=new Uint8Array(4),sync
     renderer.setRenderTarget(rt);renderer.render(scene,camera);calls+=renderer.info.render.calls;tris+=renderer.info.render.triangles;lap('scene');
     SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}
     if(!INT.on&&(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on))){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}lap('post');
-    if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}lap('blur');
+    if(L.lens>0.5||PH.on||TSON()){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}lap('blur');
     phOut(dt);lap('out');}
   const r={px:rt.width+'×'+rt.height,calls:Math.round(calls/n),tris:Math.round(tris/n)};let tot=0;for(const k in t){r[k]=t[k]/n;tot+=t[k]/n;}r.total=tot;return r;}
 function renderProfile(done){
@@ -11398,7 +11409,7 @@ function phCam(dt){if(!PH.on)return;const k=PH.keys,fov=phFov(PH.fCur),turn=dt*1
   if(Math.abs(camera.fov-fov)>0.01||camera.near!==0.1){camera.fov=fov;camera.near=0.1;camera.updateProjectionMatrix();}UT.cN.value=camera.near;
   /* real optics: blur circle on a 36x24 mm sensor, in screen pixels */
   const f=PH.fCur,S=Math.max(PH.Sc*1000,f*1.05),Kpx=f*f/(PH.N*(S-f))/24*rt.height;
-  UT.lens.value=1;UT.tilt.value=0;UT.focusRange.value=0;UT.focusZ.value=PH.Sc;UT.maxCoc.value=Math.min(42*rt.height/1080,Kpx/1.7);UT.vignette.value=Math.max(UT.vignette.value,0.35*(1-PH.N/20));
+  UT.lens.value=1;UT.ts.value=0;UT.tilt.value=0;UT.focusRange.value=0;UT.focusZ.value=PH.Sc;UT.maxCoc.value=Math.min(42*rt.height/1080,Kpx/1.7);UT.vignette.value=Math.max(UT.vignette.value,0.35*(1-PH.N/20));
   if(typeof DITHU!=='undefined'){DITHU.uPR.value=0;NC.z=0;}
   {const sp=clamp(phStops(),-6,6);PH.F=Math.pow(2,sp);U.exposure.value*=PH.F;U.fogExpo.value*=PH.F;UT.grain.value=Math.max(UT.grain.value,0.012*Math.log2(PH.iso/50));PH.sp=sp;}
   if((PH.infT-=dt)<=0){PH.infT=0.15;$('phInfo').textContent=Math.round(PH.fCur)+' mm    f/'+PH.N+'    '+(PH.T?PH.T+' s':phShutter(PH.N))+'    ISO '+PH.iso+(PH.T?'    '+(PH.sp>=0?'+':'')+PH.sp.toFixed(1)+' EV':'')+'    ◎ '+fDist(PH.Sc);}}
