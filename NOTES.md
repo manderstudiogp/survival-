@@ -1128,3 +1128,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - LOOT.AMMO: what each ammo piece gives. Camp table = everything to try (ids gt2:<name>).
 - hero.glb carries the closed hand (_GRIP, _GRIPN; hero.py `grip`): morph targets left/right, WEAR.hands() closes them for tools, guns, paddle, climbing. In GUN.post the hero's hands are placed by hold(): palm on the grip, thumb up. Axe and rod sit in the fist (WEAR bones()).
 - Tests: work/g1 to g5.js, tri/chk.py (renders of kit pieces).
+
+## Dec 28 i: CLEAR, the new picture
+- The owner's phone videos: near leaves smeared into blobs (lens blur), haze like mud, speckled ground, reeds crowding camp, soft picture. CLEAR (constant beside DEF, ?oldlook = before): no lens blur or tilt-shift in play (photo mode keeps its lens), fog .065 -> .021 starting later, mist .5 -> .13, weather thickens the air less, calmer grading, exposure 1.13, light sharpening after FXAA (UT.sharp), phones keep at least .85 of css resolution before anything else gives.
+- Ground: forest floor colours (earth and moss in broad patches) over the pale tan, tile detail at a third. Low fog banks .26. UNDERG: within 13 m of the fire only low plants, half the reeds everywhere.
+- Compare: work/lk.js + lkrun.sh "?a=1[&oldlook]" prefix (six views with the real camera).

@@ -1802,6 +1802,10 @@ const DEF={exposure:1,autoExp:0.65,contrast:1.16,saturation:0.9,split:0.45,vigne
   fogDensity:0.065,fogStart:0,mist:0.5,mistFalloff:0.8,mistNoise:0.8,fogBright:1.05,glow:1.4,
   sun:0.95,sunHeight:0.55,ambient:0.7,shadowSoft:4,fire:1.2,flash:1,head:1,reflect:0.45,
   tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,camYaw:0};   /* Dec 18 cinematic pass: softer edge blur, gentler split-tone and vignette */
+/* Dec 28 i: CLEAR. The owner disliked the picture on his phone: lens blur smeared near leaves into blobs and softened the hiker, thick haze lay over everything like mud, the ground was a carpet
+   of bright specks. Now: no lens blur while you play (photo mode keeps its lens), light haze that starts further off, calmer grading. ?oldlook: as before */
+const CLEAR=!/[?&]oldlook/.test(location.search);
+if(CLEAR)Object.assign(DEF,{exposure:1.13,contrast:1.1,saturation:1.04,split:.22,vignette:.22,grain:.008,bloom:.5,fogDensity:.021,fogStart:5,mist:.13,mistNoise:.6,fogBright:1,glow:1,tilt:0,lens:0,autoExp:.6,ambient:.78});
 const CAMK=['camDist','camPitch','camYaw'];
 const PRESETS={
   'Heavy mist':{},
@@ -1812,13 +1816,13 @@ const PRESETS={
 const L=Object.assign({},DEF);
 try{const sv=JSON.parse(localStorage.getItem('plw-light-v3')||localStorage.getItem('plw-light-v2')||'null');const fresh=!localStorage.getItem('plw-light-v3');
   if(sv)for(const k in DEF)if(typeof sv[k]==='number'&&!(fresh&&CAMK.includes(k))&&(DEVKEEP||CAMK.includes(k)))L[k]=sv[k];}catch(err){}
-try{if(!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
-try{if(!localStorage.getItem('plw-lens2')){Object.assign(L,{tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,split:0.45,vignette:0.42});localStorage.setItem('plw-lens2','1');}}catch(err){}
+try{if(!CLEAR&&!localStorage.getItem('plw-exp1')){L.exposure=1;localStorage.setItem('plw-exp1','1');}}catch(err){}
+try{if(!CLEAR&&!localStorage.getItem('plw-lens2')){Object.assign(L,{tilt:0.6,tiltWidth:0.14,tiltCenter:0.42,lens:1,fstop:2.0,focusRange:0.15,bokeh:1.2,catEye:1,camDist:37,camPitch:38,split:0.45,vignette:0.42});localStorage.setItem('plw-lens2','1');}}catch(err){}
 try{if(!localStorage.getItem('plw-zoom80')){L.camDist=37;localStorage.setItem('plw-zoom80','1');}}catch(err){L.camDist=37;}
 L.camDist=Math.min(L.camDist,54);L.camPitch=DEF.camPitch;
 if(LAB){for(const k in DEF)L[k]=DEF[k];Object.assign(L,STYLE.L||{});}
 let LITE=false;try{LITE=localStorage.getItem('plw-lite')==='1';}catch(err){}if(LITE)L.reflect=0;
-const saveL=()=>{if(LAB)return;try{localStorage.setItem('plw-light-v3',JSON.stringify(L));}catch(err){}};
+const saveL_=0,saveL=()=>{if(LAB)return;try{localStorage.setItem('plw-light-v3',JSON.stringify(L));}catch(err){}};
 
 /* ---------- cinematic post pass: depth fog, ground mist, light bleeding into fog, bloom, grade ---------- */
 /* render scale: desktops with a 1x screen draw at 1.5x for crisper edges; PERF (below) lowers it while frames run slow */
@@ -1936,12 +1940,12 @@ const postScene=new THREE.Scene(),postCam=new THREE.OrthographicCamera(-1,1,1,-1
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postMat));
 const rtB=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false});
 const UT={tIn:{value:rtB.texture},res:{value:new THREE.Vector2(2,2)},time:{value:0},tilt:{value:0},tiltWidth:{value:0.12},tiltCenter:{value:0.5},vignette:{value:0},grain:{value:0},
-  tDepth:{value:rt.depthTexture},tBok:{value:null},cN:{value:1.5},cF:{value:120},focusZ:{value:30},lens:{value:0},maxCoc:{value:20},focusRange:{value:0.12},bokeh:{value:1},catEye:{value:0.3}};
+  tDepth:{value:rt.depthTexture},tBok:{value:null},cN:{value:1.5},cF:{value:120},focusZ:{value:30},sharp:{value:CLEAR?.38:0},lens:{value:0},maxCoc:{value:20},focusRange:{value:0.12},bokeh:{value:1},catEye:{value:0.3}};
 const tiltMat=new THREE.ShaderMaterial({uniforms:UT,depthTest:false,depthWrite:false,defines:{NS:LOWQ?18:40},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`
 uniform sampler2D tIn;uniform vec2 res;uniform float time;uniform float tilt;uniform float tiltWidth;uniform float tiltCenter;uniform float vignette;uniform float grain;
-uniform sampler2D tDepth,tBok;uniform float cN,cF,focusZ,lens,maxCoc,focusRange,bokeh,catEye;
+uniform float sharp;uniform sampler2D tDepth,tBok;uniform float cN,cF,focusZ,lens,maxCoc,focusRange,bokeh,catEye;
 varying vec2 vUv;
 float vz(vec2 uv){float z=texture2D(tDepth,uv).x*2.-1.;return 2.*cN*cF/(cF+cN-z*(cF-cN));}
 /* circle of confusion in pixels: zero inside the focus depth around the hiker, growing in front of and behind it */
@@ -1958,6 +1962,7 @@ vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=tex
 void main(){
   vec3 col=fxaa(vUv,1./res);
   if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.35,7.,c));}
+  if(lens<0.5&&sharp>0.){vec2 rp=1./res;vec3 bl=(texture2D(tIn,vUv+vec2(rp.x,0.)).rgb+texture2D(tIn,vUv-vec2(rp.x,0.)).rgb+texture2D(tIn,vUv+vec2(0.,rp.y)).rgb+texture2D(tIn,vUv-vec2(0.,rp.y)).rgb)*.25;col+=clamp((col-bl)*sharp,-.09,.09);}
   float tb=lens>0.5?0.:tilt*0.009*smoothstep(tiltWidth,tiltWidth+0.32,abs(vUv.y-tiltCenter));
   if(tb>0.0003){vec3 acc=col;float a0=h21(vUv*res)*6.2831;float asp=res.y/res.x;
     for(int i=0;i<16;i++){float fi=float(i);float a=a0+fi*2.39996;vec2 o=vec2(cos(a)*asp,sin(a))*sqrt((fi+0.5)/16.)*tb;acc+=texture2D(tIn,vUv+o).rgb;}
@@ -2230,7 +2235,7 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;W_.old(0);if(W_.grade)try{W_.grade();}catch(e
         '    pmG=pm;vec3 bG=mix(vColor.rgb,mix(vec3(.27,.155,.09),vec3(.44,.25,.13),w2*.7+w1*.3),rwK*smoothstep(.5,.75,vGN)*clamp(.42+w1*.75,0.,.95));tcC=mix(bG,pc,pm*.92);tcC*=1.-.10*smoothstep(.9,1.15,dd)*(1.-smoothstep(1.15,1.7,dd));}\n'+
         '  diffuseColor.rgb*=tcC/max(vColor.rgb,vec3(.02));\n#include <color_fragment>\n'+
         '  { vec3 c=tcC;float lum=dot(c,vec3(.3,.59,.11)),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));\n'+
-        '    float gr=clamp((c.g-max(c.r,c.b))*9.,0.,1.),br=clamp((c.r-c.b)*4.,0.,1.)*(1.-gr),rk=1.-clamp(sat*7.,0.,1.);\n'+
+        (CLEAR?'    {float hf=smoothstep(.45,.8,vGN)*(1.-pmG)*(1.-smoothstep(.62,.85,min(c.r,min(c.g,c.b)))),wm=clamp((c.r-c.b)*5.,0.,1.),m1=tN(vGW.xz*.11+3.7),m2=tN(vGW.xz*.42+9.),m3=smoothstep(.34,.66,m1*.7+m2*.3);vec3 fl=mix(vec3(.300,.232,.140),vec3(.245,.292,.120),m3)*(.86+.30*tN(vGW.xz*1.7));float k_=hf*wm*.80;diffuseColor.rgb*=mix(vec3(1.),fl/max(c,vec3(.03)),k_);c=mix(c,fl,k_);lum=dot(c,vec3(.3,.59,.11));sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));}\n':'')+'    float gr=clamp((c.g-max(c.r,c.b))*9.,0.,1.),br=clamp((c.r-c.b)*4.,0.,1.)*(1.-gr),rk=1.-clamp(sat*7.,0.,1.);\n'+
         '    vec2 uv=vGW.xz/2.5;float n=tN(vGW.xz*.13+5.);\n'+
         '#ifdef GD_LITE\n    vec3 dG=gDet(tGr,uv,vec3(.154,.177,.056)),dB=gDet(tLi,uv,vec3(.203,.112,.040));\n#else\n'+
         '    vec3 dG=mix(gDet(tGr,uv,vec3(.154,.177,.056)),gDet(tMo,uv*0.9,vec3(.107,.131,.040)),smoothstep(0.40,0.27,lum));\n'+
@@ -2239,13 +2244,13 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;W_.old(0);if(W_.grade)try{W_.grade();}catch(e
         '#ifdef GD_LITE\n    float wG=gr,wB=br*(1.-gr),wR=0.;vec3 d=(dG*wG+dB*wB+vec3(1.)*max(0.,1.-wG-wB))/max(1.,wG+wB);\n#else\n'+
         '    float wG=gr,wB=br*(1.-gr),wR=rk*0.3;vec3 d=(dG*wG+dB*wB+mix(vec3(1.),gDet(tDi,uv*1.7,vec3(.238,.168,.097)),0.5)*wR+vec3(1.)*max(0.,1.-wG-wB-wR))/max(1.,wG+wB+wR);\n#endif\n'+
         '    float fd=uGD*(1.-smoothstep(28.,85.,length(vGW-cameraPosition)))*smoothstep(0.55,0.85,vGN);\n'+
-        '    diffuseColor.rgb*=mix(vec3(1.),d,fd);\n'+
+        (CLEAR?'    {float dl=dot(d,vec3(.3,.59,.11));d=mix(vec3(1.),mix(vec3(dl),d,.5),.34);}\n':'')+'    diffuseColor.rgb*=mix(vec3(1.),d,fd);\n'+
         /* cliffs: a faceted rock surface baked in Blender (hundreds of flat stones, rendered from above, seamless) wrapped onto steep faces
            from the side, a little taller than wide like strata, so big flat cliff planes read as broken rock */
         '    float st=(1.-smoothstep(0.5,0.85,vGN))*uGD;if(st>0.01){vec3 an=abs(vGNw);float wx=an.x/(an.x+an.z+1e-4);\n'+
         '      float r1=dot(texture2D(tRk,vGW.zy/vec2(4.,6.)).rgb,vec3(.3,.59,.11)),r2=dot(texture2D(tRk,vGW.xy/vec2(4.,6.)).rgb,vec3(.3,.59,.11));\n'+
         '      diffuseColor.rgb*=mix(1.,clamp(mix(r2,r1,wx)/0.25,0.45,1.7),st*0.8*(1.-smoothstep(45.,120.,length(vGW-cameraPosition))));} }');};
-    groundMat.customProgramCacheKey=()=>'ground-trail'+(LOWQ?'-lite':'');}
+    groundMat.customProgramCacheKey=()=>'ground-trail'+(LOWQ?'-lite':'')+(CLEAR?'-c':'');}
   {const ob=groundMat.onBeforeCompile;groundMat.onBeforeCompile=(sh,r)=>{if(ob)ob(sh,r);sh.uniforms.uRm=RMU.uRm;sh.uniforms.uRy=RMU.uRy;sh.vertexShader='varying vec3 vRm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vRm=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader='uniform vec4 uRm[4];uniform vec4 uRy;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n for(int i=0;i<4;i++){vec4 R=uRm[i];float ry=i==0?uRy.x:i==1?uRy.y:i==2?uRy.z:uRy.w;if(vRm.y>ry&&vRm.x>R.x&&vRm.x<R.y&&vRm.z>R.z&&vRm.z<R.w)discard;}');};}   /* cabin floors: no ground inside */
   const gm=new THREE.Mesh(gnd,groundMat);gm.receiveShadow=true;gm.castShadow=true;scene.add(gm);
@@ -10781,7 +10786,7 @@ function visuals(dt){
   const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.0*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
   player.flash.intensity=1.2*HEADL.k(night)*L.flash;
   // post uniforms
-  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.kind==='gale'?W.I*.05:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.93*dk)*(1+2.2*wi*(1-0.5*dk))+0.05*wi+(W.kind==='rain'?0.045*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+0.35*wi+(W.kind==='rain'?0.3*rI:0))*(1-0.85*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
+  {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.5:W.kind==='gale'?W.I*.05:W.I)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.93*dk)*(1+(CLEAR?1.2:2.2)*wi*(1-0.5*dk))+(CLEAR?.018:.05)*wi+(W.kind==='rain'?(CLEAR?.014:.045)*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?7*rI:0);U.mist.value=Math.min(0.9,(L.mist+(CLEAR?.16:.35)*wi+(W.kind==='rain'?(CLEAR?.12:.3)*rI:0))*(1-0.85*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   if(STORY)STORY.fog();
   if(WOODFX)WOODFX.fog(dt);
   if(window.GUN&&GUN.scoped&&GUN.aimK>0.01){U.fogDensity.value*=1-0.5*GUN.aimK;U.mist.value*=1-0.5*GUN.aimK;}   /* good glass cuts through some of the haze */
@@ -10932,7 +10937,7 @@ let last=performance.now(),night=0;
 /* adaptive quality: watches real frame times; when they run slow (under ~48 fps) it steps the render scale down, then
    draws the water mirror every other frame; when they stay fast it steps back up, waiting longer each time it had to back off */
 function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return;PERF.ema+=(ms-PERF.ema)*0.06;PERF.acc+=ms;if(PERF.acc<1000)return;PERF.acc=0;
-  if(!PERF.min)PERF.min=Math.max(0.3,0.62/renderer.getPixelRatio());const step=v=>{SS=Math.round(v*100)/100;sizeRT();PERF.log.push([+(T).toFixed(1),SS,PERF.refl2?1:0,+PERF.ema.toFixed(1)]);if(PERF.log.length>40)PERF.log.shift();};
+  if(!PERF.min)PERF.min=Math.max(0.3,(CLEAR?.85:.62)/renderer.getPixelRatio());const step=v=>{SS=Math.round(v*100)/100;sizeRT();PERF.log.push([+(T).toFixed(1),SS,PERF.refl2?1:0,+PERF.ema.toFixed(1)]);if(PERF.log.length>40)PERF.log.shift();};
   if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01&&(LOWQ||PERF.ema>33&&PERF.refl2&&PERF.sh2)){   /* desktop: halve mirror and shadow updates first; render scale only drops below today's sharpness under 30 fps */
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
   else if(PERF.ema<17.4&&++PERF.good>=PERF.need){PERF.good=0;PERF.need=Math.max(6,Math.round(PERF.need*0.75));if(PERF.sh2){PERF.sh2=false;step(SS);}else if(PERF.refl2){PERF.refl2=false;step(SS);}else if(SS<SS_MAX-0.01)step(Math.min(SS_MAX,SS+0.1));}}
@@ -12423,7 +12428,7 @@ if(ALP&&!NEWFALL&&typeof WORLD_!=='undefined'&&WORLD_&&WORLD_.GG&&!/[?&]oldfall/
    gorge rims and in the trees. Each patch comes and goes on its own; on a perfectly clear day there is little or none, it gathers
    before and after a storm and at dawn / dusk. Tunable in the Low fog test panel (Look Lab / dev). ?nolowfog: off ---------- */
 const LOWFOG=(()=>{if(/[?&]nolowfog/.test(location.search)||!(WORLD&&typeof WORLD_!=='undefined'&&WORLD_))return null;
-  const D={on:1,dens:0.6,size:1,dist:110,time:0.6,weather:0.35,thick:2.6,patches:LOWQ?60:95};const P=Object.assign({},D);
+  const D={on:1,dens:CLEAR?.26:0.6,size:1,dist:110,time:0.6,weather:CLEAR?.2:0.35,thick:2.6,patches:LOWQ?60:95};const P=Object.assign({},D);
   if(LAB||DEVKEEP)try{Object.assign(P,JSON.parse(localStorage.getItem('plw-lowfog1')||'{}'));}catch(e){}const save=()=>{try{localStorage.setItem('plw-lowfog1',JSON.stringify(P));}catch(e){}};
   const W_=WORLD_,WSz=W_.WS||100,rnd=(()=>{let s=1234567;return()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296;})();
   let pts=null,u=null;const OLD=/[?&]oldfog/.test(location.search);   /* Dec 20 l: fluffy cloud-bank puffs (models/fog_puffs.png, tools/cloud_atlas.py); ?oldfog: the soft round dots */
@@ -14528,7 +14533,7 @@ const UNDERG=(()=>{const S={ready:false,n:0,F:{}};if(!ALP||!WORLD_||/[?&]nowild/
       const td=nearest(TH,x,z),sn=W.snowY(x,z)-h;let wet=false;for(const[u,v]of[[2,0],[-2,0],[0,2],[0,-2]]){const w=waterAt(x+u,z+v);if(w!==null&&w>h-1.2&&w>SEA_+1){wet=true;break;}}
       const g=lh||h<SEA_+3?'rock':wet?'wet':sn<0?'snow':sn<4||(h>11&&td>5)?'high':td<4.6?'wood':'open',N=CO[g],den=lh?1:{rock:.9,wet:.85,high:.94,snow:.88,wood:.74,open:.86}[g]*(.55+.8*NO(x/13+7,z/13,3));if(a>den)continue;
       let k=N[Math.floor(NO(x/8.5,z/8.5,g.length)*.999*(N.length+3))%N.length];if(b>.60)k=N[Math.floor((b-.60)/.4*N.length)%N.length];if(r()<.62){const l=PL[g];k=l[Math.floor(NO(x/10,z/10,g.length+20)*.999*(l.length+4))%l.length];}if(k.startsWith('patch')){/* a bed needs even ground and a little room */let bad=nearest(PH,x,z)<.85||TRN.d(x,z)<1.3||trailDist(x,z)<1.9||W.roadD(x,z)<3.4;if(!bad)for(let i=0;i<6&&!bad;i++){const q=i*1.047,X=x+Math.sin(q)*1.15,Z=z+Math.cos(q)*1.15;if(Math.abs(H(X,Z)-h-gx*Math.sin(q)*1.15-gz*Math.cos(q)*1.15)>.36||waterAt(X,Z)!==null&&waterAt(X,Z)>H(X,Z)-.05)bad=true;}if(bad)k=/^(wood|wet)$/.test(g)?['fern_0','tuft_4','fern_1'][p*3|0]:['tuft_0','tuft_2','star'][p*3|0];else hash(PH,x,z,[x,z,1.4]);}
-      if(/glow/.test(k)&&hyp(x,z)<60&&p<.6)k='caps_1';const t=k.split('_')[0],o=D[t];if(td<(o[7]?.55:.2)||sl>.7&&/log|branch|stump|bramble|pine|reed/.test(t))continue;
+      if(/glow/.test(k)&&hyp(x,z)<60&&p<.6)k='caps_1';const t=k.split('_')[0],o=D[t];if(CLEAR){const fd=hyp(x-FIRE.x,z-FIRE.z);if(fd<13&&(/reed|plume|bramble|log|stump|branch|fox|seed|berry|pine|fern/.test(t)||t==='patch'&&!/floor|poppy|bell/.test(k)||r()<.45))continue;if(t==='reed'&&r()<.5)continue;}if(td<(o[7]?.55:.2)||sl>.7&&/log|branch|stump|bramble|pine|reed/.test(t))continue;
       if(t==='mat'){/* turf laid on the ground itself, with grass standing in it */const R=(1.0+2.3*p*p)*(lh?1.15:1);MT.push([x,z,R,+k.slice(4),r()*99]);const n=Math.round((low?1.6:3)*R);for(let i=0;i<n;i++){const q=r()*6.283,d=R*1.05*Math.sqrt(r()),X=x+Math.sin(q)*d,Z=z+Math.cos(q)*d,y=free(X,Z,0);if(y===null)continue;const kk=['tuft_4','tuft_0','star','tuft_2','heath_0','aster','tuft_3','heath_1','poppy','tuft_4'][(k==='mat_0'?0:k==='mat_1'?2:4)+(r()*5|0)];add(kk,X,y-.03,Z,rr(.75,1.5),r()*6.283,.3);}continue;}
       const s=(o[3]+(o[4]-o[3])*Math.pow(p,1.6))*(/tuft|fern|plume|aster|gold|poppy|bell|cotton|seed|fox|berry|caps|glow|heath/.test(t)?1.38:t==='patch'?1:t==='star'?1.5:1.1),al=/tuft|plume|fox|gold|reed|pine|berry|seed|bell/.test(t)?.25:1,m=o[6]?Math.max(1,Math.round(o[6][0]*(.5+r())*(low?.7:1.15))):1;
       for(let i=0;i<m;i++){let X=x,Z=z,y=h;if(i){const q=r()*6.283,d=o[6][1]*(.35+.75*r())*Math.sqrt(i);X=x+Math.sin(q)*d;Z=z+Math.cos(q)*d;y=free(X,Z,0);if(y===null)continue;}const e=.22*s,lo=Math.min(y,H(X+e,Z),H(X-e,Z),H(X,Z+e),H(X,Z-e));if(y-lo>.45*s)continue;
