@@ -1140,3 +1140,7 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Legs: each claw is planted in the world and steps by itself (tetrapod groups), 2-bone reach in `reach()`. Surfaces: ground / trunk / air (thread, runs through the hind claws).
 - States: hide, lower, hang, rise, land, climbdown, climb, rest, creep, watch, threat (rears up under 6.6 m), retreat. It NEVER hurts the player; `d.anger` is counted for later. 34 health (27 AK hits; big rifle 5-6, eyes x1.8); dies on its back, back after ~10 min.
 - HUNT.hit is wrapped for shots. Dev: "Go to a Dweller" on the map; tests `DWELL.go('lower'|'down'|'ground', i)`. `?nodwell` off. About .07 ms a frame.
+
+## Dec 28 k: six more Dwellers in dark lairs (14 in all)
+- `homes()`: `h.lair` = thickest crown cover off trails and roads (two under 100 m from camp). They hang 30-70 s, lower to the ground, in the gap between crowns (`t.aq` = how crowded the thread spot is, `S.nb` = neighbours). Webs on all five trees. Dev button names the Dweller.
+- Homes (x,z): 19,90 cave; 92,-23 cave; 142,-46 Deep door; 45,13; -90,-35 and -98,-67 redwoods; -71,150; 68,-136; lairs -39,-64; 74,55; -15,98; 33,-158; -97,58; -49,-134.
