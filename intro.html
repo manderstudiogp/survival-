@@ -37,6 +37,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;margin:0}dt{font-weigh
 <form id="devIn" hidden><input id="devPw" type="password" placeholder="Dev password" autocomplete="off" aria-label="Dev password"><button class="dev">Unlock</button><span id="devMs"></span></form>
 <div class="how" id="how" hidden><dl id="guide"></dl></div>
 <div class="bar"><div class="slots" id="slots"></div><button id="howB">How to play</button><button id="start">Start hiking</button></div></div><div id="skip" hidden>Tap to skip</div>
+<script>/* Dec 28 g: ?fresh = a clean test. Nothing saved is read, nothing is written, the real saves stay as they are (only the dev unlock is kept) */
+if(/[?&]fresh\b/.test(location.search))try{const o=window.localStorage,m=new Map(),d=o.getItem('plw-dev');if(d)m.set('plw-dev',d);const f={getItem:k=>m.has(k=String(k))?m.get(k):null,setItem(k,v){m.set(String(k),String(v));},removeItem(k){m.delete(String(k));},clear(){m.clear();},key:i=>[...m.keys()][i]||null,get length(){return m.size;}};Object.defineProperty(window,'localStorage',{configurable:true,value:f});window.PLW_FRESH=true;}catch(e){console.warn('fresh',e);}</script>
 <script src="audio/title.js"></script>
 <script>
 (function(){const T=window.TITLE,v=document.getElementById('v'),tap=document.getElementById('tap'),skip=document.getElementById('skip');let done=false,playing=false;

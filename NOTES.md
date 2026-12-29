@@ -1111,3 +1111,12 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Lying down he takes the pack off (pack triangles are last in the index, rig.body = draw range); the bed roll stays as pillow. Long guns hang outside the pack, guns 1x (not 1.25x) on him. Material colour 1.14.
 - Camp table: the scoped rifle floated on the lantern's lid; guns now lie on the table top.
 - Tests: work/hz1.js (sheet of all clips), hz3 to hz7. Open: his hands are open in the original, so a tool lies in an open hand; no finger bones.
+
+## Dec 28 g: MacBook and tablets in the browser
+- Owner: APK runs great, the browser version crawls on his MacBook and breaks on iPad / Samsung tablet. Cause: computers got Retina resolution, 3x trees, 4096 pictures; and every picture was held twice (graphics chip + browser copy, over 1 GB).
+- LOWQ (how heavy) is now apart from isTouch (how you steer): computers get the phone's world, resolution capped at 1.25. `?hq` = the old heavy picture. NEW CODE: use LOWQ for amounts and sizes, isTouch only for controls.
+- freeTex: 12 s after its last upload a kit picture's browser copy is released (image becomes {width,height,gone:1}; needsUpdate does nothing any more). Not for buildkit, mushkit (kitVC reads pixels). `?keeptex` = off. Code that wants pixels must check `.gone`.
+- TAB: iPad, iPhone, tablets in a BROWSER (not the APK): pictures at most 1024 (hiker and single pictures 2048), two model files at a time. `?tab` tries it anywhere, `?bigtex` off.
+- Measured (work/mem.js, headless): pictures on the chip / browser copies: before 1539-1619 / 1218-1379 MB, now 1619 / 545 MB, TAB 451 / 171 MB. Shapes 335 MB each side. Not tested on a real Mac or tablet.
+- `?fresh` (intro and game): clean test; an empty memory stands in for localStorage, real saves are neither read nor changed.
+- Ideas if still heavy: GPU-compressed pictures (KTX2), smaller download (first visit is about 140 MB).
