@@ -1120,3 +1120,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Measured (work/mem.js, headless): pictures on the chip / browser copies: before 1539-1619 / 1218-1379 MB, now 1619 / 545 MB, TAB 451 / 171 MB. Shapes 335 MB each side. Not tested on a real Mac or tablet.
 - `?fresh` (intro and game): clean test; an empty memory stands in for localStorage, real saves are neither read nor changed.
 - Ideas if still heavy: GPU-compressed pictures (KTX2), smaller download (first visit is about 140 MB).
+
+## Dec 28 h: the owner's Tripo guns and ammo, and hands that close
+- Source sheets: guns (7) and ammo (1 M triangles each, 2048 pictures), split into single pieces; tools/blender/gunkit.py `low` (thin, xatlas, bake colour 4096 + normal + shine; part of the light in his shaded preview is painted into the colour) and `out` (straighten each gun by its own flat sides, real sizes, far copies) -> models/gunkit.glb + gunkit_color/normal/spec.webp. The gun sheet came twice; meds and canned food did NOT arrive yet (old models still used for those).
+- GK (next to kitGet) puts gunkit's pieces into cabinkit's list and removes the 11 old guns. GK.m(geometry, material) picks the shiny material. Guns lie on their side, .50 and machine gun stand on the bipod (SPEC.st).
+- GUN.SPEC is new: rifle_scoped, rifle_ak, rifle_carbine, rifle_50, rifle_lmg, pistol_1911, pistol_green; auto (hold the trigger: G.trig), spr, dmg (HUNT), at = where grip, front hand, barrel and butt are on the model. Shotgun and shells are gone; migrate() turns old guns and shells of a save into the new ones.
+- LOOT.AMMO: what each ammo piece gives. Camp table = everything to try (ids gt2:<name>).
+- hero.glb carries the closed hand (_GRIP, _GRIPN; hero.py `grip`): morph targets left/right, WEAR.hands() closes them for tools, guns, paddle, climbing. In GUN.post the hero's hands are placed by hold(): palm on the grip, thumb up. Axe and rod sit in the fist (WEAR bones()).
+- Tests: work/g1 to g5.js, tri/chk.py (renders of kit pieces).

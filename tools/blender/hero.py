@@ -109,6 +109,17 @@ if mode=='skin':
         g=L.vertex_groups.get(k) or L.vertex_groups.new(name=k);[g.add([int(v)],float(WT[v,i]),'REPLACE') for v in np.where(WT[:,i]>0)[0]]
     bpy.ops.wm.save_as_mainfile(filepath=W+'skin.blend');print('skinned')
 
+def grip(G):
+    """Dec 28 h: the closed hand. G: points (glTF frame, bind pose). Fingers curl in three joints toward the palm, the thumb comes round. Returns the offsets"""
+    ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1));sg=np.where(G[:,0]<0,-1,1);x,y,z=abs(G[:,0]).copy(),G[:,1].copy(),G[:,2].copy();hand=(x>.40)&(y<.79);y0=y.copy();x0=x.copy();thumb=hand&(x0<.4505-np.clip(y0-.735,0,.05)*.9)&(y0<.765);fin=hand&~thumb
+    def rot(m,px,py,a,w):   # about a front-to-back axis; + closes toward the palm
+        nonlocal x,y
+        t=-np.radians(a)*w*m;c,s_=np.cos(t),np.sin(t);dx,dy=x-px,y-py;x,y=np.where(m,px+dx*c-dy*s_,x),np.where(m,py+dx*s_+dy*c,y)
+    rot(fin,.492,.650,38,ss(.659,.642,y0));rot(fin,.497,.681,82,ss(.694,.668,y0));rot(fin,.486,.737,58,ss(.752,.724,y0))
+    wt=ss(.765,.715,y0);rot(thumb,.428,.745,-14,wt);z=z+np.where(thumb,.016*wt,0);x=x-np.where(thumb,.010*wt,0)
+    return np.c_[(x-x0)*sg,y-y0,z-G[:,2]]
+if mode=='grip':
+    bpy.ops.wm.open_mainfile(filepath=W+'skin.blend');me=bpy.data.objects['hero'].data;P=np.array([v.co for v in me.vertices]);np.save(W+'grip.npy',grip(np.c_[P[:,0],P[:,2],-P[:,1]]));sys.exit()
 if mode=='glb':
     import cv2,scipy.ndimage as nd
     bpy.ops.wm.open_mainfile(filepath=W+'skin.blend');L=bpy.data.objects['hero'];me=L.data;WT=np.load(W+'wt.npy');n=len(me.vertices);P=np.empty(n*3,'f4');me.vertices.foreach_get('co',P);P=P.reshape(-1,3)[:,[0,2,1]]*[1,1,-1]
@@ -131,9 +142,15 @@ if mode=='glb':
         bv.append(dict(buffer=0,byteOffset=len(B_),byteLength=len(b),**({'target':34962} if i<5 else {'target':34963} if i==5 else {})));B_+=b
     while len(B_)%4:B_+=b'\0'
     c=len(v);ac=[dict(bufferView=0,componentType=5123,count=c,type='VEC4',min=[0,0,0,0],max=[65535,65535,65535,0]),dict(bufferView=1,componentType=5120,count=c,type='VEC4'),dict(bufferView=2,componentType=5123,count=c,type='VEC2'),dict(bufferView=3,componentType=5121,count=c,type='VEC4'),dict(bufferView=4,componentType=5121,normalized=True,count=c,type='VEC4'),dict(bufferView=5,componentType=5125,count=ind.size,type='SCALAR')]
+    # the closed hand as offsets (points and normals), only used by the game as two morph targets
+    D_=grip(P);tri=lv.reshape(-1,3)
+    def vn(Q):f=np.cross(Q[tri[:,1]]-Q[tri[:,0]],Q[tri[:,2]]-Q[tri[:,0]]);n_=np.zeros((n,3));[np.add.at(n_,tri[:,k],f) for k in range(3)];return n_/np.maximum(np.linalg.norm(n_,axis=1,keepdims=True),1e-12)
+    DN=np.where((abs(D_).max(1)>1e-5)[:,None],vn(P+D_)-vn(P),0);g_=abs(D_).max()/32767;gb=np.c_[np.round(D_[v]/g_),np.zeros(c)].astype('<i2').tobytes();gn=np.c_[np.round(DN[v]/2*127),np.zeros(c)].astype('i1').tobytes();print('grip points',int((abs(D_).max(1)>1e-5).sum()))
+    for b in(gb,gn):bv.append(dict(buffer=0,byteOffset=len(B_),byteLength=len(b),target=34962));B_+=b+b'\0'*(-len(b)%4)
+    ac+=[dict(bufferView=7,componentType=5122,count=c,type='VEC4'),dict(bufferView=8,componentType=5120,count=c,type='VEC4')]
     f3=lambda a:[round(float(x),6) for x in a];bones={k:f3(b['p']) for k,b in full().items()};tip={k:f3(b['t']) for k,b in full().items()}
-    q=dict(POSITION=f3(lo)+[float(x) for x in sc],NORMAL=[0,0,0]+[1/127]*3,TEXCOORD_0=[0,0]+[1/65535]*2)
-    J_=dict(asset=dict(version='2.0',generator='hero.py'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='hero',mesh=0)],meshes=[dict(name='hero',primitives=[dict(attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2,JOINTS_0=3,WEIGHTS_0=4),indices=5,material=0,extras=dict(q=q,rig=dict(body=body_n,order=ORD,p=bones,tip=tip)))])],
+    q=dict(POSITION=f3(lo)+[float(x) for x in sc],NORMAL=[0,0,0]+[1/127]*3,TEXCOORD_0=[0,0]+[1/65535]*2,_GRIP=[0,0,0]+[float(g_)]*3,_GRIPN=[0,0,0]+[2/127]*3)
+    J_=dict(asset=dict(version='2.0',generator='hero.py'),scene=0,scenes=[dict(nodes=[0])],nodes=[dict(name='hero',mesh=0)],meshes=[dict(name='hero',primitives=[dict(attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2,JOINTS_0=3,WEIGHTS_0=4,_GRIP=6,_GRIPN=7),indices=5,material=0,extras=dict(q=q,rig=dict(body=body_n,order=ORD,p=bones,tip=tip)))])],
         accessors=ac,bufferViews=bv,buffers=[dict(byteLength=len(B_))],images=[dict(bufferView=6,mimeType='image/jpeg',name='hero')],textures=[dict(source=0,sampler=0)],samplers=[dict(magFilter=9729,minFilter=9987,wrapS=10497,wrapT=10497)],materials=[dict(name='hero',pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=1))])
     h=json.dumps(J_,separators=(',',':')).encode();h+=b' '*(-len(h)%4);import struct
     open('/home/claude/survival-/models/hero.glb','wb').write(struct.pack('<III',0x46546C67,2,28+len(h)+len(B_))+struct.pack('<II',len(h),0x4E4F534A)+h+struct.pack('<II',len(B_),0x004E4942)+B_);print('points',c,'tris',len(ind),'picture kB',len(tx)//1024,'file kB',(28+len(h)+len(B_))//1024)

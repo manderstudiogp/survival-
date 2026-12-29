@@ -5537,7 +5537,7 @@ function texPalMat(map,emap,skin,pal,flat){const m=new THREE.MeshPhongMaterial({
 function withGLTF(cb){if(THREE.GLTFLoader)cb();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';s.onload=cb;document.head.appendChild(s);}}
 /* shared loader for models made by tools/hi3d_import.py: models/<name>.json + its textures. cb gets geometry, colour map, glow maps, anchors */
 /* Dec 17 h: glTF models ship as binary .glb (tools/to_glb.py; ~25% smaller, no base64 to decode). New imports stay .json until converted. */
-const MGLB=new Set(["hikerkit", "hallkit0", "hallkit1", "hallkit2", "oldkit", "kneekit", "coastkit", "critkit", "stormkit", "papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "trailkit", "deepkit", "cavebits", "wildkit", "doorkit", "grovekit", "giantkit", "woodkit", "gardenkit", "rockkit", "ruinkit", "crystalkit", "fairykit", "fantasykit", "housekit", "htreekit", "cabkit", "breakkit", "gearkit", "headkit", "footkit", "galleonkit", "roomkit", "stonekit", "furnkit", "hiker2", "hero", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
+const MGLB=new Set(["hikerkit", "hallkit0", "hallkit1", "hallkit2", "oldkit", "kneekit", "coastkit", "critkit", "stormkit", "papervan", "leafkit", "pathkit", "floorkit", "farmkit", "artkit", "birdkit", "catkit", "bridgekit", "campkit", "buildkit", "cabinkit", "canoe", "char0", "char1", "char2", "char3", "char4", "char5", "char6", "char7", "char8", "char9", "cliffkit", "dronekit", "facetkit", "fallkit", "lampkit", "animalkit", "owlkit", "handkit", "mushkit", "walllamp", "willowkit", "mosskit", "naturekit", "storykit", "lifekit", "yardkit", "wearkit", "cragkit", "villagekit", "flockkit", "xmaskit", "anikit", "trailkit", "deepkit", "cavebits", "wildkit", "doorkit", "grovekit", "giantkit", "woodkit", "gardenkit", "rockkit", "ruinkit", "crystalkit", "fairykit", "fantasykit", "housekit", "htreekit", "cabkit", "breakkit", "gearkit", "headkit", "footkit", "galleonkit", "gunkit", "roomkit", "stonekit", "furnkit", "hiker2", "hero", "lighthouse", "paddle", "plantkit", "spaceship", "treekit", "van", "vehkit", "watcher", "westkit"]),mURL=n=>'models/'+n+(MGLB.has(n)?'.glb':'.json');
 /* .glb first; if the host can't serve it (the claude.ai Look Lab artifact only serves .json), the same model as .json */
 /* Dec 26 e: model files keep their numbers small (tools/blender/packglb.py); back to plain numbers here, before anything else sees them */
 function DEQ(g){const done=new Set();g.scene.traverse(o=>{const G=o.geometry;if(!o.isMesh||!G||done.has(G))return;done.add(G);const q=G.userData&&G.userData.q;if(!q)return;for(const k in q){const n={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',COLOR_0:'color'}[k]||k.toLowerCase(),a=G.attributes[n],e=q[k],w=e.length/2;if(!a)continue;const S=a.array,st=a.itemSize,out=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let c=0;c<w;c++)out[i*w+c]=S[i*st+c]*e[w+c]+e[c];G.setAttribute(n,new THREE.BufferAttribute(out,w));}
@@ -8056,7 +8056,15 @@ if(ALP&&WORLD_){(packLoad=>{const W=WORLD_,matVD=matV.clone();matVD.side=THREE.D
    matt Phong (as the PROPS buildings). kitLod: light mesh near, _far copy past `far` metres. kitVC: a kit mesh as flat vertex colours
    sampled from its texture (for the cabin builder, which draws everything as one vertex-coloured mesh). */
 const HKITS={};
-function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q:[]};packLoad(name,(A,M)=>{k.A=A;k.M=M;for(const f of k.q.splice(0))try{f(A,M);}catch(e){console.warn(name,e);}});}
+/* Dec 28 h: GK. The owner's Tripo guns and ammo (models/gunkit.glb, tools/blender/gunkit.py) replace the old Hi3D guns inside cabinkit's list, so every place that lays out loot finds them.
+   They keep their own material: relief map and a shine map (brass and bare metal catch the light) */
+const GK={A:null,mat:null,OLD:{rifle:'rifle_ak',lever_action:'rifle_carbine',shotgun:'rifle_lmg',revolver:'pistol_1911',revolver_long:'pistol_green',pistol_a:'pistol_1911',pistol_b:'pistol_green',pistol_c:'pistol_1911',pistol_d:'pistol_green',pistol_e:'pistol_1911'},
+  join(A,go){let done=false;const fin=()=>{if(!done){done=true;go();}};setTimeout(fin,45000);packLoad('gunkit',(B,M)=>{const m0=Object.values(M).find(x=>x&&x.map),fx=t=>{t.encoding=THREE.LinearEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;};
+      const sp=new THREE.TextureLoader().load('models/gunkit_spec.webp');sp.flipY=false;sp.encoding=THREE.LinearEncoding;
+      const m=new THREE.MeshPhongMaterial({map:fx(m0.map),normalMap:m0.normalMap?fx(m0.normalMap):null,specularMap:sp,specular:0x8c8578,shininess:26,side:THREE.DoubleSide});m.userData.labT=1;m.userData.noSnow=true;GK.mat=m;GK.A=B;
+      for(const o in GK.OLD){delete A[o];delete A[o+'_far'];}for(const k in B)A[k]=B[k];for(const q of['','_far'])A['ammo_tins'+q]=B['ammo_can_open'+q];fin();});},
+  m:(g,mat)=>GK.A&&g&&g.__gk===undefined?((g.__gk=Object.values(GK.A).includes(g))?GK.mat:mat):g&&g.__gk?GK.mat:mat};window.GK=GK;
+function kitGet(name,cb){let k=HKITS[name];if(!k){k=HKITS[name]={A:null,M:null,q:[]};packLoad(name,(A,M)=>{const go=()=>{k.A=A;k.M=M;for(const f of k.q.splice(0))try{f(A,M);}catch(e){console.warn(name,e);}};if(name==='cabinkit')GK.join(A,go);else go();});}
   if(k.A)cb(k.A,k.M);else k.q.push(cb);}
 const KITMAT={};
 const AMBK={value:new THREE.Color(0.4,0.4,0.4)};
@@ -8107,7 +8115,7 @@ function kitMatOf_(name,M){if(KITMAT[name])return KITMAT[name];
     if(name!=='floorkit'){sh.uniforms.uAmbK=AMBK;sh.fragmentShader='uniform vec3 uAmbK;\n'+sh.fragmentShader.replace('#include <envmap_fragment>','{vec3 dc=max(diffuseColor.rgb,vec3(.10,.095,.085)),am=dc*uAmbK,o_=outgoingLight;float ok_=(o_.r>=0.&&o_.g>=0.&&o_.b>=0.&&o_.r<64.&&o_.g<64.&&o_.b<64.)?1.:0.;outgoingLight=am;if(ok_>.5)outgoingLight=max(o_,am);}\n#include <envmap_fragment>');}};m.customProgramCacheKey=()=>'vckit'+(name==='floorkit'?'':'a');   /* leaves and blades are lit the same from both sides */return KITMAT[name]=m;}   /* Dec 21 g: small kits made in Blender (tools/blender), colours in the vertices */if(!m0)return KITMAT[name]=new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
   const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}if(name==='furnkit'||name==='cabinkit'||name==='lampkit'||name==='walllamp'||name==='xmaskit')mat.userData.noSnow=true;if(name==='xmaskit'){mat.onBeforeCompile=sh=>{sh.uniforms.uG=NATG;sh.vertexShader='varying vec3 vXm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vXm=position;');sh.fragmentShader='uniform float uG;varying vec3 vXm;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;float st_=smoothstep(1.915,1.96,vXm.y),gd=smoothstep(.10,.3,b_.r-b_.b)*smoothstep(.3,.6,b_.g)*(1.-st_);totalEmissiveRadiance+=b_*vec3(1.,.86,.5)*st_*(.75+.5*uG)+b_*vec3(1.,.7,.36)*gd*(.12+.45*uG)+b_*vec3(1.,.76,.46)*(.05+.30*uG)*(1.-st_)*smoothstep(.0,.6,vXm.y);}');};mat.customProgramCacheKey=()=>'xmaskit';}if(name==='walllamp'){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;totalEmissiveRadiance+=b_*vec3(1.,.84,.5)*smoothstep(.46,.62,b_.g)*smoothstep(.06,.14,b_.r-b_.b)*(1.-smoothstep(.36,.5,b_.r-b_.b)*step(b_.r,.8))*1.1;}');};mat.customProgramCacheKey=()=>'walllamp';}if(name==='lampkit'){mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 b_=diffuseColor.rgb;totalEmissiveRadiance+=b_*vec3(1.,.82,.52)*smoothstep(.74,.93,b_.r)*smoothstep(.55,.8,b_.g)*.75;}');};mat.customProgramCacheKey=()=>'lampkit';}   /* Dec 18: furniture keeps its painted wood, no white snow coat */
   return KITMAT[name]=mat;}
-function kitLod(A,nm,mat,far){const L=new THREE.LOD(),a=new THREE.Mesh(A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
+function kitLod(A,nm,mat,far){mat=GK.m(A[nm],mat);const L=new THREE.LOD(),a=new THREE.Mesh(A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
   const f=A[nm+'_far'];if(f){const b=new THREE.Mesh(f,mat);b.receiveShadow=true;b.castShadow=!LOWQ;L.addLevel(b,far||40);}return L;}
 const kitPix={};
 function kitVC(name,A,M,nm){let px=kitPix[name];if(!px){const m0=Object.values(M).find(x=>x&&x.map),im=m0&&m0.map.image;if(!im||im.gone)return null;const N=1024,c=document.createElement('canvas');c.width=c.height=N;
@@ -8129,9 +8137,9 @@ const PROPS={nice:{suv_cargo:'yellow SUV',hatch_red:'red hatchback',jeep_orange:
   jeep_safari:'safari jeep',suv_rack:'grey SUV',truck_old:'old truck',suv_offroad:'off-roader'},bld:[],park:[],wrecks:[],taken:new Set()};
 /* loot you find in the cabins (models/cabinkit.json): what each item is called, what taking it gives you (counts in st, saved with the
    game) and what you can do with it from the Inventory. Guns and ammo are kept for now: there is no shooting in the game yet. */
-const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills',canteen:'canteen',ammo_box:'box of ammo',ammo_tins:'ammo and tins',fuel_tins:'fuel tins',
-    firewood:'firewood',binoculars:'binoculars',backpack:'backpack',rifle_scoped:'scoped rifle',rifle:'hunting rifle',lever_action:'lever-action rifle',shotgun:'shotgun',
-    revolver:'revolver',revolver_long:'long-barrel revolver',pistol_a:'pistol',pistol_b:'pistol',pistol_c:'pistol',pistol_d:'pistol',pistol_e:'pistol'},
+const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills',canteen:'canteen',ammo_box:'box of ammo',ammo_tins:'open ammo can',fuel_tins:'fuel tins',
+    firewood:'firewood',binoculars:'binoculars',backpack:'backpack',rifle_scoped:'hunting rifle',rifle_ak:'old army rifle',rifle_carbine:'carbine',rifle_50:'heavy sniper rifle',rifle_lmg:'machine gun',pistol_1911:'wood-grip pistol',pistol_green:'green pistol',
+    ammo_can:'ammo can',ammo_can_open:'open ammo can',ammo_crate:'ammo crate',ammo_belt:'ammo belt',mag_rifle:'rifle magazine',mag_pistol:'pistol magazine',ammo_clip:'rifle clips',rounds_rifle:'loose rifle rounds',rounds_pistol:'loose pistol rounds'},
   GIVE:{canned_food:['cans',3],med_kit:['medkit',1],pills:['pills',4],canteen:['canteen',1],ammo_box:['ammo',20],ammo_tins:['ammo',12],fuel_tins:['fuelTin',2],firewood:['logs',4],
     binoculars:['binoculars',1],backpack:['backpack',1]},
   ROWS:[['fur','Wolf fur','backpack',null],['bone','Bones','backpack',null],['meat','Raw meat','berry',null],['cans','Canned food','berry','Eat a can',()=>{st.hunger=Math.min(100,(st.hunger||0)+35);return 'You eat a can of beans. Filling.';}],
@@ -8140,12 +8148,13 @@ const LOOT={NICE:{canned_food:'canned food',med_kit:'med kit',pills:'pain pills'
     ['fuelTin','Fuel tins','campfire','Pour on the fire',()=>{if(!(CAMP.state==='set'&&hyp(player.x-FIRE.x,player.z-FIRE.z)<4))return null;st.fuel=Math.min(FIRE_CAP,(st.fuel||0)+2);return 'Whoosh! The fire roars up.';}],
     ['canteen','Canteen','canteen','',null],['binoculars','Binoculars','binoculars','',null],['backpack','Backpack','backpack','',null],['ammo','Ammo','backpack','',null]],
   nice:n=>LOOT.NICE[n]||n.replace(/_/g,' '),
-  gun:n=>/^(rifle|lever|shotgun|revolver|pistol)/.test(n),
+  gun:n=>/^(rifle|pistol)_/.test(n),
+  AMMO:{ammo_box:{rifle:20},ammo_tins:{rifle:30,pistol:16},ammo_can_open:{rifle:30,pistol:16},ammo_can:{rifle:60},ammo_crate:{rifle:120,pistol:60},ammo_belt:{rifle:50},mag_rifle:{rifle:30},mag_pistol:{pistol:15},ammo_clip:{rifle:10},rounds_rifle:{rifle:8},rounds_pistol:{pistol:7}},
   /* a bigger pack carries half as much again */
   pack(){if((st.backpack||0)>0&&!LOOT.packed){LOOT.packed=true;CAP.sticks=Math.max(CAP.sticks,750);CAP.logs=Math.max(CAP.logs,75);CAP.berries=150;CAP.fish=75;}},
   take(n){if(LOOT.gun(n)){st['g_'+n]=(st['g_'+n]||0)+1;st.guns=(st.guns||0)+1;const sl=window.GUN?GUN.got(n):0;toast('You take the '+LOOT.nice(n)+'.'+(sl?' It is on quick slot '+sl+': press '+sl+' to draw it.':' Equip it from the Inventory.'),3.2);return true;}
-     if(n==='ammo_box'||n==='ammo_tins'){const g=n==='ammo_box'?{rifle:10,pistol:12}:{shell:6,pistol:6};for(const c in g)st['am_'+c]=(st['am_'+c]||0)+g[c];
-       toast('You take the '+LOOT.nice(n)+': '+Object.keys(g).map(c=>g[c]+' '+(c==='shell'?'shells':c+' rounds')).join(', ')+'.',2.8);return true;}
+     if(LOOT.AMMO[n]){const g=LOOT.AMMO[n];for(const c in g)st['am_'+c]=(st['am_'+c]||0)+g[c];
+       toast('You take the '+LOOT.nice(n)+': '+Object.keys(g).map(c=>g[c]+' '+c+' rounds').join(', ')+'.',2.8);return true;}
     const g=LOOT.GIVE[n];if(!g)return false;const[k,c]=g;
     if(k==='logs'){const m=Math.min(c,CAP.logs-(st.logs||0));if(m<=0){toast('Your log pouch is full.',2);return false;}st.logs+=m;toast('You take '+m+' logs of firewood.',2.4);return true;}
     st[k]=(st[k]||0)+c;if(k==='backpack')LOOT.pack();
@@ -8194,16 +8203,22 @@ function indoorTick(dt){if((IND.t-=dt)<=0){IND.t=0.2;let i=false,rm=null;const o
   if(typeof PROPS!=='undefined'&&PROPS.glowTick)PROPS.glowTick(dt);IND.k+=((IND.in?1:0)-IND.k)*Math.min(1,dt*2.5);if(IND.k<0.002)IND.k=0;if(IND.k>0.998)IND.k=1;
   IND.rk+=((IND.inn?1:0)-IND.rk)*Math.min(1,dt*3);if(IND.rk<0.002)IND.rk=0;if(IND.rk>0.998)IND.rk=1;ROOMU.uHmK.value.x=NOROOM?0:IND.rk;}
 window.GUN=(()=>{
-  const SPEC={rifle_scoped:{cal:'rifle',mag:5,rate:1.1,rel:2.4,fov:9,two:1,kick:0.05,snd:1},rifle:{cal:'rifle',mag:5,rate:1.0,rel:2.2,fov:24,two:1,kick:0.045,snd:1},
-    lever_action:{cal:'rifle',mag:7,rate:0.55,rel:2.8,fov:26,two:1,kick:0.04,snd:0.9},shotgun:{cal:'shell',mag:2,rate:0.3,rel:1.9,fov:30,two:1,kick:0.075,pel:8,spr:0.045,snd:1.25},
-    revolver:{cal:'pistol',mag:6,rate:0.4,rel:2.4,fov:30,kick:0.04,snd:0.8},revolver_long:{cal:'pistol',mag:6,rate:0.45,rel:2.4,fov:27,kick:0.045,snd:0.85}};
-  for(const c of'abcde')SPEC['pistol_'+c]={cal:'pistol',mag:8,rate:0.2,rel:1.4,fov:31,kick:0.026,snd:0.6};
-  const NAMES=Object.keys(SPEC),CAL={rifle:'Rifle rounds',pistol:'Pistol rounds',shell:'Shotgun shells'};
+  /* at: where things are on the model, as parts of its length (from the butt) and height (from the bottom): grip g, front hand f, barrel b, butt u. st: stands on its bipod. dmg: against animals */
+  const SPEC={rifle_scoped:{cal:'rifle',mag:5,rate:1.1,rel:2.4,fov:9,two:1,kick:.05,snd:1,dmg:2.6,at:{g:[.262,.40],f:[.56,.40],b:.54,u:.30}},
+    rifle_ak:{cal:'rifle',mag:30,rate:.115,auto:1,spr:.011,rel:2.3,fov:25,two:1,kick:.02,snd:.95,dmg:1.3,at:{g:[.285,.44],f:[.62,.68],b:.75,u:.47}},
+    rifle_carbine:{cal:'rifle',mag:30,rate:.09,auto:1,spr:.007,rel:2.1,fov:21,two:1,kick:.013,snd:.85,dmg:1.05,at:{g:[.32,.37],f:[.725,.42],v:1,b:.66,u:.54}},
+    rifle_50:{cal:'rifle',mag:10,rate:1.5,rel:3.2,fov:9,two:1,st:1,kick:.11,snd:1.35,dmg:7,at:{g:[.214,.30],f:[.47,.50],b:.61,u:.52}},
+    rifle_lmg:{cal:'rifle',mag:100,rate:.08,auto:1,spr:.018,rel:4.4,fov:28,two:1,st:1,kick:.016,snd:1,dmg:1.2,at:{g:[.29,.20],f:[.63,.47],b:.79,u:.40}},
+    pistol_1911:{cal:'pistol',mag:7,rate:.24,rel:1.5,fov:31,kick:.036,snd:.72,dmg:1.5,at:{g:[.215,.42],b:.78}},pistol_green:{cal:'pistol',mag:15,rate:.16,rel:1.4,fov:31,kick:.024,snd:.6,dmg:1.1,at:{g:[.255,.40],b:.84}}};
+  const NAMES=Object.keys(SPEC),CAL={rifle:'Rifle rounds',pistol:'Pistol rounds'};
+  /* a save from before Dec 28 h: every old gun becomes its nearest new one, shells become rifle rounds */
+  function migrate(){for(const o in GK.OLD){const n=GK.OLD[o];if(st['g_'+o]>0){st['g_'+n]=(st['g_'+n]||0)+st['g_'+o];st['g_'+o]=0;if(st['gm_'+n]===undefined)st['gm_'+n]=Math.min(SPEC[n].mag,st['gm_'+o]||0);}for(const k of['gs1','gs2','gs3','gEq'])if(st[k]===o)st[k]=k==='gEq'||![1,2,3].some(i=>st['gs'+i]===n)?n:'';}
+    if(st.am_shell>0){st.am_rifle=(st.am_rifle||0)+st.am_shell;st.am_shell=0;}}
   const V=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0),own=n=>(st['g_'+n]||0)>0,mag=n=>st['gm_'+n]||0;
   const G={mag:4.4,focus:30,cur:null,next:null,drawn:false,k:0,aiming:false,touchAim:false,aimK:0,pitch:0,rec:0,cool:0,rel:0,relL:0,shotT:0,sx:0,sz:0,fovNow:38,objs:{},A:null,M:null,thumb:{},barT:0,barS:'',ui:null};
   const loadKit=()=>{if(G.A||G.ld)return;G.ld=1;kitGet('cabinkit',(A,M)=>{G.A=A;G.M=M;});};
   /* slots: keep 1-3 filled with guns you own, first come first served */
-  function fix(){for(const s of[1,2,3]){const n=st['gs'+s];if(n&&!own(n))st['gs'+s]='';}
+  function fix(){migrate();for(const s of[1,2,3]){const n=st['gs'+s];if(n&&!own(n))st['gs'+s]='';}
     for(const n of NAMES)if(own(n)&&![1,2,3].some(s=>st['gs'+s]===n)){const s=[1,2,3].find(s=>!st['gs'+s]);if(s)st['gs'+s]=n;}}
   function got(n){if(st['gm_'+n]===undefined)st['gm_'+n]=SPEC[n].mag;fix();loadKit();const s=[1,2,3].find(s=>st['gs'+s]===n);return s||0;}
   const canDraw=()=>st.playing&&!(car&&car.occupied)&&!player.canoe&&!player.climb&&!player.pose&&!st.busy;
@@ -8288,7 +8303,7 @@ window.GUN=(()=>{
   G.useFire=()=>G.drawn&&(!cur||G.touchAim||G.aimK>0.3)?tapFire():false;
   function fire(){if(!G.drawn||!G.cur||G.k<0.92||G.rel>0||G.cool>0)return;const s=SPEC[G.cur],o=G.objs[G.cur];if(!o)return;
     if(mag(G.cur)<=0){G.cool=0.3;tick2(2600,0.35);if(!G.emptyT||T-G.emptyT>3){G.emptyT=T;toast((st['am_'+s.cal]||0)>0?'Click. Empty: press R to reload.':'Click. Empty, and no '+CAL[s.cal].toLowerCase()+' left.',2);}return;}
-    st['gm_'+G.cur]=mag(G.cur)-1;G.cool=s.rate;G.rec=1;bang(s.snd);if(window.BIRDS)try{BIRDS.scare(player.x,player.z,Math.min(1.2,.5+.6*s.snd));}catch(e){console.warn('scare',e);}PADB.rumble(s.kick*9);
+    st['gm_'+G.cur]=mag(G.cur)-1;G.cool=s.rate;G.rec=s.auto?.45:s.kick>.1?1.6:1;bang(s.snd);if(window.BIRDS)try{BIRDS.scare(player.x,player.z,Math.min(1.2,.5+.6*s.snd));}catch(e){console.warn('scare',e);}PADB.rumble(s.kick*9);
     o.g.updateMatrixWorld(true);o.g.localToWorld(_m.copy(o.muz));
     const ak=G.aimK>0.5;if(ak){camera.updateMatrixWorld();if(curAim()){const r=cv.getBoundingClientRect();_d.set(((G.mx-r.left)/r.width)*2-1,-((G.my-r.top)/r.height)*2+1,0.5).unproject(camera).sub(camera.position).normalize();}else camera.getWorldDirection(_d);_o.copy(camera.position);}else{_d.set(0,0,1).transformDirection(o.g.matrixWorld);_o.copy(_m);}
     flash.position.copy(_m).addScaledVector(_d,0.06);flash.scale.setScalar((G.gs||1)*(s.two?0.55:0.4)*(0.8+Math.random()*0.4));flash.material.rotation=Math.random()*6.28;flash.visible=!(SCOPED()&&ak);flT=0.05;
@@ -8306,12 +8321,11 @@ window.GUN=(()=>{
   function L_yaw(d){L.camYaw=wrapDeg(L.camYaw-d);camCur.y=L.camYaw;setCamOff();}
   /* ---- the gun model: Hi3D lays them flat (long axis +x = muzzle, sights toward -z); turn so the muzzle is +z, sights +y.
      Origin: long guns at the butt (it sits in the shoulder), pistols at the grip ---- */
-  function obj(n){if(G.objs[n])return G.objs[n];if(!G.A||!G.A[n])return null;const two=SPEC[n].two;
-    const g0=G.A[n].clone();g0.applyMatrix4(new THREE.Matrix4().makeBasis(V(0,0,1),V(-1,0,0),V(0,-1,0)));g0.computeBoundingBox();const bb=g0.boundingBox,Lz=bb.max.z-bb.min.z,Hy=bb.max.y-bb.min.y;
-    const ox=(bb.min.x+bb.max.x)/2,oy=two?bb.min.y+0.55*Hy:bb.min.y+0.3*Hy,oz=two?bb.min.z:bb.min.z+0.28*Lz;g0.translate(-ox,-oy,-oz);
-    const P=g0.attributes.position;let my=0,c=0;for(let i=0;i<P.count;i++)if(P.getZ(i)>bb.max.z-oz-0.04){my+=P.getY(i);c++;}my=c?my/c:0;
-    const me=new THREE.Mesh(g0,kitMatOf('cabinkit',G.M));me.castShadow=true;me.receiveShadow=true;const g=new THREE.Group();g.add(me);g.visible=false;scene.add(g);
-    return G.objs[n]={g,L:Lz,muz:V(0,my,bb.max.z-oz),rh:two?V(0,-0.05,0.3*Lz):V(0,-0.02,0),lh:two?V(0,-0.05,(n==='rifle_scoped'?0.44:0.46)*Lz):null};}
+  function obj(n){if(G.objs[n])return G.objs[n];if(!GK.A||!GK.A[n])return null;const S_=SPEC[n],two=S_.two,at=S_.at;
+    const g0=GK.A[n].clone();g0.applyMatrix4(S_.st?new THREE.Matrix4().makeBasis(V(0,0,1),V(0,1,0),V(-1,0,0)):new THREE.Matrix4().makeBasis(V(0,0,1),V(-1,0,0),V(0,-1,0)));g0.computeBoundingBox();const bb=g0.boundingBox,Lz=bb.max.z-bb.min.z,Hy=bb.max.y-bb.min.y;
+    const ox=(bb.min.x+bb.max.x)/2,oy=bb.min.y+(two?at.u:at.g[1])*Hy,oz=bb.min.z+(two?0:at.g[0]*Lz),y0=bb.min.y-oy,z0=bb.min.z-oz,pt=q=>V(0,y0+q[1]*Hy,z0+q[0]*Lz);g0.translate(-ox,-oy,-oz);   /* translate moves the box too */
+    const me=new THREE.Mesh(g0,GK.mat);me.castShadow=true;me.receiveShadow=true;const g=new THREE.Group();g.add(me);g.visible=false;scene.add(g);
+    return G.objs[n]={g,L:Lz,muz:V(0,y0+at.b*Hy,z0+Lz),rh:pt(at.g),lh:two?pt(at.f):null,fv:at.v};}
   /* ---- arms: 2-bone IK (shoulder, elbow, wrist) like HR's legs ---- */
   const qp=new THREE.Quaternion(),qa=new THREE.Quaternion(),qI=new THREE.Quaternion(),qx=new THREE.Quaternion(),iA=V(),iB=V(),iC=V(),iK=V(),iD=V(),iN=V(),f1=V(),f2=V();
   function rotTo(b,from,to,w){b.parent.getWorldQuaternion(qp);qa.setFromUnitVectors(from,to);qx.copy(qI).slerp(qa,Math.min(1,w));const inv=qp.clone().invert();b.quaternion.premultiply(inv.multiply(qx).multiply(qp));b.updateMatrixWorld(true);}
@@ -8321,16 +8335,18 @@ window.GUN=(()=>{
     iK.copy(iA).addScaledVector(iD,a*ca).addScaledVector(iN,a*sa);rotTo(up,f1.subVectors(iB,iA).normalize(),f2.subVectors(iK,iA).normalize(),w);
     lo.getWorldPosition(iB);hd.getWorldPosition(iC);iK.copy(iA).addScaledVector(iD,d);rotTo(lo,f1.subVectors(iC,iB).normalize(),f2.subVectors(iK,iB).normalize(),w);}
   /* ---- per frame ---- */
+  let hT=V();const HQ=new THREE.Matrix4(),hW=new THREE.Quaternion(),HND=[],HK=1;
   const hP=V(),hQ=new THREE.Quaternion(),aP=V(),aQ=new THREE.Quaternion(),mx=new THREE.Matrix4(),dv=V(),uv=V(),xv=V(),wv=V(),pr=V(),pl=V(),tq=new THREE.Quaternion();
   const basis=(dir,up,q)=>{xv.crossVectors(up,dir).normalize();uv.crossVectors(dir,xv).normalize();mx.makeBasis(xv,uv,dir);return q.setFromRotationMatrix(mx);};
   const toW=(v,out)=>out.copy(v).applyMatrix4(player.g.matrixWorld);
   function pre(dt){if(st.ammo>0){st.am_rifle=(st.am_rifle||0)+Math.ceil(st.ammo/2);st.am_pistol=(st.am_pistol||0)+Math.floor(st.ammo/2);st.ammo=0;}
-    if(!G.init){G.init=1;if(NAMES.some(own)){fix();loadKit();}if((LAB&&MAP==='ocean')||(!LAB&&WORLD))labTable();}
+    if(!G.init){G.init=1;migrate();if(NAMES.some(own)){fix();loadKit();}if((LAB&&MAP==='ocean')||(!LAB&&WORLD))labTable();}
     if((G.drawn||G.k>0)&&!canDraw()){G.drawn=false;G.aiming=false;G.touchAim=false;G.k=0;G.next=null;G.rel=0;}
     const tgt=G.drawn?1:0;if(tgt!==G.k)G.k=tgt>G.k?Math.min(1,G.k+dt/0.5):Math.max(0,G.k-dt/0.42);
     if(G.k===0&&G.next){G.cur=G.next;G.next=null;G.drawn=true;}
     const want=(G.aiming||G.touchAim)&&G.drawn&&G.k>0.85&&G.rel<=0;G.aimK+=((want?1:0)-G.aimK)*Math.min(1,dt*9);if(G.aimK<0.002)G.aimK=0;
     if(G.wantF>0){G.wantF-=dt;if(!G.drawn)G.wantF=0;else if(G.aimK>0.86&&G.cool<=0){G.wantF=0;fire();}}
+    if(G.trig&&G.drawn&&G.cur&&SPEC[G.cur].auto&&G.aimK>.6&&G.cool<=0&&G.rel<=0&&mag(G.cur)>0)fire();if(!G.drawn)G.trig=false;
     if(isTouch){const t_=G.drawn&&(!cur||G.touchAim)?'Fire':'Use';if(t_!==G.ubT){G.ubT=t_;$('useBtn').textContent=t_;}}
     if(!want&&G.aimK<0.05)G.pitch*=Math.exp(-4*dt);
     G.rec*=Math.exp(-11*dt);G.cool-=dt;G.shotT-=dt;if(G.rel>0){G.rel-=dt;if(G.rel<=0){G.rel=0;relDone();}}
@@ -8366,10 +8382,18 @@ window.GUN=(()=>{
     if(!G.qs){G.qs=new Map();for(const b of[B.armR,B.foreR,B.armL,B.foreL])G.qs.set(b,{pre:new THREE.Quaternion(),post:new THREE.Quaternion(),ok:false});}
     for(const[b,q]of G.qs){if(q.ok&&b.quaternion.equals(q.post))b.quaternion.copy(q.pre);q.pre.copy(b.quaternion);q.ok=false;}player.g.updateMatrixWorld(true);
     const wr=k>0?Math.min(1,k*3.2)*(k<1&&!G.drawn?Math.min(1,k*2):1):0;
-    if(wr>0){o.g.localToWorld(iK.copy(o.rh));ik(B.armR,B.foreR,B.handR,iK.clone(),toW(V(-0.9,-0.8,-0.25),V()).sub(player.g.getWorldPosition(V())).normalize(),wr);}
-    if(two&&o.lh){const wl=smooth(0.5,1,k);if(wl>0){o.g.localToWorld(iK.copy(o.lh));if(rl>0)iK.y-=0.0;ik(B.armL,B.foreL,B.handL,iK.clone(),toW(V(0.35,-1,-0.1),V()).sub(player.g.getWorldPosition(V())).normalize(),wl);}}
-    else if(!two){const wl=smooth(0.35,0.9,G.aimK)*Math.min(1,k);if(wl>0){o.g.localToWorld(iK.copy(o.rh));const lf=toW(V(1,0,0),V()).sub(player.g.getWorldPosition(V())).normalize();iK.addScaledVector(lf,0.055*(G.gs||1)).y-=0.035;   /* support hand cups the grip */
-      ik(B.armL,B.foreL,B.handL,iK.clone(),toW(V(0.9,-0.8,-0.25),V()).sub(player.g.getWorldPosition(V())).normalize(),wl);}}
+    /* the hero's hand: f where the fingers point, t where the thumb side points (both in the gun's own frame), g the middle of the grip in the world -> hT where his wrist goes, and the hand's turn */
+    const hero=CHAR.cur===12;for(const h of[B.handL,B.handR])if(!G.qs.has(h))G.qs.set(h,{pre:h.quaternion.clone(),post:new THREE.Quaternion(),ok:false});
+    const hold=(h,sd,f,t,g)=>{const F=f.clone().normalize(),T_=t.clone().addScaledVector(F,-t.dot(F)).normalize(),X=F.clone().multiplyScalar(-1).cross(T_);HQ.makeBasis(X,F.clone().multiplyScalar(-1),T_);hW.setFromRotationMatrix(HQ).premultiply(o.g.quaternion);
+      F.applyQuaternion(o.g.quaternion);X.applyQuaternion(o.g.quaternion);hT=g.clone().addScaledVector(F,-.054*HK).addScaledVector(X,sd*.006*HK);HND.push([h,hW.clone()]);};
+    HND.length=0;const palm=(b,t)=>{const p=b.getWorldPosition(V()),d=t.clone().sub(p).normalize();return t.clone().addScaledVector(d,-.07*gs);};   /* the bone is the wrist; the palm belongs on the grip */
+    if(wr>0){o.g.localToWorld(iK.copy(o.rh));if(hero){hold(B.handR,-1,wv.set(0,-.22,1),xv.set(0,1,.22),iK);}
+      ik(B.armR,B.foreR,B.handR,hero?hT:palm(B.armR,iK),toW(V(-0.9,-0.8,-0.25),V()).sub(player.g.getWorldPosition(V())).normalize(),wr);}
+    if(two&&o.lh){const wl=smooth(0.5,1,k);if(wl>0){o.g.localToWorld(iK.copy(o.lh));if(rl>0)iK.y-=0.0;if(hero){if(o.fv)hold(B.handL,1,wv.set(0,-.1,1),xv.set(0,1,.1),iK);else hold(B.handL,1,wv.set(-.62,.25,.75),xv.set(.75,.1,.62),iK);}
+      ik(B.armL,B.foreL,B.handL,hero?hT:palm(B.armL,iK),toW(V(0.35,-1,-0.1),V()).sub(player.g.getWorldPosition(V())).normalize(),wl);}}
+    else if(!two){const wl=smooth(0.35,0.9,G.aimK)*Math.min(1,k);if(wl>0){o.g.localToWorld(iK.copy(o.rh));const lf=toW(V(1,0,0),V()).sub(player.g.getWorldPosition(V())).normalize();iK.addScaledVector(lf,(hero?.03:0.055)*(G.gs||1)).y-=hero?.012:0.035;if(hero)hold(B.handL,1,wv.set(-.25,-.05,1),xv.set(0,1,.2),iK);   /* support hand cups the grip */
+      ik(B.armL,B.foreL,B.handL,hero?hT:iK.clone(),toW(V(0.9,-0.8,-0.25),V()).sub(player.g.getWorldPosition(V())).normalize(),wl);}}
+    for(const[h,w_]of HND){const L_=h===B.handL,wt=L_?(two?smooth(.5,1,k):smooth(.35,.9,G.aimK)*Math.min(1,k)):wr;h.parent.getWorldQuaternion(qp);h.quaternion.slerp(qp.invert().multiply(w_),wt);h.updateMatrixWorld(true);}
     for(const[b,q]of G.qs){q.post.copy(b.quaternion);q.ok=true;}}
   /* over-the-shoulder camera, blended in with aimK */
   const cP=V(),cL=V();
@@ -8390,8 +8414,8 @@ window.GUN=(()=>{
   function look(dyaw,dpitch,dzoom){if(G.aimK<0.15)return false;const f=G.fovNow/38;if(dyaw)L_yaw(dyaw*f);if(dpitch)G.pitch=clamp(G.pitch-dpitch*0.05*f,-0.85,0.85);if(dzoom&&SCOPED())zoomBy(Math.exp(-dzoom*0.12));return true;}
   /* ---- input: right mouse aims, left fires while aiming; quick-select keys ---- */
   const cv=renderer.domElement;
-  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(e.button===2){if(!G.aiming&&G.aimK<0.05)aimAt(e);G.aiming=true;sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){fire();}});
-  addEventListener('mouseup',e=>{if(e.button===2)G.aiming=false;});
+  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(e.button===2){if(!G.aiming&&G.aimK<0.05)aimAt(e);G.aiming=true;sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){fire();G.trig=true;}});
+  addEventListener('mouseup',e=>{if(e.button===2)G.aiming=false;if(e.button===0)G.trig=false;});addEventListener('blur',()=>{G.trig=false;});
   /* right-click: turn the shoulder camera so the crosshair lands on what the mouse was pointing at */
   function aimAt(e){try{const r=cv.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;camera.updateMatrixWorld();
     const d=V(nx,ny,0.5).unproject(camera).sub(camera.position).normalize(),h=march(camera.position,d,1,220);const P=h?V(h.x,h.y,h.z):camera.position.clone().addScaledVector(d,120);
@@ -8443,16 +8467,16 @@ window.GUN=(()=>{
    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const n=st['gs'+b.dataset.s];if(n&&own(n))toggle(n);else{INV.target=null;toggleIP(true);}});
    const tb=(id,t)=>{const b=document.createElement('button');b.id=id;b.className='tbtn';b.textContent=t;$('touch').appendChild(b);return b;};
    const fb=tb('gFireBtn','Fire'),ab=tb('gAimBtn','Aim'),rb=tb('gRelBtn','Reload'),wb=tb('gStowBtn','Put away');wb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holster();});
-   fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tapFire();});ab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();G.touchAim=!G.touchAim;G.wantF=0;});
+   fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tapFire();G.trig=true;});for(const v of['pointerup','pointercancel','pointerleave'])fb.addEventListener(v,()=>{G.trig=false;});ab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();G.touchAim=!G.touchAim;G.wantF=0;});
    rb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();reload();});
    G.ui={x,sc,bar,ab,svg:sc.querySelector('svg'),brg:$('gsBrg'),rng:$('gsRng'),am:$('gsAm'),mg:$('gsMag')};}
-  function thumbs(){if(!G.A||G.thumb.done)return;G.thumb.done=1;try{const W_=192,H_=72,rtt=new THREE.WebGLRenderTarget(W_,H_),sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,0.85));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(0.3,3,-1);sc.add(dl);
-      const mat=kitMatOf('cabinkit',G.M),prev=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),px=new Uint8Array(W_*H_*4),cvs=document.createElement('canvas');cvs.width=W_;cvs.height=H_;const cx=cvs.getContext('2d');
+  function thumbs(){if(!GK.A||G.thumb.done||!GK.mat.map.image)return;G.thumb.done=1;try{const W_=384,H_=144,rtt=new THREE.WebGLRenderTarget(W_,H_),sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,0.72));const dl=new THREE.DirectionalLight(0xffffff,0.62);sc.add(dl);
+      const mat=new THREE.MeshPhongMaterial({map:GK.mat.map,normalMap:GK.mat.normalMap,shininess:0,specular:0,side:THREE.DoubleSide}),prev=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),px=new Uint8Array(W_*H_*4),cvs=document.createElement('canvas');cvs.width=W_;cvs.height=H_;const cx=cvs.getContext('2d');
       renderer.setClearColor(0x000000,0);
-      for(const n of NAMES){const g=G.A[n];if(!g)continue;g.computeBoundingBox();const bb=g.boundingBox,w=(bb.max.x-bb.min.x)*0.54,h=w*H_/W_,me=new THREE.Mesh(g,mat);sc.add(me);
-        const cm=new THREE.OrthographicCamera(-w,w,h,-h,0.01,10);cm.position.set((bb.min.x+bb.max.x)/2,3,(bb.min.z+bb.max.z)/2);cm.up.set(0,0,-1);cm.lookAt(cm.position.x,0,cm.position.z);
+      for(const n of NAMES.concat('ammo_can_open','mag_pistol')){const g=GK.A[n];if(!g)continue;g.computeBoundingBox();const bb=g.boundingBox,up=SPEC[n]?SPEC[n].st:n==='ammo_can_open',hz=up?bb.max.y-bb.min.y:bb.max.z-bb.min.z,w=Math.max((bb.max.x-bb.min.x)*0.53,hz*.54*W_/H_),h=w*H_/W_,me=new THREE.Mesh(g,mat);sc.add(me);
+        const cm=new THREE.OrthographicCamera(-w,w,h,-h,0.01,10),mx_=(bb.min.x+bb.max.x)/2,my_=(bb.min.y+bb.max.y)/2,mz_=(bb.min.z+bb.max.z)/2;if(up){cm.position.set(mx_,my_,mz_+3);dl.position.set(.4,3,2);}else{cm.position.set(mx_,3,mz_);cm.up.set(0,0,-1);dl.position.set(0.3,3,-2);}cm.lookAt(mx_,up?my_:0,mz_);
         renderer.setRenderTarget(rtt);renderer.clear();renderer.render(sc,cm);renderer.readRenderTargetPixels(rtt,0,0,W_,H_,px);sc.remove(me);
-        const id=cx.createImageData(W_,H_);for(let r=0;r<H_;r++)id.data.set(px.subarray((H_-1-r)*W_*4,(H_-r)*W_*4),r*W_*4);for(let i=0;i<id.data.length;i+=4){const a=id.data[i+3];if(a>0){for(let c=0;c<3;c++)id.data[i+c]=Math.min(255,Math.pow(id.data[i+c]/255,0.75)*255*1.05);}}
+        const id=cx.createImageData(W_,H_);for(let r=0;r<H_;r++)id.data.set(px.subarray((H_-1-r)*W_*4,(H_-r)*W_*4),r*W_*4);for(let i=0;i<id.data.length;i+=4){const a=id.data[i+3];if(a>0){for(let c=0;c<3;c++)id.data[i+c]=Math.min(255,Math.pow(id.data[i+c]/255,0.82)*255);}}
         cx.clearRect(0,0,W_,H_);cx.putImageData(id,0,0);G.thumb[n]=cvs.toDataURL();}
       renderer.setRenderTarget(prev);renderer.setClearColor(cc,ca);rtt.dispose();}catch(e){console.warn('gun thumbs',e);}}
   const ammoTxt=n=>{const s=SPEC[n];return mag(n)+'/'+s.mag+' · '+(st['am_'+s.cal]||0);};
@@ -8467,11 +8491,11 @@ window.GUN=(()=>{
     if(h!==G.barS){G.barS=h;U.bar.innerHTML=h;U.bar.hidden=!any;}}
   function paint(){G.barT=0;if(typeof INV!=='undefined'&&!$('invBody').closest('[hidden]')&&typeof paintInv==='function')try{paintInv();}catch(e){}}
   /* Inventory: Weapons section */
-  function html(ic){const list=NAMES.filter(own);if(!list.length)return '<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">No guns yet: search cabins, sheds and lookouts.</p><div class="invGrid">'+['rifle','pistol','shell'].map(c=>LOOT.tile(typeof icon==='function'?icon('backpack'):'',CAL[c],st['am_'+c]||0,null,(st['am_'+c]||0)?'':'zero')).join('')+'</div>';fix();if(G.A&&!G.thumb.done)thumbs();
-    let h='<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">'+(G.drawn&&G.cur?'In hand: <b>'+LOOT.nice(G.cur)+'</b> · '+mag(G.cur)+'/'+SPEC[G.cur].mag+' loaded':'Nothing in hand.')+' 1-3 draw, 0 or H put away, hold right mouse to aim, left click to fire, R reloads.</p><table>';
+  function html(ic){const list=NAMES.filter(own);if(!list.length)return '<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">No guns yet: search cabins, sheds and lookouts.</p><div class="invGrid">'+['rifle','pistol'].map(c=>LOOT.tile(G.thumb[c==='rifle'?'ammo_can_open':'mag_pistol']||(typeof icon==='function'?icon('backpack'):''),CAL[c],st['am_'+c]||0,null,(st['am_'+c]||0)?'':'zero')).join('')+'</div>';fix();if(G.A&&!G.thumb.done)thumbs();
+    let h='<h4>'+ic('backpack')+'Weapons</h4><p class="pnote">'+(G.drawn&&G.cur?'In hand: <b>'+LOOT.nice(G.cur)+'</b> · '+mag(G.cur)+'/'+SPEC[G.cur].mag+' loaded':'Nothing in hand.')+' 1-3 draw, 0 or H put away, hold right mouse to aim, left click to fire (hold it with the automatic ones), R reloads.</p><table>';
     let tiles='';for(const n of list){const s=SPEC[n],on=G.drawn&&G.cur===n,sl=[1,2,3].find(i=>st['gs'+i]===n);
       tiles+=LOOT.tile(G.thumb[n]||'',LOOT.nice(n)+(sl?' · '+sl:''),mag(n)+'/'+s.mag,{gun:n},'wide'+(on?' on':''),on?'Put away':'Equip');}
-    h=h.replace('<table>','')+'<div class="invGrid">'+tiles+['rifle','pistol','shell'].map(c=>LOOT.tile(typeof icon==='function'?icon('backpack'):'',CAL[c],st['am_'+c]||0,null,(st['am_'+c]||0)?'':'zero')).join('')+'</div>';
+    h=h.replace('<table>','')+'<div class="invGrid">'+tiles+['rifle','pistol'].map(c=>LOOT.tile(G.thumb[c==='rifle'?'ammo_can_open':'mag_pistol']||(typeof icon==='function'?icon('backpack'):''),CAL[c],st['am_'+c]||0,null,(st['am_'+c]||0)?'':'zero')).join('')+'</div>';
     h+='<p class="pnote">Quick slots: '+[1,2,3].map(i=>i+' '+(st['gs'+i]?LOOT.nice(st['gs'+i]):'–')).join(' · ')+'</p>';return h;}
   function setSlot(i,n){for(const s of[1,2,3])if(st['gs'+s]===n)st['gs'+s]='';st['gs'+i]=n;G.barS='';paint();}
   /* Look Lab (coastal map) and the main WORLD maps (meadow/alpine; taken once, saved in PROPS.taken): a table near the start with a scoped rifle, a hunting rifle, a pistol and a box of ammo, for testing */
@@ -8482,9 +8506,10 @@ window.GUN=(()=>{
     const t=kitLod(A,'table_lantern',mat,28);t.position.set(sx,gy-0.03,sz);t.rotation.y=rot;scene.add(t);t.updateMatrixWorld(true);colliders.push({x:sx,z:sz,r:0.72});
     const ray=new THREE.Raycaster(),down=V(0,-1,0),c=Math.cos(rot),s_=Math.sin(rot);
     let topY=9e9;for(const[u,v]of[[.5,.3],[-.5,.3],[.5,-.3],[-.5,-.3]]){ray.set(V(sx+u*c+v*s_,gy+2.5,sz-u*s_+v*c),down);ray.far=3;const h=ray.intersectObject(t.levels[0].object,false)[0];if(h&&h.point.y>gy+.4)topY=Math.min(topY,h.point.y);}
-    [['rifle_scoped',-0.05,-0.34,0],['rifle',0.05,0.16,0],['pistol_a',0.52,0.32,0.4],['ammo_box',-0.5,0.3,0.2]].forEach(([nm,u,v,ph],i)=>{if(!A[nm])return;
-      const x=sx+u*c+v*s_,z=sz-u*s_+v*c;ray.set(V(x,gy+2.5,z),down);ray.far=3;const h=ray.intersectObject(t.levels[0].object,false)[0],y=(topY<9e8?topY:h?h.point.y:gy+1.2)+(nm.startsWith('rifle')?.035:.005);
-      const id=(LAB?'lab:':'gt:')+i,tk=!LAB&&PROPS.taken.has(id);const o=kitLod(A,nm,mat,18);o.position.set(x,y,z);o.rotation.y=rot+ph;o.visible=!tk;scene.add(o);const sp={id,nm,x,z,y,o,taken:tk};
+    [['rifle_scoped',0,-.33,0],['rifle_ak',.02,.27,0],['pistol_1911',.62,0,.35],['pistol_green',-.58,0,-.3],['ammo_crate',-1.42,.1,.25,1],['rifle_carbine',-1.42,.1,.4,.27],['rifle_50',.15,1.35,.35,1],['rifle_lmg',1.5,.75,-.5,1],['ammo_can_open',1.45,-.05,1.2,1],['ammo_belt',1.55,-.5,0,1],['ammo_box',-1.25,.75,2.6,1],['mag_pistol',.4,-.02,1.2],['mag_rifle',-.32,.02,.9]].forEach(([nm,u,v,ph,gd],i)=>{if(!A[nm])return;
+      let x=sx+u*c+v*s_,z=sz-u*s_+v*c;if(gd===1&&nm!=='ammo_crate'){const bz=/^rifle/.test(nm)?.62:.25,x9=x,z9=z;for(let i=0;i<60;i++){const r=i*.045,a=i*2.4,X=x9+Math.sin(a)*r,Z=z9+Math.cos(a)*r;if(!blocked(X,Z,bz,'rim')&&hyp(X-FIRE.x,Z-FIRE.z)>1.3&&!SEATS.some(q=>!q.gone&&hyp(q.x-X,q.z-Z)<bz+.6)&&!CRATES.some(q=>hyp(q.x-X,q.z-Z)<bz+.55)){x=X;z=Z;break;}}}
+      ray.set(V(x,gy+2.5,z),down);ray.far=3;const h=ray.intersectObject(t.levels[0].object,false)[0],y=(topY<9e8?topY:h?h.point.y:gy+1.2)+(nm.startsWith('rifle')?.02:.005),yg=gd?heightAt(x,z,'rim')+(gd<1?gd:0):0;
+      const id=(LAB?'lab:':'gt2:')+nm,tk=!LAB&&PROPS.taken.has(id);const o=kitLod(A,nm,mat,18);o.position.set(x,gd?yg:y,z);o.rotation.y=rot+ph;o.visible=!tk;scene.add(o);const sp={id,nm,x,z,y,o,taken:tk};
       inter.push({x,z,r:1.25,bias:-0.2,on:()=>!sp.taken,label:()=>'Take the '+LOOT.nice(sp.nm),can:()=>true,act(){if(LOOT.take(sp.nm)){sp.taken=true;o.visible=false;if(!LAB)PROPS.taken.add(sp.id);}}});});
     console.log('Gun table at '+sx.toFixed(1)+', '+sz.toFixed(1));});}
   return {SPEC,get table(){return G.table;},get aimK(){return G.aimK;},get shotT(){return G.shotT;},get sx(){return G.sx;},get sz(){return G.sz;},get fovNow(){return G.fovNow;},get drawn(){return G.drawn;},get cur(){return G.cur;},get scoped(){return SCOPED();},zoomBy,
@@ -8692,7 +8717,7 @@ window.DRONE=(()=>{
 if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=WORLD_;
   const kitMat=M=>{const m0=Object.values(M||{}).find(x=>x&&x.map);if(!m0)return new THREE.MeshPhongMaterial({color:0x8a7a66});m0.map.encoding=THREE.LinearEncoding;
     const mat=new THREE.MeshPhongMaterial({map:m0.map,shininess:0,specular:0,side:THREE.DoubleSide});if(m0.normalMap){mat.normalMap=m0.normalMap;mat.normalScale.copy(m0.normalScale);}return mat;};
-  const lod=(A,nm,mat,far)=>{const L=new THREE.LOD(),a=new THREE.Mesh(A[nm+'_lo']||A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
+  const lod=(A,nm,mat,far)=>{mat=GK.m(A[nm],mat);const L=new THREE.LOD(),a=new THREE.Mesh(A[nm+'_lo']||A[nm],mat);a.castShadow=true;a.receiveShadow=true;L.addLevel(a,0);
     const f=A[nm+'_far'];if(f){const b=new THREE.Mesh(f,mat);b.receiveShadow=true;b.castShadow=!LOWQ;L.addLevel(b,far||60);}return L;};
   const loc=(b,u,v)=>{const c=Math.cos(b.rot),sn=Math.sin(b.rot);return [b.x+u*c+v*sn,b.z-u*sn+v*c];};
   const toL=(b,x,z)=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.rot),sn=Math.sin(b.rot);return [dx*c-dz*sn,dx*sn+dz*c];};
@@ -8783,8 +8808,8 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
         spots:[[0.9,-1.95],[-1.17,-1.2],[-0.95,0.75],[0.3,-0.4],[-1.1,-2.0]]},
       lookout:{floor:7.9,top:true,f:[['side_table',-1.9,1.5,0,0.3],['stool',-1.2,1.6,0,0]],spots:[[-1.9,1.5],[0.2,-0.6]]}};
     /* what can turn up: [model, weight]; guns are rarer and at most one per building */
-    const TABLE=[['canned_food',5],['med_kit',3],['pills',3],['canteen',2],['ammo_box',2],['ammo_tins',2],['fuel_tins',2],['binoculars',1],['backpack',1]];
-    const GUNS=['rifle_scoped','rifle','lever_action','shotgun','revolver','revolver_long','pistol_a','pistol_b','pistol_c','pistol_d','pistol_e'];
+    const TABLE=[['canned_food',5],['med_kit',3],['pills',3],['canteen',2],['ammo_box',2],['ammo_tins',1],['ammo_can',1],['ammo_clip',1],['mag_rifle',1],['mag_pistol',2],['rounds_pistol',1],['rounds_rifle',1],['ammo_belt',.5],['fuel_tins',2],['binoculars',1],['backpack',1]];
+    const GUNS=['rifle_scoped','rifle_scoped','rifle_scoped','pistol_1911','pistol_1911','pistol_green','pistol_green','rifle_ak','rifle_ak','rifle_carbine','rifle_carbine','rifle_lmg','rifle_50'];   /* the big ones are rare */
     let ls=(ALPSEED*1103515+777)>>>0;const lr=()=>{ls=(Math.imul(ls,1664525)+1013904223)>>>0;return ls/4294967296;};
     const pickT=()=>{let s=0;for(const t of TABLE)s+=t[1];let r=lr()*s;for(const t of TABLE)if((r-=t[1])<0)return t[0];return TABLE[0][0];};
     const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);PROPS.loot=[];PROPS.furn=[];
@@ -8795,7 +8820,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
       g.updateMatrixWorld(true);
       /* loot: a few of the spots, seeded; the first spot of each building may hold a gun */
       const n=Math.min(L_.spots.length,L_.top?1+(lr()<0.5?1:0):3+Math.floor(lr()*2.99)),order=L_.spots.map((s,i)=>[lr(),i]).sort((a,c)=>a[0]-c[0]).map(q=>q[1]).slice(0,n);
-      order.forEach((si,j)=>{const[u,v,ty]=L_.spots[si],[x,z]=loc(b,u,v);const FOOD=['canned_food','canned_food','canteen','pills','med_kit'],GEAR=['ammo_box','ammo_tins','fuel_tins','binoculars','backpack','med_kit'];
+      order.forEach((si,j)=>{const[u,v,ty]=L_.spots[si],[x,z]=loc(b,u,v);const FOOD=['canned_food','canned_food','canteen','pills','med_kit'],GEAR=['ammo_box','ammo_can','ammo_tins','mag_rifle','mag_pistol','ammo_belt','ammo_crate','fuel_tins','fuel_tins','binoculars','backpack','med_kit','med_kit'];
         const nm=b.k==='lookout'&&j===0?'binoculars':ty==='food'?FOOD[Math.floor(lr()*FOOD.length)]:ty==='gear'&&lr()<0.3?GUNS[Math.floor(lr()*GUNS.length)]:ty==='gear'?GEAR[Math.floor(lr()*GEAR.length)]:(j===0&&!L_.top&&lr()<0.75?GUNS[Math.floor(lr()*GUNS.length)]:pickT());
         if(!A[nm])return;ray.set(new THREE.Vector3(x,b.y+L_.floor+2.6,z),down);ray.far=3.2;const h=ray.intersectObjects(meshes,false)[0];const y=h?h.point.y+0.01:b.y+L_.floor;
         const o=lod(A,nm,mat,18);o.position.set(x,y,z);o.rotation.y=b.rot+lr()*6.283;scene.add(o);
@@ -8816,7 +8841,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
        let best=null,bd=144;for(const l of lamps){const d=(l.x-player.x)**2+(l.z-player.z)**2;const inn=l.b.isIn&&l.b.isIn();if(inn){best=l;break;}if(d<bd){bd=d;best=l;}}
        LMP.town=best;};}
     /* Dec 17: a paper trail of supplies along the ring road shoulders and the lake shores (seeded, saved when taken) */
-    {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_tins','canned_food'],cand=[];
+    {const TRL=['canned_food','canteen','fuel_tins','med_kit','ammo_box','pills','ammo_can','canned_food','rounds_rifle','mag_pistol'],cand=[];
       for(let i=0;i<60;i++){const a=lr()*6.283,R=62+5*Math.sin(a*3+0.7)+3*Math.sin(a*5+2)+(lr()<0.5?-1:1)*(3.2+lr()*1.5);cand.push([Math.cos(a)*R,Math.sin(a)*R]);}
       for(const Lk of(W.LAKES||[]))for(let i=0;i<4;i++){const a=lr()*6.283,R=Lk.R+1.6+lr()*2.5;cand.push([Lk.x+Math.cos(a)*R,Lk.z+Math.sin(a)*R]);}
       let made=0;const NT=LOWQ?18:30;cand.forEach((c,i)=>{if(made>=NT)return;const[x,z]=c;if(waterAt(x,z)!==null||W.inBld(x,z,1)||W.roadD(x,z)<2)return;const nm=TRL[Math.floor(lr()*TRL.length)];if(!A[nm])return;
@@ -8871,7 +8896,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
       const sx_=Math.sin(rot),cz_=Math.cos(rot),pit=Math.atan2(W.gridH(x+sx_*2,z+cz_*2)-W.gridH(x-sx_*2,z-cz_*2),4),rol=Math.atan2(W.gridH(x+cz_*0.9,z-sx_*0.9)-W.gridH(x-cz_*0.9,z+sx_*0.9),1.8);
       const nm=names[(k++)%names.length];const p={name:nm,x,z,rot,tilt:-pit+(rr_()-0.5)*0.05,roll:rol+(rr_()-0.5)*0.12,sink:0.12+rr_()*0.12,obj:lod(A,nm,wm,50)};scene.add(p.obj);place(p);PROPS.wrecks.push(p);j++;}
     /* Dec 17: search any car once (wrecks and the parked ones): 1-2 random finds; saved in PROPS.taken */
-    {const CL=[['canned_food',4],['fuel_tins',4],['med_kit',2],['canteen',2],['ammo_box',2],['ammo_tins',1],['pills',2],['binoculars',1]],pickC=()=>{let t=0;for(const c of CL)t+=c[1];let r=rr_()*t;for(const c of CL)if((r-=c[1])<0)return c[0];return CL[0][0];};
+    {const CL=[['canned_food',4],['fuel_tins',4],['med_kit',2],['canteen',2],['ammo_box',1],['ammo_can',1],['ammo_crate',1],['ammo_tins',1],['pills',2],['binoculars',1]],pickC=()=>{let t=0;for(const c of CL)t+=c[1];let r=rr_()*t;for(const c of CL)if((r-=c[1])<0)return c[0];return CL[0][0];};
       [...PROPS.wrecks.map((p,i)=>['wreck:'+i,p,'rusted ']),...PROPS.park.map((p,i)=>['car:'+i,p,''])].forEach(([id,p,adj])=>{const items=[pickC()];if(rr_()<0.5)items.push(pickC());
         inter.push({get x(){return p.x;},get z(){return p.z;},r:2.7,bias:-0.15,on:()=>!PROPS.taken.has(id)&&!(car&&car.occupied),label:()=>'Search the '+adj+(PROPS.nice[p.name]||'car'),can:()=>true,
           act(){PROPS.taken.add(id);let got=0;for(const n of items)if(typeof LOOT!=='undefined'&&LOOT.take(n))got++;if(!got)toast('Nothing useful left in it.',1.6);}});});}
@@ -13113,7 +13138,7 @@ window.HUNT=(()=>{const C_=[],R=Math.random,rr=(a,b)=>a+(b-a)*R(),V=()=>new THRE
       const ry=q.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry);for(let u=Math.max(.3,t-1.4);u<Math.min(mx+.4,t+1.4);u+=.035){const X=o.x+r.x*u-x,Y=(o.y+r.y*u-gy)/q.s,Z=o.z+r.z*u-z,al=(X*fx+Z*fz)/q.s,sd=(X*fz-Z*fx)/q.s;let zn=null;if((al-k.h[0])**2+sd*sd+(Y-k.h[1])**2<k.h[2]**2)zn='head';else{const ac=clamp(al,k.a[0],k.a[1]);if((al-ac)**2+sd*sd+(Y-k.by)**2<k.r**2)zn='body';else if(Y>0&&Y<k.by-k.r*.6&&Math.abs(sd)<k.r*.8&&al>k.a[0]-.08&&al<k.a[1]+.15)zn='leg';}
         if(zn){if(!best||u<best.t)best={q,k,t:u,zn,sd,x:X+x,y:o.y+r.y*u,z:Z+z};break;}}}
     const sm=small(o,r,best?best.t:mx);if(sm){puff(sm.x,sm.y,sm.z);sm.f();return sm;}if(!best)return null;const a=best.q.a,k=best.k;puff(best.x,best.y,best.z,s.pel);
-    const dm=best.zn==='head'?99:(s.pel?.55:s.cal==='rifle'?2:1.25)*(best.zn==='leg'?.5:1);a.hp=(a.hp===undefined?k.hp*(best.q.s<.7?.5:1):a.hp)-dm;if(best.zn==='leg')a.limp=true;
+    const dm=best.zn==='head'?99:(s.dmg||1.25)*(best.zn==='leg'?.5:1);a.hp=(a.hp===undefined?k.hp*(best.q.s<.7?.5:1):a.hp)-dm;if(best.zn==='leg')a.limp=true;
     if(a.hp<=0){if(!a.dead)kill(best.q,r,s.cal==='rifle'?1.25:1);}else{const nw=!a.fl||a.fl.t>.2;if(nw){a.fl={t:0,sd:best.sd>0?-1:1,k:best.q.k==='bear'?.55:1};yelp(best.q);}flee(best.q);}
     return best;}
   const puff=(x,y,z,pel)=>{try{GUN.puff(x,y,z,'#7a1f18',pel?1:4,.22,.3);}catch(e){}};
@@ -13392,16 +13417,21 @@ const WEAR=(()=>{const SETS=[{n:'Flannel and cap',c:1,w:1,t:'Light and easy.',g:
      for the others. He was made with his arms half down, so he brings his own bind pose; every point carries its weights */
   let HERO=null;
   function bones(C,rg){const R=C.rig;if(!C.rest0)C.rest0={L:R.list.map(e=>[e.p0.slice(),e.r0.slice()]),ps:R.ps,tips:C.tips};const o=C.rest0;
-    if(!rg){if(!C.fitted)return;C.fitted=false;R.list.forEach((e,i)=>{e.p0=o.L[i][0].slice();e.r0=o.L[i][1].slice();});R.ps=o.ps;C.tips=o.tips;}
+    if(!rg){if(!C.fitted)return;C.fitted=false;R.list.forEach((e,i)=>{e.p0=o.L[i][0].slice();e.r0=o.L[i][1].slice();});R.ps=o.ps;C.tips=o.tips;for(const k of['axe','rod']){const o_=R.props[k];if(o_&&o_.userData.p0){o_.position.copy(o_.userData.p0);o_.quaternion.copy(o_.userData.r0);}}}
     else{C.fitted=true;const p=rg.p,d=(a,b)=>[p[a][0]-p[b][0],p[a][1]-p[b][1],p[a][2]-p[b][2]],len=(a,b)=>[0,-Math.hypot(...d(a,b)),0];
       for(const e of R.list){const n=e.n,k=n.slice(0,-1),q=n.slice(-1),z=q==='L'?1:-1;if(n==='base')continue;
         e.p0=n==='pelvis'?p.pelvis.slice():k==='fore'||k==='hand'||k==='shin'||k==='foot'?len(n,e.par):d(n,e.par);e.r0=k==='arm'?[0,0,z*.12]:k==='fore'?[0,0,-z*.08]:[0,0,0];}
+      for(const k of['axe','rod']){const o_=R.props[k];if(o_&&!o_.userData.p0){o_.userData.p0=o_.position.clone();o_.userData.r0=o_.quaternion.clone();}if(o_){o_.position.set(.004,-.064,.0);if(k==='axe')o_.quaternion.setFromEuler(new THREE.Euler(-.5,0,0)).multiply(o_.userData.r0);}}
       R.ps=p.thighL[1]/.82;const T=Object.assign({},o.tips);for(const q of['L','R'])T['foot'+q]=[p['thigh'+q][0],rg.tip['foot'+q][1],rg.tip['foot'+q][2]];C.tips=T;}
     for(const e of R.list){e.g.position.set(...e.p0);e.g.rotation.set(...e.r0);}for(const e of CH3D)if(e.C===C)e.hr=undefined;calibChop(C);}
   function heroMesh(C){const R=C.rig,g=HERO.g,rg=g.userData.rig,dn=new THREE.Vector3(0,-1,0),v=new THREE.Vector3(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1);bones(C,rg);
     const inv=R.list.map(e=>{const p=rg.p[e.n]||[0,0,0],t=rg.tip[e.n],k=e.n.slice(0,-1);q.identity();if(/^(arm|fore|hand|thigh|shin)$/.test(k))q.setFromUnitVectors(dn,v.set(t[0]-p[0],t[1]-p[1],t[2]-p[2]).normalize());return new THREE.Matrix4().compose(v.set(...p),q,one).invert();});
-    const m=new THREE.MeshPhongMaterial({map:HERO.map,skinning:true,shininess:0,specular:0});m.color.setRGB(1.14,1.14,1.14);m.userData.labT=1;   /* a little more light than the world gets, so his painted colours read like in the owner's file */
+    const m=new THREE.MeshPhongMaterial({map:HERO.map,skinning:true,shininess:0,specular:0});m.color.setRGB(1.14,1.14,1.14);m.userData.labT=1;m.morphTargets=m.morphNormals=!!g.morphAttributes.position;   /* a little more light than the world gets, so his painted colours read like in the owner's file */
     const sm=new THREE.SkinnedMesh(g,m);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;R.root.add(sm);sm.bind(new THREE.Skeleton(R.list.map(e=>e.g),inv),new THREE.Matrix4());return sm;}
+  /* how far each hand is closed: tools and guns fully, empty hands only a little */
+  function hands(){const sm=CHAR.sm,I=sm&&sm.morphTargetInfluences;if(!I||I.length<2)return;const R=HIKER3D.rig,p=R.props,on=k=>p[k]&&p[k].visible,G=window.GUN,k=G&&G.drawn?G.S.k:0,two=k&&(G.SPEC[G.cur]||{}).two,cl=/climb|scramble/.test(R.cur)?.55:0;
+    const r=Math.max(on('axe')||on('rod')||on('paddle')||player.canoe?1:0,k,cl,.10),l=Math.max(on('paddle')||player.canoe?1:0,two?k:G?G.S.aimK*.8:0,cl,.10);I[0]+=(l-I[0])*.25;I[1]+=(r-I[1])*.25;}
+  S.hands=hands;
   function body(){const w=who();if(w!==4&&HIKER3D.fitted){if(CHAR.sm){HIKER3D.rig.root.remove(CHAR.sm);CHAR.sm=null;}bones(HIKER3D,null);}
     if(!w){if(CHAR.cur!==10)setChar(10);return;}const C=HIKER3D,R=C.rig;if(CHAR.sm){R.root.remove(CHAR.sm);if(CHAR.sm.userData.own)CHAR.sm.geometry.dispose();CHAR.sm=null;}
     if(!hid){hid=true;R.root.traverse(o=>{if(o.isMesh&&!o.userData.wear){if(o.userData.wasVis===undefined)o.userData.wasVis=o.visible;if(CHAR.cur<0)o.visible=false;}});}
@@ -13414,10 +13444,11 @@ const WEAR=(()=>{const SETS=[{n:'Flannel and cap',c:1,w:1,t:'Light and easy.',g:
     if(!who()&&A)for(const k of SETS[fit()].g){const own=HI.has('gearkit')&&HI.get('gearkit',k.slice(5));on(own||A[k],own?HI.mat('gearkit'):kitMatOf('yardkit',{}),BONE[k]);}}
   const key=()=>who()+'|'+fit()+'|'+pack()+'|'+(A?1:0);
   S.start=()=>{if(S.on)return;S.on=true;};
-  function need(){if(who()===4){if(!HERO&&!S.qh){S.qh=1;packLoad('hero',(a,M)=>{const g=a.hero,m=M.hero&&M.hero.map;if(!g||!m)return;if(LOWQ&&!/[?&]bigtex/.test(location.search))halfTex(m);m.encoding=THREE.LinearEncoding;m.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.needsUpdate=true;HERO={g,map:m};cur='';});}return !!HERO;}
+  function need(){if(who()===4){if(!HERO&&!S.qh){S.qh=1;packLoad('hero',(a,M)=>{const g=a.hero,m=M.hero&&M.hero.map;if(!g||!m)return;if(LOWQ&&!/[?&]bigtex/.test(location.search))halfTex(m);m.encoding=THREE.LinearEncoding;m.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.needsUpdate=true;const G_=g.attributes._grip,N_=g.attributes._gripn;if(G_&&N_){const P_=g.attributes.position,mk=(A_,sd)=>{const o=new Float32Array(A_.count*3);for(let i=0;i<A_.count;i++)if(P_.getX(i)*sd>0){o[i*3]=A_.getX(i);o[i*3+1]=A_.getY(i);o[i*3+2]=A_.getZ(i);}return new THREE.BufferAttribute(o,3);};
+          g.morphAttributes.position=[mk(G_,1),mk(G_,-1)];g.morphAttributes.normal=[mk(N_,1),mk(N_,-1)];g.morphTargetsRelative=true;g.deleteAttribute('_grip');g.deleteAttribute('_gripn');}HERO={g,map:m};cur='';});}return !!HERO;}
     if(!K&&!S.qk){S.qk=1;kitGet('hikerkit',(a,M)=>{K=a;KM=M;map_=mat();cur='';});}return !!K;}
   S.tick=()=>{if(el&&!el.hidden){if((player.moving||0)>.1||INT.busy)S.close();else{const a=Math.atan2(camera.position.x-player.x,camera.position.z-player.z);player.rot=lerpAng(player.rot,a,.12);}}
-    if(!S.on||!HIKER3D||HIKER3D.wat||!need())return;if(CHAR.cur===12&&CHAR.sm){const n=player.pose==='lie'?HERO.g.userData.rig.body:Infinity,d=HERO.g.drawRange;if(d.count!==n)HERO.g.setDrawRange(0,n);}   /* lying down he takes the pack off */if(!who()&&!A&&!S.q){S.q=1;HI.all(['gearkit'],()=>kitGet('wearkit',a=>{A=a;}));}const k=key();if(k===cur&&HIKER3D.rig===rig)return;const o=cur.split('|');cur=k;try{if(rig!==HIKER3D.rig||o[0]!==String(who())||(who()&&who()!==4&&o[1]!==String(fit())))body();rig=HIKER3D.rig;hang();}catch(e){S.err=String(e.stack||e);console.warn('wear',e);}};
+    if(!S.on||!HIKER3D||HIKER3D.wat||!need())return;if(CHAR.cur===12&&CHAR.sm){hands();const n=player.pose==='lie'?HERO.g.userData.rig.body:Infinity,d=HERO.g.drawRange;if(d.count!==n)HERO.g.setDrawRange(0,n);}   /* lying down he takes the pack off */if(!who()&&!A&&!S.q){S.q=1;HI.all(['gearkit'],()=>kitGet('wearkit',a=>{A=a;}));}const k=key();if(k===cur&&HIKER3D.rig===rig)return;const o=cur.split('|');cur=k;try{if(rig!==HIKER3D.rig||o[0]!==String(who())||(who()&&who()!==4&&o[1]!==String(fit())))body();rig=HIKER3D.rig;hang();}catch(e){S.err=String(e.stack||e);console.warn('wear',e);}};
   const save=()=>{try{localStorage.setItem('plw-who5',String(who()));}catch(e){}if(typeof saveNow==='function')saveNow();};
   function draw(){const row=(t,L,v,k,c,od)=>'<div class="wdT">'+t+'</div><div class="wdR">'+(od||L.map((n,i)=>i)).map(i=>[L[i],i]).map(([n,i])=>'<button data-k="'+k+'" data-v="'+i+'" class="'+(i===v?'on':'')+'">'+(c?'<i style="background:'+c[i]+'"></i>':'')+n+'</button>').join('')+'</div>';
     el.innerHTML='<div class="wdH"><b>Wardrobe</b><button data-k="x" aria-label="Close">✕</button></div>'+row('Hiker',WHO,who(),'who',null,[4,0,1,2,3])+(who()===4?'<p>He wears his own patched coat, scarf and wool hat, and carries his own pack. The cold bites him less.</p>':row('Clothes',SETS.map(s=>s.n),fit(),'outfit',SETS.map(s=>s.k))+row('Pack',PK,pack(),'pack')+'<p>'+SETS[fit()].t+'</p>');}
@@ -14347,7 +14378,7 @@ const PLACES=(()=>{if(!ALP||!WORLD_||!WALKG||/[?&]noplaces/.test(location.search
   const gt=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.22,'rgba(255,255,255,.42)');q.addColorStop(.55,'rgba(255,255,255,.10)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();S.gt=gt;
   const halo=(par,x,y,z,s,col,o)=>{const m=new THREE.SpriteMaterial({map:gt,color:col,transparent:true,opacity:o||.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false});m.userData.noSnow=true;const p=new THREE.Sprite(m);p.position.set(x,y,z);p.scale.setScalar(s);p.renderOrder=6;par.add(p);return p;};S.halo=halo;
   const prop=(par,k,n,x,y,z,ry,s,far)=>{if(!HI.has(k)&&!(HKITS[k]&&HKITS[k].A))return null;const A=HI.has(k)?HI.K[k].A:HKITS[k].A,M=HI.has(k)?HI.mat(k):kitMatOf(k,HKITS[k].M);if(!A[n])return null;const o=new THREE.Mesh(far&&A[n+'_far']||A[n],M);o.position.set(x,y,z);o.rotation.y=ry||0;o.scale.setScalar(s||1);o.castShadow=o.receiveShadow=true;par.add(o);return o;};
-  const GIVE=[[['canned_food','pills'],'Ship\'s biscuit, tinned'],[['ammo_box','canteen'],''],[['med_kit'],''],[['fuel_tins','firewood'],''],[['binoculars','canned_food'],''],[['revolver_long','ammo_tins'],'']];
+  const GIVE=[[['canned_food','pills'],'Ship\'s biscuit, tinned'],[['ammo_box','canteen'],''],[['med_kit'],''],[['fuel_tins','firewood'],''],[['binoculars','canned_food'],''],[['pistol_1911','ammo_belt'],'']];
   /* ---- the galleon ---- */
   function ship(){HI.all(['galleonkit'],()=>{if(!HI.has('galleonkit'))return;const X=-58.5,Z=-196.3,Y=SEA-1.15,rot=Math.PI/2,K=HI.K.galleonkit.A,m=HI.mat('galleonkit').clone();m.onBeforeCompile=HI.mat('galleonkit').onBeforeCompile;const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),1e5);m.clippingPlanes=[clip];m.clipShadows=false;m.emissiveMap=m.map;m.emissive.setRGB(0,0,0);m.needsUpdate=true;
       const g=new THREE.Group();g.position.set(X,Y,Z);g.rotation.y=rot;const L=new THREE.LOD(),a=new THREE.Mesh(K.galleon_galleon,m),b=new THREE.Mesh(K.galleon_galleon_far||K.galleon_galleon,HI.mat('galleonkit'));a.castShadow=a.receiveShadow=true;b.castShadow=!LOWQ;b.receiveShadow=true;L.addLevel(a,0);L.addLevel(b,LOWQ?62:95);g.add(L);scene.add(g);g.updateMatrixWorld(true);S.ship={g,X,Y,Z,rot,clip,m};
