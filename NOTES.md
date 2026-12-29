@@ -1144,3 +1144,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 ## Dec 28 k: six more Dwellers in dark lairs (14 in all)
 - `homes()`: `h.lair` = thickest crown cover off trails and roads (two under 100 m from camp). They hang 30-70 s, lower to the ground, in the gap between crowns (`t.aq` = how crowded the thread spot is, `S.nb` = neighbours). Webs on all five trees. Dev button names the Dweller.
 - Homes (x,z): 19,90 cave; 92,-23 cave; 142,-46 Deep door; 45,13; -90,-35 and -98,-67 redwoods; -71,150; 68,-136; lairs -39,-64; 74,55; -15,98; 33,-158; -97,58; -49,-134.
+
+## Dec 29 a: plants no longer swap or cover the picture
+- Trees: `WTREES.block()` tests the line lens -> you (widens towards the lens); a blocking tree fades out WHOLE in .32 s (`aHd` per instance, `HD`, `hideTick`), its shadow stays, its trunk ivy goes too. Camp trees use the same test (`tr.hb_`). No more round hole / sieve.
+- `FOLI(sh,k)` (1 trees, 2 plants) + `NC` (uniform uNC in every ShaderLib material, code in ShaderChunk.clipping_planes_fragment): nothing leafy right at the lens, and a small opening through bushes in front of you.
+- `SWAPM(material,far,big)`: full and light versions of ground plants (WILD `UNDERG.FL`, `HI.field`) change by distance from YOU (tablet 9.5-12.5 m, big ones 19-24), dissolving into each other. The old fixed quota per kind (by list order) caused plants at your feet to swap. Lists upload only what they use (updateRange); plants well behind the lens are skipped on tablets.
+- Grass thins blade by blade (aI.w = rank), forest floor fades 15.5-19.5 m, mushrooms grow in at the edge. Camera climbs when ground hides you (`nd_`).
+- `?oldcut` = the old see-through. Walk test (work/pf.js): sudden changes within 9 m 216 -> 31, triangles about equal.
