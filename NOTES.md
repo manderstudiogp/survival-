@@ -1151,3 +1151,15 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `SWAPM(material,far,big)`: full and light versions of ground plants (WILD `UNDERG.FL`, `HI.field`) change by distance from YOU (tablet 9.5-12.5 m, big ones 19-24), dissolving into each other. The old fixed quota per kind (by list order) caused plants at your feet to swap. Lists upload only what they use (updateRange); plants well behind the lens are skipped on tablets.
 - Grass thins blade by blade (aI.w = rank), forest floor fades 15.5-19.5 m, mushrooms grow in at the edge. Camera climbs when ground hides you (`nd_`).
 - `?oldcut` = the old see-through. Walk test (work/pf.js): sudden changes within 9 m 216 -> 31, triangles about equal.
+
+## Dec 29 b: rain, night, houses, one look on every device, half the work per frame
+- Rain: thin fast streaks (mode 1 has no focus blur), `SPL` splashes round you, thinner fog/mist. Sound: audio/rain.mp3 was 27 dB too quiet (only wind was heard), new audio/rain_heavy.mp3 (tools/rainsnd.py), wind lower in rain. Snow: round small flakes, slower, less fog. crickets.mp3 +12 dB.
+- THREE.LOD.update is replaced: distance from YOU (or the lens if nearer), 1.35-1.7x longer. Player houses keep the full model to ~105 m (far copy tears roofs). ?oldlod
+- Trees beside the lens use the near model; tree pictures start 12-26 m later when zoomed out.
+- `LOWG(geo,parts)` = light copy by merging corners. Plant and cliff blocks: near/far exchange per pixel (`SWAPG`, `SWG` 18-25 m tablet), far copy casts the shadow (KITSH, layer 6, only the shadow pass sees it).
+- `ECON`: single heavy models far away swap to a LOWG copy (never inside a LOD), static instanced groups split in 55 m squares, ground in 50 m squares, tiny far things rest (layer 0 off). ?noecon
+- labFacets tints a colour list once: now flagged on the attribute (`color.labF`), or geometries sharing it turn into a chessboard.
+- Mirror: `mirWater()` skips it without water in view; `mirTag()` layer 5 = what a lake shows, trees in their far model. Mirror on even frames, sun shadows on odd ones. ?oldmirror ?fullsh
+- Post: contact shade (`aoK`) and moonlight (`nite`) in postMat. ?noao ?flatnight
+- Mac/PC: no multisampling, pixel ratio up to 1.5 capped at 3 MP (?msaa = before).
+- Measured per frame (average, tablet mode): about 7.8 M -> 2.7-3.7 M triangles.
