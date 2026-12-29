@@ -1102,3 +1102,12 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Every leafy tree is a LEAFKIT tree again (`ABT`): his oak, maple and birch in their light shapes (lumps, loose leaves) and the layered autumn trees are out. Within 45 m of camp the pines with gappy clumps (redwood_olive, pine_bonsai, pine_scots) are leafy trees too. Evergreens, redwoods and snags elsewhere as before. ?lumptrees: as before. "For now": he may pick again.
 - Trees keep their leaves all year; winter only puts snow on them. ?baretrees: the old bare winter.
 - Test machine: `swapon /swapfile` again after a long pause, or the browser is killed.
+
+## Dec 28 f: the Adventurer, the owner's own main character
+- models/hero.glb from his Hi3D file (2 M triangles, 8192 pictures, one closed surface, A pose, no bones) by tools/blender/hero.py: `low` (thin evenly to 179k, then to 56k with face and hands spared; new picture layout with xatlas, face blown up; colour baked from the original in 4096; round normals from the original), `skin` (weights), `glb` (24 bytes a point, weights inside). Phones halve the picture to 2048.
+- NOT squeezed to the old rig: while he is played the bones move to HIS joints (WEAR `bones(C,rig)`: p0/r0, R.ps, tips, leg measuring and chop aim again) and go back for the others (C.rest0). He brings his own bind pose (arms half down), so his own THREE.Skeleton with own inverses.
+- Weights: bone heat fails on this surface. Sure parts are marked by hand (measured gap between sleeve and coat), the rest is solved smoothly over the surface (Laplace). Pack stiff on the chest, coat front follows the thighs, what dangles stays with the hips.
+- WEAR: st.who 4 'Adventurer' is first in the wardrobe and the default for everyone once (st.whoV 5, localStorage plw-who5). Clothes and packs do not apply to him; cold .65, rain .85. hikerkit is loaded only when another hiker is chosen. CHAR.cur 12.
+- Lying down he takes the pack off (pack triangles are last in the index, rig.body = draw range); the bed roll stays as pillow. Long guns hang outside the pack, guns 1x (not 1.25x) on him. Material colour 1.14.
+- Camp table: the scoped rifle floated on the lantern's lid; guns now lie on the table top.
+- Tests: work/hz1.js (sheet of all clips), hz3 to hz7. Open: his hands are open in the original, so a tool lies in an open hand; no finger bones.
