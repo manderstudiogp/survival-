@@ -1844,7 +1844,7 @@ const U={...ROOMU,skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDep
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
   lp:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lc:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lr:{value:[3.3,4,2.4,0.55,2.6,3.3,3.3,3.3,3.3].slice(0,NLP)},   /* 0 and 5.. are fires (FIREL) */
   tSoft:{value:null},tRay:{value:null},tBloom:{value:null},tAur:{value:null},aurK:{value:0},soft:{value:0},flP:{value:[0,1,2,3].map(()=>new THREE.Vector4())},flC:{value:[0,1,2,3].map(()=>new THREE.Vector3())},tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
-window.__postU=U;Object.assign(U,{nite:{value:0},aoK:{value:0}});const postMat=new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},depthTest:false,depthWrite:false,defines:{RAYN:LOWQ?16:28,SHN:LOWQ?12:18,AUN:LOWQ?9:14},
+window.__postU=U;Object.assign(U,{nite:{value:0},aoK:{value:0},tMoon:{value:null}});const postMat=new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},depthTest:false,depthWrite:false,defines:{RAYN:LOWQ?16:28,SHN:LOWQ?12:18,AUN:LOWQ?9:14},
   vertexShader:`varying vec2 vUv;uniform sampler2D tDepth;uniform vec2 res;uniform vec4 flP[4];varying float vFl[4];
 void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);
   for(int i=0;i<4;i++){float v=0.;if(flP[i].w>0.){for(int k=0;k<9;k++){float a=float(k)*2.4,r=0.0045*sqrt(float(k));vec2 p=flP[i].xy+vec2(cos(a)*res.y/res.x,sin(a))*r;if(p.x>0.&&p.y>0.&&p.x<1.&&p.y<1.)v+=step(flP[i].z,texture2D(tDepth,p).x);}}vFl[i]=v/9.;}}`,
@@ -1854,7 +1854,7 @@ uniform sampler2D tShadow;uniform mat4 shMat;uniform float shOn,shaft,warm;unifo
 uniform sampler2D tColor;uniform sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
 uniform vec3 fogColor;uniform float fogDensity;uniform float fogStart;uniform float mist;uniform float mistFalloff;uniform float mistNoise;uniform float mistBase;
 uniform sampler2D tRay,tSoft,tBloom,tAur;uniform float aurK,soft;uniform vec4 flP[4];uniform vec3 flC[4];varying float vFl[4];
-uniform float nite,aoK;float lzz(vec2 q){return 1./max(1e-4,projInv[2][3]*(texture2D(tDepth,q).x*2.-1.)+projInv[3][3]);}
+uniform sampler2D tMoon;uniform float nite,aoK;float lzz(vec2 q){return 1./max(1e-4,projInv[2][3]*(texture2D(tDepth,q).x*2.-1.)+projInv[3][3]);}
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
 uniform vec3 lp[${NLP}];uniform vec3 lc[${NLP}];uniform float lr[${NLP}];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
 varying vec2 vUv;
@@ -1894,7 +1894,8 @@ void main(){
       o*=.25;float k_=aoK*(1.-smoothstep(22.,62.,zp));float ds=smoothstep(.015+.0006*zp,.62,o),li=smoothstep(.03+.001*zp,.6,-o);col*=1.-ds*k_*(1.-em_);col*=1.+li*k_*.32;}
     if(nite>.001){vec3 dx=dFdx(wp),dy=dFdy(wp),N=normalize(cross(dx,dy)+1e-6);vec3 V=normalize(camWorld[3].xyz-wp);if(dot(N,V)<0.)N=-N;float ok=1.-smoothstep(.10,.32,fwidth(dist)/max(dist*.05,.2));
       float L0=dot(col,vec3(.3,.59,.11)),wm=clamp((col.r-col.b)*4.5,0.,1.)*smoothstep(.05,.17,L0),keep=max(wm,max(em_,smoothstep(.16,.42,L0)));
-      float w1,vis=sunVis(wp+N*.06,w1);float nl=max(dot(N,sunW),0.);float nk=nite*(1.-room);
+      float vis=1.;if(shOn>.5){vis=0.;float w0=0.,dh=min(length(vp.xyz)/60.,1.);for(int i=0;i<4;i++){vec2 o=(vec2(i==0||i==2?-1.:1.,i<2?-1.:1.))/res;vec4 g=texture2D(tMoon,vUv+o);float w=exp(-abs(g.a-dh)*40.)+1e-3;vis+=g.r*w;w0+=w;}vis/=w0;}
+      N=normalize(mix(vec3(0.,1.,0.),N,(.25+.6*ok)*(1.-.82*smoothstep(.55,.92,N.y))));float nl=max(dot(N,sunW),0.);   /* tiny blades and leaves borrow the ground's direction: no sparkle as you walk */float nk=nite*(1.-room);
       col=mix(col,L0*vec3(.66,.86,1.22),nk*.50*(1.-keep));                                   /* eyes in the dark see little colour */
       vec3 al=clamp(col/max(L0,.02),0.,2.2);al=mix(vec3(1.),al,.45);
       float rim=pow(1.-max(dot(N,V),0.),2.6)*(.35+.65*smoothstep(-.25,.6,dot(N,sunW)));
@@ -2008,6 +2009,13 @@ void main(){${IGN}float d=texture2D(tDepth,vUv).x;vec4 vp=projInv*vec4(vUv*2.-1.
   const bu={tIn:{value:null},dir:{value:new THREE.Vector2()}};
   const blurD=mk(bu,`uniform sampler2D tIn;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tIn,vUv),a=c;float w=1.;for(int i=1;i<5;i++)for(int k=0;k<2;k++){vec4 q=texture2D(tIn,vUv+dir*float(i)*(k==0?1.35:-1.35));float g=exp(-float(i*i)*0.09-abs(q.a-c.a)*22.);a+=q*g;w+=g;}gl_FragColor=vec4((a/w).rgb,c.a);}`);
   const blurG=mk(bu,`uniform sampler2D tIn;uniform vec2 dir;varying vec2 vUv;void main(){vec3 a=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float f=float(i)/7.,g=exp(-f*f*2.4);a+=texture2D(tIn,vUv+dir*f).rgb*g;w+=g;}gl_FragColor=vec4(a/w,1.);}`);
+  const moonS=mk(U,`#include <packing>
+uniform sampler2D tShadow,tDepth;uniform mat4 shMat,projInv,camWorld;uniform vec3 sunW;varying vec2 vUv;
+float tap(vec3 p,out float w){vec4 c=shMat*vec4(p,1.);c.xyz/=c.w;vec2 e=abs(c.xy-0.5)*2.;w=1.-smoothstep(0.62,0.97,max(e.x,e.y));if(w<=0.||c.z>1.)return 1.;float dz=unpackRGBAToDepth(texture2D(tShadow,c.xy));return mix(1.,smoothstep(-.0022,.0022,dz-c.z+.0028),w);}
+void main(){float d=texture2D(tDepth,vUv).x;vec4 vp=projInv*vec4(vUv*2.-1.,d*2.-1.,1.);vp.xyz/=vp.w;vec3 wp=(camWorld*vec4(vp.xyz,1.)).xyz+sunW*.10;float v=0.,w;
+  for(int i=0;i<18;i++){float a=float(i)*2.39996,r=.50*sqrt((float(i)+.5)/18.);v+=tap(wp+vec3(cos(a)*r,0.,sin(a)*r),w);}
+  gl_FragColor=vec4(vec3(v/18.),min(length(vp.xyz)/60.,1.));}`);
+  const M1=T(),M2=T();
   const bright=mk(U,`uniform sampler2D tColor;uniform vec2 res;varying vec2 vUv;void main(){vec2 p=1./res;vec3 b=vec3(0.);for(int i=0;i<4;i++)for(int k=0;k<4;k++)b+=max(texture2D(tColor,vUv+(vec2(float(i),float(k))-1.5)*p).rgb-0.6,0.);gl_FragColor=vec4(b/16./0.4,1.);}`);
   const aur=mk(U,`uniform sampler2D tColor,tDepth;uniform float time;varying vec2 vUv;void main(){${IGN}vec3 acc=vec3(0.);for(int i=0;i<AUN;i++){float f=(float(i)+ign)/float(AUN);vec2 p=vUv+vec2(0.10*f*sin(vUv.x*9.+time*0.05),0.62*f);if(p.y>1.)break;
       vec3 c=texture2D(tColor,p).rgb;float s_=step(0.99999,texture2D(tDepth,p).x),m=max(c.r,max(c.g,c.b)),l_=min(c.r,min(c.g,c.b));acc+=c*s_*smoothstep(0.05,0.30,m-l_)*exp(-f*2.6);}gl_FragColor=vec4(acc/float(AUN),1.);}`,postMat.defines);
@@ -2016,8 +2024,8 @@ void main(){${IGN}float d=texture2D(tDepth,vUv).x;vec4 vp=projInv*vec4(vUv*2.-1.
     gl_FragColor=vec4(sqrt(vec3(acc/float(RAYN),acc/max(mx,1e-4),mx/float(RAYN))),1.);}`,postMat.defines);
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),shaft),sc=new THREE.Scene();quad.frustumCulled=false;sc.add(quad);
   const go=(m,t)=>{quad.material=m;renderer.setRenderTarget(t);renderer.render(sc,postCam);},two=(m,a,b,dx,dy)=>{bu.tIn.value=a.texture;bu.dir.value.set(dx,0);go(m,b);bu.tIn.value=b.texture;bu.dir.value.set(0,dy);go(m,a);};
-  let W=0,H=0;function run(){if(rt.width!==W||rt.height!==H){W=rt.width;H=rt.height;for(const t of[S1,S2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));for(const t of[B1,B2,A1,A2,R1,R2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));}
-    U.tSoft.value=S1.texture;U.tBloom.value=B1.texture;U.tAur.value=A1.texture;U.tRay.value=R1.texture;if(U.rays.value>0.001){go(ray,R1);two(blurG,R1,R2,0.014*H/W,0.014);}
+  let W=0,H=0;function run(){if(rt.width!==W||rt.height!==H){W=rt.width;H=rt.height;for(const t of[S1,S2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));for(const t of[M1,M2])t.setSize(Math.max(2,W>>1),Math.max(2,H>>1));for(const t of[B1,B2,A1,A2,R1,R2])t.setSize(Math.max(2,W>>2),Math.max(2,H>>2));}
+    U.tMoon.value=M1.texture;if(U.nite.value>.001&&U.shOn.value>.5){go(moonS,M1);const k=H/540;two(blurD,M1,M2,1.5*k/W,1.5*k/H);}U.tSoft.value=S1.texture;U.tBloom.value=B1.texture;U.tAur.value=A1.texture;U.tRay.value=R1.texture;if(U.rays.value>0.001){go(ray,R1);two(blurG,R1,R2,0.014*H/W,0.014);}
     if(U.shaft.value>0.001&&U.shOn.value>0.5){go(shaft,S1);const k=H/540;two(blurD,S1,S2,3*k/W,3*k/H);two(blurD,S1,S2,4*k/W,4*k/H);}
     if(U.bloom.value>0.001){go(bright,B1);two(blurG,B1,B2,0.05*H/W,0.05);}
     if(U.aurK.value>0.001){go(aur,A1);two(blurG,A1,A2,0.018*H/W,0.018);}}
@@ -10859,7 +10867,9 @@ function visuals(dt){
   else{dir.set(-Math.cos(a)*0.8,(-e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.34*L.sun*smooth(0,0.22,-e);sun.color.copy(K.moon);}
   {const F=window.NEARP,d=window.DRONE,on=d&&d.on&&!d.D.toff;F.dr=on?1:0;let k=1;if(on){const a=d.alt,g=clamp(-(d.D.gim||0),0,89)*Math.PI/180,f=Math.min(22,a/Math.max(0.35,Math.tan(g)));F.x=d.D.pos.x+Math.sin(d.D.yaw)*f;F.z=d.D.pos.z+Math.cos(d.D.yaw)*f;F.y=heightAt(F.x,F.z,'rim');k=1+Math.min(1.7,a/22);}else if(!INT.on){F.x=player.x;F.y=player.y;F.z=player.z;}   /* (inside a STORY place the scenery stays where you left it) */
    if(Math.abs((F.k||1)-k)>0.12||(k===1&&F.k!==1&&F.k)){F.k=k;const c=sun.shadow.camera;c.left=c.bottom=-SH*k;c.right=c.top=SH*k;c.far=k>1?170:80;c.updateProjectionMatrix();}
-   dir.normalize();const l=k>1?70:30;sun.position.set(F.x+dir.x*l,F.y+dir.y*l,F.z+dir.z*l);sun.target.position.set(F.x,F.y,F.z);}
+   dir.normalize();{const D=F.sd||(F.sd=dir.clone());if(D.dot(dir)<.9999975)D.copy(dir);else dir.copy(D);const A=F.sa||(F.sa=[F.x,F.y,F.z]);if(Math.hypot(F.x-A[0],F.y-A[1],F.z-A[2])>26)F.sa=[F.x,F.y,F.z];}   /* the light turns in tiny steps, and the grid turns about a spot close by: else it would crawl over the ground as the moon moves */
+   const l=k>1?70:30;let fx=F.x,fy=F.y,fz=F.z;{const h=Math.hypot(dir.z,dir.x)||1,ax=dir.z/h,az=-dir.x/h,bx=dir.y*az,by=dir.z*ax-dir.x*az,bz=-dir.y*ax,t=2*SH*k/sun.shadow.mapSize.x,A=F.sa,qx=fx-A[0],qy=fy-A[1],qz=fz-A[2],a_=qx*ax+qz*az,b_=qx*bx+qy*by+qz*bz,da=Math.round(a_/t)*t-a_,db=Math.round(b_/t)*t-b_;fx+=ax*da+bx*db;fy+=by*db;fz+=az*da+bz*db;}
+   sun.position.set(fx+dir.x*l,fy+dir.y*l,fz+dir.z*l);sun.target.position.set(fx,fy,fz);}
   sun.intensity*=1-0.7*W.I;
   hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I)*(1-0.08*smooth(0.3,0.85,Math.max(0,e)));sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
@@ -11064,7 +11074,7 @@ function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('in
   try{CLOTH.tick(dt);}catch(e){if(!CLOTH.err){CLOTH.err=String(e.stack||e);console.warn('cloth',e);}}
   try{RIDE.tick(dt);}catch(e){if(!RIDE.err){RIDE.err=String(e.stack||e);console.warn('ride',e);}}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(LOWQ||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
-  {const h_=PERF.sh2||(LOWQ&&!/[?&]fullsh/.test(location.search));renderer.shadowMap.autoUpdate=!h_;if(h_&&(frameN&1))renderer.shadowMap.needsUpdate=true;}   /* Dec 29 b: mirror on even frames, shadows on odd ones */   /* last resort when slow: the sun's shadows redraw every other frame */
+  {const h_=PERF.sh2||/[?&]halfsh/.test(location.search);renderer.shadowMap.autoUpdate=!h_;if(h_&&(frameN&1))renderer.shadowMap.needsUpdate=true;}   /* Dec 29 b: mirror on even frames, shadows on odd ones */   /* last resort when slow: the sun's shadows redraw every other frame */
   renderer.setRenderTarget(rt);renderer.render(scene,camera);SOFTP.run();renderer.setRenderTarget(rtB);try{FLARE.sync();}catch(e){}renderer.render(postScene,postCam);if(LHB.on){renderer.autoClear=false;renderer.render(LHB.sc,camera);renderer.autoClear=true;}if(!INT.on&&(FLK.on||RAIN.on||LEAF.on||XFX.some(F=>F.on))){renderer.autoClear=false;for(const F of[LEAF,RAIN,FLK])if(F.on)renderer.render(F.sc,camera);for(const F of XFX)if(F.on)renderer.render(F.sc,camera);renderer.autoClear=true;}if(L.lens>0.5||PH.on){renderer.setRenderTarget(rtP);renderer.render(preScene,postCam);renderer.setRenderTarget(rtH1);renderer.render(bokScene,postCam);renderer.setRenderTarget(rtH2);renderer.render(softScene,postCam);}phOut(dt);
   lpTick(dt);if(labPost)labPost();}
 
@@ -11863,7 +11873,7 @@ const NG=(()=>{
     U.rays.value=ry;o.rays=ry;
     /* Dec 21: shadow-map shafts + warm sun on the ground. ?noshafts: off */
     {const mo=e<-0.04,on=!/[?&]noshafts/.test(location.search)&&!LITE&&sun.castShadow&&sun.shadow.map&&(mo||e>-0.02);U.shOn.value=on?1:0;U.shaft.value=0;U.warm.value=0;
-     if(on){U.tShadow.value=sun.shadow.map.texture;U.shMat.value.copy(sun.shadow.matrix);const fd=U.fogDensity.value,hz=Math.min(1,smooth(0.008,0.07,fd)+(typeof LOWFOG!=="undefined"&&LOWFOG?LOWFOG.u().uI.value*0.5:0));
+     if(on){U.tShadow.value=sun.shadow.map.texture;U.shMat.value=sun.shadow.matrix;/* Dec 29 c: the matrix itself, not last frame's copy */const fd=U.fogDensity.value,hz=Math.min(1,smooth(0.008,0.07,fd)+(typeof LOWFOG!=="undefined"&&LOWFOG?LOWFOG.u().uI.value*0.5:0));
        if(mo){U.sunW.value.copy(sun.position).sub(sun.target.position).normalize();U.sunC.value.setRGB(0.52,0.68,1);U.shaft.value=smooth(0.04,0.2,-e)*(1-smooth(0.1,0.5,I))*(0.05+0.11*hz);}   /* the moon lights the mist the same way, blue and faint */
        else{U.sunW.value.copy(S.uSun.value);U.sunC.value.copy(S.uSunCol.value);{const c=U.sunC.value,m=Math.max(c.r,c.g,c.b,1);c.multiplyScalar(1/m);}
          const low=1-smooth(0.25,0.7,e);U.shaft.value=smooth(-0.02,0.08,e)*(1-smooth(0.15,0.55,I))*(0.12+0.18*low+0.34*hz*(0.55+0.45*low))*(0.5+0.5*low);U.warm.value=smooth(0.0,0.15,e)*(1-smooth(0.2,0.6,I))*0.9;}}}

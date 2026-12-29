@@ -1163,3 +1163,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Post: contact shade (`aoK`) and moonlight (`nite`) in postMat. ?noao ?flatnight
 - Mac/PC: no multisampling, pixel ratio up to 1.5 capped at 3 MP (?msaa = before).
 - Measured per frame (average, tablet mode): about 7.8 M -> 2.7-3.7 M triangles.
+
+## Dec 29 c: soft, steady shadows (night above all)
+- `U.shMat.value` IS `sun.shadow.matrix` (was a copy from the frame before: map and matrix did not belong together, everything reading it jittered). Sun shadows are drawn every frame again (`?halfsh`; PERF.sh2 still halves them as a last resort).
+- The shadow camera moves in whole texels round a spot close by (`NEARP.sa`), the light turns in 0.13 degree steps (`NEARP.sd`): no crawling edges.
+- Moon shadows: `moonS` in SOFTP, half size, 18 taps over 0.5 m of ground, smoothed along surfaces (`tMoon`). Moonlight uses the ground's direction for near-level faces and tiny leaves.
