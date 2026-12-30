@@ -1981,7 +1981,7 @@ vec3 fxaa(vec2 uv,vec2 rp){vec3 nw=texture2D(tIn,uv+vec2(-1.,-1.)*rp).rgb,ne=tex
   return (lb<lo||lb>hi)?A:B;}
 void main(){
   vec3 col=fxaa(vUv,1./res);float shp=lens<0.5?sharp:0.;
-  if(ts>0.){vec4 bk=texture2D(tBok,vUv);float c=max(cocZ(vz(vUv)),bk.a*maxCoc),k=smoothstep(.3,2.6,c);col=mix(col,bk.rgb,k);shp*=1.-k;}
+  if(ts>0.){vec4 bk=texture2D(tBok,vUv);vec2 e=.6/res;float c=bk.a*maxCoc,k=.25*(smoothstep(.3,2.6,max(c,cocZ(vz(vUv+e))))+smoothstep(.3,2.6,max(c,cocZ(vz(vUv-e))))+smoothstep(.3,2.6,max(c,cocZ(vz(vUv+vec2(e.x,-e.y)))))+smoothstep(.3,2.6,max(c,cocZ(vz(vUv+vec2(-e.x,e.y))))));col=mix(col,bk.rgb,k);shp*=1.-k;}
   else if(lens>0.5){vec4 bk=texture2D(tBok,vUv);float zc=vz(vUv),c=max(cocZ(zc),bk.a*maxCoc);col=mix(col,bk.rgb,smoothstep(0.35,7.,c));}
   if(shp>0.){vec2 rp=1./res;vec3 bl=(texture2D(tIn,vUv+vec2(rp.x,0.)).rgb+texture2D(tIn,vUv-vec2(rp.x,0.)).rgb+texture2D(tIn,vUv+vec2(0.,rp.y)).rgb+texture2D(tIn,vUv-vec2(0.,rp.y)).rgb)*.25;col+=clamp((col-bl)*shp,-.09,.09);}
   float tb=lens>0.5?0.:tilt*0.009*smoothstep(tiltWidth,tiltWidth+0.32,abs(vUv.y-tiltCenter));
@@ -2050,27 +2050,31 @@ float cocZ(float z){if(ts>0.){float f=focusZ,b=smoothstep(f*1.1+.8,f*1.8+10.,z)*
 const bokMat=new THREE.ShaderMaterial({uniforms:BU,depthTest:false,depthWrite:false,defines:{NS:LOWQ?32:72},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:BOKCOMMON+`
-void main(){float zc=vz(vUv),c0=cocZ(zc);vec3 cc=texture2D(tIn,vUv).rgb;vec3 acc=cc;float ws=1.,reach0=c0;
+void main(){float zc=vz(vUv),c0=cocZ(zc);vec3 cc=texture2D(tIn,vUv).rgb;vec3 acc=cc;float ws=1.,reach0=c0,fg=0.;if(ts>0.&&c0<.35){acc=cc*.02;ws=.02;}
   vec2 px=1./res,q2=vUv-0.5;q2.x*=res.x/res.y;float rot=fract(dot(floor(gl_FragCoord.xy),vec2(0.375,0.625)))*6.2831;
   float n_=ts>0.?20.:float(NS),ed=ts>0.?.9:2.5;if(maxCoc>0.5)for(int i=0;i<NS;i++){float fi=float(i);if(fi>=n_)break;float r=sqrt((fi+0.5)/n_),a=rot+fi*2.39996;vec2 dv=vec2(cos(a),sin(a))*r;
     float ce=length(dv+q2*catEye*1.4);if(ce>1.)continue;
     vec2 uv=vUv+dv*maxCoc*px;float zs=vz(uv),cs=cocZ(zs),dist=r*maxCoc;
-    float reach=zs<zc?cs:min(cs,c0),cov=smoothstep(dist-ed,dist+1.,reach);if(cov<=0.)continue;
+    float reach=zs<zc?cs:min(cs,c0),cov=smoothstep(dist-ed,dist+1.,reach);if(ts>0.)cov*=smoothstep(.25,1.1,cs);if(cov<=0.)continue;
     vec3 sc=texture2D(tIn,uv).rgb;float l=dot(sc,vec3(.299,.587,.114));
-    float w=cov*(1.+bokeh*10.*pow(max(0.,l-0.5),2.))*(1.+0.35*bokeh*smoothstep(0.65,1.,dist/max(cs,1.)));acc+=sc*w;ws+=w;reach0=max(reach0,cov*min(cs,dist+2.));}
+    float w=cov*(1.+bokeh*10.*pow(max(0.,l-0.5),2.))*(1.+0.35*bokeh*smoothstep(0.65,1.,dist/max(cs,1.)));acc+=sc*w;ws+=w;if(ts>0.){if(zs<zc-.6)fg=max(fg,cov*min(cs,dist+2.));}else reach0=max(reach0,cov*min(cs,dist+2.));}
+  if(ts>0.)reach0=fg;
   gl_FragColor=vec4(acc/ws,clamp(reach0/max(maxCoc,1.),0.,1.));}`});
-const softMat=new THREE.ShaderMaterial({uniforms:{tIn:{value:rtH1.texture},hres:BU.hres},depthTest:false,depthWrite:false,
+const softMat=new THREE.ShaderMaterial({uniforms:Object.assign({},BU,{tIn:{value:rtH1.texture}}),depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tIn;uniform vec2 hres;varying vec2 vUv;
-void main(){vec2 p=1./hres;vec4 c=texture2D(tIn,vUv)*0.12;
+  fragmentShader:BOKCOMMON+`
+void main(){vec2 p=1./hres;if(ts>0.){vec4 q=texture2D(tIn,vUv);float w=smoothstep(.2,1.2,max(cocZ(vz(vUv)),q.a*maxCoc))+.004,al=q.a*.2,ww=w;vec3 s=q.rgb*w;
+    for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 u=vUv+vec2(cos(a),sin(a))*p*(i-(i/2)*2==0?1.2:2.3);q=texture2D(tIn,u);w=smoothstep(.2,1.2,max(cocZ(vz(u)),q.a*maxCoc))+.004;s+=q.rgb*w;ww+=w;al+=q.a*.1;}gl_FragColor=vec4(s/ww,al);return;}
+  vec4 c=texture2D(tIn,vUv)*0.12;
   for(int i=0;i<8;i++){float a=float(i)*0.7854;vec2 d=vec2(cos(a),sin(a))*p;c+=texture2D(tIn,vUv+d*1.2)*0.065+texture2D(tIn,vUv+(d*2.6).yx*vec2(1.,-1.)+d*0.4)*0.045;}
   gl_FragColor=c;}`});
 /* (0) before gathering, the sharp image is shrunk to half size through a 4x4 tent, so thin grass blades are already averaged:
    the sparse disc samples then see smooth colour instead of picking single blades, which sparkled like static as the grass moved */
-const preMat=new THREE.ShaderMaterial({uniforms:{tIn:{value:rtB.texture},res:BU.res},depthTest:false,depthWrite:false,
+const preMat=new THREE.ShaderMaterial({uniforms:Object.assign({},BU,{tIn:{value:rtB.texture}}),depthTest:false,depthWrite:false,
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tIn;uniform vec2 res;varying vec2 vUv;
-void main(){vec2 p=1./res;gl_FragColor=0.25*(texture2D(tIn,vUv+vec2(-1.,-1.)*p)+texture2D(tIn,vUv+vec2(1.,-1.)*p)+texture2D(tIn,vUv+vec2(-1.,1.)*p)+texture2D(tIn,vUv+vec2(1.,1.)*p));}`});
+  fragmentShader:BOKCOMMON+`
+void main(){vec2 p=1./res;if(ts>0.){vec4 a=vec4(0.);for(int i=0;i<2;i++)for(int k=0;k<2;k++){vec2 u=vUv+(vec2(float(i),float(k))*2.-1.)*p*.5;float w=smoothstep(.2,1.2,cocZ(vz(u)))+.004;a+=vec4(texture2D(tIn,u).rgb,1.)*w;u=vUv+(vec2(float(i),float(k))*2.-1.)*p*1.5;w=(smoothstep(.2,1.2,cocZ(vz(u)))+.004)*.5;a+=vec4(texture2D(tIn,u).rgb,1.)*w;}gl_FragColor=vec4(a.rgb/a.a,1.);return;}
+  gl_FragColor=0.25*(texture2D(tIn,vUv+vec2(-1.,-1.)*p)+texture2D(tIn,vUv+vec2(1.,-1.)*p)+texture2D(tIn,vUv+vec2(-1.,1.)*p)+texture2D(tIn,vUv+vec2(1.,1.)*p));}`});
 const preScene=new THREE.Scene();preScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),preMat));
 const bokScene=new THREE.Scene();bokScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),bokMat));
 const softScene=new THREE.Scene();softScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),softMat));
@@ -9077,10 +9081,10 @@ function resetWild(){bears.forEach(b=>{b.x=b.sx;b.z=b.sz;b.state='idle';b.rear=0
 function ko(cause){if(LAB||DEVEASY)return;   /* the Look Lab (and dev on the mountain map): the hiker never faints. Players on the main map can */
   netSendKo(cause);
   const msg={tired:'Too worn out to go on, you curl up under the trees…',bear:'The bear sends you tumbling down the slope…',wolf:'The wolves wear you out and you slump into the ferns…'}[cause];
-  const inVan=!!(car&&car.occupied),home=!inVan&&typeof SPWN!=='undefined'&&SPWN?spawnSpot(SPWN[0],SPWN[1]):null;
-  fadeSeq(msg,()=>{const ox=player.x,oz=player.z,olv=player.level||'rim';if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
+  const inVan=!!(car&&car.occupied),spw=!inVan&&typeof SPWN!=='undefined'&&SPWN;let home=spw;
+  fadeSeq(msg,()=>{const ox=player.x,oz=player.z,olv=player.level||'rim',ins=!!INT.on;if(ins&&STORY)STORY.drop();if(spw)home=spawnSpot(SPWN[0],SPWN[1]);if(home){player.x=home[0];player.z=home[1];player.level='rim';}else if(!inVan)for(let i=0;i<200;i++){const x=rr(-15,15),z=rr(-15,15);
       if(blocked(x,z,0.6,'rim')||(BEAR&&hyp(x-BEAR.x,z-BEAR.z)<11)||(DEN&&hyp(x-DEN.x,z-DEN.z)<6))continue;player.x=x;player.z=z;player.level='rim';break;}
-    player.climb=null;player.chopTree=null;cancelFish();
+    player.climb=null;player.chopTree=null;cancelFish();if(ins){player.y=heightAt(player.x,player.z,'rim');player.pose=null;snapCam();}
     st.hunger=Math.max(st.hunger,45);st.warmth=Math.max(st.warmth,50);st.energy=65;{st.sticks+=(st.logs||0)*5;st.logs=0;const keep=Math.min(st.sticks,20),lost=st.sticks-keep;if(lost>0){try{dropStick(ox,oz,olv,lost);}catch(e){}setTimeout(()=>toast(`You kept 20 sticks. The other ${lost} lie in a pile where you fell.`,4.5),2600);}st.sticks=keep;}st.berries=0;if(!netGuest())resetWild();netSendKo('up');},
     inVan?'You come to in the van, a little sore.':home?'You wake up back at camp, a little sore.':'You wake up somewhere new, a little sore. Your camp is right where you left it.');
 }
@@ -13621,6 +13625,8 @@ const STORY=(()=>{if(!ALP||!WORLD_||/[?&]nostory/.test(location.search))return n
   const fadeEl=document.createElement('div');fadeEl.style.cssText='position:fixed;inset:0;background:#0b0f14;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40';document.body.appendChild(fadeEl);
   const go=(f)=>{fadeEl.style.opacity=1;setTimeout(()=>{try{f();}catch(e){console.warn('story',e);}snapCam();setTimeout(()=>{fadeEl.style.opacity=0;},120);},360);};
   S.enter=(id,back,at,hop)=>{if(!S.ready||(INT.on&&!hop))return;const p=P[id];go(()=>{if(INT.on==='cave')kin(false);INT.back=back||[player.x,player.z,player.rot+Math.PI];INT.on=id;const e=at||p.in;player.x=X0+e[0];player.z=p.z+e[1];player.y=Y0+(e[3]||0);player.rot=e[2];if(e[4]!==undefined)L.camYaw=e[4];player.level='rim';player.pose=null;INT.room={x:X0+(p.cx||0),z:p.z+(p.cz||0),hx:p.hx,hz:p.hz,c:1,s:0,y0:Y0-(p.dy||3),y1:Y0+p.h,wt:Y0+p.h,top:Y0+p.h+1,roof:false,op:[],in:true};if(id==='cave')kin(true);if(id==='cave'&&!st.sCave){st.sCave=1;toast('A great hall under the hill. Someone small has kept a fire going here.',5);}});};
+  /* Dec 29 e: out of any inside without the door (fainted, moved by something else) */
+  S.drop=()=>{if(!INT.on)return;if(INT.on==='cave')kin(false);INT.on=null;INT.room=null;INT.back=null;player.level='rim';};
   S.leave=(to)=>go(()=>{const b=to||INT.back||[FIRE.x+3,FIRE.z];if(INT.on==='cave')kin(false);INT.on=null;INT.room=null;player.x=b[0];player.z=b[1];player.y=b[3]!==undefined?b[3]:heightAt(b[0],b[1],'rim');player.rot=b[2]||0;if(b[4]!==undefined)L.camYaw=b[4];player.level='rim';});
   const inn=(id,u,v,r,label,fn,yy)=>inter.push({x:X0+u,z:P[id].z+v,lv:'rim',r,on:()=>INT.on===id&&(yy===undefined||Math.abs(player.y-Y0-yy)<1.2),label:()=>typeof label==='function'?label():label,can:()=>true,act:fn});
   const lines=(L)=>{let n=0;return()=>toast(L[n++%L.length],5.5);};
@@ -13670,7 +13676,8 @@ const STORY=(()=>{if(!ALP||!WORLD_||/[?&]nostory/.test(location.search))return n
   /* a small thank-you by the tent some mornings */
   let gift=null,gDay=st.day;function giftTick(){if(st.day!==gDay){gDay=st.day;if(CAMP.state==='set'&&!gift&&(st.day%2===0||Math.random()<.35)&&NATURE&&S.A){for(let k=0;k<20;k++){const a=Math.random()*6.283,x=TENT.x+Math.cos(a)*2.4,z=TENT.z+Math.sin(a)*2.4;if(blocked(x,z,.3,'rim')||waterAt(x,z)!==null)continue;if(!S.gm){S.gm=new THREE.Group();const c=new THREE.Mesh(new THREE.DodecahedronGeometry(.17,0),new THREE.MeshLambertMaterial({color:0xb98a4e,flatShading:true}));c.scale.y=.75;c.position.y=.12;const b=new THREE.Mesh(new THREE.BoxGeometry(.36,.03,.05),new THREE.MeshLambertMaterial({color:0x86a24a}));b.position.y=.2;const b2=b.clone();b2.rotation.y=1.57;const l=new THREE.Mesh(new THREE.OctahedronGeometry(.045,0),new THREE.MeshBasicMaterial({color:0x7fe8ff}));l.position.y=.27;S.gm.add(c,b,b2,l);scene.add(S.gm);inter.push({get x(){return gift?gift[0]:1e9},get z(){return gift?gift[1]:1e9},lv:'rim',r:1.6,bias:-.3,on:()=>!!gift,label:()=>'Open the little bundle',can:()=>true,act(){const L=[['berries',6],['fish',2],['flint',4],['fiber',5],['sticks',8]],q=L[Math.random()*5|0];st[q[0]]=(st[q[0]]||0)+q[1];gift=null;S.gm.visible=false;toast('A bundle tied with grass: '+q[1]+' '+q[0]+'. Someone watched over you last night.',5);}});}
           gift=[x,z];S.gm.position.set(x,heightAt(x,z,'rim'),z);S.gm.visible=true;break;}}}}
-  S.tick=dt=>{if(player.x>700&&!INT.on){player.x=FIRE.x+3;player.z=FIRE.z+1;player.y=heightAt(player.x,player.z,'rim');snapCam();}if(!S.ready)return;for(const k in S.places){const v=INT.on===k;for(const o of S.places[k])if(o.visible!==v)o.visible=v;}S.bg.visible=!!INT.on;giftTick();if(!INT.on)return;const p=P[INT.on],t=performance.now()/1000;S.bg.position.set(X0,Y0+4,p.z);
+  S.tick=dt=>{if(INT.on&&player.x<600){S.drop();player.y=heightAt(player.x,player.z,'rim');snapCam();}
+    if(player.x>700&&!INT.on){player.x=FIRE.x+3;player.z=FIRE.z+1;player.y=heightAt(player.x,player.z,'rim');snapCam();}if(!S.ready)return;for(const k in S.places){const v=INT.on===k;for(const o of S.places[k])if(o.visible!==v)o.visible=v;}S.bg.visible=!!INT.on;giftTick();if(!INT.on)return;const p=P[INT.on],t=performance.now()/1000;S.bg.position.set(X0,Y0+4,p.z);
     S.clip.constant=INT.on==='lh'?player.y+2.7:1e5;if(INT.on==='cave'){const b=Math.sin(t*.75);S.face.scale.setScalar(.44*(1+.012*b));S.face.position.y=Y0+2.2+.03*b;if(S.fx)S.fx.tick(dt,.75,true);}if(INT.on==='ship'){S.holo.rotation.y+=dt*.35;S.holo.position.y=Y0+.95+.03*Math.sin(t*1.3);}};
   /* steady light inside, whatever the hour or the weather */
   S.light=()=>{if(!INT.on)return;hemi.color.setHex(INT.on==='lh'?0xfff0d8:INT.on==='ship'?0xcfeef2:0xffd9b0);hemi.groundColor.setHex(0x4a4a58);hemi.intensity=INT.on==='cave'?.8:.95;sun.intensity=.12;};S.fog=()=>{if(!INT.on)return;U.fogDensity.value=0;U.mist.value=0;U.hzFix.value=0;};

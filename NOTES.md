@@ -1172,3 +1172,7 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 ## Dec 29 d: the tilt-shift look is back (owner: "a huge visual aspect"). Do not switch it off again
 - Dec 28 i had removed it with the lens blur. Now `UT.ts` / `L.tshift` (Look panel "Tilt-shift while playing", `?notilt`): blur by distance (cocZ, ts branch): crisp round the hiker, distance melts from f*1.1 to f*1.8+10 m, near things a quarter of that, sky a third. 11 px at 1080 (the old lens had 21), 20 samples at half size (bokMat). Sharpening only where the picture is in focus. Less while aiming, half in the drone, none in photo mode (own lens) and owl view (own tilt).
 - Camera: the lower corners of the near plane stay above the ground (pale see-through wedge in the owner's video). `window.__nohc=1` = before. Tests: work/ts.js, work/tv.js (low camera, as the owner plays).
+
+## Dec 29 e: fainting in a cave
+- `ko()` moved the hiker to camp but left `INT.on` set: cave camera, black dome, no weather, cave sounds at camp. Now `STORY.drop()` (leave any inside without the door) runs first; STORY.tick also drops it whenever the hiker stands on the open map (x<600) with INT.on set. Test: work/ko.js (LAB skips ko, the test strips that line).
+- Tilt-shift edges: sharp things no longer bleed into the blur behind them (preMat, bokMat, softMat weigh dots by their own blur in the ts branch; alpha = blur of things IN FRONT only), the border is averaged over 4 depth dots. Photo mode unchanged. Test: work/ed.js.
