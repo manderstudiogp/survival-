@@ -3872,11 +3872,13 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
       const lk=kf(frac(t/9),[0,0,0.2,0,0.3,0.6,0.5,0.6,0.6,-0.5,0.8,-0.5,0.9,0,1,0]);A_(o,'neck.y',0.55*lk);A_(o,'head.x',-0.05*abs(lk));
       const st=blip(t,11,1.6,6);A_(o,'armL.x',-0.22*st);A_(o,'armR.x',-0.22*st);A_(o,'armL.z',0.16*st);A_(o,'armR.z',-0.16*st);A_(o,'foreL.x',-0.35*st);A_(o,'foreR.x',-0.35*st);A_(o,'spine.x',-0.05*st);/* a small shrug (he used to fling both arms out sideways) */}},
     /* Dec 30 f: longer, slower steps; shoulders and hips turn little; at the run he leans from the ankles, sinks over the standing leg and flies between steps, elbows driven back, heels swinging up behind him */
-    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.27*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.6),Aw=amp(1.2*k,Lg);
+    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.40*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.6),Aw=amp(1.2*k,Lg);
       A_(o,'thighL.x',Aw*s-0.05);A_(o,'thighR.x',-Aw*s-0.05);A_(o,'shinL.x',0.12+0.85*max(0,-q));A_(o,'shinR.x',0.12+0.85*max(0,q));legsLevel(o);
-      A_(o,'pelvis.py',-0.008+0.006*cos(2*c));A_(o,'pelvis.y',0.045*s);A_(o,'spine.y',-0.045*s);A_(o,'chest.y',-0.075*s);A_(o,'neck.y',0.075*s);
-      ad(o,{'pelvis.x':0.03,'spine.x':0.05,'chest.x':0.03,'neck.x':-0.085,'armL.z':0.10,'armR.z':-0.10});
-      A_(o,'armL.x',0.05-0.40*s);A_(o,'armR.x',0.05+0.40*s);A_(o,'foreL.x',-0.27-0.17*lg);A_(o,'foreR.x',-0.27+0.17*lg);
+      A_(o,'pelvis.py',-0.008+0.006*cos(2*c));A_(o,'pelvis.y',0.045*s);A_(o,'spine.y',-0.045*s);A_(o,'chest.y',-0.10*s);A_(o,'neck.y',0.10*s);
+      ad(o,{'pelvis.x':0.03,'spine.x':0.05,'chest.x':0.03,'neck.x':-0.085,'armL.z':0.075,'armR.z':-0.075});
+      /* Dec 30 g: loose arms: the shoulder leads, the elbow follows (almost straight behind, bent in front), the hand trails last */
+      {const a1=sin(c-0.10),e1=sin(c-0.85),h1=cos(c-0.55);A_(o,'armL.x',-0.02-0.37*a1);A_(o,'armR.x',-0.02+0.37*a1);A_(o,'armL.y',-0.10-0.12*a1);A_(o,'armR.y',0.10-0.12*a1);
+       A_(o,'foreL.x',-0.38-0.30*e1);A_(o,'foreR.x',-0.38+0.30*e1);A_(o,'handL.x',0.20*h1);A_(o,'handR.x',-0.20*h1);}
       ad(o,{'foreL.y':PALM*.14,'foreR.y':-PALM*.14,'handL.y':PALM*.8,'handR.y':-PALM*.8,'handL.x':-0.08,'handR.x':-0.08});}},
     run:{label:'Run',loco:{speed:3.8*k,stride:2.55*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.35),Ar=amp(2.2*k,Lg);
       A_(o,'thighL.x',Ar*s-0.22);A_(o,'thighR.x',-Ar*s-0.22);A_(o,'shinL.x',0.3+1.6*max(0,-q));A_(o,'shinR.x',0.3+1.6*max(0,q));legsLevel(o);
@@ -6916,7 +6918,7 @@ const HR=(()=>{
   const sl={x:0,y:0};
   function gait(S,x,z,h,dt,spd,G){
     const gp=S.gp=cl((spd-S.vW*1.15)/(S.vR-S.vW*1.15),0,1),duty=lrp(0.61,0.34,gp);
-    const stride=lrp(S.sW*cl(.55+.45*spd/1.25,.6,1.12),S.sR,gp),moving=spd>0.15,f=moving?Math.max(0.7,spd/stride):0;S.phase+=f*dt;
+    const stride=lrp(S.sW*cl(.55+.45*spd/1.25,.6,1.10),S.sR,gp),moving=spd>0.15,f=moving?Math.max(0.7,spd/stride):0;S.phase+=f*dt;
     let nSw=0;for(const L of S.legs){homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);if(L.swing)nSw++;}
     const start=(L,dur)=>{L.swing=true;L.u=0;L.dur=Math.max(0.12,dur);L.from.copy(L.plant);L.p0=L.pitch;};
     if(moving){for(const L of S.legs){if(L.swing)continue;const q=S.phase+(L.n==='L'?0:0.5),c=Math.floor(q);
@@ -10857,12 +10859,18 @@ const TAP=(()=>{let on=true;try{on=localStorage.getItem('plw-tapuse')!=='0';}cat
   let hold=null,holdT=0;const holdTick=t=>{if(!hold)return;const dt=Math.min(0.05,(t-(holdT||t))/1000);holdT=t;
     if(ptrs.size===1){const ox=hold.x-hold.x0,oy=hold.y-hold.y0,dz=14,f=v=>Math.sign(v)*Math.max(0,Math.abs(v)-dz);camAdj(f(ox)*0.55*SENS.drag*dt,f(oy)*0.12*SENS.drag*dt,0);}
     requestAnimationFrame(holdTick);};
-  cv.addEventListener('pointerdown',e=>{cv._pt=e.pointerType;try{cv.setPointerCapture(e.pointerId);}catch(err){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});pinch=pd();downAt={x:e.clientX,y:e.clientY,t:performance.now(),n:ptrs.size};
+  cv.addEventListener('pointerdown',e=>{cv._pt=e.pointerType;try{cv.setPointerCapture(e.pointerId);}catch(err){}if(e.isPrimary)ptrs.clear();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});pinch=pd();downAt={x:e.clientX,y:e.clientY,t:performance.now(),n:ptrs.size};
     if(e.pointerType==='touch'&&ptrs.size===1){hold={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};holdT=0;requestAnimationFrame(holdTick);}else hold=null;});
-  cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  cv.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;p.t=e.timeStamp;if(e.pointerType==='mouse'&&!e.buttons){up(e);return;}
     if(hold&&hold.id===e.pointerId){hold.x=e.clientX;hold.y=e.clientY;}
     const ms=SENS.drag;if(ptrs.size===1)camAdj(dx*0.35*ms,dy*0.1*ms,0);else{const d=pd();camAdj(dx*0.2*ms,dy*0.05*ms,(pinch-d)*0.04);pinch=d;}});
   const up=e=>{ptrs.delete(e.pointerId);pinch=pd();if(hold&&hold.id===e.pointerId)hold=null;};
+  /* Dec 30 g: the screen itself says how many fingers are on the scene; a finger that left unseen is dropped */
+  const drop=n=>{if(ptrs.size<=n)return;const a=[...ptrs.entries()].sort((p,q)=>q[1].t-p[1].t);ptrs.clear();for(const[k,v]of a.slice(0,n))ptrs.set(k,v);pinch=pd();if(hold&&!ptrs.has(hold.id))hold=null;};
+  for(const t of['touchstart','touchmove','touchend','touchcancel'])cv.addEventListener(t,e=>{if(ptrs.size>e.targetTouches.length)setTimeout(drop,0,e.targetTouches.length);},{passive:true});
+  for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(ptrs.has(e.pointerId))setTimeout(up,0,e);},true);
+  cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))setTimeout(up,0,e);});
+  addEventListener('blur',()=>drop(0));document.addEventListener('visibilitychange',()=>drop(0));
   cv.addEventListener('pointerup',e=>{const d=downAt;up(e);if(!d||d.n>1||!st.playing)return;if(window.GUN&&GUN.eat(e))return;if(hyp(e.clientX-d.x,e.clientY-d.y)>7||performance.now()-d.t>450)return;
     if(e.button===2){focusAt(e.clientX,e.clientY);return;}
     if(e.pointerType==='touch'){const lt=cv._lt,now=performance.now();cv._lt={x:e.clientX,y:e.clientY,t:now};if(lt&&now-lt.t<330&&hyp(e.clientX-lt.x,e.clientY-lt.y)<40){cv._lt=null;focusAt(e.clientX,e.clientY);return;}}
@@ -11084,7 +11092,9 @@ function visuals(dt){
      const nd=m+s+hh;gy=Math.max(gy,nd+.5);gh_=Math.max(gh_,nd+.18);}   /* Dec 29 d: the lower edge of the picture stays above the ground, else you see through it */
    /* eased lift over cliffs and rocks (no sudden jumps while orbiting); never more than 0.5 m into the safety margin */
    let nd_=0;if(!INT.on&&!(window.DRONE&&DRONE.on)&&!/[?&]oldcut/.test(location.search)){const hy=camT.y+1.1;for(let i=1;i<9;i++){const u_=i/9.5,h_=heightAt(camT.x+(C.x-camT.x)*u_,camT.z+(C.z-camT.z)*u_,'rim');if(isFinite(h_))nd_=Math.max(nd_,(h_+.45-(hy+(C.y-hy)*u_))/u_);}nd_=Math.min(nd_,camCur.d*.75);}   /* Dec 29 a: a hill between you and the lens: it climbs until it sees you */
-   camLift+=(Math.max(0,gy-C.y,nd_)-camLift)*Math.min(1,dt*(nd_>camLift?4:1.6));C.y+=camLift;if(C.y<gh_)C.y=gh_;}
+   camLift+=(Math.max(0,gy-C.y,nd_)-camLift)*Math.min(1,dt*(nd_>camLift?4:1.6));C.y+=camLift;
+   if(!INT.on&&camLift>.05&&!(window.DRONE&&DRONE.on)){const X=C.x-camT.x,Y=C.y-camT.y,Z=C.z-camT.z,q=Math.min(1,camCur.d/Math.hypot(X,Y,Z));if(q<1){C.set(camT.x+X*q,camT.y+Y*q,camT.z+Z*q);gh_=Math.max(gh_*q+camT.y*(1-q),(camFloorAt||heightAt)(C.x,C.z,'rim')+.45);}}   /* Dec 30 g: lifted over a hill it keeps the distance you chose */
+   if(C.y<gh_)C.y=gh_;}
   if(st.shake>0){st.shake-=dt;camera.position.x+=(Math.random()-0.5)*0.3;camera.position.z+=(Math.random()-0.5)*0.3;}
   if(INT.on==='deep'&&DEEP)camera.lookAt(camT.x,camT.y+1.05+.45*(DEEP.vk||0),camT.z);else camera.lookAt(camT);
   if(WORLD&&(wCullT-=dt)<=0){wCullT=0.35;const dOn=window.DRONE&&DRONE.on,R2=(dOn?(LOWQ?165:220):owlCam.k>0.1?(ALP?125:95):(ALP?105:72))**2,cx_=dOn?DRONE.D.pos.x:camT.x,cz_=dOn?DRONE.D.pos.z:camT.z;   /* drone: cull around the drone, far wider */

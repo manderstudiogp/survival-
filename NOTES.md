@@ -1252,3 +1252,8 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - With rifle or pistol in hand (`GUN.S.k`) pelvis, spine and chest stay quiet (1–2° instead of ~20°); only the legs work.
 - Where: hiker clips `walk`/`run`, `HR.gait` (duty, reach, push, foot landing `ld`), weapon layer in `HR.apply`.
 - Test: strips and `MEAS` in hx.js; hw.js for slope, turn, stop.
+
+## Dec 30 g – loose arms, calmer walk, the stuck zoom
+- Walk: same speed, slower steps (1.21 cycles/s, was 1.34; stride 1.40k). Arms: shoulder leads, elbow follows, hand trails (`e1`, `h1` in the walk clip).
+- Stuck zoom, two causes: (1) a finger whose lift never reached the canvas stayed in `ptrs`, so one-finger drags were read as a pinch and real pinches did nothing. Now `drop` follows the screen's own touch count, plus lostpointercapture/blur/primary finger. (2) the lift over a hill (Dec 29 a) pushed the lens up to 1.43x further away (22 of 56 spots near camp); now it swings over at the chosen distance.
+- Test: hy.js (walk strip + `CAM` line), hz.js (camera only).
