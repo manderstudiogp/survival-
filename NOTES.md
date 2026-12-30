@@ -1194,3 +1194,14 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `SANC` (after VERGE), models/pondkit.glb (tools/blender/pondkit.py): lotus, pads, irises, cattails, ferns, moss placed from RVX.sg (depth, shore, foam); koi (flat, drawn on the surface; flee when you run, come when you stand still 5 s), dragonflies on warm dry days. All 16 small ponds. ?nosanc
 - `CHARTU(A)`: corner colours -> colour chart picture (popkit and pondkit use it; corner colours went black on the owner's phone).
 - Tests: work/s2.js (six views), work/dg.js (levels along the landing).
+
+## Dec 29 h: canyon walls as rock, livelier plunge pools, streams ready from the start, nothing in the air
+- CRAG.gorges() rebuilt: one skin per gorge (left wall, round the back of the fall, right wall), built bed by bed: wavy beds of uneven thickness, each with joints of its own, hard beds stand out as
+  mossy ledges, clefts from rim to floor, crease-angle normals. Picture: `models/gorge_c.webp` (tools/gorgerock.py, painted slate). The skin always stands in front of the ground (.30). `CRAG.GW` (per column:
+  height and distance) feeds CLFR (climber's hands), the ledge plants and the side falls; `CRAG.LED` = ledges wide enough for a plant. The sloping banks under the walls stay ground: you walk there.
+- Plunge pools of the four gorge falls: `RVX.pools` (0 fallen boulders, 1 slabs like steps, 2 a great stone that splits the water, 3 quiet green grotto) pushes stones before `RVX.still`, so the water foams round them.
+  `SANC.gorge()`: ferns and moss on the ledges, 2-3 small side falls per gorge sliding from ledge to ledge (mesh SANC_trickles, river material). VERGE `gorge()`: hanging leaves.
+- Late river inlet: river_w/river_f are preloaded and have a small stand-in (a fall was invisible until its picture came); `RVX.early(f)` runs a placement with the ground, trails and roads as they will be, so
+  the stream stones (VERGE) and water plants (SANC) stand while the game is still loading instead of ~20 s later; coastkit and pondkit are in the first loading group. HI.all gives up after 15 s: both retry.
+- In the air: packLoad `put()` checks the whole footprint (?oldair), VERGE greenery and boulders on faces too steep are left out, no pebble in the lip of a rim fall, bank moss only on gentle ground.
+- Greens at the water calmer (groundCol, bankmoss and wfern tint).
