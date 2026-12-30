@@ -1231,3 +1231,7 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - `CSTAIR` (after FLOORS): a cabin on posts gets a landing and plank stairs (cabkit planks, rails, legs) at every door more than .5 m above the ground, straight out or along the wall, ending where you can walk to from the low side (`low`). No door yet: stairs lead to
   the middle of the best wall. Built from the rooms each time, not saved, free. ?nostairs: off. `cutTarget` also finds the wall when you stand right in front of it.
 - Tests: work/br.js (bridges), work/cb2.js, cb3.js (cabin by a cliff: walk up, cut a door from the landing, walk in). The sandbox needs `swapon /swapfile`.
+
+## Dec 30 d: balcony and bridge for cabins on posts
+- `CSTAIR.plan`: the landing is a balcony along the whole door wall (as far as the ground leaves room). Ways off it (`p.E`): a plank bridge (`br`, up to 9 m, slope up to ~14 degrees) to a bank or cliff edge at about the height of the
+  floor, straight out or from an end of the balcony, and stairs down; both when they lead to different ground.

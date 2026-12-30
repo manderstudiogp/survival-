@@ -15409,37 +15409,55 @@ const CSTAIR=(()=>{if(/[?&]nostairs/.test(location.search)||!WORLD_||!WORLD_.gri
     let b=-1,by=1e5;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=X+i*q,z=Z+j*q,m=1.6;if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m&&!(x>r.x0-.4&&x<r.x1+.4&&z>r.z0-.4&&z<r.z1+.4)&&Y[j*N+i]<by){by=Y[j*N+i];b=j*N+i;}}if(b<0)return ()=>true;
     const Q=[b];on[b]=1;while(Q.length){const c=Q.pop(),i=c%N,j=c/N|0;for(const[a,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const u=i+a,v=j+e;if(u<0||v<0||u>=N||v>=N)continue;const k=v*N+u;if(!on[k]&&Math.abs(Y[k]-Y[c])<.52){on[k]=1;Q.push(k);}}}
     return (x,z)=>{const i=Math.round((x-X)/q),j=Math.round((z-Z)/q);return i<0||j<0||i>=N||j>=N||!!on[j*N+i];};}
-  function plan(y,cx,cz,nx,nz,dw,lo){const tx=-nz,tz=nx,mx=cx+nx*(.15+LD/2),mz=cz+nz*(.15+LD/2);let top=-1e9;for(const v of[-.6,0,.6])top=Math.max(top,G(mx+tx*v,mz+tz*v));if(y-top<.5)return null;if(inRoom(mx,mz,.1))return null;let b=null;
-    for(const[dx,dz,st]of[[nx,nz,LD/2],[tx,tz,LW/2],[-tx,-tz,LW/2]]){let pen=st===LD/2?0:.6,d=0,ok=false;for(;d<22;d+=.2){const x=mx+dx*(st+d),z=mz+dz*(st+d),Y=y-d*SL;if(inRoom(x,z,.35)){pen=1e9;break;}if(Y<=G(x,z)+.12){ok=true;break;}if(waterAt(x,z)!==null)pen+=.25;if(WORLDM&&WORLDM.solidAt&&WORLDM.solidAt(x,z,.4,false))pen+=.5;if(hyp(x-FIRE.x,z-FIRE.z)<1.6||car&&hyp(x-car.x,z-car.z)<2.4)pen+=6;}
-      if(ok&&pen<1e8){for(const q of[.45,.9,1.4]){const x=mx+dx*(st+d+q),z=mz+dz*(st+d+q);if(!wk0(x,z,LIM,'rim')||WORLDM&&WORLDM.solidAt&&WORLDM.solidAt(x,z,.32,false))pen+=7;}if(lo&&!lo(mx+dx*(st+d+.5),mz+dz*(st+d+.5)))pen+=11;if(waterAt(mx+dx*(st+d+.5),mz+dz*(st+d+.5))!==null)pen+=3;if(!b||d+pen<b.sc)b={sc:d+pen,d,dx,dz,x0:mx+dx*st,z0:mz+dz*st,out:st===LD/2};}}
-    return b?{...b,y,cx,cz,nx,nz,tx,tz,mx,mz,dw}:null;}
-  /* the surface under a point: landing (it reaches through the doorway) or flight */
-  function yOn(p,x,z,m){const ex=x-p.cx,ez=z-p.cz,u=ex*p.nx+ez*p.nz,v=Math.abs(ex*p.tx+ez*p.tz);if(u>-.6&&u<.15+LD+.04-m&&v<(u<.2?p.dw/2:LW/2)-m)return p.y+.02;const fx=x-p.x0,fz=z-p.z0,q=fx*p.dx+fz*p.dz,w=Math.abs(fx*p.dz-fz*p.dx);if(q>-.1&&q<p.d+.35&&w<HW+.04-m)return p.y+.02-Math.max(0,Math.min(p.d,q))*SL;return -1e9;}
+  /* w0, w1: how far the wall runs to both sides of the door. The landing is a balcony along the whole wall, as far as the ground leaves room. Ways off it (E): a bridge to a bank or cliff edge at about the
+     same height, straight out or from an end of the balcony, and stairs down; both if they lead to different ground */
+  function plan(y,cx,cz,nx,nz,dw,lo,w0,w1){const tx=-nz,tz=nx,mx=cx+nx*(.15+LD/2),mz=cz+nz*(.15+LD/2),g0=(u,v)=>G(cx+nx*u+tx*v,cz+nz*u+tz*v);if(y-Math.max(g0(.45,-.5),g0(.45,0),g0(.45,.5))<.5||inRoom(mx,mz,.1))return null;
+    const run=(s_,m)=>{let v=.85;for(;v+.3<=m;v+=.3){let ok=true;for(const u of[.4,.9,1.35]){const x=cx+nx*u+tx*s_*(v+.3),z=cz+nz*u+tz*s_*(v+.3);if(G(x,z)>y-.12||inRoom(x,z,.1)||WORLDM&&WORLDM.solidAt&&WORLDM.solidAt(x,z,.1,false))ok=false;}if(!ok)break;}return v;};
+    const vL=-run(-1,w0),vR=run(1,w1),E=[],D=[[nx,nz,cx+nx*(.15+LD),cz+nz*(.15+LD),0],[tx,tz,mx+tx*vR,mz+tz*vR,1],[-tx,-tz,mx+tx*vL,mz+tz*vL,-1]],bad=(x,z)=>{let k=0;if(WORLDM&&WORLDM.solidAt&&WORLDM.solidAt(x,z,.4,false))k+=.5;if(hyp(x-FIRE.x,z-FIRE.z)<1.6||car&&hyp(x-car.x,z-car.z)<2)k+=6;return k;};
+    const foot=(x,z,dx,dz)=>{let k=0;for(const q of[.45,.9,1.4])if(!wk0(x+dx*q,z+dz*q,LIM,'rim')||WORLDM&&WORLDM.solidAt&&WORLDM.solidAt(x+dx*q,z+dz*q,.32,false))k+=7;if(waterAt(x+dx*.5,z+dz*.5)!==null)k+=5;return k;};let st_=null,br=null;
+    for(const[dx,dz,X,Z,sd]of D){let pen=sd?.6:0,down=false;for(let d=0;d<(down?9.1:22);d+=.2){const x=X+dx*d,z=Z+dz*d,g=G(x,z);if(inRoom(x,z,.35))break;
+        if(d<=9.01&&g>y-.22*d-.18&&g<y+.26*d+.30&&Math.abs(G(x+dx*.6,z+dz*.6)-g)<.45&&Math.abs(G(x+dx*1.2,z+dz*1.2)-g)<.8){const k=d+pen*.6+foot(x,z,dx,dz)+(sd?1.2:0);if(k<12&&(!br||k<br.sc))br={sc:k,d:d+.25,sl:(y-G(x+dx*.25,z+dz*.25)-.05)/(d+.25),dx,dz,x0:X,z0:Z,sd,lo:lo&&lo(x+dx*.6,z+dz*.6),br:1};}
+        if(!down&&y-d*SL<=g+.12){down=true;const k=d+pen+foot(x,z,dx,dz)+(lo&&!lo(x+dx*.5,z+dz*.5)?11:0);if(!st_||k<st_.sc)st_={sc:k,d,sl:SL,dx,dz,x0:X,z0:Z,sd,lo:lo&&lo(x+dx*.5,z+dz*.5)};}
+        pen+=bad(x,z)+(waterAt(x,z)!==null?.12:0);}}
+    if(br&&!(br.lo&&st_&&st_.sc<br.sc))E.push(br);if(st_&&(!E.length||!br.lo&&st_.lo&&st_.sd!==br.sd&&st_.sc<16))E.push(st_);
+    if(!E.length)return null;return {y,cx,cz,nx,nz,tx,tz,mx,mz,dw,vL,vR,E,sc:E[0].sc};}
+  /* the surface under a point: balcony (it reaches through the doorway), stairs or bridge */
+  function yOn(p,x,z,m){const ex=x-p.cx,ez=z-p.cz,u=ex*p.nx+ez*p.nz,v=ex*p.tx+ez*p.tz;if(u>-.6&&u<.15+LD+.04-m&&(u<.2?Math.abs(v)<p.dw/2-m:v>p.vL+m&&v<p.vR-m))return p.y+.02;let h=-1e9;for(const e of p.E){const fx=x-e.x0,fz=z-e.z0,q=fx*e.dx+fz*e.dz,w=Math.abs(fx*e.dz-fz*e.dx);if(q>-.16&&q<e.d+.35&&w<HW+.04-m)h=Math.max(h,p.y+.02-Math.max(0,Math.min(e.d,q))*e.sl);}return h;}
   function at(x,z,m){let h=-1e9;for(const p of S){if(Math.abs(x-p.cx)>25||Math.abs(z-p.cz)>25)continue;const y=yOn(p,x,z,m);if(y>h&&player.y>y-1.25)h=y;}return h;}
   PROPH.push({noCam:true,fn:(x,z)=>window.__noDeck||!S.length?-1e9:at(x,z,0)});
   {const o=walkable;walkable=(x,z,lim,lv)=>{if(S.length&&lv!=='low'){if(at(x,z,.10)>-1e8)return true;for(const r of FLOORS.rooms)if(x>r.x0-.2&&x<r.x1+.2&&z>r.z0-.2&&z<r.z1+.2&&Math.abs(player.y-r.y)<1)return true;}return o(x,z,lim,lv);};}
   const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
   function build(){if(g){scene.remove(g);g.children.forEach(m=>m.dispose&&m.dispose());g=null;}for(const c of cols){const i=colliders.indexOf(c);if(i>=0)colliders.splice(i,1);}cols=[];if(!S.length)return;g=new THREE.Group();const B=[],P=[[],[]],q=new THREE.Quaternion();let n=0;
     const beam=(a,b,r)=>{const d=b.clone().sub(a),l=d.length();if(l<.05)return;B.push(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(UP,d.divideScalar(l)),V(r,l,r)));},plank=(x,y,z,yaw,sx,sz)=>{P[n%3===2?1:0].push(new THREE.Matrix4().compose(V(x,y,z),q.setFromAxisAngle(UP,yaw+(((n*7)%5)-2)*.012).clone(),V(sx,1.25,sz)));n++;},col=(x,z,y)=>{const c={x,z,r:.09,y:y-.3,h:2.2};cols.push(c);colliders.push(c);};
-    for(const p of S){const Y=p.y,at2=(u,v,h)=>V(p.cx+p.nx*u+p.tx*v,Y+h,p.cz+p.nz*u+p.tz*v),yn=Math.atan2(p.nx,p.nz),u0=.15,u1=.15+LD,h2=LW/2;
-      for(let i=0,k=Math.round(LD/.30);i<k;i++){const w=at2(u0+(i+.5)*LD/k,0,-.03);plank(w.x,w.y,w.z,yn,LW/1.1,LD/k/.32*1.02);}
-      const foot=(w,top)=>beam(V(w.x,G(w.x,w.z)-.45,w.z),V(w.x,top,w.z),.085);
-      for(const v of[-h2+.08,h2-.08]){foot(at2(u1-.08,v,0),Y+1.0);if(Y-G(p.mx,p.mz)>.3)foot(at2(u0+.1,v,0),Y-.05);beam(at2(u0,v,-.12),at2(u1,v,-.12),.07);}
-      beam(at2(u1-.08,-h2,-.12),at2(u1-.08,h2,-.12),.07);
-      /* rails round the landing, open where the stairs leave */
-      const side=(p.dx*p.tx+p.dz*p.tz)*(p.out?0:1);for(const v of[-1,1])if(Math.sign(side)!==v||!side){for(const h of[.5,.95])beam(at2(u0,v*(h2-.08),h),at2(u1-.08,v*(h2-.08),h),.045);beam(at2(u0+.08,v*(h2-.08),0),at2(u0+.08,v*(h2-.08),1),.06);for(let u=u0+.15;u<=u1;u+=.28){const w=at2(u,v*(h2-.02),0);col(w.x,w.z,Y);}}
-      if(!p.out){for(const h of[.5,.95])beam(at2(u1-.08,-h2+.08,h),at2(u1-.08,h2-.08,h),.045);for(let v=-h2;v<=h2+.01;v+=.28){const w=at2(u1-.02,v,0);col(w.x,w.z,Y);}}
-      /* the flight: planks between two poles, a handrail on both sides, legs where it stands high */
-      const yf=Math.atan2(p.dx,p.dz),f=(d,w,h)=>V(p.x0+p.dx*d+p.dz*w,Y-d*SL+h,p.z0+p.dz*d-p.dx*w),N=Math.max(1,Math.round(p.d*SL/.19)),e=p.d;for(let i=0;i<N;i++){const d=(i+.5)*e/N,w=f(d,0,-.035);plank(w.x,w.y,w.z,yf,1.06,Math.max(.8,e/N/.32*1.06));}
-      const k=Math.max(1,Math.round(e/1.5));for(const w of[-HW,HW]){beam(f(-.05,w,-.13),f(e+.12,w,-.13),.075);for(const h of[.5,.95])beam(f(0,w,h),f(e,w,h),.042);for(let i=(p.out&&LW/2-HW>.4?1:0);i<=k;i++){const d=e*i/k,a=f(d,w,0),gy=G(a.x,a.z);if(a.y-gy>.7||i===k)beam(V(a.x,gy-.4,a.z),V(a.x,a.y+1.02,a.z),.06);else beam(V(a.x,a.y-.2,a.z),V(a.x,a.y+1.02,a.z),.055);}for(let d=.1;d<e-.25;d+=.28){const a=f(d,w*1.10,0);col(a.x,a.z,a.y);}}
-      try{for(let d=-1;d<e+.5;d+=.8){const a=f(d,0,0);FLOORS.fell({x0:a.x-.6,x1:a.x+.6,z0:a.z-.6,z1:a.z+.6,y:Y-Math.max(0,d)*SL});}}catch(err){console.warn('stairs plot',err);}}
+    const qp=new THREE.Quaternion(),XA=V(1,0,0);
+    for(const p of S){const Y=p.y,at2=(u,v,h)=>V(p.cx+p.nx*u+p.tx*v,Y+h,p.cz+p.nz*u+p.tz*v),yn=Math.atan2(p.nx,p.nz),u0=.15,u1=.15+LD,{vL,vR}=p,ex=sd=>p.E.some(e=>e.sd===sd),W_=vR-vL,nw=Math.max(1,Math.round(W_/1.12));
+      for(let i=0,k=Math.round(LD/.30);i<k;i++)for(let j=0;j<nw;j++){const w=at2(u0+(i+.5)*LD/k,vL+(j+.5)*W_/nw,-.03+((i+j)%2)*.006);plank(w.x,w.y,w.z,yn,W_/nw/1.1*1.01,LD/k/.32*1.02);}
+      const post=(u,v,rail)=>{const w=at2(u,v,0),gy=G(w.x,w.z);if(gy<Y-.15)beam(V(w.x,gy-.45,w.z),V(w.x,rail?Y+1.02:Y-.04,w.z),.08);else if(rail)beam(V(w.x,Y-.2,w.z),V(w.x,Y+1.02,w.z),.07);};
+      const uf=u1-.08,rail=(a,b,n)=>{for(const h of[.32,.63,.95])beam(at2(a[0],a[1],h),at2(b[0],b[1],h),h>.9?.052:.036);const l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let q=0;q<=l+.01;q+=.28){const w=at2(a[0]+(b[0]-a[0])*q/l,a[1]+(b[1]-a[1])*q/l,0);col(w.x,w.z,Y);}};
+      /* the balcony's frame, its legs and the rail round it, open where a way leaves */
+      beam(at2(u0+.05,vL,-.13),at2(u0+.05,vR,-.13),.07);beam(at2(uf,vL-.08,-.13),at2(uf,vR+.08,-.13),.08);const nj=Math.max(1,Math.round(W_/1.5));for(let j=0;j<=nj;j++){const v=vL+.06+(W_-.12)*j/nj;beam(at2(u0,v,-.13),at2(u1,v,-.13),.055);}
+      const seg=ex(0)?[[vL+.06,-HW-.05],[HW+.05,vR-.06]]:[[vL+.06,vR-.06]];for(const[a,b]of seg){if(b-a<.12){post(uf,a<0?b:a,1);continue;}rail([uf,a],[uf,b]);const k=Math.max(1,Math.round((b-a)/1.5));for(let j=0;j<=k;j++)post(uf,a+(b-a)*j/k,1);}
+      for(const s_ of[-1,1]){const v=s_<0?vL+.06:vR-.06;if(ex(s_)){post(uf,v,1);continue;}rail([u0+.05,v],[uf,v]);post(u0+.1,v,1);}
+      /* stairs or a bridge: planks between two poles, a handrail on both sides, legs where it stands high */
+      for(const e of p.E){const yf=Math.atan2(e.dx,e.dz),f=(d,w,h)=>V(e.x0+e.dx*d+e.dz*w,Y-d*e.sl+h,e.z0+e.dz*d-e.dx*w),L_=e.d;
+        if(e.br){const N=Math.max(1,Math.round(L_/.28)),pt=Math.atan(e.sl);qp.setFromAxisAngle(XA,pt);for(let i=0;i<N;i++){const d=(i+.5)*L_/N,w=f(d,0,-.03);P[n%3===2?1:0].push(new THREE.Matrix4().compose(w,q.setFromAxisAngle(UP,yf+(((n*7)%5)-2)*.014).clone().multiply(qp),V(1.10,1.25,L_/N/.32*.97)));n++;}}
+        else{const N=Math.max(1,Math.round(L_*SL/.19));for(let i=0;i<N;i++){const d=(i+.5)*L_/N,w=f(d,0,-.035);plank(w.x,w.y,w.z,yf,1.06,Math.max(.8,L_/N/.32*1.06));}}
+        const k=Math.max(1,Math.round(L_/1.5));for(const w of[-HW,HW]){beam(f(-.05,w,-.13),f(L_+.12,w,-.13),e.br?.09:.075);for(const h of e.br?[.32,.63,.95]:[.5,.95])beam(f(0,w,h),f(L_,w,h),h>.9?.05:.036);
+          for(let i=0;i<=k;i++){if(!i&&L_>.8)continue;const d=L_*i/k,a=f(d,w,0),gy=G(a.x,a.z);if(i===k||(!e.br&&a.y-gy>.7)||(e.br&&a.y-gy>.4&&a.y-gy<3.2))beam(V(a.x,gy-.4,a.z),V(a.x,a.y+1.02,a.z),.06);else beam(V(a.x,a.y-.24,a.z),V(a.x,a.y+1.02,a.z),.055);}
+          /* a long bridge over a drop is propped from the two sides */
+          if(e.br&&L_>2.2){const t0=f(L_*.42,w,-.16),t1=f(L_*.58,w,-.16),b0=f(-.05,w,-1.25),b1=f(L_,w,0);beam(b0,t0,.05);const gb=G(b1.x,b1.z);beam(V(b1.x-e.dx*.25,Math.min(gb-.15,b1.y-.9),b1.z-e.dz*.25),t1,.05);}
+          for(let d=.1;d<L_-.2;d+=.28){const a=f(d,w*1.10,0);col(a.x,a.z,a.y);}}
+        try{for(let d=0;d<L_+.5;d+=.8){const a=f(d,0,0);FLOORS.fell({x0:a.x-.6,x1:a.x+.6,z0:a.z-.6,z1:a.z+.6,y:Y-d*e.sl});}}catch(err){console.warn('stairs plot',err);}}
+      try{for(let v=vL+.5;v<vR;v+=.8){const a=at2(.8,v,0);FLOORS.fell({x0:a.x-.6,x1:a.x+.6,z0:a.z-.6,z1:a.z+.6,y:Y});}}catch(err){console.warn('stairs plot',err);}}
     const add=(geo,m,L_)=>{if(!L_.length)return;const o=new THREE.InstancedMesh(geo,m,L_.length);L_.forEach((x,i)=>o.setMatrixAt(i,x));o.frustumCulled=false;o.castShadow=o.receiveShadow=true;g.add(o);};
     add(cyl,wood,B);add(A.rb_plank,mat,P[0]);add(A.rb_plank2,mat,P[1]);scene.add(g);}
+  /* the wall to both sides of a point on it: along -t and along +t (t = [-nz, nx]) */
+  const arms=(r,x,z,nx,nz)=>nz?(nz>0?[r.x1-x,x-r.x0]:[x-r.x0,r.x1-x]).map(v=>v+.1):(nx>0?[z-r.z0,r.z1-z]:[r.z1-z,z-r.z0]).map(v=>v+.1);
   function tick(dt){if((t-=dt)>0)return;t=.5;const R=CABINKIT.rooms(),F=FLOORS.rooms;if(!R.length&&!S.length)return;if(F.length!==R.length)return;
     const k=R.map(r=>[r.x0,r.x1,r.z0,r.z1,r.base,...r.doors.map(d=>[d.x,d.z,d.axis])].join()).join('|')+(A?1:0);if(k===sig)return;
     if(!A){let need=false;for(const r of R)for(const x of[r.x0,r.x1])for(const z of[r.z0,r.z1])if(r.base-G(x,z)>.35)need=true;if(!need){return;}if(!want){want=true;const f=(a,M)=>{if(a&&a.rb_plank){A=a;mat=kitMatOf('cabkit',M);}};HKITS.cabkit&&HKITS.cabkit.A?f(HKITS.cabkit.A,HKITS.cabkit.M):kitGet('cabkit',f);}if(!A)return;}
-    sig=k;S.length=0;R.forEach((r,i)=>{const lo=low(r),y=F[i].y,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;if(r.doors.length){for(const d of r.doors){const ax=d.axis==='x',p=plan(y,d.x,d.z,ax?0:Math.sign(d.x-cx),ax?Math.sign(d.z-cz):0,d.w,lo);if(p)S.push(p);}return;}
-      let b=null;for(const[x,z,nx,nz]of[[cx,r.z0,0,-1],[cx,r.z1,0,1],[r.x0,cz,-1,0],[r.x1,cz,1,0]]){const p=plan(y,x,z,nx,nz,.9,lo);if(p&&p.y-G(p.mx,p.mz)>.9&&(!b||p.sc<b.sc))b=p;}if(b){S.push(b);if(said<2&&hyp(player.x-cx,player.z-cz)<12){said++;toast('This cabin stands high, so it has stairs. Go up and cut a door in the wall there.',4);}}});build();}
+    sig=k;S.length=0;R.forEach((r,i)=>{const lo=low(r),y=F[i].y,cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2;if(r.doors.length){for(const d of r.doors){const ax=d.axis==='x',nx=ax?0:Math.sign(d.x-cx),nz=ax?Math.sign(d.z-cz):0,[w0,w1]=arms(r,d.x,d.z,nx,nz),p=plan(y,d.x,d.z,nx,nz,d.w,lo,w0,w1);if(p)S.push(p);}return;}
+      let b=null;for(const[x,z,nx,nz]of[[cx,r.z0,0,-1],[cx,r.z1,0,1],[r.x0,cz,-1,0],[r.x1,cz,1,0]]){const[w0,w1]=arms(r,x,z,nx,nz),p=plan(y,x,z,nx,nz,.9,lo,w0,w1);if(p&&(!b||p.sc<b.sc))b=p;}if(b){S.push(b);if(said<2&&hyp(player.x-cx,player.z-cz)<12){said++;toast('This cabin stands high, so it has a balcony. Go up and cut a door in the wall there.',4);}}});build();}
   const o=FLOORS.tick;FLOORS.tick=dt=>{o(dt);tick(dt);};return {S,at,plan,get g(){return g;}};})();
 
 /* ---------- Look Lab (#lab): showcase layout, pinned actors, small panel. Runs only when LAB is on.
