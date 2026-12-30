@@ -1205,3 +1205,13 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
   the stream stones (VERGE) and water plants (SANC) stand while the game is still loading instead of ~20 s later; coastkit and pondkit are in the first loading group. HI.all gives up after 15 s: both retry.
 - In the air: packLoad `put()` checks the whole footprint (?oldair), VERGE greenery and boulders on faces too steep are left out, no pebble in the lip of a rim fall, bank moss only on gentle ground.
 - Greens at the water calmer (groundCol, bankmoss and wfern tint).
+
+## Dec 30 a: camp, glowing places, freezes, the hiker's movement
+- Fire pits: `gv` (gridH = the ground you see), `drapeG(o)` bends a pit onto the ground vertex by vertex, `fireSeat` uses it (camp, crafted fires, the Build menu's ring). The starting pit is `campRing` too now, no longer baked into the
+  world mesh; it is re-seated during loading. Log seats lean with the ground. `campLayout` looks for the flattest free spot within 1.35 m, `clearArea` also removes instanced boulders (BOULD*).
+- Packing takes the pit, all logs round it (`CAMP.xs` = extra ones, set up again next time) and the tent. "Old fire pit" is gone.
+- `SOLACE`: standing / resting by anything that glows (ANCIENT.L, DPD, caves, the hand, every inter label about giant/shrine/heart/carvings) gives energy and warmth, sitting most; touching = +22 once per 25 s. Never food.
+- FREEZES: the flashlight was a child of the hiker; hiding him (car, scope) changed the number of lights = every material recompiled (58 programs, 5 s headless). It now hangs on `flashFrame` in the scene. fireLight can't be hidden either.
+  RULE: never hide or remove a light; set its intensity to 0. `PREUP` sends pictures of guns, cars, animals to the GPU one by one while idle. Test: work/hc.js (counts compiles and uploads per frame).
+- Hiker: walk, run and idle clips rewritten (fists, palms in, arms out a little, quiet hips, shoulders turn, shorter steps); arms follow the foot clock (R.phase = S.phase+.75); `reach()` keeps feet in a box under the body, body drops at most .17 leg
+  (was .45 = the splits). Climbing: leans with the rock, closer, smaller quicker moves, knees out, toes on the rock. Film strips: work/strip.txt (STG) + hw.js / hcl.js / ha.js.

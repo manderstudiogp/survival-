@@ -3255,7 +3255,7 @@ if(WORLD){const W_=WORLD_,{wr,wrr}=WORLDM,WS=W_.WS,CH=25;
   }
   // campfire ring, logs and seats
   /* the pit sits on the ground: on the mountain map the camp is ~0.5 m up, so at y=0 the logs and stones were buried */
-  firePit(S,FIRE.x,(typeof ALP!=='undefined'&&ALP&&typeof heightAt==='function')?(()=>{try{return heightAt(FIRE.x,FIRE.z,'rim')-0.03;}catch(e){return 0;}})():0,FIRE.z);
+  /* Dec 30: the pit is no longer baked into the ground here: campRing shows it, at the starting camp too, so it goes when the camp is packed */
   {const tc=g=>(g.index?g.index.count:g.attributes.position.count)/3,n=9*tc(G.dod)+3*tc(G.cyl6);for(let i=0;i<n;i++)rng();}   /* the old 9-stone ring's random draws, so the world after it is unchanged */
 
   // tent facing the fire
@@ -3430,7 +3430,7 @@ try{THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_f
 const SH=LOWQ?19:24;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:1,far:80});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(LOWQ?1024:2048,LOWQ?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
-const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
+const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);{/* never leaves the scene: hiding a light rebuilds every material */let v=true;Object.defineProperty(fireLight,'visible',{get:()=>true,set(x){v=!!x;if(!v)fireLight.intensity=0;}});}fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
 /* Dec 21 j: every lit fire has its own steady light. There was one light for the whole game that jumped to the fire nearest you, so fires changed
    as you walked; and night exposure multiplied it (up to 4.6x a surface's own colour), which burnt out chairs and logs. Now: a fixed pool of
    lights (a changing count would rebuild every shader), one per fire; fires within 3 m share one. How bright a fire looks is set as the final
@@ -3472,7 +3472,7 @@ if(LH&&!LHS.world)player.rot=Math.atan2(LH.x-START.x,LH.z-START.z);   /* lightho
   const torch=mesh(G.cyl6,P.shale);torch.scale.set(0.04,0.16,0.04);torch.rotation.x=Math.PI/2;torch.position.set(0,-0.42,0.08);player.arms[1].add(torch);
   const axe=new THREE.Group();const ah=mesh(G.cyl6,P.earth);ah.scale.set(0.03,0.5,0.03);ah.position.y=0.12;const ab=mesh(G.box,P.shale);ab.scale.set(0.04,0.14,0.18);ab.position.set(0,0.32,0.08);
   axe.add(ah,ab);axe.position.set(0,-0.42,0.04);axe.rotation.x=Math.PI/2;axe.visible=false;player.arms[0].add(axe);player.axe=axe;
-  const flash=new THREE.SpotLight(0xfff0cc,0,17,0.42,0.55,1.3);flash.position.set(0.25,1.0,0.3);const ft=new THREE.Object3D();ft.position.set(0.1,0,5);g.add(flash,ft);flash.target=ft;player.flash=flash;
+  const flash=new THREE.SpotLight(0xfff0cc,0,17,0.42,0.55,1.3);flash.position.set(0.25,1.0,0.3);const ft=new THREE.Object3D();ft.position.set(0.1,0,5);{/* Dec 30: the flashlight hangs on a frame of its own that follows the hiker. As his child it vanished with him (in a car, behind a scope), the number of lights changed and every material was built again: seconds of freeze */const fr=new THREE.Group();fr.name='flashFrame';fr.matrixAutoUpdate=false;fr.updateMatrixWorld=function(f){g.updateMatrix();this.matrix.copy(g.matrix);this.matrixWorldNeedsUpdate=true;THREE.Object3D.prototype.updateMatrixWorld.call(this,f);};fr.add(flash,ft);scene.add(fr);}flash.target=ft;player.flash=flash;
   scene.add(g);
 }
 
@@ -3823,6 +3823,7 @@ function buildBear(fit){
 /* ---------- hiker ----------
    base → pelvis → spine → chest → neck → head ; chest → arm (shoulder) → fore (elbow) → hand
    pelvis → thigh (hip) → shin (knee) → foot (ankle) */
+const PALM_=()=>{const m=typeof location!=='undefined'&&location.search.match(/[?&]palm=([-\d.]+)/);return m?+m[1]:-1.25;};
 function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.earth,T=P.tent,U=P.rust;
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=v=>hyp(v[0],v[1],v[2]);
   let H={pel:[0,0.86,0],spine:[0,0.1,0],chest:[0,0.22,0],neck:[0,0.28,0],head:[0,0.07,0],arm:[0.235,0.2,0],up:0.28,fore:0.26,thigh:[0.1,-0.04,0],tl:0.4,sl:0.36},tips=null,bind=null;
@@ -3860,27 +3861,28 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
   const pdl=new THREE.Group();R.bones.chest.add(pdl);R.props.paddle=pdl;(window.PADDLE_PROPS=window.PADDLE_PROPS||[]).push(pdl);
   if(window.PADDLE_HQ)pdl.add(window.PADDLE_HQ());else pdl.add(merged(m=>{m.add(G.cyl6,E,Pm(0,-0.6,0,0.022,1.2,0.022));m.add(G.box,E,Pm(0,-1.25,0,0.16,0.4,0.02));},matC));
   /* clips */
-  const Lg=hipY,Aw=amp(1.3*k,Lg),Ar=amp(2.3*k,Lg);
+  const Lg=hipY,Aw=amp(1.3*k,Lg),Ar=amp(2.3*k,Lg),PALM=fit?PALM_():0;   /* how far the hands turn so the palms face the thighs */
   const legsLevel=o=>{for(const n of['L','R'])A_(o,'foot'+n+'.x',-0.85*((o['thigh'+n+'.x']||0)+(o['shin'+n+'.x']||0)));};
   const SIT={'pelvis.py':-0.42,'thighL.x':-1.5,'thighR.x':-1.45,'shinL.x':1.5,'shinR.x':1.4,'footR.x':0.05,'thighL.z':0.08,'thighR.z':-0.08,'spine.x':0.22,'chest.x':0.08,'armL.x':-1.0,'armR.x':-1.0,'foreL.x':-0.7,'foreR.x':-0.7,'armL.z':-0.2,'armR.z':0.2,'neck.x':0.08};
   const C={
     idle:{label:'Idle',fn(o,t){const b=sin(t*TAU/3.6);A_(o,'chest.sx',0.025*b);A_(o,'chest.sy',0.02*b);A_(o,'spine.x',0.01*b);
-      ad(o,{'armL.z':0.07,'armR.z':-0.07,'foreL.x':-0.15,'foreR.x':-0.15});A_(o,'foreR.x',0.04*b);
-      const s=sin(t*0.45);A_(o,'pelvis.px',0.025*s);A_(o,'pelvis.z',0.035*s);A_(o,'spine.z',-0.03*s);A_(o,'thighL.z',-0.035*s);A_(o,'thighR.z',-0.035*s);
+      ad(o,{'armL.z':0.11,'armR.z':-0.11,'armL.x':0.03,'armR.x':0.03,'foreL.x':-0.24,'foreR.x':-0.24,'foreL.y':PALM*.12,'foreR.y':-PALM*.12,'handL.y':PALM*.8,'handR.y':-PALM*.8,'chest.x':0.03,'neck.x':-0.03});A_(o,'foreR.x',0.03*b);
+      const s=sin(t*0.45);A_(o,'pelvis.px',0.014*s);A_(o,'pelvis.z',0.010*s);A_(o,'spine.z',-0.010*s);A_(o,'thighL.z',-0.010*s);A_(o,'thighR.z',-0.010*s);
       const lk=kf(frac(t/9),[0,0,0.2,0,0.3,0.6,0.5,0.6,0.6,-0.5,0.8,-0.5,0.9,0,1,0]);A_(o,'neck.y',0.55*lk);A_(o,'head.x',-0.05*abs(lk));
       const st=blip(t,11,1.6,6);A_(o,'armL.x',-0.22*st);A_(o,'armR.x',-0.22*st);A_(o,'armL.z',0.16*st);A_(o,'armR.z',-0.16*st);A_(o,'foreL.x',-0.35*st);A_(o,'foreR.x',-0.35*st);A_(o,'spine.x',-0.05*st);/* a small shrug (he used to fling both arms out sideways) */}},
-    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.3*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c);
-      A_(o,'thighL.x',Aw*s);A_(o,'thighR.x',-Aw*s);A_(o,'shinL.x',0.05+0.95*max(0,-cos(c)));A_(o,'shinR.x',0.05+0.95*max(0,cos(c)));legsLevel(o);
-      A_(o,'pelvis.py',0.57*(cos(Aw*s)-1)+0.01);A_(o,'pelvis.y',0.12*s);A_(o,'spine.y',-0.08*s);A_(o,'chest.y',-0.06*s);A_(o,'pelvis.z',0.03*sin(c));
-      A_(o,'armL.x',-0.52*s);A_(o,'armR.x',0.52*s);ad(o,{'foreL.x':-0.3,'foreR.x':-0.3,'armL.z':0.06,'armR.z':-0.06,'spine.x':0.05});A_(o,'neck.x',0.03*sin(2*c));
-      /* Dec 25 i: weight. The chest rolls against the hips, forearms trail the upper arms, the head stays level */
-      const q=cos(c),lg=sin(c-0.7);A_(o,'spine.z',-0.045*q);A_(o,'chest.z',-0.03*q);A_(o,'neck.z',0.055*q);A_(o,'chest.y',-0.07*s);A_(o,'neck.y',0.16*s);
-      A_(o,'foreL.x',-0.26*max(0,lg));A_(o,'foreR.x',-0.26*max(0,-lg));A_(o,'spine.x',0.018*cos(2*c+0.6));}},
-    run:{label:'Run',loco:{speed:3.8*k,stride:2.3*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c);
-      A_(o,'thighL.x',Ar*s-0.15);A_(o,'thighR.x',-Ar*s-0.15);A_(o,'shinL.x',0.25+1.7*max(0,-cos(c)));A_(o,'shinR.x',0.25+1.7*max(0,cos(c)));legsLevel(o);
-      A_(o,'pelvis.py',-0.07+0.1*abs(s));A_(o,'pelvis.y',0.18*s);A_(o,'chest.y',-0.15*s);
-      A_(o,'armL.x',-0.8*s);A_(o,'armR.x',0.8*s);ad(o,{'foreL.x':-1.5,'foreR.x':-1.5,'armL.z':0.1,'armR.z':-0.1,'spine.x':0.22,'chest.x':0.05,'neck.x':-0.15});
-      const q=cos(c);A_(o,'spine.z',-0.05*q);A_(o,'neck.z',0.05*q);A_(o,'chest.y',-0.08*s);A_(o,'neck.y',0.2*s);A_(o,'foreL.x',-0.28*s);A_(o,'foreR.x',0.28*s);A_(o,'chest.x',0.05*cos(2*c));}},
+    /* Dec 30: walk and run redone. Arms hang a little away from the body, elbows bent, fists loose with the thumb side forward, shoulders turn against the hips, the hips stay quiet, short steps with soft knees */
+    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.06*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.55),Aw=amp(1.06*k,Lg);
+      A_(o,'thighL.x',Aw*s-0.05);A_(o,'thighR.x',-Aw*s-0.05);A_(o,'shinL.x',0.12+0.85*max(0,-q));A_(o,'shinR.x',0.12+0.85*max(0,q));legsLevel(o);
+      A_(o,'pelvis.py',-0.012+0.012*cos(2*c));A_(o,'pelvis.y',0.05*s);A_(o,'spine.y',-0.05*s);A_(o,'chest.y',-0.15*s);A_(o,'neck.y',0.15*s);
+      ad(o,{'spine.x':0.055,'chest.x':0.035,'neck.x':-0.06,'armL.z':0.11,'armR.z':-0.11});A_(o,'chest.z',-0.022*q);A_(o,'neck.z',0.02*q);
+      A_(o,'armL.x',0.06-0.36*s);A_(o,'armR.x',0.06+0.36*s);A_(o,'foreL.x',-0.36-0.17*lg);A_(o,'foreR.x',-0.36+0.17*lg);
+      ad(o,{'foreL.y':PALM*.14,'foreR.y':-PALM*.14,'handL.y':PALM*.8,'handR.y':-PALM*.8,'handL.x':-0.08,'handR.x':-0.08});}},
+    run:{label:'Run',loco:{speed:3.8*k,stride:1.85*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.4),Ar=amp(1.85*k,Lg);
+      A_(o,'thighL.x',Ar*s-0.22);A_(o,'thighR.x',-Ar*s-0.22);A_(o,'shinL.x',0.3+1.6*max(0,-q));A_(o,'shinR.x',0.3+1.6*max(0,q));legsLevel(o);
+      A_(o,'pelvis.py',-0.05+0.045*cos(2*c+.6));A_(o,'pelvis.y',0.08*s);A_(o,'spine.y',-0.06*s);A_(o,'chest.y',-0.20*s);A_(o,'neck.y',0.2*s);
+      ad(o,{'spine.x':0.13,'chest.x':0.07,'neck.x':-0.15,'armL.z':0.15,'armR.z':-0.15});A_(o,'chest.z',-0.02*q);A_(o,'chest.x',0.03*cos(2*c));
+      A_(o,'armL.x',0.16-0.62*s);A_(o,'armR.x',0.16+0.62*s);A_(o,'foreL.x',-1.32-0.20*lg);A_(o,'foreR.x',-1.32+0.20*lg);
+      ad(o,{'foreL.y':PALM*.12,'foreR.y':-PALM*.12,'handL.y':PALM*.28,'handR.y':-PALM*.28});}},
     chop:{label:'Fell (side swing)',fade:0.3,dur:1.6,props:['axe'],events:[[0.58,'chop']],fn(o,t){const u=frac(t/1.6);
       /* feller's stance: wide and side-on, knees soft. The hips lead, the shoulders follow and the arms come through level;
          weight rocks from the back foot onto the front foot at the strike, a short hold, then a smooth recover. */
@@ -5500,7 +5502,7 @@ function usePropModels(PR){
       {me.updateMatrixWorld(true);me.geometry=me.geometry.clone();const P=me.geometry.attributes.position,V=new THREE.Vector3(),I=me.matrixWorld.clone().invert();P.needsUpdate=true;let lo=1e9,hi=-1e9;for(let i=0;i<P.count;i++){lo=Math.min(lo,P.getY(i));hi=Math.max(hi,P.getY(i));}for(let i=0;i<P.count;i++){if(P.getY(i)>lo+(hi-lo)*.1)continue;V.fromBufferAttribute(P,i).applyMatrix4(me.matrixWorld);const g=WORLD_.gridH(V.x,V.z)-1.2;if(V.y>g){V.y=g;V.applyMatrix4(I);P.setY(i,V.y);}}me.geometry.computeVertexNormals();me.geometry.computeBoundingSphere();}
       me.castShadow=me.receiveShadow=true;scene.add(me);}if(WORLDM)WORLDM.mtnPaper.visible=false;}
   if(PR.Tent){const me=KIT.propMesh(PR.Tent);TENTMESH=me;const _q=0,fx=FIRE.x-TENT.x,fz=FIRE.z-TENT.z,l=hyp(fx,fz)||1;me.position.set(TENT.x,gh(TENT.x,TENT.z),TENT.z);
-    me.rotation.y=Math.atan2(fz/l,-fx/l);me.castShadow=me.receiveShadow=true;scene.add(me);tentPaper.visible=false;}
+    me.rotation.y=Math.atan2(fz/l,-fx/l);me.castShadow=me.receiveShadow=true;me.visible=CAMP.state==='set';scene.add(me);tentPaper.visible=false;}
   if(PR.Van&&car){const me=KIT.propMesh(PR.Van);me.castShadow=me.receiveShadow=true;car.g.add(me);car.paper.visible=false;vanLoadHQ(me);
     car.lights.forEach((h,i)=>h.position.set((i?1:-1)*0.62,0.78,2.12));car.tails.forEach((h,i)=>h.position.set((i?1:-1)*0.66,0.9,-2.12));}
   const pines=['PineA','PineB','PineC','PineD'].filter(n=>PR[n]).map(n=>{const me=KIT.propMesh(PR[n]),h=PR[n].hi[1]-PR[n].lo[1];return {geo:me.geometry,H:h,R:Math.max(PR[n].hi[0]-PR[n].lo[0],PR[n].hi[2]-PR[n].lo[2])/2};});
@@ -6871,7 +6873,7 @@ const HR=(()=>{
   function ik2(L,target,pole,w){const up=L.up,lo=L.lo;
     up.getWorldPosition(iA);lo.getWorldPosition(iB);iC.copy(L.tip).applyMatrix4(lo.matrixWorld);
     const a=iA.distanceTo(iB),b=iB.distanceTo(iC);iDir.subVectors(target,iA);let d=iDir.length();if(d<1e-5||a<1e-5||b<1e-5)return;
-    iDir.multiplyScalar(1/d);d=cl(d,Math.abs(a-b)+1e-4,(a+b)*0.999);
+    iDir.multiplyScalar(1/d);d=cl(d,Math.abs(a-b)+1e-4,(a+b)*0.988);
     iN.copy(pole).addScaledVector(iDir,-pole.dot(iDir));if(iN.lengthSq()<1e-8)iN.set(0,0,1);iN.normalize();
     const ca=cl((a*a+d*d-b*b)/(2*a*d),-1,1),sa=Math.sqrt(1-ca*ca);iK.copy(iA).addScaledVector(iDir,a*ca).addScaledVector(iN,a*sa);
     iF.subVectors(iB,iA).normalize();iT.subVectors(iK,iA).normalize();aim(up,iF,iT,w);
@@ -6891,7 +6893,7 @@ const HR=(()=>{
         plant:V(),from:V(),to:V(),cur:V(),swing:false,u:0,dur:0.3,st:0,stDur:0.5,pitch:0,roll:0,lift:0,toY:undefined,cyc:undefined});}
     const hipY=legs[0].up.getWorldPosition(V()).y;
     host.position.copy(sp);host.rotation.copy(sr);R.root.position.copy(rp);R.layers=sv;R.update(0);host.updateMatrixWorld(true);
-    const cw=e.C.clips.walk&&e.C.clips.walk.loco,cr=e.C.clips.run&&e.C.clips.run.loco,sc=e.k;
+    const cw=e.C.clips.walk&&e.C.clips.walk.loco,cr=e.C.clips.run&&e.C.clips.run.loco,sc=e.k;for(const L of legs)L.home.x*=1.22;   /* Dec 30: feet under the hips, not on one line */
     return {legs,hipY,len:(legs[0].len+legs[1].len)/2,vW:1.3,sW:(cw?cw.stride:1.3)*sc,vR:3.3,sR:(cr?cr.stride:2.3)*sc,
       px:player.x,pz:player.z,py:player.y,rot:host.rotation.y,vx:0,vz:0,vy:0,ay:0,af:0,spdL:0,turn:0,phase:0,gp:0,drop:0,dip:0,sway:0,
       arm:{L:{x:0,v:0,z:0,vz:0},R:{x:0,v:0,z:0,vz:0}},w:0,reset:true};}
@@ -6906,7 +6908,7 @@ const HR=(()=>{
     let nSw=0;for(const L of S.legs){homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);if(L.swing)nSw++;}
     const start=(L,dur)=>{L.swing=true;L.u=0;L.dur=Math.max(0.12,dur);L.from.copy(L.plant);L.p0=L.pitch;};
     if(moving){for(const L of S.legs){if(L.swing)continue;const q=S.phase+(L.n==='L'?0:0.5),c=Math.floor(q);
-        if(q-c>=duty&&L.cyc!==c&&(nSw===0||gp>0.5)){L.cyc=c;start(L,(1-duty)/f);nSw++;}}}
+        if((q-c>=duty||L.late&&q-c>.12)&&L.cyc!==c&&(nSw===0||gp>0.5)){L.cyc=c;L.late=0;start(L,(1-duty)/f);nSw++;}}}
     else if(!nSw){let best=null;for(const L of S.legs){const need=L.err>0.16*S.len||(Math.abs(S.turn)>0.4&&L.err>0.07*S.len);if(need&&(!best||L.err>best.err))best=L;}
       if(best)start(best,0.32);}
     const g0=G(x,z),lo=g0-0.5*S.len,hi=g0+0.55*S.len;
@@ -6917,16 +6919,24 @@ const HR=(()=>{
         if(gy<lo||gy>hi)for(let k=1;k<=5;k++){const t=1-k/6,px=cx+(L.to.x-cx)*t,pz=cz+(L.to.z-cz)*t,y=G(px,pz);if(y>=lo&&y<=hi){L.to.x=px;L.to.z=pz;gy=y;break;}}
         L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.4*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
         const e=u*u*u*(u*(u*6-15)+10);L.cur.lerpVectors(L.from,L.to,e);L.lift=Math.pow(Math.sin(Math.PI*u),0.9);
-        L.cur.y+=(lrp(0.07,0.17,gp)*S.len*(moving?1:0.6)+Math.max(0,L.to.y-L.from.y)*0.7)*L.lift;
+        L.cur.y+=(lrp(0.07,0.17,gp)*S.len*(moving?1:0.6)+Math.max(0,L.to.y-L.from.y)*0.30)*L.lift;
         /* swing: leaves toes-down from the push-off, then the toes come up to meet the ground heel first */
-        slope(G,L.to.x,L.to.z,h,sl);L.pitch=lrp(L.p0||0,-sl.x-lrp(0.28,0.16,gp)*(moving?1:0.3),ss(0.1,0.85,u));L.roll=lrp(L.roll,sl.y,ss(0.5,1,u));
+        slope(G,L.to.x,L.to.z,h,sl);sl.x=cl(sl.x,-.42,.42);sl.y=cl(sl.y,-.3,.3);L.pitch=lrp(L.p0||0,-sl.x-lrp(0.17,0.08,gp)*(moving?1:0.3),ss(0.1,0.85,u));L.roll=lrp(L.roll,sl.y,ss(0.5,1,u));
         if(u>=1){L.swing=false;L.plant.set(L.to.x,0,L.to.z);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.lift=0;L.toY=undefined;L.st=0;L.stDur=moving?duty/f:0.6;
           if(moving)S.dip=Math.min(1,S.dip+0.55+0.45*gp);}}
-      else{L.st=Math.min(1,L.st+dt/Math.max(0.1,L.stDur));const s_=L.st;slope(G,L.plant.x,L.plant.z,h,sl);L.cur.copy(L.plant);
+      else{L.st=Math.min(1,L.st+dt/Math.max(0.1,L.stDur));const s_=L.st;slope(G,L.plant.x,L.plant.z,h,sl);sl.x=cl(sl.x,-.42,.42);sl.y=cl(sl.y,-.3,.3);L.cur.copy(L.plant);
         /* stance: heel-strike (toes up) → absorb (rolls flat) → pass (flat on the slope) → push-off (heel peels up, pivots on the toes) */
-        const heel=moving?lrp(0.28,0.16,gp)*(1-ss(0,0.16,s_)):0,push=moving?lrp(0.55,0.8,gp)*Math.pow(ss(0.55,1,s_),1.3):0;
+        const heel=moving?lrp(0.17,0.08,gp)*(1-ss(0,0.16,s_)):0,push=moving?lrp(0.46,0.72,gp)*Math.pow(ss(0.55,1,s_),1.3):0;
         L.pitch=-sl.x-heel+push;   /* +pitch = toes down; uphill tips the toes up */L.roll=dmp(L.roll,sl.y,10,dt);
         if(push>0){const c_=Math.cos(h),sn=Math.sin(h),r=L.flen*0.75;L.cur.y+=Math.sin(push)*r;L.cur.x+=sn*r*(1-Math.cos(push));L.cur.z+=c_*r*(1-Math.cos(push));}}}}
+  /* Dec 30: REACH. The feet stay in a box under the body: not across the other leg, not far ahead or behind, not far above or below the ground he stands on. A planted foot that falls out of it
+     (a sharp turn, a rock beside a dip) slides after him and takes its step early. Before this the body sank and the legs went into the splits to hold on to it */
+  function reach(S,x,z,h,gp,spd,dt){const c=Math.cos(h),sn=Math.sin(h),n=S.len,F=lrp(.50,.72,gp)*n,B_=lrp(.52,.80,gp)*n,py=S.gy;
+    for(const L of S.legs){const dx=L.cur.x-x,dz=L.cur.z-z;let lx=(dx*c-dz*sn)*L.s,lz=dx*sn+dz*c;const hx=Math.abs(L.home.x),x0=hx*.55,x1=hx*1.9+.04*n;
+      const nx=cl(lx,x0,x1),nz=cl(lz,-B_,F),off=Math.hypot(nx-lx,nz-lz);
+      if(off>1e-4){lx=nx*L.s;const X=x+lx*c+nz*sn,Z=z-lx*sn+nz*c;if(!L.swing){L.plant.x+=X-L.cur.x;L.plant.z+=Z-L.cur.z;L.plant.y=G_(L.plant.x,L.plant.z);if(off>.05*n)L.late=1;}L.cur.x=X;L.cur.z=Z;}
+      const hi=py+.34*n,lo=py-.26*n;L.cur.y=cl(L.cur.y,lo,hi);}}
+  let G_=null;
   function apply(e,dt){const host=e.host;if(!host.visible||dt<=0)return;
     let S=e.hr;if(S===undefined)S=e.hr=init(e);if(!S)return;
     const R=e.C.rig,B=R.bones,lv=player.level,G=(x,z)=>heightAt(x,z,lv),h=player.rot,idt=1/dt;
@@ -6939,31 +6949,32 @@ const HR=(()=>{
     S.af=dmp(S.af,((S.vx-ovx)*Math.sin(h)+(S.vz-ovz)*Math.cos(h))*idt,8,dt);S.ay=dmp(S.ay,(vy-S.vy)*idt,8,dt);S.vy=vy;
     S.turn=dmp(S.turn,jump?0:wrapA(h-S.rot)*idt,8,dt);S.px=player.x;S.pz=player.z;S.py=player.y;S.rot=h;
     if(S.reset)reset(S,player.x,player.z,h,G);
-    gait(S,player.x,player.z,h,dt,spd,G);
+    gait(S,player.x,player.z,h,dt,spd,G);G_=G;S.gy=S.gy===undefined||jump?player.y:S.gy+(player.y-S.gy)*Math.min(1,dt*20);reach(S,player.x,player.z,h,S.gp,spd,dt);
+    if(spd>.15&&S.w>.3)R.phase=S.phase+.75;   /* the arms keep time with the planted feet */
     const w=S.w;
     /* body: dip as the weight lands (absorb), then lower if a planted foot would be out of reach (no stretched, floating legs) */
     S.dip=Math.max(0,S.dip-dt*3.2);const dipY=-0.03*Math.sin(Math.PI*Math.min(1,S.dip))*S.len;
     host.updateMatrixWorld(true);let need=0;
     for(const L of S.legs){L.up.getWorldPosition(iA);const ty=L.cur.y+L.sole,dh=Math.hypot(iA.x-L.cur.x,iA.z-L.cur.z),r=S.len*0.97;
       const reach=ty+Math.sqrt(Math.max(0,r*r-dh*dh)),over=iA.y-reach;if(over>need)need=over*(L.swing?0.5:1);}
-    S.drop=dmp(S.drop,Math.min(need,0.45*S.len),need>S.drop?16:6,dt);
+    S.drop=dmp(S.drop,Math.min(need,0.17*S.len),need>S.drop?14:6,dt);
     const land=(player.land||0)*0.09*S.len;
     R.root.position.y=-(S.drop+land)*w+dipY*w;
     /* hips: sway over the standing foot, drop on the swinging side */
     {const sw=(S.legs[0].swing?-1:0)+(S.legs[1].swing?1:0),mv=Math.min(1,spd/1.2);S.sway=dmp(S.sway,sw*mv,7,dt);
-      B.pelvis.position.x+=S.sway*0.028*(R.ps||1)*w;B.pelvis.rotation.z+=S.sway*0.06*w;B.spine.rotation.z-=S.sway*0.045*w;}
+      B.pelvis.position.x+=S.sway*0.012*(R.ps||1)*w;B.pelvis.rotation.z+=S.sway*0.012*w;B.spine.rotation.z-=S.sway*0.012*w;}
     host.updateMatrixWorld(true);
     /* legs: two-bone IK to the planned ankle spots (knees forward), then the foot turned to its planned pitch and the ground's roll */
     if(w>0.001){fw.set(Math.sin(h),0,Math.cos(h));rt.set(Math.cos(h),0,-Math.sin(h));let err=0;R.root.getWorldQuaternion(qr);
-      for(const L of S.legs){pl.copy(fw).addScaledVector(UPv,0.05).addScaledVector(rt,0.08*L.s);
+      for(const L of S.legs){pl.copy(fw).addScaledVector(UPv,0.05).addScaledVector(rt,0.16*L.s);
         iE.set(L.cur.x,L.cur.y+L.sole,L.cur.z);ik2(L,iE,pl,w);
         if(w>0.99){iC.copy(L.tip).applyMatrix4(L.lo.matrixWorld);err=Math.max(err,iC.distanceTo(iE));}
         qt.setFromAxisAngle(XA,cl(L.pitch,-0.6,1.1)).premultiply(qa.setFromAxisAngle(ZA,cl(L.roll,-0.35,0.35)));
-        qb.copy(qr).multiply(qt).multiply(L.restQ);L.ft.parent.getWorldQuaternion(qp);qb.premultiply(qp.invert());L.ft.quaternion.slerp(qb,w);L.ft.updateMatrixWorld(true);}
+        qt.premultiply(qa.setFromAxisAngle(UPv,.13*L.s));qb.copy(qr).multiply(qt).multiply(L.restQ);L.ft.parent.getWorldQuaternion(qp);qb.premultiply(qp.invert());L.ft.quaternion.slerp(qb,w);L.ft.updateMatrixWorld(true);}
       ST.err=err;}
     /* springy arms: they lag the body's bounce, swing forward when he stops and out as he turns */
     for(const n of['L','R']){const A=S.arm[n],s=n==='L'?1:-1;
-      const dx=cl(S.af*0.09+S.ay*0.025,-0.5,0.5),dz=cl(-S.ay*0.03*s+S.turn*0.06*s,-0.3,0.3);
+      const dx=cl(S.af*0.05+S.ay*0.018,-0.28,0.28),dz=cl(-S.ay*0.02*s+S.turn*0.02*s,-0.12,0.12);
       A.v+=(60*(dx-A.x)-7*A.v)*dt;A.x+=A.v*dt;A.vz+=(50*(dz-A.z)-6*A.vz)*dt;A.z+=A.vz*dt;
       if(B['arm'+n]){B['arm'+n].rotation.x+=A.x*w;B['arm'+n].rotation.z+=A.z*w;}if(B['fore'+n])B['fore'+n].rotation.x-=Math.abs(A.x)*0.4*w;}
   }
@@ -7393,19 +7404,24 @@ if(car)car.inv={logs:0,berries:0,fish:0};
 
 /* the camp: pack the tent and fire into a box, carry it or load it in the van, set it up anywhere */
 CAMP.home={fx:FIRE.x,fz:FIRE.z,tx:TENT?TENT.x:0,tz:TENT?TENT.z:0};
-setTimeout(()=>{const hx=CAMP.home.fx,hz=CAMP.home.fz,free=()=>!(CAMP.state==='set'&&hyp(FIRE.x-hx,FIRE.z-hz)<0.5)&&!EXTRA.fires.some(f=>hyp(f.x-hx,f.z-hz)<0.8);
-  inter.push({x:hx,z:hz,lv:'rim',r:2.3,on:free,label:()=>st.sticks>=3?'Light the old fire pit (3 sticks)':'Old fire pit. Bring 3 sticks to light it.',can:()=>st.sticks>=3,
-    act(){st.sticks-=3;EXAT=[hx,hz];placeExtra('fire');EXAT=null;const f=EXTRA.fires[EXTRA.fires.length-1];if(f)f.fuel=0.3;if(typeof setSpawn==='function')setSpawn(hx,hz);toast('The old fire pit crackles back to life.',2.6);}});},0);
+/* Dec 30: no 'old fire pit' stays behind any more: the whole camp goes into its box */
 const campRing=(()=>{const m=new Merger();firePit(m,0,0,0);
   const me=new THREE.Mesh(m.build(),matV);me.receiveShadow=true;me.visible=false;scene.add(me);return me;})();
+/* the ground gets its final shape during loading: seat the pit again each time, until it is final */
+for(const t of[0,2500,6000,12000,22000,40000])setTimeout(()=>{try{if(CAMP.state!=='set'){if(TENTMESH)TENTMESH.visible=false;return;}campRing.visible=true;fireSeat(campRing,FIRE.x,FIRE.z);flame.position.y=campRing.position.y+.11;SEATS.forEach(q=>{if(!q.carried)placeSeat(q,q.x,q.z,q.yaw);});}catch(e){}},t);
 const campBox=(()=>{const m=new Merger();m.add(G.box,P.tent,M(0,0.25,0,0,0.9,0.5,0.6));m.add(G.box,P.rust,M(0,0.52,0,0,0.94,0.06,0.64));const me=new THREE.Mesh(m.build(),matV);me.castShadow=true;me.visible=false;scene.add(me);return me;})();
 const fireCol=colliders.find(c=>c.x===FIRE.x&&c.z===FIRE.z&&c.r===0.55),tentCol=TENT?colliders.find(c=>c.x===TENT.x&&c.z===TENT.z&&c.r===1.15):null;
-/* Dec 26 i: a fire pit leans with the ground and beds into it, so no edge hangs in the air */
-const fireRough=(x,z)=>{let a=1e9,b=-1e9;for(let k=0;k<8;k++){const y=gh(x+Math.cos(k*.785)*.75,z+Math.sin(k*.785)*.75);a=Math.min(a,y);b=Math.max(b,y);}return b-a;};
-function fireSeat(o,x,z){try{const R_=.72,E=gh(x+R_,z)-gh(x-R_,z),N=gh(x,z+R_)-gh(x,z-R_),rz=clamp(Math.atan2(E,2*R_),-.5,.5),rx=clamp(-Math.atan2(N,2*R_),-.5,.5);let y=gh(x,z);for(let k=0;k<12;k++){const u=Math.cos(k*.524)*R_,v=Math.sin(k*.524)*R_;y=Math.min(y,gh(x+u,z+v)-(Math.tan(rz)*u-Math.tan(rx)*v));}o.position.y=Math.max(y,gh(x,z)-.28)-.015;o.rotation.set(rx,o.rotation.y,rz,'YXZ');}catch(e){}}
+/* Dec 30: a fire pit follows the ground: every stone, the dusty pad and the logs take the height of the ground you SEE under them (gridH, not the smooth height the old way measured) */
+const gv=(x,z)=>{try{if(WORLD_&&WORLD_.gridH)return WORLD_.gridH(x,z);}catch(e){}return gh(x,z);};
+const GORIG=new WeakMap();
+function drapeG(o){o.updateMatrixWorld(true);const c=o.matrixWorld.elements,y0=gv(c[12],c[14]),V=new THREE.Vector3();const walk=(m,f)=>{if(m.userData.nodrape)return;f(m);for(const q of m.children)walk(q,f);};walk(o,m=>{if(!m.isMesh||!m.geometry||!m.geometry.attributes.position)return;const g0=GORIG.get(m.geometry)||m.geometry,g=g0.clone();GORIG.set(g,g0);const P=g.attributes.position,k=Math.hypot(m.matrixWorld.elements[4],m.matrixWorld.elements[5],m.matrixWorld.elements[6])||1;
+  for(let i=0;i<P.count;i++){V.fromBufferAttribute(P,i);const y=V.y,ed=y<.02&&Math.hypot(V.x,V.z)>.55?.07:0;V.applyMatrix4(m.matrixWorld);P.setY(i,y-ed+clamp(gv(V.x,V.z)-y0,-.7,.7)/k);}
+  P.needsUpdate=true;m.geometry=g;g.computeBoundingSphere();g.computeBoundingBox();});}
+
+const fireRough=(x,z)=>{let a=1e9,b=-1e9;for(let k=0;k<8;k++){const y=gv(x+Math.cos(k*.785)*.8,z+Math.sin(k*.785)*.8);a=Math.min(a,y);b=Math.max(b,y);}return b-a;};
+function fireSeat(o,x,z){try{o.rotation.set(0,o.rotation.y,0);o.position.set(x,gv(x,z)-.012,z);drapeG(o);}catch(e){console.warn('fireSeat',e);}}
 function moveCamp(fx,fz,offT){const dx=FIRE.x-fx,dz=FIRE.z-fz;FIRE.x=fx;FIRE.z=fz;const off=offT||[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz];
-  if(TENT){TENT.x=fx+off[0];TENT.z=fz+off[1];}flame.position.set(fx,gh(fx,fz)+0.1,fz);fireLight.position.set(fx,gh(fx,fz)+1.1,fz);
-  const home=hyp(fx-CAMP.home.fx,fz-CAMP.home.fz)<0.1;campRing.visible=!home;campRing.position.set(fx,gh(fx,fz),fz);if(!home){fireSeat(campRing,fx,fz);flame.position.y=campRing.position.y+.1;}
+  if(TENT){TENT.x=fx+off[0];TENT.z=fz+off[1];}const fy=gv(fx,fz);flame.position.set(fx,fy+0.1,fz);fireLight.position.set(fx,fy+1.1,fz);campRing.visible=true;fireSeat(campRing,fx,fz);
   if(fireCol){fireCol.x=fx;fireCol.z=fz;fireCol.r=0.55;}if(tentCol&&TENT){tentCol.x=TENT.x;tentCol.z=TENT.z;tentCol.r=1.15;}
   if(typeof tentPaper!=='undefined'&&tentPaper){tentPaper.position.set(TENT.x-CAMP.home.tx,gh(TENT.x,TENT.z),TENT.z-CAMP.home.tz);tentPaper.visible=!TENTMESH;}
   if(TENTMESH){TENTMESH.position.set(TENT.x,gh(TENT.x,TENT.z),TENT.z);TENTMESH.visible=true;tentSeat();}}
@@ -7426,11 +7442,11 @@ const INV={target:null};
 const SEATS=[],seatGeo=(()=>{const m=new Merger();m.add(G.cyl6,P.earth,M(0,0.2,0,0,0.2,1.5,0.2,0,Math.PI/2));for(const e of[-0.75,0.75])m.add(G.cyl6,P.tent,M(e,0.2,0,0,0.19,0.02,0.19,0,Math.PI/2));return m.build();})();
 function makeSeat(x,z,yaw){const me=new THREE.Mesh(seatGeo,matV);me.castShadow=me.receiveShadow=true;scene.add(me);const s_={me,x,z,yaw,carried:false};SEATS.push(s_);placeSeat(s_,x,z,yaw);
   inter.push({get x(){return s_.carried?1e9:s_.x},get z(){return s_.carried?1e9:s_.z},lv:'rim',r:1.5,on:()=>!s_.carried&&!player.pose,label:()=>'Sit on the log (C: carry it)',can:()=>true,act(){sitOnSeat(s_);}});return s_;}
-function placeSeat(s_,x,z,yaw){s_.x=x;s_.z=z;s_.yaw=yaw;s_.me.position.set(x,gh(x,z),z);s_.me.rotation.set(0,yaw,0);}
+function placeSeat(s_,x,z,yaw){s_.x=x;s_.z=z;s_.yaw=yaw;const c=Math.cos(yaw),n=-Math.sin(yaw),a=gv(x+c*.68,z+n*.68),b=gv(x-c*.68,z-n*.68),m=gv(x,z),rz=clamp(Math.atan2(a-b,1.36),-.6,.6),l=(a+b)/2;s_.me.position.set(x,Math.min(m+.02,Math.max(l,m-.12))-.035,z);s_.me.rotation.set(0,yaw,rz,'YXZ');}
 function sitOnSeat(s_){/* sit on whichever side faces the fire (or faces you if there's no fire) */const ax=Math.cos(s_.yaw),az=-Math.sin(s_.yaw),nx=-az,nz=ax;
   const tx=CAMP.state==='set'&&hyp(FIRE.x-s_.x,FIRE.z-s_.z)<8?FIRE.x:player.x,tz=CAMP.state==='set'&&hyp(FIRE.x-s_.x,FIRE.z-s_.z)<8?FIRE.z:player.z,sd=((tx-s_.x)*nx+(tz-s_.z)*nz)>=0?1:-1;
   player.seat={sx:s_.x-nx*sd*0.04,sz:s_.z-nz*sd*0.04,face:Math.atan2(nx*sd,nz*sd)};player.pose='sit';player.sitOnLog=true;player.chopTree=null;cancelFish();}
-[[0.4],[1.95],[3.5],[5.05]].forEach(([a])=>{makeSeat(FIRE.x+Math.cos(a)*2.1,FIRE.z+Math.sin(a)*2.1,-a);});
+CAMP.seats=[[0.4],[1.95],[3.5],[5.05]].map(([a])=>makeSeat(FIRE.x+Math.cos(a)*2.1,FIRE.z+Math.sin(a)*2.1,-a));
 let carriedSeat=null;
 /* Dec 24 d: the last plain box models of the camp take the owner's: crates and the packed camp = his chest, log seats = his logs, the tent = his tent at full detail (campkit camp_tent). ?oldcamp */
 if(ALP&&!/[?&]oldcamp/.test(location.search))setTimeout(()=>{const norm=(g0,L,W_,H,ry)=>{const g=g0.clone();g.computeBoundingBox();let b=g.boundingBox;if(b.max.z-b.min.z>b.max.x-b.min.x)g.rotateY(Math.PI/2);if(ry)g.rotateY(ry);g.computeBoundingBox();b=g.boundingBox;g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);g.scale(L/(b.max.x-b.min.x),H/(b.max.y-b.min.y),W_/(b.max.z-b.min.z));return g;};
@@ -7645,7 +7661,7 @@ const CLS=OC?{hAt:OC.hAt,slopeAt:OC.slopeAt,gradAt:OC.gradAt,wl:()=>OC.SEA,walk:
       walk:(x,z)=>walkable(x,z,LIM,lvAt(x,z)),lvAt};})():null;
 const OCL=CLS?(()=>{const O=CLS,hA=O.hAt;
   const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3(),_d=new THREE.Vector3(),_e=new THREE.Vector3(),_q=new THREE.Quaternion(),_m=new THREE.Matrix4();
-  const DOWN=new THREE.Vector3(0,-1,0),STEEP=1.2,HAND_Y=1.72,FOOT_Y=0.34,OFF=0.42;
+  const DOWN=new THREE.Vector3(0,-1,0),STEEP=1.2,HAND_Y=1.42,FOOT_Y=0.22,OFF=0.27;
   const nrm=(x,z)=>{const[gx,gz]=O.gradAt(x,z);const l=hyp(gx,gz)||1;return [-gx/l,-gz/l];};
   /* the rock face at height y on the line through (x,z) along the outward normal n; null if the ground there is lower than y */
   const wallAt=(x,z,y,n)=>{const px=x-n[0]*2.2,pz=z-n[1]*2.2;if(hA(px,pz)<y)return null;
@@ -7683,11 +7699,11 @@ const OCL=CLS?(()=>{const O=CLS,hA=O.hAt;
   const ORDER={up:[1,2,0,3],down:[2,1,3,0]};
   /* sideways: lead hand, lead foot, then the trailing hand and foot follow (the body hangs at the middle of its holds, so all four must move) */
   function stepLimb(v,h){const L=(h!==0&&v===0)?(h>0?[0,2,1,3]:[1,3,0,2])[C.seq%4]:(v>0?ORDER.up:ORDER.down)[C.seq%4];C.seq++;
-    const t=tanL(C.n);C.ty+=v*0.17;C.sw+=h*0.13;
+    const t=tanL(C.n);C.ty+=v*0.115;C.sw+=h*0.13;
     let nbx=C.bx+t[0]*h*0.26,nbz=C.bz+t[1]*h*0.26;
-    const hand=L<2,stag=((C.seq>>1)%2?0.11:-0.11),y=C.ty+(hand?HAND_Y:FOOT_Y)+stag*(v>=0?1:-1);
+    const hand=L<2,stag=((C.seq>>1)%2?0.05:-0.05),y=C.ty+(hand?HAND_Y:FOOT_Y)+stag*(v>=0?1:-1);
     const to=holdAt(nbx-C.n[0]*OFF,nbz-C.n[1]*OFF,y,(L%2?-1:1)*(hand?0.28:0.17),C.n);
-    C.mv=L;C.u=0;C.from=Object.assign({},C.holds[L]);C.to=to;C.dur=(hand?0.36:0.3)*(st.energy<25?1.5:1)*(1+0.4*rainI());C.lastV=v;}
+    C.mv=L;C.u=0;C.from=Object.assign({},C.holds[L]);C.to=to;C.dur=(hand?0.27:0.23)*(st.energy<25?1.5:1)*(1+0.4*rainI());C.lastV=v;}
   function tick(dt){if(!C||player.climb!==C){C=player.climb;}if(!C)return;
     if(C.mode==='enter'){C.u+=dt/0.85;const k=smooth(0,1,Math.min(1,C.u));player.x=C.ex+(C.bx-C.ex)*k;player.z=C.ez+(C.bz-C.ez)*k;player.y=C.ey+(C.by-C.ey)*k;
       player.rot=lerpAng(C.er,C.rot,smooth(0,0.6,C.u));if(C.u>=1)C.mode='climb';return;}
@@ -7710,7 +7726,7 @@ const OCL=CLS?(()=>{const O=CLS,hA=O.hAt;
       if(V<0){const ox=C.bx+C.n[0]*0.35,oz=C.bz+C.n[1]*0.35,g=hA(ox,oz);
         if(C.ty-0.17<g+0.05&&O.walk(ox,oz)){C.mode='dismount';C.u=0;C.mx0=player.x;C.mz0=player.z;C.my0=player.y;C.mx1=ox;C.mz1=oz;C.my1=g;return;}}
       stepLimb(V,H);}
-    if(C.mv>=0){C.u+=dt/C.dur;const u=Math.min(1,C.u),e=u*u*(3-2*u),A=C.from,B=C.to,L=C.mv,lift=Math.sin(Math.PI*u)*(L<2?0.14:0.1);
+    if(C.mv>=0){C.u+=dt/C.dur;const u=Math.min(1,C.u),e=u*u*(3-2*u),A=C.from,B=C.to,L=C.mv,lift=Math.sin(Math.PI*u)*(L<2?0.10:0.07);
       const hh=C.holds[L];hh.x=A.x+(B.x-A.x)*e+C.n[0]*lift;hh.y=A.y+(B.y-A.y)*e+(L<2?0.05:0.08)*Math.sin(Math.PI*u);hh.z=A.z+(B.z-A.z)*e+C.n[1]*lift;hh.top=B.top;
       if(u>=1){C.mv=-1;st.energy=Math.max(0,st.energy-0.35);
         const slope=O.slopeAt(B.x,B.z),p=0.008+(st.energy<20?0.05:0)+0.09*rainI()+((keys.run||runHeld)?0.05:0)+(slope<0.9&&!B.top?0.02:0);
@@ -7786,14 +7802,19 @@ const OCL=CLS?(()=>{const O=CLS,hA=O.hAt;
     player.g.position.set(player.x,player.y,player.z);player.g.quaternion.setFromEuler(new THREE.Euler(0,player.rot,0,'YXZ'));
     if(C.mode==='mantle'||C.mode==='dismount')return;
     const n=C.n,t=tanL(n);
-    if(B){const up=C.mv>=0?(C.lastV||0):0;B.pelvis.rotation.set(-0.08,0,0);B.spine.rotation.set(0.12,0,0);B.chest.rotation.set(0.05,0,0);B.neck.rotation.set(up>0?-0.45:up<0?0.4:-0.1,0,0);
-      B.base.position.z+=0;player.g.updateMatrixWorld(true);
+    /* Dec 30: he leans with the rock: the line from his feet to his hands sets the tilt, and he turns and shifts toward the hand that reaches */
+    {const H_=C.holds,fx=(H_[2].x+H_[3].x-H_[0].x-H_[1].x)/2,fz=(H_[2].z+H_[3].z-H_[0].z-H_[1].z)/2,dy=Math.max(.5,(H_[0].y+H_[1].y-H_[2].y-H_[3].y)/2),ln=clamp(Math.atan2(fx*n[0]+fz*n[1],dy),-.25,.85);C.ln=C.ln===undefined?ln*.6:C.ln+(ln-C.ln)*Math.min(1,dt*5);
+      const o=Math.sin(C.ln)*.88;player.g.quaternion.setFromEuler(new THREE.Euler(C.ln*1.08,player.rot,0,'YXZ'));player.g.position.x+=n[0]*o;player.g.position.z+=n[1]*o;player.g.position.y+=.06*C.ln;}
+    if(B){const up=C.mv>=0?(C.lastV||0):0,arc=C.mv>=0?Math.sin(Math.PI*Math.min(1,C.u)):0,sd=C.mv<0?0:C.mv%2?-1:1,hd=C.mv>=0&&C.mv<2?1:0;C.rk=(C.rk||0)+((hd?sd:-sd*.35)*arc-(C.rk||0))*Math.min(1,dt*9);B.pelvis.rotation.set(-0.04,-.10*C.rk,-.05*C.rk);B.spine.rotation.set(0.05,-.10*C.rk,.06*C.rk);B.chest.rotation.set(0.02,-.20*C.rk,.08*C.rk);{const nx=up>0?-0.42:up<0?0.3:-0.15;C.nx=(C.nx||0)+(nx-(C.nx||0))*Math.min(1,dt*5);B.neck.rotation.set(C.nx,.28*C.rk,0);}
+      B.pelvis.position.x-=.035*C.rk;player.g.updateMatrixWorld(true);
       const Hd=C.holds,sideP=s=>[t[0]*s,0,t[1]*s];
       ik(B.armL,B.foreL,B.handL,[Hd[0].x,Hd[0].y,Hd[0].z],[n[0]*0.6+t[0]*0.7,-0.8,n[1]*0.6+t[1]*0.7]);
       ik(B.armR,B.foreR,B.handR,[Hd[1].x,Hd[1].y,Hd[1].z],[n[0]*0.6-t[0]*0.7,-0.8,n[1]*0.6-t[1]*0.7]);
-      ik(B.thighL,B.shinL,B.footL,[Hd[2].x,Hd[2].y,Hd[2].z],[-n[0]+t[0]*0.5,0.3,-n[1]+t[1]*0.5]);
-      ik(B.thighR,B.shinR,B.footR,[Hd[3].x,Hd[3].y,Hd[3].z],[-n[0]-t[0]*0.5,0.3,-n[1]-t[1]*0.5]);
-      for(const f of['footL','footR'])B[f].rotation.set(-0.2,0,0);}
+      ik(B.thighL,B.shinL,B.footL,[Hd[2].x,Hd[2].y,Hd[2].z],[-n[0]*.45+t[0]*0.95,0.35,-n[1]*.45+t[1]*0.95]);
+      ik(B.thighR,B.shinR,B.footR,[Hd[3].x,Hd[3].y,Hd[3].z],[-n[0]*.45-t[0]*0.95,0.35,-n[1]*.45-t[1]*0.95]);
+      /* toes on the rock, soles down, turned out a little */
+      for(const[f,s]of[['footL',1],['footR',-1]]){const o=B[f];_q.setFromEuler(new THREE.Euler(-.12-(C.ln||0)*.9,player.rot+.3*s,0,'YXZ'));const pq=o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();o.quaternion.copy(pq.multiply(_q));}
+      for(const[f,s]of[['handL',1],['handR',-1]])B[f].rotation.set(.35,0,0);}
     else{const a0=-2.6+0.5*Math.sin(T*6)*(C.mv>=0?1:0);player.arms[0].rotation.x=a0;player.arms[1].rotation.x=-2.6-0.5*Math.sin(T*6)*(C.mv>=0?1:0);
       player.legs[0].rotation.x=-0.6+0.4*Math.sin(T*6);player.legs[1].rotation.x=-0.6-0.4*Math.sin(T*6);}}
   addEventListener('keydown',e=>{if(e.code==='KeyG'&&C&&player.climb===C){e.stopImmediatePropagation();e.preventDefault();if(C.mode==='climb'||C.mode==='enter'){say('You let go!',1.5);fall(true);}}},true);
@@ -9968,7 +9989,7 @@ const PLACE=(()=>{
   function make_(k,x,z,y,rot,open,hv){const hk=k.startsWith('hi_');const A=HKITS[KIT(k)].A,M=HKITS[KIT(k)].M;if(!A||!A[k])return null;const mat=kitMatOf(KIT(k),M),d=DEF[k],it={k,x,z,y,rot,open:!!open,cols:[]};
     const[L,D]=len(A,k),c=Math.cos(rot),s=Math.sin(rot);
     if(d[2]==='gate'){/* hinged at its -x end */const piv=new THREE.Group(),o=kitLod(A,k,mat,30);o.position.x=L/2;piv.add(o);piv.position.set(x-c*L/2,y,z+s*L/2);piv.rotation.y=rot-(open?Math.PI/2:0);scene.add(piv);it.o=piv;}
-    else{const o=hk?HI.lod(A,k,mat):/^yard_(treehouse|cabin)$/.test(k)&&!HI.OLD?HOUSES.build(it,hv):kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;if(k.startsWith('lamp_')){it.hv=hv||0;LMP.pose(o,k,rot,it.hv);}{const q=hk&&HI.own(k,x,z);if(q)o.scale.set(...q);}if(k.startsWith('lamp_')){}else if(hk&&HI.stand(k,x,z,y)!==null){it.y=y=o.position.y=HI.stand(k,x,z,y);}else if(d[2]!=='bridge'){const tw=!HI.OLD&&(k==='yard_treehouse'||k==='yard_tower'),ys=seat(o,x,z,tw?2.2:L,tw?2.2:D,rot,y,tw?0.03:k==='camp_lights'?0.12:k==='camp_firering'?0.5:undefined);if(ys!==null)it.y=y=ys;if(k==='yard_cabin'&&it.nm){HOUSES.settle(it);y=it.y;}}o.updateMatrixWorld(true);}
+    else{const o=hk?HI.lod(A,k,mat):/^yard_(treehouse|cabin)$/.test(k)&&!HI.OLD?HOUSES.build(it,hv):kitLod(A,k,mat,d[2]==='furn'?30:45);o.position.set(x,y,z);o.rotation.y=rot;scene.add(o);it.o=o;if(k.startsWith('lamp_')){it.hv=hv||0;LMP.pose(o,k,rot,it.hv);}{const q=hk&&HI.own(k,x,z);if(q)o.scale.set(...q);}if(k.startsWith('lamp_')){}else if(hk&&HI.stand(k,x,z,y)!==null){it.y=y=o.position.y=HI.stand(k,x,z,y);}else if(d[2]!=='bridge'){const tw=!HI.OLD&&(k==='yard_treehouse'||k==='yard_tower'),ys=seat(o,x,z,tw?2.2:L,tw?2.2:D,rot,y,tw?0.03:k==='camp_lights'?0.12:k==='camp_firering'?0.5:undefined);if(ys!==null){it.y=y=ys;if(k==='camp_firering')try{o.rotation.set(0,rot,0);o.position.y=it.y=y=WORLD_.gridH(x,z)-.02;drapeG(o);}catch(e){}}if(k==='yard_cabin'&&it.nm){HOUSES.settle(it);y=it.y;}}o.updateMatrixWorld(true);}
     if(hk&&HI.T[k.slice(3)][6]){for(const q of HI.T[k.slice(3)][6])it.cols.push({x:x+c*q[0]+s*q[1],z:z-s*q[0]+c*q[1],r:q[2]});}
     else if(d[2]==='furn'){if(d[3]&&!(k.startsWith('lamp_')&&hv))it.cols.push({x,z,r:d[3]});}
     else if(d[2]==='bridge'){}   /* walk on it (heightAt) */
@@ -10926,7 +10947,7 @@ function visuals(dt){
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
   const hl=car&&st.truckOn?Math.max(night,0.55*Math.min(1,(W.I||0)*1.6+(U.fogDensity.value>0.06?0.4:0)),0.18):0;truckLight.intensity=2.0*hl*L.head;if(car&&car.g&&hl>0){car.g.updateMatrixWorld();const lz=car.lights&&car.lights[0]?car.lights[0].position.z+0.2:2.1,ly=car.lights&&car.lights[0]?car.lights[0].position.y:0.9;car.g.localToWorld(truckLight.position.set(0,ly,lz));car.g.localToWorld(truckLight.target.position.set(0,ly-2.1,lz+20));truckLight.target.updateMatrixWorld();}   /* Dec 17 h: the lamp rides the car you drive (it was parented to the scene at the map centre) */vehLights(dt,hl,night);headMat.color.copy(C(P.shale)).lerp(C(P.birch),Math.max(hl,st.truckOn?0.25:0));
-  player.flash.intensity=1.2*HEADL.k(night)*L.flash;
+  player.flash.intensity=(car&&car.occupied)?0:1.2*HEADL.k(night)*L.flash;
   // post uniforms
   {const dk=window.DRONE?DRONE.dk:0,ik=IND.k,o=1,wi=(W.kind==='rain'?W.I*0.22:W.kind==='gale'?W.I*.05:W.I*.72)*o,rI=W.I*o;U.time.value=T;U.fogDensity.value=L.fogDensity*(1-0.93*dk)*(1+(CLEAR?1.2:2.2)*wi*(1-0.5*dk))+(CLEAR?.018:.05)*wi+(W.kind==='rain'?(CLEAR?.005:.045)*rI:0);U.fogStart.value=camOff.length()-4+L.fogStart+dk*(30+0.85*(window.DRONE?DRONE.alt:0)-camOff.length())-6*wi-(W.kind==='rain'?1.5*rI:0);U.mist.value=Math.min(0.9,(L.mist+(CLEAR?.16:.35)*wi+(W.kind==='rain'?(CLEAR?.05:.3)*rI:0))*(1-0.85*dk));U.mistFalloff.value=L.mistFalloff*(1-0.4*wi);}U.mistNoise.value=L.mistNoise;
   if(STORY)STORY.fog();
@@ -11639,6 +11660,8 @@ const _cbx=new THREE.Box3(),_cs=new THREE.Sphere();
 function clearArea(cx,cz,Rr){let nT=0;
   for(const tr of trees)if(tr.state==='up'&&hyp(tr.x-cx,tr.z-cz)<Rr){tr.state='cleared';tr.mesh.visible=false;nT++;}
   if(typeof WTREES!=='undefined'&&WTREES){const Z=new THREE.Matrix4().makeScale(0,0,0);for(const im of WTREES.meshes){const L=im.userData.L;let ch=false;for(const it of L){if(it.gone)continue;if(hyp(it.x-cx,it.z-cz)<Rr){im.setMatrixAt(it.n,Z);it.gone=true;if(it.c)it.c[2]=0;ch=true;nT++;}}if(ch)im.instanceMatrix.needsUpdate=true;}}
+  /* Dec 30: boulders standing in the way go too (a fire used to end up inside one) */
+  {const Z=new THREE.Matrix4().makeScale(0,0,0),M_=new THREE.Matrix4();for(const im of scene.children){if(!im.isInstancedMesh||!/^BOULD/.test(im.name))continue;let ch=false;for(let i=0;i<im.count;i++){im.getMatrixAt(i,M_);const e=M_.elements;if(!e[15]||(!e[0]&&!e[5]))continue;if(hyp(e[12]-cx,e[14]-cz)<Rr+Math.min(.6,hyp(e[0],e[1],e[2])*.4)){im.setMatrixAt(i,Z);ch=true;}}if(ch)im.instanceMatrix.needsUpdate=true;}}
   if(WORLDM&&WORLDM.clearC)WORLDM.clearC(cx,cz,Rr);
   for(const c of colliders){if(c===fireCol||c===tentCol||(LH&&c===LH.col))continue;if(car&&hyp(c.x-car.x,c.z-car.z)<3)continue;if(CRATES.some(k=>k.x!==undefined&&hyp(c.x-k.x,c.z-k.z)<1.6))continue;if(hyp(c.x-cx,c.z-cz)<Rr)c.r=0;}
   /* rocks, logs and undergrowth are baked into big merged meshes: fold away every triangle above the ground inside the circle */
@@ -11661,7 +11684,7 @@ const ghost=new THREE.Group();ghost.visible=false;scene.add(ghost);
    fire and the logs tight round it, so it fits between trees and clears few or none; Roomy spreads out. Remembered between camps. */
 const CAMPSIZES=[['Snug',0],['Cozy',0.3],['Normal',0.7],['Roomy',1.05]];CAMP.size=(()=>{try{const v=+localStorage.getItem('plCampSize2');return v>=0&&v<4?v:1;}catch(e){return 1;}})();   /* Dec 17 h: Snug + a much tighter Cozy */
 function campSizeStep(d){CAMP.size=d?Math.max(0,Math.min(CAMPSIZES.length-1,CAMP.size+d)):(CAMP.size+1)%CAMPSIZES.length;try{localStorage.setItem('plCampSize2',CAMP.size);}catch(e){}const b=$('campSize');if(b)b.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';toast('Camp size: '+CAMPSIZES[CAMP.size][0],1.4);}
-function campLayout(fx,fz){const k=CAMPSIZES[CAMP.size||0][1],off0=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol0=hyp(off0[0],off0[1])||1,tl=Math.max(1.7,Math.min(ol0,4.4)*k+1.7),
+function campLayout(fx,fz){{const hit=(x,z)=>blocked(x,z,.75,'rim')?.7:0;let b=[fireRough(fx,fz)+hit(fx,fz),fx,fz];if(b[0]>.12)for(const d of[.45,.9,1.35])for(let q=0;q<8;q++){const X=fx+Math.cos(q*.785)*d,Z=fz+Math.sin(q*.785)*d,e=fireRough(X,Z)+.10*d+hit(X,Z);if(e<b[0]&&!inWater(X,Z))b=[e,X,Z];}fx=b[1];fz=b[2];}const k=CAMPSIZES[CAMP.size||0][1],off0=[CAMP.home.tx-CAMP.home.fx,CAMP.home.tz-CAMP.home.fz],ol0=hyp(off0[0],off0[1])||1,tl=Math.max(1.7,Math.min(ol0,4.4)*k+1.7),
     off=[off0[0]/ol0*tl,off0[1]/ol0*tl],ol=tl,u=[-off[0]/ol,-off[1]/ol],S=[],sr=1.1+0.7*k;
   for(const a of[0.75,-0.75]){const c=Math.cos(a),sn=Math.sin(a),rx=u[0]*c-u[1]*sn,rz=u[0]*sn+u[1]*c;S.push([fx+rx*sr,fz+rz*sr,Math.atan2(rx,rz)]);}
   return{F:[fx,fz],T:[fx+off[0],fz+off[1]],S,R:Math.max(ol*0.5+1.1,sr+0.7)};}
@@ -11680,8 +11703,8 @@ function campPlaceTick(){if(!CP.on)return;const fx=player.x+Math.sin(player.rot)
   $('campOk').disabled=!CP.ok;$('campOk').textContent=CP.ok?'Pitch camp here (E)':'Not on the water';}
 function confirmCampPlace(){if(!CP.on||!CP.ok)return;const L=CP.L;cancelCampPlace();const cx=(L.F[0]+L.T[0])/2,cz=(L.F[1]+L.T[1])/2,n=clearArea(cx,cz,L.R+(CAMP.size?0.4:0.1));
   CAMP.state='set';flame.visible=true;fireLight.visible=true;moveCamp(L.F[0],L.F[1],[L.T[0]-L.F[0],L.T[1]-L.F[1]]);st.fuel=Math.max(st.fuel,0.3);
-  CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));if(typeof setSpawn==='function')setSpawn(L.F[0],L.F[1]);toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
-{const _pk=packCamp;packCamp=function(){const was=CAMP.state==='set';_pk();if(was&&CAMP.seats)for(const s_ of CAMP.seats){if(s_.carried)continue;s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);const i=SEATS.indexOf(s_);if(i>=0)SEATS.splice(i,1);}CAMP.seats=[];};}
+  CAMP.seats=L.S.map(([x,z,y])=>makeSeat(x,z,y));{const u=[L.F[0]-L.T[0],L.F[1]-L.T[1]],a0=Math.atan2(u[1],u[0]),rs=hyp(L.S[0][0]-L.F[0],L.S[0][1]-L.F[1]);let n=Math.min(CAMP.xs||0,2);for(const d of[1.95,-1.95]){if(n--<=0)break;const a=a0+d,x=L.F[0]+Math.cos(a)*(rs+.15),z=L.F[1]+Math.sin(a)*(rs+.15);if(!blocked(x,z,.25,'rim')&&!inWater(x,z))CAMP.seats.push(makeSeat(x,z,Math.atan2(Math.cos(a),Math.sin(a))));}}if(typeof setSpawn==='function')setSpawn(L.F[0],L.F[1]);toast('Camp pitched: tent, campfire and two log seats.'+(n?' You cleared '+n+' tree'+(n>1?'s':'')+' to make room.':''),3.5);}
+{const _pk=packCamp;packCamp=function(){const was=CAMP.state==='set',fx=FIRE.x,fz=FIRE.z;_pk();if(was){const L=SEATS.filter(q=>!q.carried&&(CAMP.seats.includes(q)||hyp(q.x-fx,q.z-fz)<3.4));CAMP.xs=Math.max(0,L.length-2);CAMP.seats=L;}if(was&&CAMP.seats)for(const s_ of CAMP.seats){if(s_.carried)continue;s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);const i=SEATS.indexOf(s_);if(i>=0)SEATS.splice(i,1);}CAMP.seats=[];};}
 setupCamp=startCampPlace;
 $('campOk').addEventListener('click',confirmCampPlace);{const sb=$('campSize');if(sb){sb.textContent='Size: '+CAMPSIZES[CAMP.size][0]+' (R)';sb.addEventListener('click',campSizeStep);}}$('campNo').addEventListener('click',cancelCampPlace);
 addEventListener('keydown',e=>{if(!CP.on)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;
@@ -12037,7 +12060,7 @@ let EXAT=null;function extraSpot(d,r=0.6){if(EXAT)return EXAT;for(const dd of[d,
 function placeExtra(kind){const sp=extraSpot(kind==='tent'?2.6:1.8,kind==='tent'?0.9:0.6);if(!sp){toast('No room in front of you. Face open, dry ground and try again.',3);return false;}
   if(kind==='fire'){if(!EXAT){/* the flattest free spot in reach */let b=null;for(let d=1.2;d<3.3;d+=.5)for(let q=-1.2;q<1.3;q+=.3){const a=player.rot+q,X=player.x+Math.sin(a)*d,Z=player.z+Math.cos(a)*d;if(inWater(X,Z)||blocked(X,Z,.6,'rim')||hyp(X-FIRE.x,Z-FIRE.z)<2.2||(TENT&&hyp(X-TENT.x,Z-TENT.z)<2.4)||(car&&hyp(X-car.x,Z-car.z)<2.6))continue;const e=fireRough(X,Z)+.03*Math.abs(q)+.02*Math.abs(d-1.8);if(!b||e<b[0])b=[e,X,Z];}if(b){sp[0]=b[1];sp[1]=b[2];}}}
   const[x,z]=sp;if(typeof clearArea==='function')clearArea(x,z,kind==='tent'?1.6:1.1);
-  if(kind==='fire'){const g=new THREE.Group(),ring=campRing.clone(),fl=new THREE.Group(),fx=mkFire(fl);ring.visible=true;g.add(ring,fl);ring.position.set(0,0,0);   /* campRing is a hidden template: show the copy */fl.position.set(0,0.1,0);g.position.set(x,gh(x,z),z);fireSeat(g,x,z);scene.add(g);
+  if(kind==='fire'){const g=new THREE.Group(),ring=campRing.clone(),fl=new THREE.Group(),fx=mkFire(fl);fl.userData.nodrape=1;ring.visible=true;g.add(ring,fl);ring.position.set(0,0,0);   /* campRing is a hidden template: show the copy */fl.position.set(0,0.1,0);g.position.set(x,gh(x,z),z);fireSeat(g,x,z);scene.add(g);
     const f={g,fl,fx,x,z,fuel:0.6,col:{x,z,r:0.6}};EXTRA.fires.push(f);colliders.push(f.col);
     inter.push({get x(){return f.x},get z(){return f.z},lv:'rim',r:2.1,on:()=>!f.gone,
       label:()=>st.sticks>0&&f.fuel<1?`Add ${Math.min(st.sticks,Math.ceil((1-f.fuel)*FIRE_CAP))} sticks to this fire`:f.fuel<=0?'Cold campfire. Bring sticks.':'Your campfire',can:()=>st.sticks>0&&f.fuel<1,
@@ -12120,7 +12143,7 @@ function craftDo(e){const b=e.target.closest('button');if(!b)return;if(b.dataset
 DK.splice(2,0,['craft','hammer','Make & build']);$('dock').innerHTML=DK.map(d=>'<button data-k="'+d[0]+'" data-l="'+d[2]+'" aria-label="'+d[2]+'" style="background-image:url('+icon(d[1])+')"></button>').join('');
 DKC.craft=()=>{setTimeout(()=>{if(window.makeMenu)makeMenu('camp');},0);};$('dkBody').addEventListener('click',e=>{if(DKS.cur==='craft')craftDo(e);});
 ACTI.build='hammer';
-{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{XMAS.tick(dd);}catch(e){}try{DEEP&&DEEP.tick(dd);}catch(e){}try{ANCIENT.tick(dd);}catch(e){}try{UNDERG.tick(dd);}catch(e){}try{PLACES&&PLACES.tick(dd);}catch(e){if(!PLACES.terr){PLACES.terr=String(e.stack||e);console.warn('places',e);}}try{TRAILFX&&TRAILFX.tick(dd);}catch(e){}try{LOGT&&LOGT.tick();HAM.tick(dd);}catch(e){if(!HAM.err){HAM.err=String(e.stack||e);console.warn('ham',e);}}try{window.CRIT&&CRIT.tick(dd);window.LURE&&LURE.tick(dd);}catch(e){if(!LURE.err){LURE.err=String(e.stack||e);console.warn('crit',e);}}try{window.GALE&&GALE.tick(dd);}catch(e){if(!GALE.err){GALE.err=String(e.stack||e);console.warn('gale',e);}}try{LMP.tick(dd);}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}};}
+{let cT=0,lastN=performance.now();const _u=updMapCompass;updMapCompass=function(){_u();const nw=performance.now(),dd=Math.min(0.1,(nw-lastN)/1000);lastN=nw;GPOOL.tick(dd);extraTick(dd);try{STOVE.tick(dd);}catch(e){}try{GLOWS.tick();}catch(e){}try{XMAS.tick(dd);}catch(e){}try{DEEP&&DEEP.tick(dd);}catch(e){}try{ANCIENT.tick(dd);}catch(e){}try{SOLACE.tick(dd);}catch(e){}try{PREUP.tick(dd);}catch(e){}try{UNDERG.tick(dd);}catch(e){}try{PLACES&&PLACES.tick(dd);}catch(e){if(!PLACES.terr){PLACES.terr=String(e.stack||e);console.warn('places',e);}}try{TRAILFX&&TRAILFX.tick(dd);}catch(e){}try{LOGT&&LOGT.tick();HAM.tick(dd);}catch(e){if(!HAM.err){HAM.err=String(e.stack||e);console.warn('ham',e);}}try{window.CRIT&&CRIT.tick(dd);window.LURE&&LURE.tick(dd);}catch(e){if(!LURE.err){LURE.err=String(e.stack||e);console.warn('crit',e);}}try{window.GALE&&GALE.tick(dd);}catch(e){if(!GALE.err){GALE.err=String(e.stack||e);console.warn('gale',e);}}try{LMP.tick(dd);}catch(e){}try{BIRDS&&BIRDS.tick(dd);}catch(e){}try{CATS&&CATS.tick(dd);}catch(e){}};}
 
 /* ===== Saved game (Oregon Wilds): your camp, inventory, van, crates, fires, tents, seats, cabins, wolf, time and where you stood.
    Saves every 15 s while you play and whenever the app is closed or hidden; loads on the next visit. Guests in someone else's
@@ -12179,7 +12202,7 @@ function saveLoad(){if(!SAVE.on||HASHP.code)return;let j=null;try{j=JSON.parse(l
     if(cs[0]==='set'){if(hyp(cs[1]-FIRE.x,cs[2]-FIRE.z)>0.1){const ot=typeof cs[3]==='number'?[cs[3],cs[4]]:null;if(typeof clearArea==='function')clearArea(cs[1],cs[2],ot?Math.max(2.6,hyp(ot[0],ot[1])*0.5+1.6):3.4);moveCamp(cs[1],cs[2],ot);}}
     else if(cs[0]==='carried'||cs[0]==='van'){packCamp();CAMP.state=cs[0];}
     if(Array.isArray(j.seats)){for(const s_ of SEATS.slice()){s_.carried=true;s_.gone=true;s_.me.visible=false;scene.remove(s_.me);}SEATS.length=0;CAMP.seats=[];
-      for(const [x,z,yw,c] of j.seats){const s_=makeSeat(x,z,yw);if(c)CAMP.seats.push(s_);}}
+      for(const [x,z,yw,c] of j.seats){if(cs[0]!=='set'&&!c&&hyp(x-CAMP.home.fx,z-CAMP.home.fz)<3.4)continue;const s_=makeSeat(x,z,yw);if(c)CAMP.seats.push(s_);}}
     if(j.car&&car){car.x=j.car[0];car.z=j.car[1];car.rot=j.car[2];car.y=heightAt(car.x,car.z,'rim');carSync();if(j.car[3]&&car.inv)for(const k in car.inv)if(typeof j.car[3][k]==='number')car.inv[k]=j.car[3][k];}
     if(Array.isArray(j.ringF))window.__ringF=j.ringF.slice();
     STOVE.saved=Array.isArray(j.stoveF)?j.stoveF:[];   /* Dec 22 c: stoves went out on every reload: their fuel was never saved */
@@ -13218,7 +13241,7 @@ const NATURE=(()=>{if(!ALP||!WORLD_||/[?&]nonature/.test(location.search))return
   function inst(k,L,cast){{const q=HI.REP[k];if(q&&HI.has(q[0])){HI.field(q[0],q[1],L.map(e=>{const s=q[2]*(e.isMatrix4?1:e[4]);if(e.isMatrix4)return e.clone();const c=Math.sin(e[3])*q[3]*e[4],d=Math.cos(e[3])*q[3]*e[4];e_.set(e[5],e[3],e[6],'YXZ');return new THREE.Matrix4().compose(p_.set(e[0]+c,e[1]+q[4]*e[4],e[2]+d),new THREE.Quaternion().setFromEuler(e_),s_.set(s,s,s));}),{flat:/^lily/.test(k),near:/^lily/.test(k)?14:26,cap:/^lily/.test(k)?8:10});return null;}}if(!A[k])return null;const m=new THREE.InstancedMesh(A[k],mat,L.length);L.forEach((e,i)=>{if(e.isMatrix4)m.setMatrixAt(i,e);else{e_.set(e[5],e[3],e[6],'YXZ');m.setMatrixAt(i,m4.compose(p_.set(e[0],e[1],e[2]),q.setFromEuler(e_),s_.set(e[4],e[4],e[4])));}});m.castShadow=cast!==false&&!/^(glyph|lily)/.test(k);m.receiveShadow=true;m.frustumCulled=false;m.name='NAT_'+k;scene.add(m);return m;}
   /* ---- fire ---- */
   function fire(){const g=k=>{const c=A[k].clone();c.scale(1/.34,1,.8/.34);return c;};window.FLAMEG=[0,1,2,3].map(k=>g('flame_'+k));for(const f of(window.FLAMEQ||[]).splice(0))f(window.FLAMEG);if(/[?&]oldfire/.test(location.search))return;
-    const mk=()=>{const m=new THREE.Mesh(A.fire_logs,mat);m.castShadow=m.receiveShadow=true;return m;};if(typeof campRing!=='undefined'&&campRing)campRing.add(mk());const h=mk();h.position.set(CAMP.home.fx,gh(CAMP.home.fx,CAMP.home.fz),CAMP.home.fz);scene.add(h);}
+    const mk=()=>{const m=new THREE.Mesh(A.fire_logs,mat);m.castShadow=m.receiveShadow=true;return m;};if(typeof campRing!=='undefined'&&campRing){campRing.add(mk());if(CAMP.state==='set')fireSeat(campRing,FIRE.x,FIRE.z);}}
   /* ---- small life ---- */
   const BC=[0xf2a03a,0x6fa8dc,0xf6e27a,0xe8745a,0xc9a0e0,0xffffff],BF=[],MO=[],RB=[],FR=[],FI=[];
   function life(){const flap=(col)=>{const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.userData.noSnow=true;m.onBeforeCompile=sh=>{sh.uniforms.uT=U.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph=instanceMatrix[3].x*3.1+instanceMatrix[3].z*2.3;transformed.y+=abs(position.x)*sin(uT*21.+ph*.2)*.85;transformed.x*=.72+.28*cos(uT*21.+ph*.2);\n#endif');};m.customProgramCacheKey=()=>'natflap';return m;};
@@ -13679,7 +13702,7 @@ const WEAR=(()=>{const SETS=[{n:'Flannel and cap',c:1,w:1,t:'Light and easy.',g:
     const m=new THREE.MeshPhongMaterial({map:HERO.map,skinning:true,shininess:0,specular:0});m.color.setRGB(1.14,1.14,1.14);m.userData.labT=1;m.morphTargets=m.morphNormals=!!g.morphAttributes.position;   /* a little more light than the world gets, so his painted colours read like in the owner's file */
     const sm=new THREE.SkinnedMesh(g,m);sm.castShadow=sm.receiveShadow=true;sm.frustumCulled=false;R.root.add(sm);sm.bind(new THREE.Skeleton(R.list.map(e=>e.g),inv),new THREE.Matrix4());return sm;}
   /* how far each hand is closed: tools and guns fully, empty hands only a little */
-  function hands(){const sm=CHAR.sm,I=sm&&sm.morphTargetInfluences;if(!I||I.length<2)return;const R=HIKER3D.rig,p=R.props,on=k=>p[k]&&p[k].visible,G=window.GUN,k=G&&G.drawn?G.S.k:0,two=k&&(G.SPEC[G.cur]||{}).two,cl=/climb|scramble/.test(R.cur)?.55:0;
+  function hands(){const sm=CHAR.sm,I=sm&&sm.morphTargetInfluences;if(!I||I.length<2)return;const R=HIKER3D.rig,p=R.props,on=k=>p[k]&&p[k].visible,G=window.GUN,k=G&&G.drawn?G.S.k:0,two=k&&(G.SPEC[G.cur]||{}).two,cl=/climb|scramble/.test(R.cur)?.55:R.cur==='run'?.85:R.cur==='walk'?.62:/warm|wave|point/.test(R.cur)?0:.48;
     const r=Math.max(on('axe')||on('rod')||on('paddle')||player.canoe?1:0,k,cl,.10),l=Math.max(on('paddle')||player.canoe?1:0,two?k:G?G.S.aimK*.8:0,cl,.10);I[0]+=(l-I[0])*.25;I[1]+=(r-I[1])*.25;}
   S.hands=hands;
   function body(){const w=who();if(w!==4&&HIKER3D.fitted){if(CHAR.sm){HIKER3D.rig.root.remove(CHAR.sm);CHAR.sm=null;}bones(HIKER3D,null);}
@@ -14812,6 +14835,37 @@ const PLACES=(()=>{if(!ALP||!WORLD_||!WALKG||/[?&]noplaces/.test(location.search
   return S;})();
 /* Dec 28 a: ANCIENT. Every old thing and every way into the earth gives light to what is round it: a soft pool on the ground (it follows the ground, no flat disc), specks that rise, a halo,
    and in the entrances the light of the cave itself, coming out to you. All pools are one mesh, all specks one cloud, so forty places cost two draws. ?noglow */
+/* Dec 30: SOLACE. Everything that glows from the old days gives back energy and warmth (never food): cave mouths, carved and glowing stones, shrines, arches, halls, the giant's body, his Heart.
+   Standing there helps a little, standing still more, sitting most; laying a hand on it gives a bigger, single gift. Small lights rise round you while it works */
+const SOLACE=(()=>{const S={k:0,near:null,L:[],on:false,gift:-99,rate:0},RE=/Touch the|Listen|Study the carv|shrine|altar|old stone|Heart|hand print|giant|Watchers|carved/i;let n0=-1,scan=0,pts=null,tm=0;
+  function gather(){const L=[],add=(x,z,r)=>{if(!isFinite(x)||Math.abs(x)>5e3)return;if(!L.some(q=>hyp(q[0]-x,q[1]-z)<1.2&&q[2]>=r-.4))L.push([x,z,r]);};
+    for(const q of(typeof ANCIENT!=='undefined'&&ANCIENT&&ANCIENT.L)||[])add(q[0],q[1],4.2);if(typeof DPD!=='undefined'&&DPD&&DPD.ok)for(const q of[DPD.mouth,DPD.root,DPD.hatch])if(q)add(q[0],q[1],6);
+    for(const c of(NATURE&&NATURE.B&&NATURE.B.cave)||[])add(c[0]+Math.sin(c[3])*2.4,c[2]+Math.cos(c[3])*2.4,6);if(typeof HANDI!=='undefined'&&HANDI)add(HANDI.ix,HANDI.iz,10);
+    for(const i of inter){let l='';try{l=typeof i.label==='function'?i.label():i.label;}catch(e){}if(l&&RE.test(l)&&!/^Read|^Rest in the glow/.test(l))try{add(i.x,i.z,Math.max(3.2,(i.r||1.5)+1.4));}catch(e){}}
+    S.L=L;}
+  function find(){let b=null,bd=1e9;for(const q of S.L){const d=hyp(player.x-q[0],player.z-q[1])/q[2];if(d<1&&d<bd){bd=d;b=q;}}return b;}
+  function motes(){const N=26,g=new THREE.BufferGeometry(),a=[],s=[];for(let i=0;i<N;i++){const q=i/N*6.283*3,r=.35+.75*((i*37%N)/N);a.push(Math.sin(q)*r,0,Math.cos(q)*r);s.push(i/N,(i*53%N)/N);}
+    g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(s,2));
+    const m=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uK:{value:0}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor,fog:false,
+      vertexShader:'attribute vec2 aS;uniform float uT,uK;varying vec3 vC;void main(){float t=fract(uT*.34+aS.x+aS.y*.31);vec3 p=position*(1.-.45*t);float a=uT*(.5+aS.y)+aS.x*6.283;p.x+=sin(a)*.12;p.z+=cos(a)*.12;p.y=.08+t*(1.5+.5*aS.y);vec4 v=modelViewMatrix*vec4(p,1.);vC=mix(vec3(.16,.72,1.),vec3(1.,.66,.22),smoothstep(.15,.8,t))*smoothstep(0.,.14,t)*smoothstep(1.,.6,t)*uK;gl_PointSize=clamp('+(LOWQ?'80.':'105.')+'/max(-v.z,.6),2.,16.);gl_Position=projectionMatrix*v;}',
+      fragmentShader:'varying vec3 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q),e=smoothstep(1.,.0,r);e=e*e*.7+smoothstep(.4,.1,r)*.6;if(e<.02)discard;gl_FragColor=vec4(vC*e,e*.4*max(vC.b,vC.r));}'});
+    m.userData.noSnow=true;m.userData.labT=1;pts=new THREE.Points(g,m);pts.frustumCulled=false;pts.renderOrder=7;pts.name='SOLACE';pts.visible=false;scene.add(pts);}
+  S.touch=(x,z)=>{if(!S.L.some(q=>hyp(x-q[0],z-q[1])<q[2]))return;if(T-S.gift<25)return;S.gift=T;if(st.energy>97&&st.warmth>97)return;st.energy=Math.min(100,st.energy+22);st.warmth=Math.min(100,st.warmth+22);S.k=1.6;setTimeout(()=>toast('Warmth runs up your arm. You feel stronger. (+energy, +warmth)',3),1400);};
+  S.tick=dt=>{if((scan-=dt)<0){scan=S.L.length&&T>90?25:6;gather();}tm+=dt;const car_=car&&car.occupied;S.near=car_?null:find();const inC=INT.on&&!/^(lh|boat|hold)/.test(String(INT.on)),need=st.energy<99||st.warmth<99;
+    let r=0;if(!car_&&(S.near||inC)&&!player.climb&&st.started!==0){const still=!player.moving,rest=player.pose==='sit'||player.pose==='lie';r=(S.near?1:.30)*(rest?5:still?2.4:.7);st.energy=Math.min(100,st.energy+dt*r);st.warmth=Math.min(100,st.warmth+dt*r*1.15);}
+    S.rate=r;const want=r>.6&&need?Math.min(1,r/3):0;S.k+=(want-S.k)*Math.min(1,dt*(want>S.k?1.6:.9));
+    if(want>.5&&S.k>.4&&!st.solT){st.solT=1;toast('The old glow warms you. Rest by glowing stones, cave mouths and the giant to win back energy and warmth.',5);}
+    if(S.k>.02&&!pts)motes();if(pts){pts.visible=S.k>.02;pts.position.set(player.x,player.y,player.z);pts.material.uniforms.uT.value=tm%600;pts.material.uniforms.uK.value=Math.min(1.25,S.k);}};
+  inter.push({get x(){return S.near?player.x:1e9;},get z(){return S.near?player.z:1e9;},r:6,bias:3,low:true,on:()=>!!S.near&&!player.pose&&!player.climb&&!(car&&car.occupied)&&(st.energy<92||st.warmth<92),label:()=>'Rest in the glow (energy and warmth)',can:()=>true,act(){player.seat=null;player.pose='sit';player.sitOnLog=false;player.chopTree=null;try{cancelFish();}catch(e){}}});
+  {const _s=spawnTouch;spawnTouch=function(x,z,r){_s(x,z,r);try{S.touch(x,z);}catch(e){}};}
+  return S;})();window.SOLACE=SOLACE;
+/* Dec 30: pictures of guns, cars, animals and clothes go to the graphics chip one by one while nothing happens, not in the moment you first see them */
+const PREUP=(()=>{const S={n:0,q:null},K=['gunkit','hikerkit','carkit','vankit','animalkit','anikit','critkit','popkit','campkit','breakkit'];let t=0;
+  S.tick=dt=>{if((t-=dt)>0||T<20)return;t=.7;if(!S.q){S.q=[];const seen=new Set(),add=m=>{if(m)for(const m_ of Array.isArray(m)?m:[m])for(const k of['map','normalMap','specularMap','emissiveMap','aoMap'])if(m_[k]&&m_[k].image&&!seen.has(m_[k])){seen.add(m_[k]);S.q.push(m_[k]);}};
+      add(GK.mat);for(const k of K)add(KITMAT[k]);if(car&&car.g)car.g.traverse(o=>add(o.material));player.g.traverse(o=>add(o.material));if(typeof CH3D!=='undefined')for(const e of CH3D)if(e.C&&e.C.g)e.C.g.traverse(o=>add(o.material));}
+    while(S.q.length){const x=S.q.shift(),p=renderer.properties.get(x);if(p&&p.__webglTexture&&p.__version===x.version)continue;try{renderer.initTexture(x);S.n++;}catch(e){}return;}
+    if(!S.again){S.again=1;S.q=null;t=30;}else t=1e9;};
+  return S;})();window.PREUP=PREUP;
 const ANCIENT=(()=>{const S={ready:false,n:0,L:[]};if(!ALP||!NATURE||!GLK.ruinkit)return S;const H=(x,z)=>heightAt(x,z,'rim'),BL=[.10,.62,1],TE=[.12,.86,.78],AM=[1,.58,.20],VI=[.55,.42,1];
   const U={uT:GLOWT,uN:NATG,uP:{value:new THREE.Vector3()}},ADD={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor,side:THREE.DoubleSide,fog:false};
   const P=[],C=[],F=[],I=[];
