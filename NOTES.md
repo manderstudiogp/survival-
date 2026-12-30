@@ -1235,3 +1235,13 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 ## Dec 30 d: balcony and bridge for cabins on posts
 - `CSTAIR.plan`: the landing is a balcony along the whole door wall (as far as the ground leaves room). Ways off it (`p.E`): a plank bridge (`br`, up to 9 m, slope up to ~14 degrees) to a bank or cliff edge at about the height of the
   floor, straight out or from an end of the balcony, and stairs down; both when they lead to different ground.
+
+## Dec 30 e: Dwellers as enemies
+- **Trail packs** (`DWELL.G`, ~45 places along `TRAILS`, 44 m or more from the first fire, 40 m apart; about two thirds hungry = `host`, the rest only watch): 1-4 small ones (scale 1.2-2.5) from a pool of ten bodies (`DWELL.pool`, `kind 'sm'`), hanging
+  1.7-3.1 m over the path, sitting on bark, or creeping below. A pack is set out 58 m away while out of sight, its trees are read one at a time (`wake`), and comes back 7-10 minutes after losses. Within 8-13 m they drop (`drop`), run (4.3 m/s), rear and spring (`strike`), dart back (`dart`).
+- **Damage**: small 9-17 energy, great ones 24-32, guards 30-40 (`bite`, red edge `ouch`, faint text `ko('dweller')`). Small 2.5-4 hit points, great 24, guard 34; body shots, head x1.8; without a gun the action button strikes (axe 1.5, else .7).
+- **Never attack**: near a fire (8 m), 16 m round camp, in a car or canoe, under a roof, in caves (`bold()`); then they wait at the edge (`stalk`). Fear: torch in hand, shots; 1 = they run.
+- **Great ones** (the 14 homes): no longer slip into the crown; they hang under it or cling to the bark (`perch`). They fight only when shot, struck or crowded (`provoke`).
+- **Guards** (`kind 'guard'`, scale 4.5-5.1) stand in the three cave mouths with a collider (`d.col`). Torch about 6 s at 5 m, or four shots near by, sends them off for 3-5 minutes; or kill them.
+- `walk` started each step from the softly following body, so everything ran at a third of its speed: hunting and fleeing now start from `d.x`.
+- Tests: work/dw.js (ambush, bites, kills, guard), dw2.js (speed, pictures), dw3.js (shots scare a guard).
