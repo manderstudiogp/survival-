@@ -1176,3 +1176,13 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 ## Dec 29 e: fainting in a cave
 - `ko()` moved the hiker to camp but left `INT.on` set: cave camera, black dome, no weather, cave sounds at camp. Now `STORY.drop()` (leave any inside without the door) runs first; STORY.tick also drops it whenever the hiker stands on the open map (x<600) with INT.on set. Test: work/ko.js (LAB skips ko, the test strips that line).
 - Tilt-shift edges: sharp things no longer bleed into the blur behind them (preMat, bokMat, softMat weigh dots by their own blur in the ts branch; alpha = blur of things IN FRONT only), the border is averaged over 4 depth dots. Photo mode unchanged. Test: work/ed.js.
+
+## Dec 29 f: POP: hunting everything, feathers, blood, "AH!"
+- models/popkit.glb (tools/blender/popkit.py): feathers, fluff, blood drops, 4 splats (round and runny: stars read as maple leaves), loot_bird (drumstick on feathers).
+- `POP` (before HUNT): bird(kind,x,y,z,dir,size,get) = feathers + cry + loot; blood(), splat(), voice() (buzz through the formants of "ah", VO = pitch per animal), loot() (over water it drifts to you), give(). Feathers are plain meshes with a tinted material (per-instance colour goes black on the owner's phone).
+- HUNT.small now also covers: flocks, lighthouse gulls, butterflies, frogs, pond fish, leaping salmon, orcas (belly up, `o.dd`). Birds, eagle and owl pop; the rest ragdolls and bleeds. Wounded animals leave drips for 16 s (`a.bl`), a kill gets a growing pool. Pets (companion wolf, tame cats) still can't be hit.
+- st.feather, Inventory "Stuff your coat" (+6 warmth each). Settings > "Blood when hunting" (plw-blood), `?noblood`.
+- Tests: work/gg.js, work/hh.js.
+
+## PINNED (owner, Dec 29): mood by place
+- "The overall game should be very cozy, but once you wander deep into the woods it should feel a little more dark and dangerous." To do LATER, details to be agreed first.
