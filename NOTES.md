@@ -1186,3 +1186,11 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 
 ## PINNED (owner, Dec 29): mood by place
 - "The overall game should be very cozy, but once you wander deep into the woods it should feel a little more dark and dangerous." To do LATER, details to be agreed first.
+
+## Dec 29 g: the banding lines, and the water near camp as a sanctuary
+- BANDING (owner's phone only): `uniform sampler2D tDepth` is lowp by default in GLSL ES; phones then return the depth picture at half precision (2^-11), and the contact shade (`aoK`, Dec 29 b) drew a dark line at every rounding step: contour lines of equal distance over water and rock. ALWAYS write `uniform highp sampler2D tDepth`. `DEPTHOK` reads one known depth back at start; if it rounds, aoK stays 0. To reproduce headless: replace texture2D(tDepth,x).x by floor(x*2048.+.5)/2048. in postMat.
+- The three rim streams (WORLD_.RIVS 4,5,6) are now RVX rivers with `end:'rim'` (East, West, South Fall): own step rules (gentle run, then falls of ~1.75 m), no random draws, so the older rivers and the seeded world are unchanged (tree hash checked with work/nt.js: 7795 trees, -1875738695). `R.sup` = old strip and old level switched off. ?oldrim = before.
+- `RVX.still(W)`: ponds of RIVS 0-6, gorge pools and gorge streams as one grid surface (.42 m) in the river material, shore = where the ground comes through; needs `W_.old(0)` (old() now returns the state before) since it measures the ground. The stream's last metres lie 7 cm under the pond (at the same height they wrote depth and punched a hole).
+- `SANC` (after VERGE), models/pondkit.glb (tools/blender/pondkit.py): lotus, pads, irises, cattails, ferns, moss placed from RVX.sg (depth, shore, foam); koi (flat, drawn on the surface; flee when you run, come when you stand still 5 s), dragonflies on warm dry days. All 16 small ponds. ?nosanc
+- `CHARTU(A)`: corner colours -> colour chart picture (popkit and pondkit use it; corner colours went black on the owner's phone).
+- Tests: work/s2.js (six views), work/dg.js (levels along the landing).
