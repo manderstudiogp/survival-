@@ -1245,3 +1245,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - **Guards** (`kind 'guard'`, scale 4.5-5.1) stand in the three cave mouths with a collider (`d.col`). Torch about 6 s at 5 m, or four shots near by, sends them off for 3-5 minutes; or kill them.
 - `walk` started each step from the softly following body, so everything ran at a third of its speed: hunting and fleeing now start from `d.x`.
 - Tests: work/dw.js (ambush, bites, kills, guard), dw2.js (speed, pictures), dw3.js (shots scare a guard).
+
+## Dec 30 f – the hiker's walk and run
+- Walk: longer calm steps (1.34 cycles/s instead of 1.60), half the up-and-down and half the shoulder twist.
+- Run: a real run – knees drive forward, heels kick up behind, light forward lean, elbows bent and working back. 1.76 cycles/s instead of 2.42 tiny steps.
+- With rifle or pistol in hand (`GUN.S.k`) pelvis, spine and chest stay quiet (1–2° instead of ~20°); only the legs work.
+- Where: hiker clips `walk`/`run`, `HR.gait` (duty, reach, push, foot landing `ld`), weapon layer in `HR.apply`.
+- Test: strips and `MEAS` in hx.js; hw.js for slope, turn, stop.

@@ -3871,19 +3871,19 @@ function buildHiker(fit){const R=new Rig(!!fit);const B=P.truck,S=P.shale,E=P.ea
       const s=sin(t*0.45);A_(o,'pelvis.px',0.014*s);A_(o,'pelvis.z',0.010*s);A_(o,'spine.z',-0.010*s);A_(o,'thighL.z',-0.010*s);A_(o,'thighR.z',-0.010*s);
       const lk=kf(frac(t/9),[0,0,0.2,0,0.3,0.6,0.5,0.6,0.6,-0.5,0.8,-0.5,0.9,0,1,0]);A_(o,'neck.y',0.55*lk);A_(o,'head.x',-0.05*abs(lk));
       const st=blip(t,11,1.6,6);A_(o,'armL.x',-0.22*st);A_(o,'armR.x',-0.22*st);A_(o,'armL.z',0.16*st);A_(o,'armR.z',-0.16*st);A_(o,'foreL.x',-0.35*st);A_(o,'foreR.x',-0.35*st);A_(o,'spine.x',-0.05*st);/* a small shrug (he used to fling both arms out sideways) */}},
-    /* Dec 30: walk and run redone. Arms hang a little away from the body, elbows bent, fists loose with the thumb side forward, shoulders turn against the hips, the hips stay quiet, short steps with soft knees */
-    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.06*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.55),Aw=amp(1.06*k,Lg);
+    /* Dec 30 f: longer, slower steps; shoulders and hips turn little; at the run he leans from the ankles, sinks over the standing leg and flies between steps, elbows driven back, heels swinging up behind him */
+    walk:{label:'Walk',loco:{speed:1.45*k,stride:1.27*k,radius:3.4},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.6),Aw=amp(1.2*k,Lg);
       A_(o,'thighL.x',Aw*s-0.05);A_(o,'thighR.x',-Aw*s-0.05);A_(o,'shinL.x',0.12+0.85*max(0,-q));A_(o,'shinR.x',0.12+0.85*max(0,q));legsLevel(o);
-      A_(o,'pelvis.py',-0.012+0.012*cos(2*c));A_(o,'pelvis.y',0.05*s);A_(o,'spine.y',-0.05*s);A_(o,'chest.y',-0.15*s);A_(o,'neck.y',0.15*s);
-      ad(o,{'spine.x':0.055,'chest.x':0.035,'neck.x':-0.06,'armL.z':0.11,'armR.z':-0.11});A_(o,'chest.z',-0.022*q);A_(o,'neck.z',0.02*q);
-      A_(o,'armL.x',0.06-0.36*s);A_(o,'armR.x',0.06+0.36*s);A_(o,'foreL.x',-0.36-0.17*lg);A_(o,'foreR.x',-0.36+0.17*lg);
+      A_(o,'pelvis.py',-0.008+0.006*cos(2*c));A_(o,'pelvis.y',0.045*s);A_(o,'spine.y',-0.045*s);A_(o,'chest.y',-0.075*s);A_(o,'neck.y',0.075*s);
+      ad(o,{'pelvis.x':0.03,'spine.x':0.05,'chest.x':0.03,'neck.x':-0.085,'armL.z':0.10,'armR.z':-0.10});
+      A_(o,'armL.x',0.05-0.40*s);A_(o,'armR.x',0.05+0.40*s);A_(o,'foreL.x',-0.27-0.17*lg);A_(o,'foreR.x',-0.27+0.17*lg);
       ad(o,{'foreL.y':PALM*.14,'foreR.y':-PALM*.14,'handL.y':PALM*.8,'handR.y':-PALM*.8,'handL.x':-0.08,'handR.x':-0.08});}},
-    run:{label:'Run',loco:{speed:3.8*k,stride:1.85*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.4),Ar=amp(1.85*k,Lg);
+    run:{label:'Run',loco:{speed:3.8*k,stride:2.55*k,radius:4.2},fn(o,t,ph){const c=TAU*ph,s=sin(c),q=cos(c),lg=sin(c-0.35),Ar=amp(2.2*k,Lg);
       A_(o,'thighL.x',Ar*s-0.22);A_(o,'thighR.x',-Ar*s-0.22);A_(o,'shinL.x',0.3+1.6*max(0,-q));A_(o,'shinR.x',0.3+1.6*max(0,q));legsLevel(o);
-      A_(o,'pelvis.py',-0.05+0.045*cos(2*c+.6));A_(o,'pelvis.y',0.08*s);A_(o,'spine.y',-0.06*s);A_(o,'chest.y',-0.20*s);A_(o,'neck.y',0.2*s);
-      ad(o,{'spine.x':0.13,'chest.x':0.07,'neck.x':-0.15,'armL.z':0.15,'armR.z':-0.15});A_(o,'chest.z',-0.02*q);A_(o,'chest.x',0.03*cos(2*c));
-      A_(o,'armL.x',0.16-0.62*s);A_(o,'armR.x',0.16+0.62*s);A_(o,'foreL.x',-1.32-0.20*lg);A_(o,'foreR.x',-1.32+0.20*lg);
-      ad(o,{'foreL.y':PALM*.12,'foreR.y':-PALM*.12,'handL.y':PALM*.28,'handR.y':-PALM*.28});}},
+      A_(o,'pelvis.py',-0.035+0.040*cos(2*c-2.15));A_(o,'pelvis.y',0.07*s);A_(o,'spine.y',-0.07*s);A_(o,'chest.y',-0.13*s);A_(o,'neck.y',0.13*s);
+      ad(o,{'pelvis.x':0.12,'spine.x':0.10,'chest.x':0.07,'neck.x':-0.24,'armL.z':0.13,'armR.z':-0.13});A_(o,'chest.x',-0.02*cos(2*c-2.15));
+      A_(o,'armL.x',0.34-0.66*s);A_(o,'armR.x',0.34+0.66*s);A_(o,'foreL.x',-1.62-0.22*lg);A_(o,'foreR.x',-1.62+0.22*lg);
+      ad(o,{'foreL.y':PALM*.12,'foreR.y':-PALM*.12,'handL.y':PALM*.45,'handR.y':-PALM*.45});}},
     chop:{label:'Fell (side swing)',fade:0.3,dur:1.6,props:['axe'],events:[[0.58,'chop']],fn(o,t){const u=frac(t/1.6);
       /* feller's stance: wide and side-on, knees soft. The hips lead, the shoulders follow and the arms come through level;
          weight rocks from the back foot onto the front foot at the strike, a short hold, then a smooth recover. */
@@ -6915,8 +6915,8 @@ const HR=(()=>{
   const slope=(G,x,z,h,out)=>{const c=Math.cos(h),s=Math.sin(h),d=0.12;out.x=Math.atan2(G(x+s*d,z+c*d)-G(x-s*d,z-c*d),2*d);out.y=Math.atan2(G(x+c*d,z-s*d)-G(x-c*d,z+s*d),2*d);return out;};
   const sl={x:0,y:0};
   function gait(S,x,z,h,dt,spd,G){
-    const gp=S.gp=cl((spd-S.vW*1.15)/(S.vR-S.vW*1.15),0,1),duty=lrp(0.62,0.38,gp);
-    const stride=lrp(S.sW,S.sR,gp),moving=spd>0.15,f=moving?Math.max(0.7,spd/stride):0;S.phase+=f*dt;
+    const gp=S.gp=cl((spd-S.vW*1.15)/(S.vR-S.vW*1.15),0,1),duty=lrp(0.61,0.34,gp);
+    const stride=lrp(S.sW*cl(.55+.45*spd/1.25,.6,1.12),S.sR,gp),moving=spd>0.15,f=moving?Math.max(0.7,spd/stride):0;S.phase+=f*dt;
     let nSw=0;for(const L of S.legs){homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);if(L.swing)nSw++;}
     const start=(L,dur)=>{L.swing=true;L.u=0;L.dur=Math.max(0.12,dur);L.from.copy(L.plant);L.p0=L.pitch;};
     if(moving){for(const L of S.legs){if(L.swing)continue;const q=S.phase+(L.n==='L'?0:0.5),c=Math.floor(q);
@@ -6926,28 +6926,28 @@ const HR=(()=>{
     const g0=G(x,z),lo=g0-0.5*S.len,hi=g0+0.55*S.len;
     for(const L of S.legs){
       if(L.swing){L.u=Math.min(1,L.u+dt/L.dur);const u=L.u,tRem=(1-u)*L.dur,stance=moving?duty/f:0,cx=x+S.vx*tRem,cz=z+S.vz*tRem;
-        homeW(L,cx,cz,h+S.turn*tRem,L.to);L.to.x+=S.vx*stance*0.5;L.to.z+=S.vz*stance*0.5;
+        homeW(L,cx,cz,h+S.turn*tRem,L.to);{const ld=lrp(.48,.33,gp);L.to.x+=S.vx*stance*ld;L.to.z+=S.vz*stance*ld;}
         let gy=G(L.to.x,L.to.z);
         if(gy<lo||gy>hi)for(let k=1;k<=5;k++){const t=1-k/6,px=cx+(L.to.x-cx)*t,pz=cz+(L.to.z-cz)*t,y=G(px,pz);if(y>=lo&&y<=hi){L.to.x=px;L.to.z=pz;gy=y;break;}}
         L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.4*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
         const e=u*u*u*(u*(u*6-15)+10);L.cur.lerpVectors(L.from,L.to,e);L.lift=Math.pow(Math.sin(Math.PI*u),0.9);
-        L.cur.y+=(lrp(0.07,0.17,gp)*S.len*(moving?1:0.6)+Math.max(0,L.to.y-L.from.y)*0.30)*L.lift;
+        L.cur.y+=(lrp(0.07,0.17,gp)*S.len*(moving?1:0.6)+Math.max(0,L.to.y-L.from.y)*0.30)*L.lift+(moving?gp*.27*S.len*Math.pow(Math.sin(Math.PI*Math.pow(u,.78)),1.5):0);
         /* swing: leaves toes-down from the push-off, then the toes come up to meet the ground heel first */
-        slope(G,L.to.x,L.to.z,h,sl);sl.x=cl(sl.x,-.42,.42);sl.y=cl(sl.y,-.3,.3);L.pitch=lrp(L.p0||0,-sl.x-lrp(0.17,0.08,gp)*(moving?1:0.3),ss(0.1,0.85,u));L.roll=lrp(L.roll,sl.y,ss(0.5,1,u));
+        slope(G,L.to.x,L.to.z,h,sl);sl.x=cl(sl.x,-.42,.42);sl.y=cl(sl.y,-.3,.3);L.pitch=lrp(L.p0||0,-sl.x-lrp(0.17,0.08,gp)*(moving?1:0.3),ss(0.1,0.85,u))+(moving?gp*.75*Math.sin(Math.PI*cl(u/.72,0,1)):0);L.roll=lrp(L.roll,sl.y,ss(0.5,1,u));
         if(u>=1){L.swing=false;L.plant.set(L.to.x,0,L.to.z);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.lift=0;L.toY=undefined;L.st=0;L.stDur=moving?duty/f:0.6;
           if(moving)S.dip=Math.min(1,S.dip+0.55+0.45*gp);}}
       else{L.st=Math.min(1,L.st+dt/Math.max(0.1,L.stDur));const s_=L.st;slope(G,L.plant.x,L.plant.z,h,sl);sl.x=cl(sl.x,-.42,.42);sl.y=cl(sl.y,-.3,.3);L.cur.copy(L.plant);
         /* stance: heel-strike (toes up) → absorb (rolls flat) → pass (flat on the slope) → push-off (heel peels up, pivots on the toes) */
-        const heel=moving?lrp(0.17,0.08,gp)*(1-ss(0,0.16,s_)):0,push=moving?lrp(0.46,0.72,gp)*Math.pow(ss(0.55,1,s_),1.3):0;
+        const heel=moving?lrp(0.17,0.08,gp)*(1-ss(0,0.16,s_)):0,push=moving?lrp(0.50,0.80,gp)*Math.pow(ss(0.52,1,s_),1.3):0;
         L.pitch=-sl.x-heel+push;   /* +pitch = toes down; uphill tips the toes up */L.roll=dmp(L.roll,sl.y,10,dt);
         if(push>0){const c_=Math.cos(h),sn=Math.sin(h),r=L.flen*0.75;L.cur.y+=Math.sin(push)*r;L.cur.x+=sn*r*(1-Math.cos(push));L.cur.z+=c_*r*(1-Math.cos(push));}}}}
   /* Dec 30: REACH. The feet stay in a box under the body: not across the other leg, not far ahead or behind, not far above or below the ground he stands on. A planted foot that falls out of it
      (a sharp turn, a rock beside a dip) slides after him and takes its step early. Before this the body sank and the legs went into the splits to hold on to it */
-  function reach(S,x,z,h,gp,spd,dt){const c=Math.cos(h),sn=Math.sin(h),n=S.len,F=lrp(.50,.72,gp)*n,B_=lrp(.52,.80,gp)*n,py=S.gy;
+  function reach(S,x,z,h,gp,spd,dt){const c=Math.cos(h),sn=Math.sin(h),n=S.len,F=lrp(.52,.70,gp)*n,B_=lrp(.62,1.02,gp)*n,py=S.gy;
     for(const L of S.legs){const dx=L.cur.x-x,dz=L.cur.z-z;let lx=(dx*c-dz*sn)*L.s,lz=dx*sn+dz*c;const hx=Math.abs(L.home.x),x0=hx*.55,x1=hx*1.9+.04*n;
       const nx=cl(lx,x0,x1),nz=cl(lz,-B_,F),off=Math.hypot(nx-lx,nz-lz);
       if(off>1e-4){lx=nx*L.s;const X=x+lx*c+nz*sn,Z=z-lx*sn+nz*c;if(!L.swing){L.plant.x+=X-L.cur.x;L.plant.z+=Z-L.cur.z;L.plant.y=G_(L.plant.x,L.plant.z);if(off>.05*n)L.late=1;}L.cur.x=X;L.cur.z=Z;}
-      const hi=py+.34*n,lo=py-.26*n;L.cur.y=cl(L.cur.y,lo,hi);}}
+      const hi=py+(L.swing?lrp(.34,.72,gp):.34)*n,lo=py-.26*n;L.cur.y=cl(L.cur.y,lo,hi);}}
   let G_=null;
   function apply(e,dt){const host=e.host;if(!host.visible||dt<=0)return;
     let S=e.hr;if(S===undefined)S=e.hr=init(e);if(!S)return;
@@ -6965,13 +6965,17 @@ const HR=(()=>{
     if(spd>.15&&S.w>.3)R.phase=S.phase+.75;   /* the arms keep time with the planted feet */
     const w=S.w;
     /* body: dip as the weight lands (absorb), then lower if a planted foot would be out of reach (no stretched, floating legs) */
-    S.dip=Math.max(0,S.dip-dt*3.2);const dipY=-0.03*Math.sin(Math.PI*Math.min(1,S.dip))*S.len;
+    S.dip=Math.max(0,S.dip-dt*3.2);const dipY=-lrp(.012,0,S.gp)*Math.sin(Math.PI*Math.min(1,S.dip))*S.len;
     host.updateMatrixWorld(true);let need=0;
     for(const L of S.legs){L.up.getWorldPosition(iA);const ty=L.cur.y+L.sole,dh=Math.hypot(iA.x-L.cur.x,iA.z-L.cur.z),r=S.len*0.97;
       const reach=ty+Math.sqrt(Math.max(0,r*r-dh*dh)),over=iA.y-reach;if(over>need)need=over*(L.swing?0.5:1);}
-    S.drop=dmp(S.drop,Math.min(need,0.17*S.len),need>S.drop?14:6,dt);
+    S.drop=dmp(S.drop,Math.min(need,0.17*S.len),need>S.drop?12:spd>.4?2.4:5,dt);   /* he keeps the height his step needs instead of bobbing up between steps */
     const land=(player.land||0)*0.09*S.len;
     R.root.position.y=-(S.drop+land)*w+dipY*w;
+    /* Dec 30 f: a drawn weapon holds the arms still, so the trunk must be still too: it twisted 17 to 21 degrees against the fixed arms and it looked as if he shook his hips. Hips and chest face where he goes,
+       weight a little forward and low; the legs do the walking */
+    {const g=window.GUN&&GUN.S,gk=g?cl(g.k||0,0,1):0;if(gk>.01){const q=1-gk*.86*w;for(const b of['pelvis','spine','chest','neck'])if(B[b]){B[b].rotation.y*=q;B[b].rotation.z*=q;}const p0=B.pelvis,yb=R.list.find(z=>z.n==='pelvis').p0;p0.position.x=yb[0]+(p0.position.x-yb[0])*q;p0.position.y=yb[1]+(p0.position.y-yb[1])*(1-.45*gk*w)-.008*gk*w*Math.min(1,spd);
+       const ak=g.aimK||0;B.chest.rotation.x+=.05*gk*w*(1-ak);S.sway*=1-Math.min(1,gk*w*dt*20);}}
     /* hips: sway over the standing foot, drop on the swinging side */
     {const sw=(S.legs[0].swing?-1:0)+(S.legs[1].swing?1:0),mv=Math.min(1,spd/1.2);S.sway=dmp(S.sway,sw*mv,7,dt);
       B.pelvis.position.x+=S.sway*0.012*(R.ps||1)*w;B.pelvis.rotation.z+=S.sway*0.012*w;B.spine.rotation.z-=S.sway*0.012*w;}
