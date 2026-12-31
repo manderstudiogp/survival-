@@ -38,6 +38,11 @@ jobs:
         run: |
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp icons/android/mipmap-$d/*.png android/app/src/main/res/mipmap-$d/; done
+      - name: Our own main activity (catches the mouse while aiming)
+        run: |
+          d=android/app/src/main/java/com/paperland/trails
+          test -f "$d/MainActivity.java"
+          cp tools/android/MainActivity.java "$d/MainActivity.java"
       - name: Draw behind the camera cutout (Fold front screen)
         run: |
           f=android/app/src/main/res/values/styles.xml

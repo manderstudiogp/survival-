@@ -5550,6 +5550,7 @@ function owlTick(dt,night){if(!owl||owl.dead)return;const o=owl,R=o.R;o.t-=dt;
    behind trunks holding the bark and peeks round, or watches over a bush; it creeps slowly between trees and only
    now and then makes a quick dash. Glowing eyes, dim lights on its legs and shoulders; the crickets hush when it is near. */
 const WCFG={always:true,minD:5.2,near:[9,16.5],sneak:0.55,dash:3.4,dashChance:0.25,needBoth:false,chance:1,cool:[2,4],back:[4,8],dark:0.72,eyes:1.2,glow:2,halo:0.1,marker:false,size:0.75,pal:0.35,flat:true,hq:true,count:4};
+const WSHY={on:false,min:21,max:31};
 const wNew=()=>({ready:false,C:null,R:null,x:0,z:0,y:0,rot:0,mode:'away',t:0,cool:4,spot:null,last:null,move:null,spots:null,
   eyes:[],halo:[],glow:null,blinkT:2.5,blink:0,hush:0,stepD:0,act:0,wnear:[],gl:0,glp:new THREE.Vector3()});
 /* There can be several Watchers (Oregon Wilds: a few follow each hiker). Each is one of these objects; the functions below
@@ -5598,7 +5599,7 @@ function wSpots(){const out=[],B=WB();
   for(const b of bushes)out.push({k:'bush',x:b.x,z:b.z,r:0.62});
   /* Oregon Wilds: the big forest is drawn in batches, so the trees around you are added here as light stand-ins
      (they also block its view in wSeen, the same way real trees do) */
-  WATCH.wnear=[];if(WORLD&&WTREES&&WTREES.items)for(const it of WTREES.items){if(it.gone||Math.abs(it.x-player.x)>30||Math.abs(it.z-player.z)>30)continue;
+  WATCH.wnear=[];if(WORLD&&WTREES&&WTREES.items)for(const it of WTREES.items){if(it.gone||Math.abs(it.x-player.x)>(WSHY.on?42:30)||Math.abs(it.z-player.z)>(WSHY.on?42:30))continue;
     const t=it.wp||(it.wp={wi:true,get state(){return it.gone?'down':'up';},x:it.x,z:it.z,s:it.s,base:it.y,H:it.H,R:(it.v.t.R||1)*it.s});WATCH.wnear.push(t);
     if(!it.noC)out.push({k:'tree',x:it.x,z:it.z,r:clamp(0.13*it.s+0.08,0.16,0.34),t});}
   return out;}
@@ -5979,16 +5980,17 @@ function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,
   else if(Wt.mode!=='away'&&dN<2.6){wRustle(Wt.x,Wt.y+0.3,Wt.z,0.35);Wt.mode='away';Wt.cool=rr(WCFG.back[0],WCFG.back[1]);R.root.visible=false;for(const h of Wt.halo)h.visible=false;return;}
   if(Wt.mode==='away'){R.root.visible=false;for(const h of Wt.halo)h.visible=false;Wt.hush=Math.max(0,Wt.hush-dt*0.3);
     if(!act||(Wt.cool-=dt)>0)return;Wt.cool=rr(WCFG.cool[0],WCFG.cool[1]);if(rng()>WCFG.chance)return;
-    Wt.spots=wSpots();const s0=Wt.spots.length?wPick({min:13,max:22,ideal:17,off:true}):null;if(!s0)return;
+    Wt.spots=wSpots();const s0=Wt.spots.length?wPick(WSHY.on?{min:WCFG.near[0]+3,max:WCFG.near[1]+7,ideal:WCFG.near[1]+2,off:true}:{min:13,max:22,ideal:17,off:true}):null;if(!s0)return;Wt.vis=0;Wt.visD=rr(12,26);
     const h=wHide(s0);Wt.x=h.x;Wt.z=h.z;Wt.rot=h.rot;Wt.spot=s0;R.root.visible=true;
-    const s1=wPick({min:WCFG.near[0],max:WCFG.near[1],ideal:12,from:[Wt.x,Wt.z]});if(s1)wGo(s1,'sneak');else wHideAt(s0);}
+    const s1=WSHY.on&&Math.random()<.6?null:wPick({min:WCFG.near[0],max:WCFG.near[1],ideal:WSHY.on?(WCFG.near[0]+WCFG.near[1])/2:12,from:[Wt.x,Wt.z]});if(s1)wGo(s1,'sneak');else wHideAt(s0);}
   else if(!act&&Wt.mode!=='leave'&&Wt.mode!=='show')wLeave();
   /* too close: freeze (it thinks it can't be seen), then dash off to a far tree, or leave altogether */
   if(Wt.mode!=='show'&&dN<close&&(Wt.mode==='hide'||(Wt.mode==='move'&&Wt.move.kind==='sneak'))){Wt.mode='freeze';Wt.t=0;Wt.fz=rush?0:rr(0.35,0.7);R.play('freeze');wRustle(Wt.x,Wt.y+0.3,Wt.z,0.5,true);}
-  if(Wt.mode==='freeze'&&Wt.t>Wt.fz){const s=wPick({min:11,max:19,ideal:14,from:[Wt.x,Wt.z]});if(s)wGo(s,'dash',Wt.cv>1.2);else wLeave();}
+  if(Wt.mode==='freeze'&&Wt.t>Wt.fz){const s=WSHY.on?null:wPick({min:11,max:19,ideal:14,from:[Wt.x,Wt.z]});if(s)wGo(s,'dash',Wt.cv>1.2);else wLeave();}
+  if(WSHY.on&&Wt.mode!=='away'&&(Wt.vis=(Wt.vis||0)+dt)>(Wt.visD||30)&&Wt.mode==='hide')wLeave();
   /* a van driving by: no freezing, they scurry off at once (sooner the faster it goes) */
   if(car&&car.occupied&&Math.abs(car.v)>0.8&&hyp(Wt.x-car.x,Wt.z-car.z)<9+Math.abs(car.v)*0.7&&Wt.mode!=='away'&&Wt.mode!=='leave'&&!(Wt.mode==='move'&&Wt.move.kind==='dash')){
-    const s=wPick({min:12,max:22,ideal:16,from:[Wt.x,Wt.z]});wRustle(Wt.x,Wt.y+0.3,Wt.z,0.5,true);if(s)wGo(s,'dash',true);else wLeave();}
+    const s=WSHY.on?null:wPick({min:12,max:22,ideal:16,from:[Wt.x,Wt.z]});wRustle(Wt.x,Wt.y+0.3,Wt.z,0.5,true);if(s)wGo(s,'dash',true);else wLeave();}
   if(Wt.mode==='move'||Wt.mode==='leave'){const mv=Wt.move;let tx=mv.tx,tz=mv.tz;if(Wt.mode==='move'){const h=wHide(Wt.spot);tx=h.x;tz=h.z;}
     const dx=tx-Wt.x,dz=tz-Wt.z,d=hyp(dx,dz);
     /* now and then it stops mid-way, looks around, then carries on; speed eases up and down like a person's */
@@ -6011,10 +6013,10 @@ function watcherTick1(dt,night,on){if(!WATCH.ready)makeWatcher();const Wt=WATCH,
   if(R.cur!=='scurry'&&R.cur!=='look'){const want=wrapA(Math.atan2(player.x-Wt.x,player.z-Wt.z)-Wt.rot);Wt.hy=(Wt.hy||0)+(clamp(want,-0.9,0.9)-(Wt.hy||0))*Math.min(1,dt*2.5);}
   else Wt.hy=(Wt.hy||0)*Math.exp(-3*dt);R.bones.neck.rotation.y+=Wt.hy*0.6;R.bones.head.rotation.y+=Wt.hy*0.4;
   wEyes(Wt,dt);
-  Wt.hush+=((dP<16?1:0)-Wt.hush)*Math.min(1,dt*0.5);
+  Wt.hush+=((dP<(WSHY.on?26:16)?1:0)-Wt.hush)*Math.min(1,dt*0.5);
   if(Wt.mk){Wt.mk.visible=WCFG.marker;Wt.mk.position.set(Wt.x,Wt.y+1.9+0.1*Math.sin(T*3),Wt.z);}
   if(Wt.ui&&(Wt.uiT=(Wt.uiT||0)-dt)<=0){Wt.uiT=0.25;Wt.ui.textContent=Wt.mode+' · '+(R.cur||'')+' · '+dP.toFixed(1)+' m from you';}
-  if(!wSaid&&dP<16&&wOnScreen(Wt.x,Wt.y+1,Wt.z,0.9)){wSaid=true;setTimeout(()=>toast('Two small lights blink between the trees…',3),2500);}}
+  if(!wSaid&&dP<(WSHY.on?30:16)&&wOnScreen(Wt.x,Wt.y+1,Wt.z,0.9)){wSaid=true;setTimeout(()=>toast('Two small lights blink between the trees…',3),2500);}}
 /* eyes blink now and then; lights breathe slowly (every Watcher, yours or a friend's) */
 function wEyes(Wt,dt){const R=Wt.R;
   if((Wt.blinkT-=dt)<=0){Wt.blink=0.16;Wt.blinkT=rr(2.5,6);}Wt.blink=Math.max(0,Wt.blink-dt);
@@ -6044,10 +6046,11 @@ function watcherTick(dt,night){const W0=WATCHERS[0];if(!W0.ready){WATCH=W0;makeW
   while(WATCHERS.length<want)WATCHERS.push(wNew());
   /* daylight in fair weather: they keep much further off and show up less often (still often enough to notice).
      At night, or in dark rain/fog, they behave as set in WCFG. The slider values are put back right after. */
-  const dayK=night<0.45&&!(W.I>0.4||U.fogDensity.value>0.12),sv=[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance];
+  const bk0=WCFG.back,dayK=night<0.45&&!(W.I>0.4||U.fogDensity.value>0.12),sv=[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance];
   if(dayK){WCFG.minD=sv[0]*1.8;WCFG.near=[Math.max(16,sv[1][0]*1.7),Math.max(24,sv[1][1]*1.5)];WCFG.cool=[sv[2][0]*3,sv[2][1]*3];WCFG.chance=sv[3]*0.6;}
-  try{for(let i=0;i<WATCHERS.length;i++){WATCH=WATCHERS[i];watcherTick1(dt,night,i<want);}}
-  finally{[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance]=sv;}
+  WSHY.on=!!WORLD&&!W0.ctl;const roam=!WSHY.on?want:night>.55?2:1;
+  try{for(let i=0;i<WATCHERS.length;i++){WATCH=WATCHERS[i];if(WSHY.on){/* about one visit in fourteen comes nearer */if(WATCH.mode==='away'&&WATCH.pm!=='away')WATCH.nr=Math.random()<.07?2:1;WATCH.pm=WATCH.mode;const c=WATCH.nr===2;WCFG.minD=c?8:14;WCFG.near=c?[12,17]:[WSHY.min,WSHY.max];WCFG.cool=WCFG.back=dayK?[240,480]:i?[300,600]:[140,320];WCFG.chance=1;if(!WATCH.fst){WATCH.fst=1;WATCH.cool=rr(30,80)*(i+1);}}watcherTick1(dt,night,i<roam);}}
+  finally{WCFG.back=bk0;[WCFG.minD,WCFG.near,WCFG.cool,WCFG.chance]=sv;}
   WATCH=W0;
   /* the eyes bleed a little cyan into the fog (post pass glow slot 4): one slot, given to the nearest Watcher that shows */
   let best=null,bd=1e9;for(const w of WATCHERS.concat(WREM))if(w.gl>0){const d=w.glp.distanceToSquared(camera.position);if(d<bd){bd=d;best=w;}}
@@ -8631,17 +8634,29 @@ window.GUN=(()=>{
     fxTick(dt);corpseTick(dt);if(window.HUNT)try{HUNT.tick(dt);}catch(e){if(!HUNT.err){HUNT.err=String(e.stack||e);console.warn('hunt',e);}}ui(dt);scopeLod();}
   /* Dec 31: one crosshair, always in the middle. While you aim the mouse is caught (pointer lock) and only turns the view, so cursor, crosshair and bullet can't drift apart. Where a browser
      won't catch it, the cursor is hidden, its movement turns the view, and it keeps turning at the edge of the window */
-  function grab(){G.mAim=true;try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
-  function mouseTick(dt){const on=(G.aiming||G.touchAim)&&G.drawn;if(!on&&G.mAim){G.mAim=false;if(document.pointerLockElement===cv)document.exitPointerLock();}
+  const NM=()=>window.PLWMouse&&!G.noCap?window.PLWMouse:null;
+  function grab(b){G.mAim=true;G.mx=undefined;G.eT=0;if(window.PTRDROP)PTRDROP();const N=NM();if(N){try{if(N.grab(b||0)){G.nat=1;G.capT=0;G.capOn=false;return;}}catch(e){console.warn('mouse',e);}G.noCap=true;}try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+  function mouseTick(dt){const on=(G.aiming||G.touchAim)&&G.drawn;if((G.aiming||G.touchAim)&&document.body.classList.contains('menuOpen'))G.aiming=G.touchAim=G.trig=false;if(!on&&G.mAim){G.mAim=false;if(document.pointerLockElement===cv)document.exitPointerLock();if(G.nat){G.nat=0;try{window.PLWMouse.drop();}catch(e){}}}if(on&&G.mAim&&G.nat)native(dt);
     const c=G.mAim&&on;if(c!==G.mc){G.mc=c;document.body.classList.toggle('gunMouse',c);}
-    if(c&&!G.lk&&G.mx!==undefined&&G.aimK>.5){const m=10;if(G.mx<m)L_yaw(-80*dt*G.fovNow/38);else if(G.mx>innerWidth-m)L_yaw(80*dt*G.fovNow/38);}
+    /* no way to hold the cursor: near an edge the view goes on turning, but only while the mouse is really being moved (it fades out within a second) */
+    if(c&&!G.lk&&!G.nat&&G.eT>0&&G.aimK>.5){G.eT-=dt;const k=Math.min(1,G.eT/.6)*G.fovNow/38;L_yaw(80*dt*k*G.ex);G.pitch=clamp(G.pitch-.7*dt*k*G.ey,-.95,.9);}
     /* the turn toward what you pointed at, spread over a few frames */
     if(G.tw[0]||G.tw[1]){const k=1-Math.exp(-24*dt);twist(k);}
     /* the muzzle climbs with each shot and settles again by itself */
     if(G.kb>1e-4){const d=G.kb*(1-Math.exp(-7*dt));G.kb-=d;G.pitch-=d*.85;}else G.kb=0;}
   function twist(k){const a=G.tw[0]*k,b=G.tw[1]*k;G.tw[0]-=a;G.tw[1]-=b;if(Math.abs(G.tw[0])<.02&&Math.abs(G.tw[1])<.0005)G.tw[0]=G.tw[1]=0;L_yaw(-a);G.pitch=clamp(G.pitch+b,-.95,.9);}
-  addEventListener('mousemove',e=>{G.mx=e.clientX;G.my=e.clientY;if(!G.mAim||!(G.aiming||G.touchAim))return;const f=G.fovNow/38*.11*SENS.drag,X=clamp(e.movementX||0,-160,160),Y=clamp(e.movementY||0,-160,160);L_yaw(X*f);G.pitch=clamp(G.pitch-Y*f*Math.PI/180,-.95,.9);},{passive:true});
-  document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(G.lk&&!l&&G.mAim){G.aiming=G.touchAim=G.trig=false;}G.lk=l;if(l&&!G.mAim)document.exitPointerLock();});
+  function turnBy(X,Y){const f=G.fovNow/38*.11*SENS.drag;L_yaw(X*f);G.pitch=clamp(G.pitch-Y*f*Math.PI/180,-.95,.9);}
+  /* the app: movement, buttons and wheel straight from Android; the cursor is gone and can't leave the game */
+  function native(dt){let q;try{q=window.PLWMouse.poll().split(';');}catch(e){G.nat=0;G.noCap=true;return;}const on=q[0]==='1';
+    if(on){G.capOn=true;G.capT=0;}else{G.capT+=dt;if(G.capOn&&G.capT>.25){G.aiming=G.touchAim=G.trig=false;return;}/* taken away (notifications, another app) */if(!G.capOn&&G.capT>.9){G.nat=0;G.noCap=true;return;}/* this device won't */}
+    turnBy(clamp(+q[1]||0,-400,400),clamp(+q[2]||0,-400,400));const w=+q[3]||0;if(w&&SCOPED())zoomBy(Math.exp(clamp(w,-4,4)*.16));
+    for(const a of (q[4]||'').match(/[du][02]/g)||[]){if(a==='d0'){tapFire();G.trig=true;}else if(a==='u0')G.trig=false;else if(a==='d2')rDown();else rUp();}}
+  addEventListener('mousemove',e=>{if(G.lk&&G.mAim&&(G.aiming||G.touchAim))turnBy(clamp(e.movementX||0,-160,160),clamp(e.movementY||0,-160,160));},{passive:true});
+  /* cursor not held: how far it really went since its last place; coming back into the window elsewhere is not a movement */
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x0=G.mx,y0=G.my;G.mx=e.clientX;G.my=e.clientY;if(!(G.aiming||G.touchAim)||G.lk||G.nat)return;if(!G.mAim){if(NM()&&x0!==undefined&&hyp(G.mx-x0,G.my-y0)>0)grab(e.buttons);return;}
+    if(x0!==undefined)turnBy(clamp(G.mx-x0,-200,200),clamp(G.my-y0,-200,200));const m=Math.max(12,innerWidth*.025);G.ex=G.mx<m?-1:G.mx>innerWidth-m?1:0;G.ey=G.my<m?-1:G.my>innerHeight-m?1:0;G.eT=G.ex||G.ey?1:0;},{passive:true,capture:true});
+  const gone=()=>{G.mx=undefined;G.eT=Math.min(G.eT||0,.35);};document.documentElement.addEventListener('mouseleave',gone);document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget)gone();});
+  document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(G.lk&&!l&&G.mAim&&!G.nat){G.aiming=G.touchAim=G.trig=false;}G.lk=l;if(l&&!G.mAim)document.exitPointerLock();});
   function post(dt){const n=G.cur||st.gEq||st.gs1;if(!n||!own(n)){for(const k in G.objs)G.objs[k].g.visible=false;return;}const o=obj(n);for(const k in G.objs)if(G.objs[k]!==o)G.objs[k].g.visible=false;if(!o)return;
     const vis=player.g.visible&&!(car&&car.occupied)&&!player.canoe;o.g.visible=vis;if(!vis)return;
     const R=HIKER3D&&HIKER3D.rig&&HIKER3D.rig.root.parent?HIKER3D.rig:null,B=R&&R.bones,s=SPEC[n],two=s.two;player.g.updateMatrixWorld(true);
@@ -8682,8 +8697,8 @@ window.GUN=(()=>{
     for(const[b,q]of G.qs){q.post.copy(b.quaternion);q.ok=true;}}
   /* over-the-shoulder camera, blended in with aimK */
   const cP=V(),cL=V();
-  function lensNear(a){if((G.fN=(G.fN||0)+1)%6===0||G.nF===undefined)G.nF=!!(window.HUNT&&HUNT.foe&&HUNT.foe(4));const n=SCOPED()&&a>.6&&!G.nF?3:1.5;G.near3=n===3;if(camera.near!==n){camera.near=n;camera.updateProjectionMatrix();}}
-  function cam(dt){const a=G.aimK;if(a<=0){G.near3=false;if(camera.near===3){camera.near=1.5;camera.updateProjectionMatrix();}mark(0,dt);return;}lensNear(a);const e=a*a*(3-2*a),s=SPEC[G.cur]||{},y=camCur.y*Math.PI/180,p=G.pitch,cp=Math.cos(p);
+  function lensNear(a){if((G.fN=(G.fN||0)+1)%6===0||G.nF===undefined){G.nF=!!(window.HUNT&&HUNT.foe&&HUNT.foe(4));G.nG=false;if(SCOPED()&&a>.3){const hv=(G.fovNow||12)*Math.PI/360,gp=player.g.position,c={x:gp.x,y:gp.y+(G.hh||1.5)+.14,z:gp.z},y0=camCur.y*Math.PI/180;for(const sd of[-1,0,1]){const y=y0+sd*hv*camera.aspect,p=G.pitch-hv;for(const[t,q]of[[.8,.4],[1.7,.8],[2.6,1.5],[3.4,2.2]])if(c.y+Math.sin(p)*t<heightAt(c.x-Math.sin(y)*Math.cos(p)*t,c.z-Math.cos(y)*Math.cos(p)*t,player.level||'rim')+.12)G.nG=Math.min(G.nG||9,q);}}}const n=SCOPED()&&a>.3?Math.min(G.nG||3,a>.6&&!G.nF?3:1.5):1.5;G.nS=1;G.near3=n!==1.5&&n;if(camera.near!==n){camera.near=n;camera.updateProjectionMatrix();}}
+  function cam(dt){const a=G.aimK;if(a<=0){G.near3=false;if(G.nS){G.nS=0;camera.near=1.5;camera.updateProjectionMatrix();}mark(0,dt);return;}lensNear(a);const e=a*a*(3-2*a),s=SPEC[G.cur]||{},y=camCur.y*Math.PI/180,p=G.pitch,cp=Math.cos(p);
     const dx=-Math.sin(y)*cp,dy=Math.sin(p),dz=-Math.cos(y)*cp,rx=Math.cos(y),rz=-Math.sin(y),sh=s.fov<15?0.12:0.66,bk=s.fov<15?0.05:2.55;   /* over-the-shoulder distance (10% further back than first try); scope: at the eye */
     const gp=player.g.position,px=gp.x+rx*sh,py=gp.y+(G.hh||1.5)+0.14,pz=gp.z+rz*sh;cP.set(px-dx*bk,py-dy*bk,pz-dz*bk);
     const gy=heightAt(cP.x,cP.z,'rim')+0.25;if(cP.y<gy)cP.y=gy;
@@ -8710,7 +8725,7 @@ window.GUN=(()=>{
   function snapAim(){if(!window.HUNT)return;const f=HUNT.foe(5.5);if(f){aimTo(f.pt);return;}const y=camCur.y*Math.PI/180,o=V(player.g.position.x,player.g.position.y+(G.hh||1.5),player.g.position.z),q=HUNT.near(o,V(-Math.sin(y),0,-Math.cos(y)),SCOPED()?90:45,.75);if(q&&(q.foe||q.ang<.3)&&clear(o,q))aimTo(q.pt);}
   /* a click or tap right on a creature with the gun out: raise it and shoot there */
   function shootAt(e){if(!window.HUNT||!G.cur)return false;const r=cv.getBoundingClientRect();camera.updateMatrixWorld();const d=V(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1,.5).unproject(camera).sub(camera.position).normalize(),q=HUNT.near(camera.position,d,120,e.pointerType==='mouse'?.016:.03);
-    if(!q||q.n==='cat'||hyp(q.pt.x-player.x,q.pt.z-player.z)>70)return false;aimTo(q.pt);if(e.pointerType==='mouse'){grab();if(!G.toldM){G.toldM=1;toast('Aiming. Move the mouse to aim, click to fire, right click to lower the gun.',3);}}tapFire();return true;}
+    if(!q||q.n==='cat'||hyp(q.pt.x-player.x,q.pt.z-player.z)>70)return false;aimTo(q.pt);if(e.pointerType==='mouse'){if(!G.nat)grab(0);if(!G.toldM){G.toldM=1;toast('Aiming. Move the mouse to aim, click to fire, right click to lower the gun.',3);}}tapFire();return true;}
   /* Dec 22: the scope: 3x to 10x (38 degrees is 1x), eye at the glass, hiker and gun out of the picture */
   const SCOPED=()=>(SPEC[G.cur]||{}).fov<15,T19=Math.tan(19*Math.PI/180),magFov=m=>Math.atan(T19/m)*360/Math.PI;
   function zoomBy(k){G.mag=clamp(G.mag*k,3,10);}
@@ -8721,10 +8736,13 @@ window.GUN=(()=>{
   /* ---- input: right mouse aims, left fires while aiming; quick-select keys ---- */
   const cv=renderer.domElement;
   /* right button: hold it to aim, or click it once to keep aiming (a trackpad can't hold and shoot); click again to lower */
-  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(e.button===2){if(G.touchAim&&!G.aiming){G.touchAim=false;G.t2=0;return;}if(G.aimK<0.05)aimAt(e);grab();G.aiming=true;G.t2=performance.now();sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){if(G.mAim)tapFire();else fire();G.trig=true;}});
-  addEventListener('mouseup',e=>{if(e.button===2){if(G.aiming&&G.t2&&performance.now()-G.t2<260)G.touchAim=true;G.aiming=false;}if(e.button===0)G.trig=false;});addEventListener('blur',()=>{G.trig=false;if(G.mAim)G.aiming=G.touchAim=false;});
+  cv.addEventListener('mousedown',e=>{if(!G.drawn)return;if(G.nat)return;if(e.button===2){if(G.touchAim&&!G.aiming){G.touchAim=false;G.t2=0;return;}if(G.aimK<0.05)aimAt(e);grab(2);rDown();sndInit&&sndInit();}else if(e.button===0&&(G.aiming||G.touchAim)){if(!G.mAim||!G.lk)grab(1);tapFire();G.trig=true;}});
+  function rDown(){if(G.touchAim&&!G.aiming){G.touchAim=false;G.t2=0;return;}G.aiming=true;G.t2=performance.now();}
+  function rUp(){if(G.aiming&&G.t2&&performance.now()-G.t2<260)G.touchAim=true;G.aiming=false;}
+  addEventListener('mouseup',e=>{if(G.nat&&G.capOn)return;if(e.button===2)rUp();if(e.button===0)G.trig=false;});addEventListener('blur',()=>{G.trig=false;if(G.mAim)G.aiming=G.touchAim=false;});
   function aimAt(e){try{const r=cv.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1;camera.updateMatrixWorld();
-    const d=V(nx,ny,0.5).unproject(camera).sub(camera.position).normalize(),q=window.HUNT&&HUNT.near(camera.position,d,120,.03);if(q){aimTo(q.pt);return;}const h=march(camera.position,d,1,220);aimTo(h?V(h.x,h.y,h.z):camera.position.clone().addScaledVector(d,120));}catch(err){}}
+    const d=V(nx,ny,0.5).unproject(camera).sub(camera.position).normalize(),q=window.HUNT&&HUNT.near(camera.position,d,120,.03);if(q){aimTo(q.pt);return;}const h=march(camera.position,d,1,220),P=h?V(h.x,h.y,h.z):camera.position.clone().addScaledVector(d,120),lim=SCOPED()?60:16;let ax=P.x-player.x,az=P.z-player.z,l=hyp(ax,az);
+    if(l<lim){if(l<3){const w=camCur.y*Math.PI/180;ax=-Math.sin(w);az=-Math.cos(w);l=1;}P.x=player.x+ax/l*lim;P.z=player.z+az/l*lim;const ey=player.g.position.y+(G.hh||1.5)+.14;P.y=clamp(heightAt(P.x,P.z,player.level||'rim')+1.1,ey-lim*.07,ey+lim*.16);}aimTo(P);}catch(err){}}
   cv.addEventListener('pointerdown',e=>{G.pd=[e.clientX,e.clientY,performance.now()];});
   function eat(e){if(!G.drawn)return false;if(e.button===2||G.aimK>0.05)return true;const p=G.pd;return !!(p&&hyp(e.clientX-p[0],e.clientY-p[1])<8&&performance.now()-p[2]<450&&G.k>.6&&shootAt(e));}
   addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||!st.playing||document.body.classList.contains('menuOpen')||(typeof PH!=='undefined'&&PH.on))return;
@@ -8777,7 +8795,7 @@ window.GUN=(()=>{
    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const n=st['gs'+b.dataset.s];if(n&&own(n))toggle(n);else{INV.target=null;toggleIP(true);}});
    const tb=(id,t)=>{const b=document.createElement('button');b.id=id;b.className='tbtn';b.textContent=t;$('touch').appendChild(b);return b;};
    const fb=tb('gFireBtn','Fire'),ab=tb('gAimBtn','Aim'),rb=tb('gRelBtn','Reload'),wb=tb('gStowBtn','Put away');wb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();holster();});
-   fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tapFire();G.trig=true;});for(const v of['pointerup','pointercancel','pointerleave'])fb.addEventListener(v,()=>{G.trig=false;});ab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();G.touchAim=!G.touchAim;G.wantF=0;});
+   fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();tapFire();G.trig=true;if(e.pointerType==='mouse'&&(G.aiming||G.touchAim)&&!G.mAim){G.trig=false;grab(1);}});for(const v of['pointerup','pointercancel','pointerleave'])fb.addEventListener(v,()=>{G.trig=false;});ab.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();G.touchAim=!G.touchAim;G.wantF=0;if(e.pointerType==='mouse'&&G.touchAim)grab(1);});
    rb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();reload();});
    G.ui={x,t:gt,ring:gt.children[0],hit:gt.children[1],tag:gt.children[2],sc,bar,ab,svg:sc.querySelector('svg'),brg:$('gsBrg'),rng:$('gsRng'),am:$('gsAm'),mg:$('gsMag')};}
   function thumbs(){if(!GK.A||G.thumb.done||!GK.mat.map.image)return;G.thumb.done=1;try{const W_=384,H_=144,rtt=new THREE.WebGLRenderTarget(W_,H_),sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,0.72));const dl=new THREE.DirectionalLight(0xffffff,0.62);sc.add(dl);
@@ -8955,7 +8973,7 @@ window.DRONE=(()=>{
   /* the drone's camera (gimbal, horizon locked) or a chase view */
   D.dk=0;const FAR0=camera.far,NEAR0=camera.near;
   function cam(dt){D.dk+=((D.on?1:0)-D.dk)*Math.min(1,dt*3);if(D.dk<0.002)D.dk=0;
-    const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:window.GUN&&GUN.S.near3?3:NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
+    const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:window.GUN&&GUN.S.near3||NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
     if(!D.on)return;camera.rotation.order='YXZ';
     if(D.toff){const dx=player.x-D.pos.x,dz=player.z-D.pos.z,l=Math.hypot(dx,dz)||1,u=Math.min(1,D.toff.t/D.toff.dur);camera.position.set(player.x+dx/l*2.1,player.y+1.75+u*0.4,player.z+dz/l*2.1);
       camera.lookAt(D.pos.x,D.pos.y+0.15,D.pos.z);D.fov=50;return;}
@@ -11004,7 +11022,7 @@ const TAP=(()=>{let on=true;try{on=localStorage.getItem('plw-tapuse')!=='0';}cat
   for(const t of['touchstart','touchmove','touchend','touchcancel'])cv.addEventListener(t,e=>{if(ptrs.size>e.targetTouches.length)setTimeout(drop,0,e.targetTouches.length);},{passive:true});
   for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(ptrs.has(e.pointerId))setTimeout(up,0,e);},true);
   cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))setTimeout(up,0,e);});
-  addEventListener('blur',()=>drop(0));document.addEventListener('visibilitychange',()=>drop(0));
+  window.PTRDROP=()=>drop(0);addEventListener('blur',()=>drop(0));document.addEventListener('visibilitychange',()=>drop(0));
   cv.addEventListener('pointerup',e=>{const d=downAt;up(e);if(!d||d.n>1||!st.playing)return;if(window.GUN&&GUN.eat(e))return;if(hyp(e.clientX-d.x,e.clientY-d.y)>7||performance.now()-d.t>450)return;
     if(e.button===2){focusAt(e.clientX,e.clientY);return;}
     if(e.pointerType==='touch'){const lt=cv._lt,now=performance.now();cv._lt={x:e.clientX,y:e.clientY,t:now};if(lt&&now-lt.t<330&&hyp(e.clientX-lt.x,e.clientY-lt.y)<40){cv._lt=null;focusAt(e.clientX,e.clientY);return;}}

@@ -1297,3 +1297,12 @@ Owner: "a really pretty alpenglow to sunrise and sunset where the last light hit
 - Surface direction from depth with the nearer neighbour on each axis (dFdx gave blocky outlines round trees).
 - FARMT far mountains have the same line; the sky has a soft pink band opposite the sun. Fades in storms, off indoors/underground. `?noalpen` turns it off.
 - About t .45-.53 and .97-.05 (~35 s each). Six extra texture reads per pixel, only in that window. Test work/ag.js. NET/TREES unchanged, PROG bad 0. Not timed on a real phone.
+
+## Dec 31 f: mouse while aiming (phone app too), scope, fewer Watchers
+Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshair losing track, then it just spins"; "way too many Watchers, much less, further away, rarely close; they only watch until people reach the village and the cave".
+- A WebView has no pointer lock: the hidden cursor left the game and a cursor left at the edge kept turning the view. Now `tools/android/MainActivity.java` (copied over Capacitor's in android.yml) catches the mouse with Android pointer capture. JS side: `window.PLWMouse` grab(buttons) / drop() / poll() -> "captured;dx;dy;wheel;d0u0d2u2"; in GUN: `grab`, `native`, `NM`, `turnBy`, `rDown`, `rUp`. Refused or taken away: falls back / lowers the gun.
+- Browser: pointer lock (asked again at each click if refused). Not possible: real cursor movement (pointermove, last place forgotten when it leaves), edge turning fades out within 1 s.
+- `aimAt`: raising the gun on near ground looks level over the land. `lensNear`: the scope's near cut (3 m) shrinks where the ground is closer (this was the plain beige/green scope picture). DRONE.cam takes the number from GUN.S.near3.
+- `WSHY` in watcherTick (world map, not when playing the Watcher): one roaming Watcher, a second at times at night; 21-31 m away, minD 14, visits 12-26 s, 4-8 min apart by day, 2-5 min at night; 1 visit in 14 comes to 12-17 m. When scared it leaves. Village and caves as before.
+- Test work/gm.js (gm1, gm2). The Java part is only compiled by GitHub: the real capture is not tested on a device.
+- Local APK: /home/claude/apk/old.apk must come from a GitHub build that has the new MainActivity.
