@@ -11083,7 +11083,7 @@ function sim(dt,night){
   // respawns
   sticks.forEach(s=>{if(!s.active&&s.respawn&&(s.timer-=dt)<=0)placeStick(s);});
   bushes.forEach(b=>{if(!b.has&&(b.timer-=dt)<=0){b.has=true;b.berries.visible=true;}});
-  if(netGuest())netAnimals(dt);else updateWild(dt,night);
+  if(netGuest())netAnimals(dt);else if(window.HAVEN)HAVEN.wild(updateWild,dt,night);else updateWild(dt,night);
   if(st.energy<=0&&!st.busy)ko('tired');
   // nearest interactable
   let best=null,bd=99;for(const it of inter){if(!it.on())continue;if(GZ&&it.lv&&it.lv!==player.level)continue;const d=hyp(it.x-player.x,it.z-player.z),bb=it.tree?0.7:(it.bias||0);if(d<it.r&&d+bb<bd){bd=d+bb;best=it;}}
@@ -11332,7 +11332,7 @@ function frame(now){requestAnimationFrame(frame);if(TITLEBG&&!st.started&&!$('in
   try{SURF.tick(dt);}catch(e){if(!SURF.err){SURF.err=String(e.stack||e);console.warn('surf',e);}}
   try{ECON.tick(dt);}catch(e){if(!ECON.err){ECON.err=String(e.stack||e);console.warn('econ',e);}}
   try{HOP.tick(dt);}catch(e){}
-  try{DWELL.tick(dt);}catch(e){if(!DWELL.err){DWELL.err=String(e.stack||e);console.warn('dweller',e);}}
+  try{DWELL.tick(dt);if(window.HAVEN&&st.playing)HAVEN.dwell(dt);}catch(e){if(!DWELL.err){DWELL.err=String(e.stack||e);console.warn('dweller',e);}}
   try{CLOTH.tick(dt);}catch(e){if(!CLOTH.err){CLOTH.err=String(e.stack||e);console.warn('cloth',e);}}
   try{RIDE.tick(dt);}catch(e){if(!RIDE.err){RIDE.err=String(e.stack||e);console.warn('ride',e);}}
   skyTick(dt);if(OCM)OCM.tick(dt);NG.tick(dt);if(L.reflect>0.01&&(!(LOWQ||PERF.refl2)||(frameN&1)===0)){const sv=SKY.mesh.visible;SKY.mesh.visible=false;renderReflection();SKY.mesh.visible=sv;}
@@ -15116,7 +15116,7 @@ const SOLACE=(()=>{const S={k:0,near:null,L:[],on:false,gift:-99,rate:0},RE=/Tou
   S.tick=dt=>{if((scan-=dt)<0){scan=S.L.length&&T>90?25:6;gather();}tm+=dt;const car_=car&&car.occupied;S.near=car_?null:find();const inC=INT.on&&!/^(lh|boat|hold)/.test(String(INT.on)),need=st.energy<99||st.warmth<99;
     let r=0;if(!car_&&(S.near||inC)&&!player.climb&&st.started!==0){const still=!player.moving,rest=player.pose==='sit'||player.pose==='lie';r=(S.near?1:.30)*(rest?5:still?2.4:.7);st.energy=Math.min(100,st.energy+dt*r);st.warmth=Math.min(100,st.warmth+dt*r*1.15);}
     S.rate=r;const want=r>.6&&need?Math.min(1,r/3):0;S.k+=(want-S.k)*Math.min(1,dt*(want>S.k?1.6:.9));
-    if(want>.5&&S.k>.4&&!st.solT){st.solT=1;toast('The old glow warms you. Rest by glowing stones, cave mouths and the giant to win back energy and warmth.',5);}
+    if(want>.5&&S.k>.4&&!st.solT){st.solT=1;toast('The old glow warms you, and nothing that hunts comes into it. Rest by glowing stones, cave mouths and the giant.',5);}
     if(S.k>.02&&!pts)motes();if(pts){pts.visible=S.k>.02;pts.position.set(player.x,player.y,player.z);pts.material.uniforms.uT.value=tm%600;pts.material.uniforms.uK.value=Math.min(1.25,S.k);}};
   inter.push({get x(){return S.near?player.x:1e9;},get z(){return S.near?player.z:1e9;},r:6,bias:3,low:true,on:()=>!!S.near&&!player.pose&&!player.climb&&!(car&&car.occupied)&&(st.energy<92||st.warmth<92),label:()=>'Rest in the glow (energy and warmth)',can:()=>true,act(){player.seat=null;player.pose='sit';player.sitOnLog=false;player.chopTree=null;try{cancelFish();}catch(e){}}});
   {const _s=spawnTouch;spawnTouch=function(x,z,r){_s(x,z,r);try{S.touch(x,z);}catch(e){}};}
@@ -15128,6 +15128,33 @@ const PREUP=(()=>{const S={n:0,q:null},K=['gunkit','hikerkit','carkit','vankit',
     while(S.q.length){const x=S.q.shift(),p=renderer.properties.get(x);if(p&&p.__webglTexture&&p.__version===x.version)continue;try{renderer.initTexture(x);S.n++;}catch(e){}return;}
     if(!S.again){S.again=1;S.q=null;t=30;}else t=1e9;};
   return S;})();window.PREUP=PREUP;
+const HAVEN=(()=>{const S={q:null,k:0,R:0,held:0,tm:0};let ring=null,rb=0,sig='',told=0;
+  /* a great Dweller on its own doorstep does not care for the glow, until it is beaten or scared off */
+  const ward=q=>!(window.DWELL&&DWELL.L.some(g=>g.kind==='guard'&&!g.dead&&!(g.gone>0)&&g.post&&hyp(g.post[0]-q[0],g.post[1]-q[1])<9));
+  /* the old place you stand in, or null */
+  S.at=(x,z)=>{let b=null,bd=1;for(const q of SOLACE.L){const d=hyp(x-q[0],z-q[1])/(q[2]+.6);if(d<bd&&ward(q)){bd=d;b=q;}}return b;};
+  S.edge=d=>S.q?hyp(d.x-S.q[0],d.z-S.q[1])-S.R-.32*d.s:99;
+  /* keeps one creature outside; true when it stands at the edge */
+  function keep(a,x0,z0,dt,pad,put){const q=S.q,R=S.R+pad,dx=a.x-q[0],dz=a.z-q[1],d=hyp(dx,dz)||.01;if(d>R+.9)return false;
+    if(d<R){/* inside: backs out, never through a wall */const s=Math.min(R-d,Math.max(3.4*dt,hyp(a.x-x0,a.z-z0)+1.2*dt)),nx=a.x+dx/d*s,nz=a.z+dz/d*s;if(!put(nx,nz))put(x0,z0);}
+    return true;}
+  const FIERCE=/dart|bluff|lunge|charge|rear|creep|attack|stalk|close/;
+  S.wild=(f,dt,night)=>{S.q=INT.on||car&&car.occupied?null:S.at(player.x,player.z);const A=[];
+    if(S.q){S.R=Math.max(S.q[2]+2.2,hyp(player.x-S.q[0],player.z-S.q[1])+2.8);for(const w of wolves)if(w.g.visible&&!w.dead&&w.role!=='pet'&&w.role!=='visitor')A.push([w,w.x,w.z,.3,'growl']);for(const b of bears)if(b.g.visible&&!b.dead)A.push([b,b.x,b.z,.8,'rear']);}
+    f(dt,night);let n=0;
+    for(const[a,x0,z0,pad,clip]of A){const put=(x,z)=>{if(aBlocked(x,z,a.rad||.4,a.lv))return false;a.x=x;a.z=z;return true;};const at=keep(a,x0,z0,dt,pad,put),hot=FIERCE.test(a.state||'');if(at&&hot){n++;a.spd=0;a.hvn=1;a.watch=true;a.clip=clip;face(a,player.x,player.z,dt*1.6);}else if(a.hvn){a.hvn=0;a.clip=null;}}
+    for(const l of[wolves,bears])for(const a of l)if(a.hvn&&!S.q){a.hvn=0;a.clip=null;}S.n1=n;};
+  S.dwell=dt=>{let n=0;if(S.q&&window.DWELL)for(const d of DWELL.L){if(!d.g.visible||d.dead||d.sur!=='ground'||d.x===undefined||d.kind==='guard'&&!(d.mad>0)&&hyp(d.x-S.q[0],d.z-S.q[1])>S.R)continue;const x0=d.x,z0=d.z;if(keep(d,x0,z0,dt,.32*d.s,(x,z)=>{if(blocked(x,z,.25,'rim'))return false;d.x=x;d.z=z;return true;})){if(d.st==='stalk')n++;}}
+    S.held=n+(S.n1||0);S.tm+=dt;S.k+=((S.held?1:0)-S.k)*Math.min(1,dt*(S.held?2.5:.7));
+    if(S.held&&!told&&!st.hvT){told=1;st.hvT=1;toast('It will not step into the old glow. You are safe here.',4.5);}
+    /* the edge lights up where they stand */
+    if(S.k>.02&&S.q){if(!ring){const N=72,g=new THREE.BufferGeometry(),ix=[],a=[];for(let i=0;i<=N;i++){a.push(i/N,0,i/N,1);if(i<N){const b=i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2);}}g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((N+1)*6),3));g.setAttribute('aU',new THREE.Float32BufferAttribute(a,2));g.setIndex(ix);
+          const m=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uK:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor,fog:false,
+            vertexShader:'attribute vec2 aU;varying vec2 vU;void main(){vU=aU;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+            fragmentShader:'varying vec2 vU;uniform float uT,uK;void main(){float e=pow(1.-vU.y,2.2)*(.62+.38*sin(vU.x*50.27+uT*1.7))*(.75+.25*sin(vU.x*18.85-uT*2.6));gl_FragColor=vec4(vec3(.10,.62,.86)*e*uK,e*.25*uK);}'});m.userData.noSnow=true;m.userData.labT=1;ring=new THREE.Mesh(g,m);ring.frustumCulled=false;ring.renderOrder=7;ring.name='SOLACE_edge';scene.add(ring);}
+      const s_=S.q[0].toFixed(1)+S.q[1].toFixed(1)+S.R.toFixed(1);if(s_!==sig&&(rb-=dt)<0){sig=s_;rb=.12;const p=ring.geometry.attributes.position,N=72;for(let i=0;i<=N;i++){const an=i/N*6.28319,x=S.q[0]+Math.sin(an)*S.R,z=S.q[1]+Math.cos(an)*S.R,y=heightAt(x,z,'rim');p.setXYZ(i*2,x,y-.05,z);p.setXYZ(i*2+1,x,y+.55,z);}p.needsUpdate=true;}}
+    if(ring){ring.visible=S.k>.02;ring.material.uniforms.uT.value=S.tm%600;ring.material.uniforms.uK.value=S.k*.8;}};
+  return S;})();window.HAVEN=HAVEN;
 const ANCIENT=(()=>{const S={ready:false,n:0,L:[]};if(!ALP||!NATURE||!GLK.ruinkit)return S;const H=(x,z)=>heightAt(x,z,'rim'),BL=[.10,.62,1],TE=[.12,.86,.78],AM=[1,.58,.20],VI=[.55,.42,1];
   const U={uT:GLOWT,uN:NATG,uP:{value:new THREE.Vector3()}},ADD={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendEquationAlpha:THREE.ReverseSubtractEquation,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor,side:THREE.DoubleSide,fog:false};
   const P=[],C=[],F=[],I=[];
@@ -15295,7 +15322,7 @@ const DWELL=(()=>{const S={L:[],homes:[],ready:false,err:'',webs:[]};if(!ALP||!W
   function startDown(d,t){d.tree=t;d.phi=Math.atan2(player.x-t.x,player.z-t.z)+rr(1.2,2.4)*(R()<.5?1:-1);d.up=false;d.y=t.y+top(t)-.1;set(d,'trunk');trunkPose(d);d.P.copy(d.PG);d.Q.copy(d.QG);d.g.visible=true;plantAll(d);go(d,'climbdown',60);d.wait=0;}
   function flee(d,fast){d.tree=nearTree(d);d.fast=fast?1:0;go(d,'retreat',40);d.armG=0;}
   const reachOf=d=>.62+.36*d.s;
-  /* can they come at you at all? */const bold=()=>(player.level||'rim')==='rim'&&!INT.on&&!st.busy&&!(car&&car.occupied)&&!player.canoe&&!netLit(player.x,player.z,8)&&hyp(player.x-FIRE.x,player.z-FIRE.z)>16&&!CABINKIT.isSheltered(player.x,player.z)&&!(window.DRONE&&DRONE.on);
+  /* can they come at you at all? */const bold=()=>(player.level||'rim')==='rim'&&!INT.on&&!(window.HAVEN&&HAVEN.q)&&!st.busy&&!(car&&car.occupied)&&!player.canoe&&!netLit(player.x,player.z,8)&&hyp(player.x-FIRE.x,player.z-FIRE.z)>16&&!CABINKIT.isSheltered(player.x,player.z)&&!(window.DRONE&&DRONE.on);
   function provoke(d,t){d.mad=Math.max(d.mad,t);d.warn=0;d.warns=0;d.gone=0;hiss(d);if(d.kind!=='sm'&&T-(S.pv||-99)>20){S.pv=T;toast('The Dweller has had enough of you!',2.4);}if(d.sur==='ground'&&!/strike|dart/.test(d.st))go(d,'hunt',30);}
   function alarm(d,p){if(!d.grp)return;for(const o of S.L)if(o!==d&&o.grp===d.grp&&!o.dead&&o.g.visible&&o.mad<=0&&R()<(p||1)+.35){o.mad=rr(8,13);}}
   function scared(d){d.mad=0;d.fear=0;d.warn=0;d.warns=0;d.gone=d.kind==='guard'?rr(200,300):rr(60,120);if(d.kind==='guard')toast('The great Dweller backs away. The way is clear, for now.',3.2);d.home=d.home||{};flee(d,true);}
@@ -15336,12 +15363,12 @@ const DWELL=(()=>{const S={L:[],homes:[],ready:false,err:'',webs:[]};if(!ALP||!W
     case'strike':{const sm=d.kind==='sm',w=sm?.55:.8,rc=reachOf(d);d.mad-=dt;d.spd=0;if(d.age<w){turn(d,face(d,px,pz),5,dt);d.armG=1;d.pitG=-.42;d.liftG=.05;if(!d.hs){d.hs=1;hiss(d);}}else{const u=(d.age-w)/.26;d.armG=0;d.pitG=.12;d.liftG=.07*Math.sin(Math.min(1,u)*3.14);if(u<1&&dp>rc*.45){const v=(sm?5.2:4.6)*dt,x=d.x+Math.sin(d.yaw)*v,z=d.z+Math.cos(d.yaw)*v;if(!blocked(x,z,.25,'rim')){d.x=x;d.z=z;}}
         if(!d.bit&&u>.35){d.bit=1;if(dp<rc+.3&&Math.abs(angD(face(d,px,pz),d.yaw))<.9&&Math.abs(player.y-d.P.y)<1.7&&bold())bite(d);}if(u>1.15){d.hs=0;go(d,'dart',sm?rr(1.3,2.3):rr(1.5,2.4));}}ground(true);break;}
     case'dart':{/* back off a step or two, still facing you */const q=face(d,px,pz)+Math.PI+(d.side||1)*.7,v=d.kind==='sm'?2.6:1.5;d.mad-=dt;turn(d,face(d,px,pz),4,dt);const x=d.x+Math.sin(q)*v*dt,z=d.z+Math.cos(q)*v*dt;if(dp<4.5&&!blocked(x,z,.35,'rim')&&Math.abs(H(x,z)-d.P.y)<.8){d.x=x;d.z=z;d.spd=v;d.vel.set(Math.sin(q)*v,0,Math.cos(q)*v);}else d.spd=0;d.armG=.35;if(d.t<0){d.side=-(d.side||1);go(d,'hunt',30);}ground(true);break;}
-    case'stalk':{/* cannot reach you: it waits at the edge of the light */d.spd*=Math.exp(-5*dt);turn(d,face(d,px,pz),1.5,dt);d.armG=.25;if(dp<7&&!bold()){const q=face(d,px,pz)+Math.PI,x=d.P.x+Math.sin(q)*dt*1.6,z=d.P.z+Math.cos(q)*dt*1.6;if(!blocked(x,z,.4,'rim')){d.x=x;d.z=z;d.spd=1.6;}}if(bold()&&d.mad>0&&dp<26)go(d,'hunt',30);else if(d.t<0){if(d.kind==='sm'&&d.host&&dp<8&&R()<.5&&bold())d.mad=rr(7,11);else{d.mad=0;d.legsN=4;go(d,d.kind==='guard'?'guard':'rest',2);}}ground(true);break;}
+    case'stalk':{if(window.HAVEN&&HAVEN.q&&!(d.gone>0)){const e=HAVEN.edge(d);if(!d.hv){d.hv=1;d.t=rr(14,24);}if(e>.35&&dp<26&&d.t>0){walk(d,HAVEN.q[0],HAVEN.q[1],e>2.5?2.2:1.0,dt);d.armG=.2;ground();break;}d.spd*=Math.exp(-6*dt);turn(d,face(d,px,pz),2.4,dt);d.armG=.78+.22*Math.sin(d.ph*1.1);d.pitG=-.26-.05*Math.sin(d.ph*1.1);d.liftG=.03;hiss(d);if(d.t<0){d.hv=0;d.mad=0;d.gone=rr(25,45);d.fast=0;if(d.kind==='guard'){d.gone=0;go(d,'guard',9);}else flee(d,false);}ground(true);break;}d.hv=0;/* cannot reach you: it waits at the edge of the light */d.spd*=Math.exp(-5*dt);turn(d,face(d,px,pz),1.5,dt);d.armG=.25;if(dp<7&&!bold()){const q=face(d,px,pz)+Math.PI,x=d.P.x+Math.sin(q)*dt*1.6,z=d.P.z+Math.cos(q)*dt*1.6;if(!blocked(x,z,.4,'rim')){d.x=x;d.z=z;d.spd=1.6;}}if(bold()&&d.mad>0&&dp<26)go(d,'hunt',30);else if(d.t<0){if(d.kind==='sm'&&d.host&&dp<8&&R()<.5&&bold())d.mad=rr(7,11);else{d.mad=0;d.legsN=4;go(d,d.kind==='guard'?'guard':'rest',2);}}ground(true);break;}
     /* the great ones at an entrance: they stand in the way and stare. A torch held close, shots in the air, or a fight */
     case'guard':{d.spd*=Math.exp(-6*dt);const o=d.post,D0=hyp(d.P.x-o[0],d.P.z-o[1]);if(D0>1.6&&d.mad<=0){walk(d,o[0],o[1],1.1,dt);ground();break;}const nr=dp<22&&rim;turn(d,nr?face(d,px,pz):o[2],nr?1.1:.5,dt);d.liftG=.02+.014*Math.sin(d.ph*1.2);if(d.col&&dp>1.4){d.col.x=d.P.x;d.col.z=d.P.z;d.col.r=.30*d.s;}
       if(dp<8.5&&rim){d.armG=.55+.45*Math.min(1,(8.5-dp)/4);d.pitG=-.24*d.armG;hiss(d);if(!S.told){S.told=1;toast('A great Dweller blocks the way. It will not move for you: hold a torch close, fire shots to scare it, or fight it.',6);}if(HEADL.mode===2)d.fear+=dt*(dp<6?.17:.08);if(dp<.30*d.s+1.0){d.warn+=dt;if(d.warn>1.6){provoke(d,30);}}else d.warn=Math.max(0,d.warn-dt*.3);if(d.fear>=1)scared(d);}else d.fear=Math.max(0,d.fear-dt*.02);ground(true);break;}
     case'retreat':{const t=d.tree;d.aim=true;const a=Math.atan2(d.P.x-t.x,d.P.z-t.z),o=t.r+1.05*d.s/3.4*1.2,x=t.x+Math.sin(a)*o,z=t.z+Math.cos(a)*o;const v=d.fast?(d.kind==='sm'?4.4:3.2):.75;if(hyp(d.P.x-t.x,d.P.z-t.z)<o+.45||walk(d,x,z,v,dt)&&hyp(d.P.x-t.x,d.P.z-t.z)<o+1.6||d.t<0){d.aim=false;d.phi=a;d.y=H(d.P.x,d.P.z)+.42*d.s*.62;d.up=true;d.x=undefined;set(d,'trunk',1.1);go(d,'climb',40);trunkPose(d);break;}ground();break;}}
-    function watchYou(){if(d.mad>0||d.kind==='sm'&&d.host&&rim&&dp<8&&bold()){if(d.mad<=0){d.mad=rr(10,16);alarm(d,.3);}hiss(d);go(d,'hunt',30);return true;}if(rim&&dp<(d.kind==='sm'?9:15)&&d.cool<0){go(d,'watch',rr(6,14));return true;}if(dp<5.2){go(d,'threat',rr(3,5));hiss(d);return true;}return false;}
+    function watchYou(){if(window.HAVEN&&HAVEN.q&&rim&&!(d.gone>0)&&(d.mad>0||d.host&&dp<13)){go(d,'stalk',9);d.hv=0;return true;}if(d.mad>0||d.kind==='sm'&&d.host&&rim&&dp<8&&bold()){if(d.mad<=0){d.mad=rr(10,16);alarm(d,.3);}hiss(d);go(d,'hunt',30);return true;}if(rim&&dp<(d.kind==='sm'?9:15)&&d.cool<0){go(d,'watch',rr(6,14));return true;}if(dp<5.2){go(d,'threat',rr(3,5));hiss(d);return true;}return false;}
     function ground(keep){if(d.x===undefined){d.x=d.P.x;d.z=d.P.z;}if(!keep)d.vel.set(Math.sin(d.yaw)*d.spd,0,Math.cos(d.yaw)*d.spd);d.sur='ground';groundPose(d,d.x,d.z);}
     if(!/threat|strike|dart|stalk|guard/.test(d.st))d.armG=0;if(d.col&&d.st!=='guard')d.col.r=0;}
   /* ---- dying: it drops, turns on its back and the legs draw in ---- */

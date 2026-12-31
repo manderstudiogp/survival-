@@ -1283,3 +1283,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Scope: `camera.near` 3 m and shots start behind it, so the railing in front of you is not in the way (1.5 when an enemy is within 4 m). Scenery and sun shadows gather where you look (`NEARP.sc`, `G.spot`), shadow area smaller (k .42-.8) = finer.
 - `FURN` (next to LADR): chairs, stools, swing, benches (sit at the measured seat height, `player.seat.h`), tables (eat, +6), chest / shelf / cupboard / barrel (one shared `Home store`, saved as st.hb_*; old houses: search once every 4 days), workbench (build menu), tool rack (axe, `st.shp` = sharp for 2 days: double bite), log pile / shed (sticks once a day), rugs (lie down), pots (cook), totem / stone Watcher / shrine (strength twice a day), Christmas tree. Stoves in old houses are real (`STOVE.add(..,true)`, no extra lamp). Trail benches: you really sit.
 - Tests: rx.js (reach), uz.js (deer at 50/100/160 m), tx.js (tower + scope pictures), ux.js / uy.js (furniture).
+
+## Dec 31 d: glowing old places are safe (HAVEN)
+Owner: "make artifacts safe places where enemies keep their stance if they come around".
+- `HAVEN` (before ANCIENT) uses SOLACE.L (77 places). While the player is inside one: `HAVEN.wild` wraps updateWild (wolves growl, bears rear at the edge), `HAVEN.dwell` runs after DWELL.tick, Dweller `bold()` is false and `stalk` walks up to the edge, holds the threat stance 14-24 s, then leaves. Edge radius R = at least 2.8 m beyond the player.
+- `ward()`: a place with a living, not scared-off guard Dweller within 9 m is NOT safe (6 at the start) until the guard is beaten or scared.
+- Edge ring `SOLACE_edge` lights up only while something is held there. First time toast (st.hvT). Shooting out from inside is allowed.
+- Test work/hv.js: bear 7.2 m, wolf 6.7 m, three Dwellers 7.3 m, no energy lost; outside the bear attacks at once. NET/TREES hash unchanged, PROG bad 0. Not tested on a real phone. In multiplayer only the local player is checked.
