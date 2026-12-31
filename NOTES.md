@@ -1276,3 +1276,10 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - ?hq is NOT the way: 34,000 trees instead of 7,800, another world than the phone's.
 - Installer for Windows/Mac (Electron, own workflow and release tag, www as in android.yml) is planned but on hold: owner is happy with the browser if it looks right.
 - Test: `bash bgq.sh qa.js qa '?x'` (computer, Retina, no touch): pictures old/new and a simulation of perfDesk.
+
+## Dec 31 c – shots that reach, a clear scope, furniture you can use
+- Owner's video (Fold, scoped .50 on the watchtower): RANGE stood at 4 m. `GUN.march` stopped at every collider / solidAt up to 6 m above the ground (crates, logs, the tower he stood on). Half of all level shots from camp ended within 9 m.
+- New `march`: bare ground (`SOLIDS.base`), water, trunks (WTREES cylinders, thin upward), and the real triangles of everything else (`gather()` list every 4 s with spheres). Leaves, bushes, grass, cloth, animals and see-through things let bullets pass (`leafy(material)` by program key, NOH by name). ~2 ms a shot here. Deer at 160 m: one shot.
+- Scope: `camera.near` 3 m and shots start behind it, so the railing in front of you is not in the way (1.5 when an enemy is within 4 m). Scenery and sun shadows gather where you look (`NEARP.sc`, `G.spot`), shadow area smaller (k .42-.8) = finer.
+- `FURN` (next to LADR): chairs, stools, swing, benches (sit at the measured seat height, `player.seat.h`), tables (eat, +6), chest / shelf / cupboard / barrel (one shared `Home store`, saved as st.hb_*; old houses: search once every 4 days), workbench (build menu), tool rack (axe, `st.shp` = sharp for 2 days: double bite), log pile / shed (sticks once a day), rugs (lie down), pots (cook), totem / stone Watcher / shrine (strength twice a day), Christmas tree. Stoves in old houses are real (`STOVE.add(..,true)`, no extra lamp). Trail benches: you really sit.
+- Tests: rx.js (reach), uz.js (deer at 50/100/160 m), tx.js (tower + scope pictures), ux.js / uy.js (furniture).

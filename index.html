@@ -6484,7 +6484,7 @@ NETKIT.on('kod',(d,from)=>{if(!d||(from&&from.isMe)||!KOSAY[d.c])return;toast(St
 /* the camp crates are shared: every take or put is sent to everyone, and the host's counts win */
 /* the van is everyone's general storage too: each player has a van, and they all share one load */
 function netStore(i){if(i===-1)return car&&car.inv?{inv:car.inv,can:k=>VANCAP[k]>0,cap:k=>VANCAP[k]}:null;const c=CRATES[i];return c?{inv:c.inv,can:k=>c.holds.includes(k),cap:()=>1000}:null;}
-function netCrate(c,k,d){if(!d||!NETKIT.inSession())return;NET.crHold=performance.now()+3000;  /* our own change is on its way to the host: don't let an older copy undo it */
+function netCrate(c,k,d){if(c&&c.home)return;if(!d||!NETKIT.inSession())return;NET.crHold=performance.now()+3000;  /* our own change is on its way to the host: don't let an older copy undo it */
   const i=c==='van'?-1:CRATES.indexOf(c);if(i>=-1)NETKIT.send('crate',{i,k,d});}
 NETKIT.on('crate',(m,from)=>{if(!m||(from&&from.isMe))return;const c=netStore(m.i);if(!c||!c.can(m.k)||typeof m.d!=='number')return;c.inv[m.k]=clamp((c.inv[m.k]||0)+m.d,0,c.cap(m.k));if(!$('ip').hidden)paintInv();});
 /* ---------- cabin building kit hookup ---------- */
@@ -7323,7 +7323,7 @@ function chopTick(dt){const tr=player.chopTree;if(!tr)return;
   const prev=player.cp;player.cp+=dt;
   if(prev<0.93&&player.cp>=0.93&&tr.state==='up')hitTree(tr);
   if(player.cp>=1.6){player.cp=0;if(tr.state!=='up'){player.chopTree=null;}else if(st.energy<6){player.chopTree=null;toast('Too tired to keep chopping.');}}}
-function hitTree(tr){SND.chopN=((SND.chopN||0)+1+Math.floor(Math.random()*2))%3;sndOne('chop'+(1+SND.chopN),tr.x,player.y+1.1,tr.z,0.42);if(!tr.mx){tr.mx=tr.H>7.5?7:tr.H<4.5?2:HITS;tr.hp=tr.mx;}tr.hp--;   /* Dec 16 i: big trees take 7 hits, small ones 2 */tr.wt=0;st.energy=Math.max(0,st.energy-3);st.hunger=Math.max(0,st.hunger-1);st.shake=Math.max(st.shake,0.08);
+function hitTree(tr){SND.chopN=((SND.chopN||0)+1+Math.floor(Math.random()*2))%3;sndOne('chop'+(1+SND.chopN),tr.x,player.y+1.1,tr.z,0.42);if(!tr.mx){tr.mx=tr.H>7.5?7:tr.H<4.5?2:HITS;tr.hp=tr.mx;}tr.hp-=(st.shp||0)>st.day+st.t?2:1;   /* a sharp axe bites twice as deep; Dec 16 i: big trees take 7 hits, small ones 2 */tr.wt=0;st.energy=Math.max(0,st.energy-3);st.hunger=Math.max(0,st.hunger-1);st.shake=Math.max(st.shake,0.08);
   tr.cutH=clamp(player.y+CHOP.h-tr.base,0.3,1.4);
   chips(tr.x-tr.dir[0]*0.16*tr.s,tr.base+tr.cutH,tr.z-tr.dir[1]*0.16*tr.s,6,tr.base);
   if(tr.hp>0)return;
@@ -7678,6 +7678,42 @@ const LADR=(()=>{const V=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0),RG=.30,GAP=.
       TG.set(x-fx*(.12+.10*sw)+rx*.115*sd,y+.03*sw+.02,z-fz*(.12+.10*sw)+rz*.115*sd);ik(B['thigh'+b],B['shin'+b],B['foot'+b],TG,fx*.9+rx*sd*.42,.25,fz*.9+rz*sd*.42,ww);const o_=B['foot'+b];q_.setFromEuler(new THREE.Euler(.10+.25*sw,S.rot-.16*sd*0,0,'YXZ'));o_.quaternion.slerp(o_.parent.getWorldQuaternion(q2).invert().multiply(q_),ww);};
     hd('L',-1,0);hd('R',1,.5);ft('R',1,0);ft('L',-1,.5);}
   return {tick,post,prep,limb};})();window.LADR=LADR;
+const FURN=(()=>{const V=(x,y,z)=>new THREE.Vector3(x||0,y||0,z||0),ray=new THREE.Raycaster(),DN=V(0,-1,0),SITH=.385,L=[];
+  /* the box you keep at home: whatever chest, shelf or barrel you open, it is the same store, so nothing is lost when you move furniture */
+  const box={name:'Home store',home:1,x:0,z:0,get holds(){return ITEMS.map(q=>q[0]);},inv:new Proxy({},{get:(t,k)=>typeof k==='string'?st['hb_'+k]||0:undefined,set:(t,k,v)=>{st['hb_'+k]=v;return true;}})};
+  const KIND={chair:'sit',stool:'sit',camp_chairs:'sit',camp_swing:'sit',hi_table_seats:'sit',tr_bench:'sit',table_lantern:'eat',side_table:'eat',chest:'store',shelf:'store',hutch:'store',camp_barrel:'store',workbench:'craft',wall_rack:'tools',
+    log_pile:'wood',camp_logshed:'wood',bear_rug:'lie',rug_oval:'lie',rug_round:'lie',rug_woven:'lie',camp_potfire:'cook',hi_cooking_pot:'cook',yard_totem:'luck',yard_watcher:'luck',hi_shrine:'luck',xmas_tree:'xmas'};
+  const mesh=o=>{let m=null;if(!o)return m;(o.levels?o.levels[0].object:o).traverse(q=>{if(!m&&q.isMesh)m=q;});return m;};
+  /* where can one sit on it? flat places at sitting height, measured on the shape itself */
+  function seats(f){if(f.S)return f.S;const S=f.S=[],m=mesh(f.o);if(!m)return S;f.o.updateWorldMatrix(true,true);const b=new THREE.Box3().setFromObject(m),st_=.12,W_=[];for(let x=b.min.x;x<=b.max.x;x+=st_)for(let z=b.min.z;z<=b.max.z;z+=st_){ray.set(V(x,f.y+.95,z),DN);ray.far=.95;const h=ray.intersectObject(m,false)[0];if(h&&h.face){const y=h.point.y-f.y;if(y>.2&&y<(f.k==="hi_table_seats"?.5:.58))W_.push([x,h.point.y,z]);}}
+    const nb=q=>W_.filter(p=>hyp(p[0]-q[0],p[2]-q[2])<.2&&Math.abs(p[1]-q[1])<.06).length;for(const q of W_)q.n=nb(q);const C_=W_.filter(q=>q.n>=4).sort((a,c)=>c.n-a.n);for(const q of C_)if(S.every(s=>hyp(s[0]-q[0],s[2]-q[2])>.55)&&S.length<4){/* the middle of this flat place */const N=W_.filter(p=>hyp(p[0]-q[0],p[2]-q[2])<.26&&Math.abs(p[1]-q[1])<.07),a=N.reduce((s,p)=>[s[0]+p[0],s[1]+p[1],s[2]+p[2]],[0,0,0]).map(v=>v/N.length);S.push(a);}
+    if(!S.length)S.push([f.x,f.y+Math.min(.45,b.max.y-f.y),f.z]);return S;}
+  function sit(f){const S=seats(f),px=player.x,pz=player.z,q=S.slice().sort((a,b)=>hyp(a[0]-px,a[2]-pz)-hyp(b[0]-px,b[2]-pz))[0];let face=f.rot;if(f.k==='hi_table_seats')face=Math.atan2(f.x-q[0],f.z-q[2]);else if(f.k==='stool')face=Math.atan2(px-q[0],pz-q[2]);
+    try{cancelFish();}catch(e){}player.chopTree=null;player.seat={sx:q[0]-Math.sin(face)*.03,sz:q[2]-Math.cos(face)*.03,face,h:q[1],fl:f.y,sw:f.k==='camp_swing'};player.pose='sit';player.sitOnLog=true;if(typeof spawnTouch==='function')spawnTouch(px,pz,5);}
+  const food=()=>FOOD.L.filter(q=>q[3]()>0);
+  function eat(f,hot){const O=hot?['bigfish','fish','meat','cans','berries']:['cans','berries','fish','meat','bigfish'],q=O.map(k=>FOOD.L.find(e=>e[0]===k)).find(e=>e&&e[3]()>0);if(!q)return;if(st.hunger>=98){toast('You are full.',1.6);return;}const h0=st.hunger;FOOD.hot=hot?performance.now()+400:0;FOOD.eat(q[0]);FOOD.hot=0;
+    if(!hot&&st.hunger>h0){st.hunger=Math.min(100,st.hunger+6);st.energy=Math.min(100,st.energy+6);}}
+  const day=()=>st.day+st.t,mem=f=>'fu_'+f.k+'_'+Math.round(f.x)+'_'+Math.round(f.z),since=f=>day()-(st[mem(f)]||-99);
+  const A={
+    sit:[()=>'Sit down',()=>true,sit,1.15],
+    lie:[()=>'Lie down on the rug',()=>true,f=>{try{cancelFish();}catch(e){}player.chopTree=null;player.x=f.x;player.z=f.z;player.seat=null;player.sitOnLog=false;player.rot=f.rot;player.pose='lie';},.95],
+    eat:[()=>food().length?'Eat at the table':'Nothing to eat with you',()=>food().length>0,f=>eat(f,false),1.35],
+    cook:[()=>food().length?'Cook a meal':'The pot is empty. Bring food.',()=>food().length>0,f=>eat(f,true),1.6],
+    store:[f=>f.world&&since(f)>4?'Search the '+f.nm:'Open the '+f.nm,()=>true,f=>{if(f.world&&since(f)>4){st[mem(f)]=day();const r=Math.random(),g=r<.4?['canned_food']:r<.55?['pills']:r<.7?['mag_pistol']:r<.82?['rounds_rifle']:null;if(g&&LOOT.take(g[0]))return;const n=4+(Math.random()*7|0);st.sticks=Math.min(CAP.sticks||1e9,st.sticks+n);toast('Under some old papers: '+n+' dry sticks.',2.2);return;}
+        box.x=f.x;box.z=f.z;box.name='Home store';openInv(box);},1.35],
+    craft:[()=>'Work at the bench',()=>true,()=>{if(window.btbToggle)btbToggle(true);else toggleBP(true);},1.45],
+    tools:[()=>st.axe?((st.shp||0)>day()?'Your axe is sharp':'Sharpen your axe'):'Take the axe',()=>!st.axe||!((st.shp||0)>day()),()=>{if(!st.axe){st.axe=1;toast('You take the axe from the rack.',2);}else{st.shp=day()+2;toast('Sharp as new. You fell trees much faster for two days.',2.6);}},1.4],
+    wood:[f=>since(f)>1?'Take firewood':'Fresh wood tomorrow',f=>since(f)>1,f=>{st[mem(f)]=day();const n=f.k==='log_pile'?10:15;st.sticks=Math.min(CAP.sticks||1e9,st.sticks+n);toast('+'+n+' dry sticks from the pile.',1.8);},1.5],
+    luck:[()=>'Rest your hand on it',f=>since(f)>.5,f=>{st[mem(f)]=day();st.energy=Math.min(100,st.energy+15);st.warmth=Math.min(100,st.warmth+15);toast('The old carving is warm. You feel stronger.',2.4);},1.4],
+    xmas:[()=>'Look for a present',f=>since(f)>1,f=>{st[mem(f)]=day();if(!LOOT.take(Math.random()<.5?'canned_food':'canteen'))toast('Only pine needles this time.',1.8);},1.6]};
+  const NM={chest:'chest',shelf:'shelf',hutch:'cupboard',camp_barrel:'barrel'};
+  function add(f){const k=KIND[f.k],a=A[k];if(!a)return;f.nm=NM[f.k]||'chest';L.push(f);if(k==='luck'||k==='xmas'||k==='wood')a[0].d=1;
+    const it={get x(){return f.it&&f.it.gone?1e9:f.x;},get z(){return f.z;},r:a[3]+(f.er||0),bias:k==='lie'?.35:.12,on:()=>!(f.it&&f.it.gone)&&!player.pose&&!player.climb&&!INT.on&&Math.abs(player.y-f.y)<1.4&&!(a[1]!==A.eat[1]&&(k==='luck'||k==='xmas')&&!a[1](f)),label:()=>a[0](f),can:()=>a[1](f),act:()=>a[2](f)};f.I=it;inter.push(it);return f;}
+  /* furniture you put down */
+  const placed=it=>{const k=it.k;if(!KIND[k])return;add({k,it,o:it.o,get x(){return it.x;},get z(){return it.z;},get y(){return it.y;},get rot(){return it.rot;},er:/chairs|table_seats|logshed/.test(k)?.7:k==='camp_swing'?.5:0});};
+  /* furniture that stood there already */
+  const world=(k,o,x,z,y,rot)=>add({k,o,x,z,y,rot,world:1});
+  return {add,placed,world,list:L,box,seats,KIND};})();window.FURN=FURN;
 function climbTick(dt){LADR.tick(dt);}
 
 /* climbing the rapids: wade the flats, scramble up (or carefully down) each rocky step */
@@ -8473,14 +8509,24 @@ window.GUN=(()=>{
     for(const p of PUFF){if(p.l<=0)continue;p.l-=dt;if(p.l<=0){p.s.visible=false;continue;}const u=1-p.l/p.L;p.v.multiplyScalar(Math.exp(-3*dt));p.v.y-=0.4*dt;p.s.position.addScaledVector(p.v,dt);
       p.s.scale.setScalar(p.sz*(0.35+u*1.5));p.s.material.opacity=0.75*(1-u)*(1-u);}}
   /* ---- the shot: march along the ray (terrain, water, colliders = trees, rocks, props, buildings) ---- */
-  function march(o,d,s0,max){const near=[],hl2=d.x*d.x+d.z*d.z;
-    if(hl2>1e-6)for(const c of colliders){if(c.cr)continue;const vx=c.x-o.x,vz=c.z-o.z,t=(vx*d.x+vz*d.z)/hl2;if(t<0||t>max)continue;const px=o.x+d.x*t-c.x,pz=o.z+d.z*t-c.z;if(px*px+pz*pz<(c.r+0.05)*(c.r+0.05))near.push(c);}
-    const th=typeof TIDE!=='undefined'?TIDE.h:0;
-    for(let s=s0;s<max;s+=0.2){const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,g=heightAt(x,z,'rim'),w=waterAt(x,z);
-      if(w!==null&&w!==undefined&&y<w+th)return{x,y:w+th,z,k:'water'};if(y<g)return{x,y:g+0.02,z,k:'ground'};
-      for(const c of near)if((x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<c.r*c.r&&y<g+6)return{x,y,z,k:'solid'};
-      if(WORLDM&&WORLDM.solidAt&&y<g+5&&WORLDM.solidAt(x,z,0,false))return{x,y,z,k:'solid'};}
-    return null;}
+  /* Dec 31 c: the shot used to stop at every "place you bump into" up to 6 m above it: crates, logs, posts, the very tower you stood on. Half of all level shots ended within 10 m. Now: the bare ground,
+     water, tree trunks as they are, and the real shapes of everything else (leaves, grass and cloth let a bullet through) */
+  const RL={t:-99,L:[],tr:new Map()},rayc=new THREE.Raycaster(),rs=new THREE.Sphere(),rv=V(),NOH=/^(WILD|MUSH|HI_low|HI_lily|HI_fern|HI_flower|BIRD|SPL|LEAF|WEB|KITFAR|TURF|ANI|LIFE|DWELLER|CLOTH|GROUND|FLK|RAIN|KITSH|PMAP_label)/;
+  function gather(){const now=performance.now();if(now-RL.t<4000)return;RL.t=now;const L=RL.L=[],T_=new Set(),TM=new Set();if(typeof WTREES!=='undefined'&&WTREES)for(const t of WTREES.items){if(t.im&&!T_.has(t.im)){T_.add(t.im);for(const q of[].concat(t.im.material))TM.add(q);}if(t.im&&t.im.parent&&t.im.parent!==scene)T_.add(t.im.parent);}
+    const pl=player.g,sky=typeof SKY!=='undefined'&&SKY.mesh,gr=WORLDM&&WORLDM.ground,M4=new THREE.Matrix4();const go=o=>{if(!o.visible||o===pl||o===sky||o===gr||T_.has(o)||o.isSkinnedMesh||(o.isInstancedMesh&&o.userData.near!==undefined)||NOH.test(o.name||''))return;for(const k in G.objs)if(G.objs[k].g===o)return;
+        if(o.isMesh&&o.geometry&&o.geometry.attributes.position){const g=o.geometry,m=Array.isArray(o.material)?o.material[0]:o.material,n=(g.index?g.index.count:g.attributes.position.count)/3;
+          if(m&&!TM.has(m)&&!leafy(m)&&!m.isShaderMaterial&&!m.transparent&&!(m.alphaTest>.05)&&!(m.map&&/grass_cards|leaf/.test((m.map.image&&m.map.image.src)||''))&&n>=8&&n<60000&&!(o.isInstancedMesh&&(o.count>400||n*o.count>4e6))){if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(s.radius>0&&isFinite(s.radius)){if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,M4);M4.premultiply(o.matrixWorld);rs.copy(s).applyMatrix4(M4);if(rs.radius>.12)L.push([o,rs.center.x,rs.center.y,rs.center.z,rs.radius,M4.clone()]);}}
+              else{rs.copy(s).applyMatrix4(o.matrixWorld);if(rs.radius>.12)L.push([o,rs.center.x,rs.center.y,rs.center.z,rs.radius,null]);}}}}
+        for(const c of o.children)go(c);};for(const c of scene.children)go(c);
+    RL.tr.clear();if(typeof WTREES!=='undefined'&&WTREES)for(const t of WTREES.items){if(t.gone||!t.c||!(t.c[2]>0))continue;const k=Math.floor(t.c[0]/8)*4096+Math.floor(t.c[1]/8);let l=RL.tr.get(k);if(!l)RL.tr.set(k,l=[]);l.push(t);}}
+  const LF=new WeakMap(),leafy=m=>{let v=LF.get(m);if(v===undefined){let k='';try{k=m.customProgramCacheKey?String(m.customProgramCacheKey()):'';}catch(e){}v=k.length<90&&/tree|leaf|imp-|foli|sway|grass|fern|plant|shrub|bush/i.test(k);if(v)LF.set(m,v);}return v;};
+  G.RL=RL;const one=new THREE.Mesh();one.matrixAutoUpdate=false;
+  function march(o,d,s0,max){gather();const base=SOLIDS.base||((x,z)=>heightAt(x,z,'rim')),th=typeof TIDE!=='undefined'?TIDE.h:0;let end=max,k='',ds=.2,seen=-1;
+    for(let s=s0;s<end;s+=ds){if(s>45)ds=.4;const x=o.x+d.x*s,y=o.y+d.y*s,z=o.z+d.z*s,g=base(x,z,'rim'),w=waterAt(x,z);if(w!==null&&w!==undefined&&y<w+th&&g<w+th){end=s;k='water';break;}if(y<g){end=s;k='ground';break;}if(d.y>0&&y>g+60)break;
+      const ck=Math.floor(x/8)*4096+Math.floor(z/8);if(ck!==seen){seen=ck;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const l=RL.tr.get(ck+a*4096+b);if(!l)continue;for(const t of l){/* trunk: a cylinder that gets thinner */const c=t.c,A_=d.x*d.x+d.z*d.z;if(A_<1e-6)continue;const ox=o.x-c[0],oz=o.z-c[1],B_=(ox*d.x+oz*d.z)/A_,R_=c[2]*.92,q=B_*B_-(ox*ox+oz*oz-R_*R_)/A_;if(q<0)continue;const u=-B_-Math.sqrt(q);if(u<s0||u>=end)continue;const ty=o.y+d.y*u,gy=base(c[0],c[1],'rim');if(ty>gy-.5&&ty<gy+(t.H||6)*.55){end=u;k='solid';}}}}}
+    rayc.ray.origin.copy(o);rayc.ray.direction.copy(d);rayc.near=s0;for(const e of RL.L){const x=e[1]-o.x,y=e[2]-o.y,z=e[3]-o.z,t=x*d.x+y*d.y+z*d.z,r=e[4];if(t<s0-r||t>end+r||x*x+y*y+z*z-t*t>r*r)continue;const m=e[0];if(!m.parent)continue;for(let p=m,v=1;p;p=p.parent)if(!p.visible){e.off=1;break;}else e.off=0;if(e.off&&!(m.parent&&m.parent.isLOD))continue;rayc.far=end;let h;
+      if(e[5]){one.geometry=m.geometry;one.material=m.material;one.matrixWorld.copy(e[5]);h=rayc.intersectObject(one,false)[0];}else h=rayc.intersectObject(m,false)[0];if(h&&h.distance<end){end=h.distance;k='solid';RL.o=m;}}
+    if(!k)return null;const x=o.x+d.x*end,z=o.z+d.z*end;return{x,y:k==='ground'?base(x,z,'rim')+.02:k==='water'?waterAt(x,z)+th:o.y+d.y*end,z,k};}
   /* ---- hunting (Dec 16 d): wolves. Head = 1 shot (falls over), body = 3 (shotgun pellet 0.35), leg = limps (amove x0.55).
      A dead wolf: the live one leaves play (role 'dead', out of WILD.pack) and a copy of its model tips onto its side; skin it for fur, bones, meat. ---- */
   const CORPSES=[],_c=V(),_p=V();
@@ -8526,11 +8572,11 @@ window.GUN=(()=>{
     if(mag(G.cur)<=0){G.cool=0.3;tick2(2600,0.35);if(!G.emptyT||T-G.emptyT>3){G.emptyT=T;toast((st['am_'+s.cal]||0)>0?'Click. Empty: press R to reload.':'Click. Empty, and no '+CAL[s.cal].toLowerCase()+' left.',2);}return;}
     st['gm_'+G.cur]=mag(G.cur)-1;G.cool=s.rate;G.rec=s.auto?.45:s.kick>.1?1.6:1;bang(s.snd);if(window.BIRDS)try{BIRDS.scare(player.x,player.z,Math.min(1.2,.5+.6*s.snd));}catch(e){console.warn('scare',e);}PADB.rumble(s.kick*9);
     o.g.updateMatrixWorld(true);o.g.localToWorld(_m.copy(o.muz));
-    const ak=G.aimK>0.5;if(ak){camera.updateMatrixWorld();camera.getWorldDirection(_d);_o.copy(camera.position);if(window.HUNT&&!SCOPED()){const q=HUNT.near(_o,_d,90,G.mAim?.012:.04);if(q&&q.ang>0&&clear(_o,q))_d.copy(q.pt).sub(_o).normalize();}}else{_d.set(0,0,1).transformDirection(o.g.matrixWorld);_o.copy(_m);}
+    const ak=G.aimK>0.5;if(ak){camera.updateMatrixWorld();camera.getWorldDirection(_d);_o.copy(camera.position);if(window.HUNT&&!SCOPED()){const q=HUNT.near(_o,_d,130,G.mAim?.012:.04);if(q&&q.ang>0&&clear(_o,q))_d.copy(q.pt).sub(_o).normalize();}}else{_d.set(0,0,1).transformDirection(o.g.matrixWorld);_o.copy(_m);}
     flash.position.copy(_m).addScaledVector(_d,0.06);flash.scale.setScalar((G.gs||1)*(s.two?0.55:0.4)*(0.8+Math.random()*0.4));flash.material.rotation=Math.random()*6.28;flash.visible=!(SCOPED()&&ak);flT=0.05;
     const n=s.pel||1;let first=null;
     for(let i=0;i<n;i++){_r.copy(_d);if(s.spr){_r.x+=(Math.random()-0.5)*2*s.spr;_r.y+=(Math.random()-0.5)*2*s.spr;_r.z+=(Math.random()-0.5)*2*s.spr;_r.normalize();}
-      const s0=ak?camera.position.distanceTo(_m)+0.4:0.3,mxR=s.pel?60:SCOPED()?400:160,h0=march(_o,_r,s0,mxR),ht=h0?Math.hypot(h0.x-_o.x,h0.y-_o.y,h0.z-_o.z):mxR,hw=window.HUNT?HUNT.hit(_o,_r,ht,s):hitWolf(_o,_r,ht,!!s.pel),h=hw?{x:hw.x,y:hw.y,z:hw.z,k:'wolf'}:h0;if(hw)hitMark(hw);if(!first)first=h||{x:_o.x+_r.x*120,y:_o.y+_r.y*120,z:_o.z+_r.z*120,k:'none'};
+      const s0=ak?(SCOPED()?camera.near+.05:camera.position.distanceTo(_m)+1.2):0.9,mxR=s.pel?60:SCOPED()?400:160,h0=march(_o,_r,s0,mxR),ht=h0?Math.hypot(h0.x-_o.x,h0.y-_o.y,h0.z-_o.z):mxR,hw=window.HUNT?HUNT.hit(_o,_r,ht,s):hitWolf(_o,_r,ht,!!s.pel),h=hw?{x:hw.x,y:hw.y,z:hw.z,k:'wolf'}:h0;if(hw)hitMark(hw);if(!first)first=h||{x:_o.x+_r.x*120,y:_o.y+_r.y*120,z:_o.z+_r.z*120,k:'none'};
       if(h&&h.k!=='wolf'){if(h.k==='water')puff(h.x,h.y,h.z,'#e9f2f2',s.pel?1:5,0.5,2.2);else if(h.k==='solid')puff(h.x,h.y,h.z,'#7a6550',s.pel?1:4,0.35,0.5);else puff(h.x,h.y,h.z,'#a8916c',s.pel?1:5,0.45,0.8);}}
     const Lt=Math.hypot(first.x-_m.x,first.y-_m.y,first.z-_m.z);tracer.position.copy(_m);tracer.lookAt(first.x,first.y,first.z);tracer.scale.set(0.014,0.014,Math.min(Lt,40));tracer.visible=true;tracer.material.opacity=0.85;trT=0.08;
     {const k=s.kick*(G.aimK>0.5?1:0.3);G.pitch=Math.min(0.9,G.pitch+k);G.kb+=k;}if(G.aimK>0.5){L_yaw((Math.random()-0.5)*s.kick*25);}
@@ -8628,18 +8674,19 @@ window.GUN=(()=>{
     for(const[b,q]of G.qs){q.post.copy(b.quaternion);q.ok=true;}}
   /* over-the-shoulder camera, blended in with aimK */
   const cP=V(),cL=V();
-  function cam(dt){const a=G.aimK;if(a<=0){mark(0,dt);return;}const e=a*a*(3-2*a),s=SPEC[G.cur]||{},y=camCur.y*Math.PI/180,p=G.pitch,cp=Math.cos(p);
+  function lensNear(a){if((G.fN=(G.fN||0)+1)%6===0||G.nF===undefined)G.nF=!!(window.HUNT&&HUNT.foe&&HUNT.foe(4));const n=SCOPED()&&a>.6&&!G.nF?3:1.5;G.near3=n===3;if(camera.near!==n){camera.near=n;camera.updateProjectionMatrix();}}
+  function cam(dt){const a=G.aimK;if(a<=0){G.near3=false;if(camera.near===3){camera.near=1.5;camera.updateProjectionMatrix();}mark(0,dt);return;}lensNear(a);const e=a*a*(3-2*a),s=SPEC[G.cur]||{},y=camCur.y*Math.PI/180,p=G.pitch,cp=Math.cos(p);
     const dx=-Math.sin(y)*cp,dy=Math.sin(p),dz=-Math.cos(y)*cp,rx=Math.cos(y),rz=-Math.sin(y),sh=s.fov<15?0.12:0.66,bk=s.fov<15?0.05:2.55;   /* over-the-shoulder distance (10% further back than first try); scope: at the eye */
     const gp=player.g.position,px=gp.x+rx*sh,py=gp.y+(G.hh||1.5)+0.14,pz=gp.z+rz*sh;cP.set(px-dx*bk,py-dy*bk,pz-dz*bk);
     const gy=heightAt(cP.x,cP.z,'rim')+0.25;if(cP.y<gy)cP.y=gy;
-    if((G.fT=(G.fT||0)-dt)<=0){G.fT=0.2;const h=march(cP,V(dx,dy,dz),bk+0.6,s.fov<15?400:140);G.focus=h?Math.max(4,cP.distanceTo(V(h.x,h.y,h.z))):60;G.rng=h?Math.round(G.focus):0;}
+    if((G.fT=(G.fT||0)-dt)<=0){G.fT=0.2;const h=march(cP,V(dx,dy,dz),SCOPED()?camera.near+.05:bk+1.3,s.fov<15?400:140);const D_=h?cP.distanceTo(V(h.x,h.y,h.z)):0;G.focus=h?Math.max(4,D_):60;G.rng=h?Math.max(1,Math.round(D_)):0;if(SCOPED()){const f=h?Math.max(6,D_):80,x=cP.x+dx*f,z=cP.z+dz*f;G.spot=[x,h?h.y:heightAt(x,z,'rim'),z,f];}else G.spot=null;}
     camera.position.lerp(cP,e);_o.set(camT.x,camT.y,camT.z);cL.set(px+dx*40,py+dy*40,pz+dz*40);_o.lerp(cL,e);camera.lookAt(_o);
     /* the hiker and the gun step out of the picture while you look through the glass */
     if(SCOPED()&&a>0.55){G.hid=true;player.g.visible=false;const o=G.objs[G.cur];if(o)o.g.visible=false;}mark(a,dt);}
   /* Dec 31: what the crosshair is on. Red: an enemy, amber: other animals; its name and what life it has left, a ring round the head (the weak spot), a cross when you hit */
-  const clear=(o,q)=>{const d=V().copy(q.pt).sub(o),l=d.length();d.multiplyScalar(1/l);const h=march(o,d,Math.min(l*.9,3.2),Math.max(.1,l-.35));return !h;};
+  const clear=(o,q)=>{const d=V().copy(q.pt).sub(o),l=d.length();d.multiplyScalar(1/l);const h=march(o,d,Math.min(l*.9,SCOPED()?camera.near+.05:3.4),Math.max(.1,l-.45));return !h;};
   const mP=V(),mD=V();
-  function mark(a,dt){const U=G.ui;if(!U||!U.t)return;let q=null;if(a>.55&&window.HUNT&&G.drawn){camera.updateMatrixWorld();camera.getWorldDirection(mD);q=HUNT.near(camera.position,mD,SCOPED()?400:90,SCOPED()?.03:.16);
+  function mark(a,dt){const U=G.ui;if(!U||!U.t)return;let q=null;if(a>.55&&window.HUNT&&G.drawn){camera.updateMatrixWorld();camera.getWorldDirection(mD);q=HUNT.near(camera.position,mD,SCOPED()?400:130,SCOPED()?.03:.16);
       if(q){if((G.losT=(G.losT||0)-dt)<=0||G.losI!==q.id){G.losT=.18;G.losI=q.id;G.los=clear(camera.position,q);}if(!G.los)q=null;}}
     if(dt&&!G.mAim&&!SCOPED()&&a>.8&&!(q&&q.foe)&&performance.now()-(G.lookT||0)>350){const f=HUNT.foe(4.5);if(f)aimTo(f.pt,1-Math.exp(-9*dt));}
     G.tg=q;if(q&&q.foe&&dt&&!G.mAim&&!SCOPED()&&!G.tw[0]&&!G.tw[1]&&q.ang<.13&&performance.now()-(G.lookT||0)>140)aimTo(q.pt,1-Math.exp(-6*dt));const on=q&&q.ang<=(SCOPED()?0:G.mAim?.012:.04),cl=on?(q.foe?'foe':'prey'):'';if(U.cl!==cl){U.cl=cl;U.x.className=cl;U.t.className=cl;}
@@ -8900,7 +8947,7 @@ window.DRONE=(()=>{
   /* the drone's camera (gimbal, horizon locked) or a chase view */
   D.dk=0;const FAR0=camera.far,NEAR0=camera.near;
   function cam(dt){D.dk+=((D.on?1:0)-D.dk)*Math.min(1,dt*3);if(D.dk<0.002)D.dk=0;
-    const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
+    const nf=D.on?(ALP?1600:1000):FAR0,nn=D.on?0.3:window.GUN&&GUN.S.near3?3:NEAR0;if(camera.far!==nf||(camera.near!==nn&&!(typeof PH!=='undefined'&&PH.on))){camera.far=nf;camera.near=nn;camera.updateProjectionMatrix();}
     if(!D.on)return;camera.rotation.order='YXZ';
     if(D.toff){const dx=player.x-D.pos.x,dz=player.z-D.pos.z,l=Math.hypot(dx,dz)||1,u=Math.min(1,D.toff.t/D.toff.dur);camera.position.set(player.x+dx/l*2.1,player.y+1.75+u*0.4,player.z+dz/l*2.1);
       camera.lookAt(D.pos.x,D.pos.y+0.15,D.pos.z);D.fov=50;return;}
@@ -9077,7 +9124,7 @@ if(ALP&&WORLD_&&WORLD_.BLD&&!/[?&]noprops/.test(location.search)){(()=>{const W=
     const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);PROPS.loot=[];PROPS.furn=[];
     for(const b of W.BLD){const L_=LAY[b.k];if(!L_)continue;const g=new THREE.Group();g.position.set(b.x,b.y,b.z);g.rotation.y=b.rot;scene.add(g);const meshes=[];
       for(const[nm,u,v,ph,cr,dy]of L_.f){if(!A[nm])continue;const o=FK.A&&FK.A[nm]?lod(FK.A,nm,FK.mat,28):lod(A,nm,mat,28);o.position.set(u,L_.floor+(dy||0),v);o.rotation.y=ph;const f=FIT[nm];if(f)o.scale.set(f[0],f[1],f[2]);g.add(o);meshes.push(o.levels[0].object);
-        if(cr){const[x,z]=loc(b,u,v);colliders.push({x,z,r:cr});}PROPS.furn.push(nm);
+        if(cr){const[x,z]=loc(b,u,v);colliders.push({x,z,r:cr});}PROPS.furn.push(nm);{const[x,z]=loc(b,u,v),y=b.y+L_.floor;o.updateWorldMatrix(true,true);if(nm==='wood_stove'||nm==='iron_range')try{STOVE.add({x,z,rot:b.rot+ph,o,gone:false},y,true);}catch(e){console.warn('stove',e);}else FURN.world(nm,o,x,z,y,b.rot+ph);}
         if(nm==='bed'){const[x,z]=loc(b,u,v),by=b.y+L_.floor;inter.push({x,z,r:1.7,on:()=>Math.abs(player.y-by)<1.5,label:()=>st.t>0.42?'Sleep in the bed':'Nap on the bed',can:()=>true,act(){lieOnBed(o);rest();}});}}
       g.updateMatrixWorld(true);
       /* loot: a few of the spots, seeded; the first spot of each building may hold a gun */
@@ -9639,10 +9686,10 @@ $('soundBtn').addEventListener('click',()=>{SND.on=!SND.on;try{localStorage.setI
 $('menuBtn').addEventListener('click',()=>setMenu(!document.body.classList.contains('menuOpen')));
 const toggleOP=f=>togglePanel('op','onlineBtn',f);
 const toggleIP=f=>{togglePanel('ip','invBtn',f);if(!$('ip').hidden)paintInv();};$('invBtn').addEventListener('click',()=>{INV.target=null;toggleIP();});$('ipClose').addEventListener('click',()=>toggleIP(false));
-function nearContainer(){const T_=INV.target;if(T_&&T_.inv&&T_!==car&&CRATES.includes(T_)&&hyp(player.x-T_.x,player.z-T_.z)<2.6)return T_;   /* the one you opened, even when crates stand side by side */
+function nearContainer(){const T_=INV.target;if(T_&&T_.inv&&T_!==car&&(CRATES.includes(T_)||T_.home)&&hyp(player.x-T_.x,player.z-T_.z)<2.6)return T_;   /* the one you opened, even when crates stand side by side */
   for(const c of CRATES)if(hyp(player.x-c.x,player.z-c.z)<2.2)return c;if(car&&!car.occupied&&hyp(player.x-car.x,player.z-car.z)<3.6)return 'van';return null;}
 /* Dec 26 i: FOOD. Everything you can eat, in one place at the top of the pack. Cooking needs a lit fire, stove or fire ring within 3.5 m; raw food is a poor meal */
-const FOOD=(()=>{const cook=()=>{try{const f=activeFire();return !!(f&&f.fuel>0&&hyp(player.x-f.x,player.z-f.z)<3.5);}catch(e){return false;}},feed=(n,w)=>{st.hunger=clamp(st.hunger+n,0,100);if(w)st.warmth=clamp(st.warmth+w,0,100);};
+const FOOD=(()=>{const cook=()=>{if(FOOD.hot>performance.now())return true;try{const f=activeFire();return !!(f&&f.fuel>0&&hyp(player.x-f.x,player.z-f.z)<3.5);}catch(e){return false;}},feed=(n,w)=>{st.hunger=clamp(st.hunger+n,0,100);if(w)st.warmth=clamp(st.warmth+w,0,100);};
   const L=[['berries','Berries','berry',()=>st.berries||0,()=>12,'Eat a handful',()=>{st.berries--;feed(12);return 'Sweet and a little sour.';}],
     ['fish','Fish','fish',()=>(st.fish||0)-(st.bigfish||0),()=>cook()?45:12,()=>cook()?'Cook and eat':'Eat it raw',()=>{const c=cook();st.fish--;feed(c?45:12,c?5:0);if(!c)st.energy=clamp(st.energy-6,0,100);return c?'Fish grilled over the fire. Smoky and delicious!':'Raw fish. Cold and slimy, but it is food.';}],
     ['bigfish','Lake fish','fish',()=>Math.min(st.bigfish||0,st.fish||0),()=>cook()?100:20,()=>cook()?'Cook and eat':'Eat it raw',()=>{const c=cook();st.bigfish--;st.fish--;feed(c?100:20,c?5:0);if(!c)st.energy=clamp(st.energy-6,0,100);return c?'A whole lake fish from the fire. You are completely full!':'You chew on raw lake fish. A fire would do it justice.';}],
@@ -9762,9 +9809,9 @@ function updMapCompass(){$('cmpRose').setAttribute('transform','rotate('+(-camCu
 /* Dec 18: a placed wood stove / iron range is a real fire: feed it sticks like a campfire, it burns 3.5x longer, glows, warms and keeps wolves off */
 const STOVE=(()=>{const L=[],gm=new THREE.SphereGeometry(0.1,10,8),LONG=3.5;
   const left=s=>{const d=s.fuel*LONG*FIRE_CAP/5;return d>=1.5?'about '+Math.round(d)+' days':d>=0.75?'about a day':d>=0.3?'half a day':'a little while';};
-  function add(it,y){const i_=api.saved.findIndex(q=>hyp(q[0]-it.x,q[1]-it.z)<0.3),s={it,fuel:i_>=0?clamp(+api.saved.splice(i_,1)[0][2]||0,0,1):0,x:it.x,z:it.z,y};const m=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:0xff7a2a,toneMapped:false,fog:false}));m.material.userData.noSnow=true;
+  function add(it,y,nl){const i_=api.saved.findIndex(q=>hyp(q[0]-it.x,q[1]-it.z)<0.3),s={it,fuel:i_>=0?clamp(+api.saved.splice(i_,1)[0][2]||0,0,1):0,x:it.x,z:it.z,y};const m=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:0xff7a2a,toneMapped:false,fog:false}));m.material.userData.noSnow=true;
     let hh=0.7;try{const g=it.o.levels?it.o.levels[0].object.geometry:null;if(g){g.computeBoundingBox();hh=g.boundingBox.max.y-g.boundingBox.min.y;}}catch(e){}
-    m.position.set(it.x,y+hh*0.38,it.z);m.visible=false;scene.add(m);/* Dec 22 c: the light stands a step in front of the fire door, so it falls on the room and not on the stove's own top; wide and soft enough for a whole cabin */const pl=new THREE.PointLight(0xff9a4e,0,13,1.35);pl.position.set(it.x+Math.sin(it.rot||0)*0.75,y+Math.max(1.0,hh*0.8),it.z+Math.cos(it.rot||0)*0.75);scene.add(pl);s.m=m;s.pl=pl;L.push(s);
+    m.position.set(it.x,y+hh*0.38,it.z);m.visible=false;scene.add(m);/* Dec 22 c: the light stands a step in front of the fire door, so it falls on the room and not on the stove's own top; wide and soft enough for a whole cabin */const pl=nl?{intensity:0,position:new THREE.Vector3()}:new THREE.PointLight(0xff9a4e,0,13,1.35);pl.position.set(it.x+Math.sin(it.rot||0)*0.75,y+Math.max(1.0,hh*0.8),it.z+Math.cos(it.rot||0)*0.75);if(!nl)scene.add(pl);s.m=m;s.pl=pl;L.push(s);
     const n=()=>Math.min(st.sticks,Math.ceil((1-s.fuel)*FIRE_CAP)),cookS=()=>st.fish>0&&s.fuel>0&&(s.fuel>=0.15||st.sticks<1);
     inter.push(s.I={get x(){return it.gone?1e9:it.x},get z(){return it.z},r:1.7,on:()=>!it.gone&&Math.abs(player.y-y)<1.5,
       label:()=>cookS()?(st.bigfish>0?'Cook & eat a lake fish (fills you up)':'Cook & eat a fish'):st.sticks>0&&s.fuel<1?`Add ${n()} sticks to the stove`+(s.fuel>0?` (${left(s)} left)`:''):s.fuel>0?`Stove burning (${left(s)} left)`:'Cold stove. Bring sticks.',
@@ -10101,6 +10148,7 @@ const PLACE=(()=>{
     if(k.startsWith('yard_'))try{HI.yard(it);}catch(e){console.warn('yard light',e);}
     if(k.startsWith('yard_'))try{YARD.add(it);}catch(e){console.warn('yard',e);}
     if(d[2]==='furn'&&k.startsWith('farm_'))try{FARM.add(it,hv);}catch(e){console.warn('farm',e);}
+    try{FURN.placed(it);}catch(e){console.warn('furn',e);}
     list.push(it);return it;}
   function gate(it){it.open=!it.open;const piv=it.o;piv.rotation.y=it.rot-(it.open?Math.PI/2:0);
     for(const q of it.cols){const i=colliders.indexOf(q);if(it.open&&i>=0)colliders.splice(i,1);else if(!it.open&&i<0)colliders.push(q);}}
@@ -11064,13 +11112,13 @@ function visuals(dt){
   // one sun/moon light
   if(e>=0){dir.set(Math.cos(a)*0.8,(e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.92*L.sun*smooth(0,0.22,e)*(/[?&]oldnoon/.test(location.search)?1:1-0.22*smooth(0.3,0.85,e));   /* Dec 20: midday highlights were blown out; dawn/dusk untouched */sun.color.copy(K.sunDusk).lerp(K.sunNoon,smooth(0,0.45,e));}
   else{dir.set(-Math.cos(a)*0.8,(-e*0.9+0.25)*L.sunHeight,0.45);sun.intensity=0.34*L.sun*smooth(0,0.22,-e);sun.color.copy(K.moon);}
-  {const F=window.NEARP,d=window.DRONE,on=d&&d.on&&!d.D.toff;F.dr=on?1:0;let k=1;if(on){const a=d.alt,g=clamp(-(d.D.gim||0),0,89)*Math.PI/180,f=Math.min(22,a/Math.max(0.35,Math.tan(g)));F.x=d.D.pos.x+Math.sin(d.D.yaw)*f;F.z=d.D.pos.z+Math.cos(d.D.yaw)*f;F.y=heightAt(F.x,F.z,'rim');k=1+Math.min(1.7,a/22);}else if(!INT.on){F.x=player.x;F.y=player.y;F.z=player.z;}   /* (inside a STORY place the scenery stays where you left it) */
-   if(Math.abs((F.k||1)-k)>0.12||(k===1&&F.k!==1&&F.k)){F.k=k;const c=sun.shadow.camera;c.left=c.bottom=-SH*k;c.right=c.top=SH*k;c.far=k>1?170:80;c.updateProjectionMatrix();}
+  {const F=window.NEARP,d=window.DRONE,on=d&&d.on&&!d.D.toff;F.dr=on?1:0;let k=1;if(on){const a=d.alt,g=clamp(-(d.D.gim||0),0,89)*Math.PI/180,f=Math.min(22,a/Math.max(0.35,Math.tan(g)));F.x=d.D.pos.x+Math.sin(d.D.yaw)*f;F.z=d.D.pos.z+Math.cos(d.D.yaw)*f;F.y=heightAt(F.x,F.z,'rim');k=1+Math.min(1.7,a/22);}else if(!INT.on){const g=window.GUN;if(g&&g.scoped&&g.aimK>.6&&g.S.spot){/* Dec 31 c */const q=g.S.spot;if(!F.sc||hyp(q[0]-F.x,q[2]-F.z)>2.5){F.x=q[0];F.y=q[1];F.z=q[2];}F.sc=1;k=clamp(q[3]/42,.42,.8);}else{F.sc=0;F.x=player.x;F.y=player.y;F.z=player.z;}}   /* (inside a STORY place the scenery stays where you left it) */
+   if(Math.abs((F.k||1)-k)>0.06||(k===1&&F.k!==1&&F.k)){F.k=k;const c=sun.shadow.camera;c.left=c.bottom=-SH*k;c.right=c.top=SH*k;c.far=k>1?170:80;c.updateProjectionMatrix();}
    dir.normalize();{const D=F.sd||(F.sd=dir.clone());if(D.dot(dir)<.9999975)D.copy(dir);else dir.copy(D);const A=F.sa||(F.sa=[F.x,F.y,F.z]);if(Math.hypot(F.x-A[0],F.y-A[1],F.z-A[2])>26)F.sa=[F.x,F.y,F.z];}   /* the light turns in tiny steps, and the grid turns about a spot close by: else it would crawl over the ground as the moon moves */
    const l=k>1?70:30;let fx=F.x,fy=F.y,fz=F.z;{const h=Math.hypot(dir.z,dir.x)||1,ax=dir.z/h,az=-dir.x/h,bx=dir.y*az,by=dir.z*ax-dir.x*az,bz=-dir.y*ax,t=2*SH*k/sun.shadow.mapSize.x,A=F.sa,qx=fx-A[0],qy=fy-A[1],qz=fz-A[2],a_=qx*ax+qz*az,b_=qx*bx+qy*by+qz*bz,da=Math.round(a_/t)*t-a_,db=Math.round(b_/t)*t-b_;fx+=ax*da+bx*db;fy+=by*db;fz+=az*da+bz*db;}
    sun.position.set(fx+dir.x*l,fy+dir.y*l,fz+dir.z*l);sun.target.position.set(fx,fy,fz);}
   sun.intensity*=1-0.7*W.I;
-  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I)*(1-0.08*smooth(0.3,0.85,Math.max(0,e)));sun.shadow.radius=L.shadowSoft;hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
+  hemi.intensity=(0.5+0.08*day)*L.ambient*(1+0.12*W.I)*(1-0.08*smooth(0.3,0.85,Math.max(0,e)));sun.shadow.radius=L.shadowSoft*(NEARP.sc?.55:1);hemi.color.copy(K.skyNight).lerp(K.skyDay,day).lerp(K.skyDusk,dusk*0.45);hemi.groundColor.copy(K.grNight).lerp(K.grDay,day);
   // warm local lights
   const lit=st.fuel>0;flame.visible=lit;
   FX.tick(dt,0.35+0.65*Math.min(1,st.fuel*1.6),lit);
@@ -11129,7 +11177,7 @@ function visuals(dt){
     player.g.rotation.x=-Math.PI/2*player.lieK;if(player.bed&&player.pose!=='lie')player.bed=null;if(player.bed){player.x=player.bed.x;player.z=player.bed.z;player.g.position.x=player.x;player.g.position.z=player.z;player.g.position.y+=player.bed.y*player.lieK;if(player.bed.ham){player.g.position.x+=(player.bed.ox||0)*player.lieK;player.g.position.z+=(player.bed.oz||0)*player.lieK;player.g.position.y+=(player.bed.oy||0)*player.lieK;}}player.g.position.y+=0.16*player.lieK-(player.sitOnLog?0.0:0.36-sitLift())*player.sitK;
     /* on a camp log the hiker stood on the log's top (logs are solid ground), so the sitting pose had its feet on the log: put the feet back
        on the ground under it, so he sits on the log */
-    if(player.sitOnLog&&player.seat&&!player.canoe&&SOLIDS.base){const g0=SOLIDS.base(player.x,player.z,player.level||'rim'),dy=player.y-g0;if(dy>0.05&&dy<0.8)player.g.position.y-=dy*player.sitK;}}
+    if(player.sitOnLog&&player.seat&&!player.canoe&&SOLIDS.base){const g0=SOLIDS.base(player.x,player.z,player.level||'rim'),dy=player.y-g0;if(player.seat.h!==undefined)player.g.position.y+=(player.seat.h-.385-player.y)*player.sitK;else if(dy>0.05&&dy<0.8)player.g.position.y-=dy*player.sitK;}}
   if(BRG&&player.level==='rim'&&!player.climb&&GZ.onSwing(player.x,player.z))player.g.position.z+=player.y*Math.sin(BRG.ang);
   player.legs[0].rotation.x=Math.sin(ph)*sw;player.legs[1].rotation.x=-Math.sin(ph)*sw;
   let armT=-Math.sin(ph)*sw*0.8,lean=0;
@@ -13813,13 +13861,13 @@ const TRAILFX=(()=>{if(!TRN.ok||!WORLD_)return null;const S={ready:false,n:{}},L
       const used=[ra,...outs.map(o=>o.a)],gap=a=>Math.min(...used.map(u=>Math.abs(Math.atan2(Math.sin(a-u),Math.cos(a-u)))));const pick=(d)=>{let b=null;for(let i=0;i<48;i++){const a=i*.131,x=t[0]+Math.sin(a)*d,z=t[1]+Math.cos(a)*d;if(!free(x,z,.5))continue;const g=Math.min(gap(a),1.2)-Math.abs(H(x,z)-H(t[0],t[1]))*.35;if(!b||g>b[0])b=[g,a,x,z];}if(!b)return null;used.push(b[1]);return b;};
       let q=pick(5.2);if(q){const o=mk('tr_board',q[2],q[3],q[1]+Math.PI,-.05),m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.08),new THREE.MeshLambertMaterial({map:board(t)}));m.position.set(0,1.35,.04);o.add(m);const c=Math.cos(q[1]),s=Math.sin(q[1]);for(const u of[-.85,.85])colliders.push({x:q[2]+c*u,z:q[3]-s*u,r:.12});
         let n=0;say(q[2]-s*1.1,q[3]-c*1.1,1.7,'Read the trail map',()=>{const L=outs.filter(o=>o.l.n);SIGN.show({title:t[2],sub:'Trail map. You are here',img:m.material.map.image,text:L.length?[]:['A short path leads down to the beach from here.'],rows:L.map(o=>LN(o.l))});for(const o of outs)for(let d=0;d<o.l.len;d+=9){const w=at(o.l,d);try{FOW.reveal(w[0],w[1],7);}catch(e){}}});}
-      q=pick(5.6);if(q){const o=mk('tr_bench',q[2],q[3],q[1]+Math.PI,0);colliders.push({x:q[2],z:q[3],r:.6});bench(q[2],q[3],q[1]+Math.PI,'Sit down for a moment');}
+      q=pick(5.6);if(q){const o=mk('tr_bench',q[2],q[3],q[1]+Math.PI,0);colliders.push({x:q[2],z:q[3],r:.6});bench(q[2],q[3],q[1]+Math.PI,'Sit down for a moment',o);}
       q=pick(5.4);if(q){const o=mk('tr_lamp',q[2],q[3],q[1]+Math.PI/2,-.05);colliders.push({x:q[2],z:q[3],r:.1});lamp(o);}
       for(const s of[-1,1]){const a=ra+s*.75,x=t[0]+Math.sin(a)*4.9,z=t[1]+Math.cos(a)*4.9;if(free(x,z,.5)&&TRN.dT(x,z)>1.7){mk('tr_stop',x,z,a,0);colliders.push({x,z,r:.35});}}
       S.n.head=(S.n.head||0)+1;}}
   function lamp(o){o.updateMatrixWorld(true);const v=new THREE.Vector3(.36,1.62,0).applyMatrix4(o.matrixWorld);try{LMP.glows({k:'tr_lamp',x:v.x,z:v.z,y:v.y},[v.x,v.y,v.z],.5,.1);}catch(e){}}
-  function bench(x,z,ry,label){const fx=Math.sin(ry),fz=Math.cos(ry);say(x+fx*.8,z+fz*.8,1.3,label,()=>{st.energy=Math.min(100,st.energy+12);toast(['You sit down and let the wind do the talking.','Your legs thank you. The view does the rest.','Somewhere below, water. Somewhere above, a bird.','You could sit here all day.'][Math.random()*4|0],4);});}
-  function looks(){for(const[x,z,a,n]of TRN.LOOK){let b=null;for(let i=0;i<30;i++){const u=x+(i?(r()-.5)*4:0),v=z+(i?(r()-.5)*4:0);if(!free(u,v,.7)||TRN.dT(u,v)<1.5)continue;const s=Math.max(...[0,1.6,3.1,4.7].map(k=>Math.abs(H(u+Math.cos(k)*.8,v+Math.sin(k)*.8)-H(u,v))));if(!b||s<b[0])b=[s,u,v];}if(!b||b[0]>.6)continue;mk('tr_bench',b[1],b[2],a,.02);colliders.push({x:b[1],z:b[2],r:.55});bench(b[1],b[2],a,'Sit and take in the view');S.n.look=(S.n.look||0)+1;(S.lk=S.lk||[]).push([b[1],b[2],a]);}}
+  function bench(x,z,ry,label,o){if(o){FURN.world('tr_bench',o,x,z,H(x,z),ry);return;}const fx=Math.sin(ry),fz=Math.cos(ry);say(x+fx*.8,z+fz*.8,1.3,label,()=>{st.energy=Math.min(100,st.energy+12);toast(['You sit down and let the wind do the talking.','Your legs thank you. The view does the rest.','Somewhere below, water. Somewhere above, a bird.','You could sit here all day.'][Math.random()*4|0],4);});}
+  function looks(){for(const[x,z,a,n]of TRN.LOOK){let b=null;for(let i=0;i<30;i++){const u=x+(i?(r()-.5)*4:0),v=z+(i?(r()-.5)*4:0);if(!free(u,v,.7)||TRN.dT(u,v)<1.5)continue;const s=Math.max(...[0,1.6,3.1,4.7].map(k=>Math.abs(H(u+Math.cos(k)*.8,v+Math.sin(k)*.8)-H(u,v))));if(!b||s<b[0])b=[s,u,v];}if(!b||b[0]>.6)continue;const bo=mk('tr_bench',b[1],b[2],a,.02);colliders.push({x:b[1],z:b[2],r:.55});bench(b[1],b[2],a,'Sit and take in the view',bo);S.n.look=(S.n.look||0)+1;(S.lk=S.lk||[]).push([b[1],b[2],a]);}}
   /* forks and crossings: a post with an arm for every trail that leaves */
   function signs(){const P=[];const add=(x,z,arm)=>{let p=P.find(q=>hyp(q.x-x,q.z-z)<9);if(!p)P.push(p={x,z,arms:[]});if(!p.arms.some(a=>a.t===arm.t&&a.dx*arm.dx+a.dz*arm.dz>.3))p.arms.push(arm);};
     for(const l of tr)for(const end of[0,1]){const q=end?l.p[l.p.length-1]:l.p[0];const w=at(l,end?l.len-6:6),dx=w[0]-q[0],dz=w[1]-q[1],h=hyp(dx,dz)||1,t=l.n||(end?'':l.t||'To the beach');if(t)add(q[0],q[1],{t,dx:dx/h,dz:dz/h});
