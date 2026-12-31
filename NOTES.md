@@ -1257,3 +1257,13 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - Walk: same speed, slower steps (1.21 cycles/s, was 1.34; stride 1.40k). Arms: shoulder leads, elbow follows, hand trails (`e1`, `h1` in the walk clip).
 - Stuck zoom, two causes: (1) a finger whose lift never reached the canvas stayed in `ptrs`, so one-finger drags were read as a pinch and real pinches did nothing. Now `drop` follows the screen's own touch count, plus lostpointercapture/blur/primary finger. (2) the lift over a hill (Dec 29 a) pushed the lens up to 1.43x further away (22 of 56 spots near camp); now it swings over at the chosen distance.
 - Test: hy.js (walk strip + `CAM` line), hz.js (camera only).
+
+## Dec 31 – aiming, inventory swap, fairer Dwellers, ladders
+- **Aim:** one crosshair, always in the middle (it used to sit on the cursor while the same mouse movement turned the view). While aiming the mouse is caught (pointer lock; fallback: hidden cursor, movement turns the view, edges keep turning). Right button: hold, or click once to keep aiming. Click/tap right on a creature with the gun out = raise and shoot there (`shootAt`). Recoil settles (`G.kb`).
+- **What you will hit:** `HUNT.near(o,r,max,wide)` (nothing is hurt) → crosshair red = enemy, amber = animal, name + distance + life bar, ring round the head (weak spot), cross on a hit (`mark`, `hitMark`). Very near misses hit (0.7° mouse, 2.3° touch/pad). Touch/pad: Aim turns to the nearest enemy (`snapAim`, `HUNT.foe`) and follows it gently.
+- A guard's own collider (`cr:1`) no longer stops bullets.
+- **Inventory:** `GUN.equip(n)`: the clicked gun takes the key in use (`GUN.slot`); if it had a key the two swap.
+- **Dwellers:** small bite 4.5–7 (was 9–14+), great 11–19 (was 24–40); one attacker at a time (`S.atk`), slower (2.9 / 2.6 m/s, you outrun them), longer wind-up, notice you at 8 m (13), give up at 17 m; small life 1.2+ = 1–2 hits; great 10 / 15 (24 / 34); packs mostly 1–2; when one falls others may flee.
+- **LADR** (replaces climbTick and the `climb` clip in the game): flat parts are walked, steep parts climbed hand over hand on the real ladder (IK), turns round at the top to climb down; snow slide = on his back. `player.climb.gap` = distance path to ladder where known, else measured. New ladders (`towerLadder`) on fire lookouts, water towers, radio hut roofs: the model's own ones did not lead up.
+- `scr` (hands-and-feet scramble) only over steps above 0.32 m, not on slopes and stairs.
+- Tests: gw.js (guns, Dwellers), lx.js (ladder strips), mz.js (ladder pictures, up and down trips, NET).
