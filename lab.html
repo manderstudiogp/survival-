@@ -1879,7 +1879,7 @@ const U={...ROOMU,skyOn:{value:0},hzFix:{value:0},tColor:{value:rt.texture},tDep
   vignette:{value:0},grain:{value:0},bloom:{value:0},fogExpo:{value:1},
   lp:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lc:{value:Array.from({length:NLP},()=>new THREE.Vector3())},lr:{value:[3.3,4,2.4,0.55,2.6,3.3,3.3,3.3,3.3].slice(0,NLP)},   /* 0 and 5.. are fires (FIREL) */
   tSoft:{value:null},tRay:{value:null},tBloom:{value:null},tAur:{value:null},aurK:{value:0},soft:{value:0},flP:{value:[0,1,2,3].map(()=>new THREE.Vector4())},flC:{value:[0,1,2,3].map(()=>new THREE.Vector3())},tShadow:{value:null},shMat:{value:new THREE.Matrix4()},shOn:{value:0},sunW:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color(1,0.85,0.6)},shaft:{value:0},warm:{value:0},rays:{value:0},sunUV:{value:new THREE.Vector2(0.5,0.5)},rayC:{value:new THREE.Color(1,0.8,0.5)},cloudK:{value:0},cloudCov:{value:0.4},cloudOff:{value:new THREE.Vector2()}};
-window.__postU=U;Object.assign(U,{nite:{value:0},aoK:{value:0},tMoon:{value:null}});const postMat=new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},depthTest:false,depthWrite:false,defines:{RAYN:LOWQ?16:28,SHN:LOWQ?12:18,AUN:LOWQ?9:14},
+window.__postU=U;Object.assign(U,{nite:{value:0},aoK:{value:0},tMoon:{value:null},agK:{value:0},agS:{value:0},agC:{value:new THREE.Color(1,.6,.35)},agD:{value:new THREE.Vector3(-1,.1,.3)},tHt:{value:null},agB:{value:new THREE.Vector4(210,-14,40,0)}});const postMat=new THREE.ShaderMaterial({uniforms:U,extensions:{derivatives:true},depthTest:false,depthWrite:false,defines:{RAYN:LOWQ?16:28,SHN:LOWQ?12:18,AUN:LOWQ?9:14},
   vertexShader:`varying vec2 vUv;uniform highp sampler2D tDepth;uniform vec2 res;uniform vec4 flP[4];varying float vFl[4];
 void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);
   for(int i=0;i<4;i++){float v=0.;if(flP[i].w>0.){for(int k=0;k<9;k++){float a=float(k)*2.4,r=0.0045*sqrt(float(k));vec2 p=flP[i].xy+vec2(cos(a)*res.y/res.x,sin(a))*r;if(p.x>0.&&p.y>0.&&p.x<1.&&p.y<1.)v+=step(flP[i].z,texture2D(tDepth,p).x);}}vFl[i]=v/9.;}}`,
@@ -1889,7 +1889,7 @@ uniform sampler2D tShadow;uniform mat4 shMat;uniform float shOn,shaft,warm;unifo
 uniform sampler2D tColor;uniform highp sampler2D tDepth;uniform mat4 projInv;uniform mat4 camWorld;uniform vec2 res;uniform float time;
 uniform vec3 fogColor;uniform float fogDensity;uniform float fogStart;uniform float mist;uniform float mistFalloff;uniform float mistNoise;uniform float mistBase;
 uniform sampler2D tRay,tSoft,tBloom,tAur;uniform float aurK,soft;uniform vec4 flP[4];uniform vec3 flC[4];varying float vFl[4];
-uniform sampler2D tMoon;uniform float nite,aoK;float lzz(vec2 q){return 1./max(1e-4,projInv[2][3]*(texture2D(tDepth,q).x*2.-1.)+projInv[3][3]);}
+uniform sampler2D tHt;uniform float agK,agS;uniform vec3 agC,agD;uniform vec4 agB;vec3 vPos(vec2 q){vec4 p=projInv*vec4(vec3(q,texture2D(tDepth,q).x)*2.-1.,1.);return p.xyz/p.w;}uniform sampler2D tMoon;uniform float nite,aoK;float lzz(vec2 q){return 1./max(1e-4,projInv[2][3]*(texture2D(tDepth,q).x*2.-1.)+projInv[3][3]);}
 uniform float exposure;uniform float fogExpo;uniform float contrast;uniform float saturation;uniform float split;uniform float vignette;uniform float grain;uniform float bloom;
 uniform vec3 lp[${NLP}];uniform vec3 lc[${NLP}];uniform float lr[${NLP}];uniform float skyOn;uniform float hzFix;uniform float rays;uniform vec2 sunUV;uniform vec3 rayC;uniform float cloudK,cloudCov;uniform vec2 cloudOff;
 varying vec2 vUv;
@@ -1936,6 +1936,14 @@ void main(){
       float rim=pow(1.-max(dot(N,V),0.),2.6)*(.35+.65*smoothstep(-.25,.6,dot(N,sunW)));
       col+=al*vec3(.50,.68,1.)*nk*ok*vis*(nl*nl*.13+rim*.06)*(1.-.7*keep);                 /* the moon's side and edge */
       col*=mix(1.,mix(.80,1.08,vis*smoothstep(.0,.45,nl+.12)),nk*.65*(1.-keep));}}             /* and its shade */
+  /* Dec 31 e: alpenglow. agS is the height the earth's shadow has reached (metres above the ground here, hills count too): tips and peaks above it still stand in the sun */
+  if(agK>.001&&d<0.99999){float gy=agB.y+agB.z*texture2D(tHt,wp.xz/(2.*agB.x)+.5).r,ag=max(wp.y-gy-.5,0.),hh=ag+.62*max(gy-2.,0.),up=smoothstep(agS-1.6,agS+2.6,hh);
+    /* the surface's own direction: on each axis the neighbour that lies closer in depth, so nothing is read across an edge */vec2 px_=1./res;vec3 a1=vPos(vUv+vec2(px_.x,0.))-vp.xyz,a2=vp.xyz-vPos(vUv-vec2(px_.x,0.)),b1=vPos(vUv+vec2(0.,px_.y))-vp.xyz,b2=vp.xyz-vPos(vUv-vec2(0.,px_.y));a1=abs(a1.z)<abs(a2.z)?a1:a2;b1=abs(b1.z)<abs(b2.z)?b1:b2;
+    vec3 N=normalize(mat3(camWorld)*cross(a1,b1)+1e-6),V=normalize(camWorld[3].xyz-wp);if(dot(N,V)<0.)N=-N;float ok=1.-smoothstep(.35,1.1,max(abs(a1.z),abs(b1.z))/max(dist*.05,.2));N=normalize(mix(vec3(0.,1.,0.),N,.35+.65*ok));
+    float nl=smoothstep(-.15,.85,dot(N,agD)),rim=pow(1.-max(dot(N,V),0.),2.)*smoothstep(-.3,.5,dot(N,agD)),k=agK*(1.-room)*(1.-texture2D(tColor,vUv).a<.05?1.:.3);
+    float L0=dot(col,vec3(.3,.59,.11));vec3 al=clamp(col/max(L0,.02),0.,2.);al=mix(vec3(1.),al,.55);
+    col=mix(col,col*vec3(.80,.88,1.12),k*(1.-up)*.6*smoothstep(-1.,5.,agS));
+    col=mix(col,al*agC*(.10+.62*nl+.22*rim)*(.55+1.1*min(L0,.6)),k*up*(.22+.62*nl));}
   col*=exposure;
   float em=1.-texture2D(tColor,vUv).a;   /* glowing water marks itself in alpha so it shines through the fog */
   col=mix(col,fogColor*fogExpo,fog*(1.-0.85*em))+glow*(0.25+fog)*fogExpo;
@@ -11906,7 +11914,18 @@ function ghostMarkTick(){try{if(PLACE.busy()){const g=PLACE.ghostPos();if(g){GMK
 {const _u=updMapCompass;let _fl=performance.now();updMapCompass=function(){_u();campPlaceTick();try{PLACE.gTick();}catch(e){}const n_=performance.now(),d_=Math.min(1,(n_-_fl)/1000);_fl=n_;try{FOW.tick(d_);droneNeedle();}catch(e){}ghostMarkTick();};}
 
 /* ===== Build 67: living sky (Photographer test): sunrise, puffy clouds, sunset, stars and moon, driven by time and weather ===== */
-const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMWk:{value:0},uSkyR:{value:new THREE.Matrix3()},uGp:{value:new THREE.Vector3()},uGc:{value:new THREE.Vector3()},uStars:{value:null},uMWT:{value:null},uMWTk:{value:0},uCum:{value:0}}};
+const ALPEN=(()=>{const S={k:0,ok:!/[?&]noalpen/.test(location.search)},N=192,R=210,Y0=-14,YR=40,C=[[.34,[1,.80,.50]],[.12,[1,.62,.30]],[.02,[1,.44,.27]],[-.06,[1,.34,.36]],[-.14,[.86,.32,.52]]];let row=0,D=null,tx=null;
+  /* the ground's height as a small picture, read a few rows a frame after the start */
+  function rows(){if(!D){D=new Uint8Array(N*N*4);tx=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);tx.minFilter=tx.magFilter=THREE.LinearFilter;tx.generateMipmaps=false;}
+    for(let q=0;q<2&&row<N;q++,row++)for(let i=0;i<N;i++){let y=0;try{y=heightAt(((i+.5)/N*2-1)*R,((row+.5)/N*2-1)*R,'rim');}catch(e){}const o=(row*N+i)*4;D[o]=D[o+1]=D[o+2]=clamp((y-Y0)/YR,0,1)*255;D[o+3]=255;}
+    if(row>=N){tx.needsUpdate=true;const U=window.__postU;U.tHt.value=tx;U.agB.value.set(R,Y0,YR,0);S.ready=true;}}
+  S.tick=(a,e,I)=>{const U=window.__postU;if(!U||!S.ok||!ALP)return;if(!S.ready){if(T>3)rows();return;}
+    const x=clamp((.22-e)/.36,0,1);S.k=(typeof INT!=='undefined'&&INT.on)?0:smooth(-.20,-.10,e)*(1-smooth(.20,.36,e))*(1-Math.min(1,I*1.3));U.agK.value=S.k;S.line=-4+19*Math.pow(x,1.6);U.agS.value=S.line;
+    if(S.k<=0){SKY.U.uAg.value=0;return;}SKY.U.uAg.value=S.k*(1-smooth(.02,.16,e));
+    let i=0;while(i<C.length-2&&e<C[i+1][0])i++;const f=clamp((C[i][0]-e)/(C[i][0]-C[i+1][0]),0,1),p=C[i][1],q=C[i+1][1],am=Math.cos(a)>0?1:0;U.agC.value.setRGB(p[0]+(q[0]-p[0])*f,(p[1]+(q[1]-p[1])*f)*(1+.05*am),(p[2]+(q[2]-p[2])*f)*(1+.16*am));   /* mornings a little softer and pinker */SKY.U.uAgC.value.copy(U.agC.value);
+    U.agD.value.set(Math.cos(a),.12+.4*Math.max(0,e),.35).normalize();};
+  return S;})();window.ALPEN=ALPEN;
+const SKY={off:0,U:{uAg:{value:0},uAgC:{value:new THREE.Color(1,.4,.35)},uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vector3()},uFog:{value:new THREE.Color()},uSunCol:{value:new THREE.Color()},uT:{value:0},uTw:{value:0},uDay:{value:1},uDusk:{value:0},uNight:{value:0},uCover:{value:0.4},uStorm:{value:0},uMoonA:{value:0},uHz:{value:0},uHzC:{value:new THREE.Color()},uAur:{value:0},uAurH:{value:0},uAT:{value:0},uSeed:{value:0},uClr:{value:0},uMWk:{value:0},uSkyR:{value:new THREE.Matrix3()},uGp:{value:new THREE.Vector3()},uGc:{value:new THREE.Vector3()},uStars:{value:null},uMWT:{value:null},uMWTk:{value:0},uCum:{value:0}}};
 /* the real stars: the 3,249 stars brighter than magnitude 5.6 from the Yale Bright Star Catalog (via github.com/brettonw/
    YaleBrightStarCatalog, MIT), as RA*100, Dec*100, V*100, temperature/100. Painted once into a sky map (RA across, Dec up),
    size and brightness from magnitude, colour from temperature; the sky shader turns it with the night */
@@ -11922,7 +11941,7 @@ const SKY={off:0,U:{uSun:{value:new THREE.Vector3()},uMoon:{value:new THREE.Vect
   const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;SKY.U.uStars.value=t;}
 SKY.mesh=new THREE.Mesh(new THREE.SphereGeometry(100,40,24),new THREE.ShaderMaterial({uniforms:SKY.U,side:THREE.BackSide,depthWrite:false,fog:false,
  vertexShader:`varying vec3 vDir;void main(){vec4 wp=modelMatrix*vec4(position,1.);vDir=wp.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*wp;gl_Position.z=gl_Position.w*0.99999;}`,
- fragmentShader:`uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform mat3 uSkyR;uniform vec3 uGp,uGc;uniform sampler2D uStars,uMWT;uniform float uMWTk,uCum;varying vec3 vDir;
+ fragmentShader:`uniform float uAg;uniform vec3 uAgC;uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uT,uTw,uDay,uDusk,uNight,uCover,uStorm,uMoonA;uniform float uAur,uAurH,uAT,uSeed,uClr,uMWk;uniform mat3 uSkyR;uniform vec3 uGp,uGc;uniform sampler2D uStars,uMWT;uniform float uMWTk,uCum;varying vec3 vDir;
 float h3(vec3 p){p=fract(p*0.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 /* Dec 22: whole-number hash. The old one (fract(sin(..)*43758)) rounds differently on each side of a noise cell on phone chips: hard straight cuts through the clouds */
 float h2(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(34.*p.x+1.)*p.x;a-=289.*floor(a/289.+.0005);a+=p.y;a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);a=(34.*a+1.)*a;a-=289.*floor(a/289.+.0005);return (a+.5)/289.;}
@@ -11956,6 +11975,7 @@ void main(){vec3 v=normalize(vDir);float h=v.y,hh=clamp(h,0.,1.);
   float band=pow(1.-hh,2.2);vec3 warm=mix(vec3(.839,.339,.138),vec3(.945,.686,.294),az);
   col=mix(col,vec3(.268,.377,.432),uDusk*.55);col=mix(col,warm,clamp(uDusk*band*(.45+.55*az*az),0.,1.));
   col=mix(col,vec3(.938,.582,.108),uDusk*exp(-((hh-.22)/.14)*((hh-.22)/.14))*.35*(.5+.5*az));
+  if(uAg>.001){float op=.35+.65*smoothstep(.75,-.6,dot(normalize(v.xz+1e-4),sa));float lo=.05-.45*uSun.y;col=mix(col,vec3(.86,.50,.52),uAg*op*exp(-pow((hh-lo-.13)/.10,2.))*.38);col=mix(col,vec3(.30,.38,.50),uAg*op*smoothstep(lo+.05,lo-.06,hh)*.45);}
   float sd=max(dot(v,uSun),0.);col+=uSunCol*(pow(sd,2600.)*8.+pow(sd,60.)*.35+pow(sd,10.)*.12+pow(sd,4.)*.06*uDusk)*(1.-uStorm*.85)*smoothstep(-.06,.02,uSun.y);
   /* night sky, turning with the night around the pole star (uSkyR: sky = the real sky seen from about 45° north).
      Stars: a bright layer with soft glows (so they survive the focus blur), a fine layer, and dust thickest in the Milky Way.
@@ -12033,17 +12053,18 @@ const FARMT=(()=>{if(!OCM||!ALP||/[?&]nofar/.test(location.search))return null;/
   T.sort((p,q)=>q[0]-p[0]);const n=T.length,P=new Float32Array(n*9),N=new Float32Array(n*9),C_=new Float32Array(n*9),H_=new Float32Array(n*3);
   T.forEach(([,q,cr,cg,cb,h],t)=>{P.set(q,t*9);const ax=q[3]-q[0],ay=q[4]-q[1],az=q[5]-q[2],bx=q[6]-q[0],by=q[7]-q[1],bz=q[8]-q[2];let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=(Math.hypot(nx,ny,nz)||1)*(ny<0?-1:1);for(let i=0;i<3;i++){N.set([nx/l,ny/l,nz/l],t*9+i*3);C_.set([Math.pow(cr/255,1.6),Math.pow(cg/255,1.6),Math.pow(cb/255,1.6)],t*9+i*3);H_[t*3+i]=q[i*3+1]/h;}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('aC',new THREE.BufferAttribute(C_,3));g.setAttribute('aH',new THREE.BufferAttribute(H_,1));
-  const S=SKY.U,U_={uSun:S.uSun,uFog:S.uFog,uSunCol:S.uSunCol,uHzC:S.uHzC,uHz:S.uHz,uDay:S.uDay,uDusk:S.uDusk,uNight:S.uNight,uStorm:S.uStorm,uMoon:S.uMoon,uMoonA:S.uMoonA,uSn:{value:0},uTh:{value:0}};
+  const S=SKY.U,U_={uSun:S.uSun,uFog:S.uFog,uSunCol:S.uSunCol,uHzC:S.uHzC,uHz:S.uHz,uDay:S.uDay,uDusk:S.uDusk,uNight:S.uNight,uStorm:S.uStorm,uMoon:S.uMoon,uMoonA:S.uMoonA,uAg:S.uAg,uAgC:S.uAgC,uSn:{value:0},uTh:{value:0}};
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U_,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
     vertexShader:'attribute vec3 aC;attribute float aH;varying vec3 vC,vN;varying float vH,vD,vY;void main(){vec4 w=modelMatrix*vec4(position,1.);vC=aC;vN=normal;vH=aH;vY=position.y;vD=distance(w.xz,cameraPosition.xz);gl_Position=projectionMatrix*viewMatrix*w;gl_Position.z=gl_Position.w*.9999999;}',
-    fragmentShader:`varying vec3 vC,vN;varying float vH,vD,vY;uniform vec3 uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uDay,uDusk,uNight,uStorm,uMoonA,uSn,uTh;
+    fragmentShader:`varying vec3 vC,vN;varying float vH,vD,vY;uniform float uAg;uniform vec3 uAgC, uSun,uMoon,uFog,uSunCol,uHzC;uniform float uHz,uDay,uDusk,uNight,uStorm,uMoonA,uSn,uTh;
 void main(){vec3 n=normalize(vN);float l=max(dot(n,normalize(uSun+vec3(0.,.12,0.))),0.),ml=max(dot(n,uMoon),0.);
  vec3 c=mix(vC,vC*vec3(.62,.86,.6),smoothstep(.55,.1,vH)*.55);c=mix(c,vec3(.86,.9,.94),smoothstep(.62-.6*uSn,.7-.55*uSn,vH+.12*n.y)*step(.0,n.y)*(.35+.65*uSn+.45*step(60.,vY)*(1.-uSn)));
  vec3 lit=c*(vec3(.30,.38,.46)*(.25+.75*uDay)*(1.-.88*uNight)+uSunCol*l*.62*(1.-uNight)*(1.-.8*uStorm)+(vec3(.07,.10,.17)*ml*uMoonA+vec3(.012,.02,.034)*(.4+.6*max(n.y,0.)+.5*n.x))*uNight);
  vec3 hz=mix(uFog*.82,uHzC,uHz)*vec3(.88,.95,1.03);hz=mix(hz,hz*vec3(1.12,.92,.80),uDusk*.5);
  float d=clamp((vD-420.)/900.,0.,1.),k=.34+.36*d+.2*uTh;k=mix(k,1.,(1.-smoothstep(0.,26.,vY))*.75);
  float a=smoothstep(0.,9.,vY)*(1.-smoothstep(.15,.75,uStorm))*(1.-.85*uTh);
- gl_FragColor=vec4(mix(lit,hz,clamp(k,0.,1.)),a);}`}));
+ vec3 fc=mix(lit,hz,clamp(k,0.,1.));float ge=uAg*smoothstep(.16-3.6*uSun.y,.50-3.6*uSun.y,vH)*(.25+.75*smoothstep(-.1,.7,dot(n,normalize(vec3(uSun.x,.08,uSun.z)))));float fl=dot(fc,vec3(.33));fc=mix(fc,fc*vec3(.86,.90,1.05),uAg*.5);fc=mix(fc,mix(vec3(fl),uAgC,.54)*(.42+.85*fl),ge*.80);
+ gl_FragColor=vec4(fc,a);}`}));
   m.position.y=OCM.y-3;m.renderOrder=1e6+1;m.frustumCulled=false;m.userData.noSnow=1;scene.add(m);let th=0;
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array([LX,33.5,LZ]),3));const lp=new THREE.Points(lg,new THREE.ShaderMaterial({uniforms:{uK:{value:0},uS:{value:40}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
     vertexShader:'uniform float uS;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9999998;gl_PointSize=uS;}',fragmentShader:'uniform float uK;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.,a=pow(max(0.,1.-d),3.)*.8+exp(-q.y*q.y*900.)*pow(max(0.,1.-abs(q.x)*2.),2.)*.7;gl_FragColor=vec4(vec3(1.,.86,.6)*(1.+a),a*uK);}'}));lp.position.y=m.position.y;lp.renderOrder=1e6+2;lp.frustumCulled=false;scene.add(lp);
@@ -12057,7 +12078,7 @@ function skyTick(dt){const ok=owlCam.k||0;
   U.uSun.value.set(Math.cos(a),e,0.35).normalize();U.uMoon.value.set(-Math.cos(a)*0.9,Math.max(-e,0)*0.9+0.08,-0.3).normalize();
   U.uDay.value=smooth(-0.08,0.22,e);U.uNight.value=1-smooth(-0.2,0.02,e);U.uDusk.value=(1-smooth(0.02,0.34,Math.abs(e+0.04)))*(1-I*0.7);
   {const k=smooth(0,0.45,e);U.uSunCol.value.setRGB(0.988+0.012*k,0.718+0.295*k,0.307+0.706*k);}
-  U.uMoonA.value=smooth(-0.02,0.12,-e)*(1-I);
+  U.uMoonA.value=smooth(-0.02,0.12,-e)*(1-I);ALPEN.tick(a,e,I);
   const base=0.36+0.1*Math.sin((st.day||1)*1.7+st.t*2.0)+0.06*Math.sin(st.t*29+(st.day||1));   /* scattered, with clear spells through the day */U.uCover.value=base+(1.06-base)*smooth(0,0.35,I);U.uStorm.value=smooth(0.05,0.75,I);U.uCum.value=(1-smooth(0.15,0.6,I))*(0.6+0.4*smooth(-0.1,0.1,e));
   {const PU=window.__postU;if(PU){PU.cloudCov.value=Math.min(0.62,U.uCover.value*0.82);PU.cloudK.value=smooth(0.04,0.3,e)*(1-smooth(0.25,0.7,I))*(L.cloudSh===undefined?1:L.cloudSh);
     PU.cloudOff.value.x+=dt*0.0035*(1+2*I);PU.cloudOff.value.y+=dt*0.0013*(1+2*I);}}   /* cloud shadows follow the sky's cover; sun up only, gone in storms */   /* low horizon cumulus: all day, fading at night, gone in storms */

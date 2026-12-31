@@ -1290,3 +1290,10 @@ Owner: "make artifacts safe places where enemies keep their stance if they come 
 - `ward()`: a place with a living, not scared-off guard Dweller within 9 m is NOT safe (6 at the start) until the guard is beaten or scared.
 - Edge ring `SOLACE_edge` lights up only while something is held there. First time toast (st.hvT). Shooting out from inside is allowed.
 - Test work/hv.js: bear 7.2 m, wolf 6.7 m, three Dwellers 7.3 m, no energy lost; outside the bear attacks at once. NET/TREES hash unchanged, PROG bad 0. Not tested on a real phone. In multiplayer only the local player is checked.
+
+## Dec 31 e: ALPEN, alpenglow at sunrise and sunset
+Owner: "a really pretty alpenglow to sunrise and sunset where the last light hits", "tree tips too".
+- `ALPEN` (before SKY), driven from skyTick. Final picture pass (postMat): `agS` = height of the earth's shadow line, `agK` strength, `agC` colour gold -> orange -> rose -> violet, `agD` sun direction. Height used = metres above the ground here (tHt, a 192x192 picture of heightAt read in the first seconds) + .62 x hill height, so tree tips keep the light after the ground, then redwood crowns, then peaks. Below the line: cool blue.
+- Surface direction from depth with the nearer neighbour on each axis (dFdx gave blocky outlines round trees).
+- FARMT far mountains have the same line; the sky has a soft pink band opposite the sun. Fades in storms, off indoors/underground. `?noalpen` turns it off.
+- About t .45-.53 and .97-.05 (~35 s each). Six extra texture reads per pixel, only in that window. Test work/ag.js. NET/TREES unchanged, PROG bad 0. Not timed on a real phone.
