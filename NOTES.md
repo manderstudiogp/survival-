@@ -1267,3 +1267,12 @@ River plan (waiting for the owner's OK, nothing built): `tools/riverplan` (rmap.
 - **LADR** (replaces climbTick and the `climb` clip in the game): flat parts are walked, steep parts climbed hand over hand on the real ladder (IK), turns round at the top to climb down; snow slide = on his back. `player.climb.gap` = distance path to ladder where known, else measured. New ladders (`towerLadder`) on fire lookouts, water towers, radio hut roofs: the model's own ones did not lead up.
 - `scr` (hands-and-feet scramble) only over steps above 0.32 m, not on slopes and stairs.
 - Tests: gw.js (guns, Dwellers), lx.js (ladder strips), mz.js (ladder pictures, up and down trips, NET).
+
+## Dec 31 b – sharp picture in Mac/PC browsers
+- Owner: the browser version looks poor. Cause: at most 3 M dots, and `perfTick` sank to 0.85 per CSS pixel (28 % of a Retina screen's sharpness each way) whenever frames were slow, also when the processor was the brake and fewer dots did not help.
+- `DESK` (not touch, not ?hq/?msaa; `?olddesk` = before): up to 6.2 M dots / 2 per CSS pixel, starts at 3.2 M and climbs while fast (`deskPR`, `deskAt`, `deskMin`), sun shadow map 2048. Same world and amounts as the phone.
+- `perfDesk`: slow = under 40 fps: shadows every other frame first; then a step down, 3 s later it checks that it helped (7 %), else back up and locked for 2 minutes. Floor 1.2 per CSS pixel on Retina, 1.0 on normal screens (and when under 22 fps).
+- A browser drawing without the graphics chip (SwiftShader etc.) gets one message how to turn it on. `GPUN` = chip name.
+- ?hq is NOT the way: 34,000 trees instead of 7,800, another world than the phone's.
+- Installer for Windows/Mac (Electron, own workflow and release tag, www as in android.yml) is planned but on hold: owner is happy with the browser if it looks right.
+- Test: `bash bgq.sh qa.js qa '?x'` (computer, Retina, no touch): pictures old/new and a simulation of perfDesk.

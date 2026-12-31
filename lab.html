@@ -1784,7 +1784,7 @@ function apronTick(dt){const ph=(st.t*2+st.day*0.13)%1;TIDE.h=0.42*Math.sin(ph*2
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 /* Dec 28 g: how heavy the picture is, apart from how you steer. Computers used to get full Retina resolution, three times the trees and every picture at 4096: gigabytes on the
    graphics chip, and a MacBook crawled while phones ran well. Now everyone gets the phone's world; ?hq gives a strong computer the heavy one */
-const LOWQ=isTouch||!/[?&]hq\b/.test(location.search),TAB_=isTouch&&location.protocol==='https:'&&location.hostname!=='localhost'&&!window.Capacitor;
+const LOWQ=isTouch||!/[?&]hq\b/.test(location.search),DESK=!isTouch&&LOWQ&&!/[?&](msaa|olddesk)\b/.test(location.search),TAB_=isTouch&&location.protocol==='https:'&&location.hostname!=='localhost'&&!window.Capacitor;
 if(isTouch)document.body.classList.add('touch');
 /* Dec 21 l: phone GPUs answer pow(0,0) with "not a number", which draws black. Every matt material here has shininess 0, so any face turned away from the
    light could come out as a black speck (pebbles, bushes, the shaded side of trees). Desktop GPUs give 1. ?nanpow shows the phone fault on a desktop */
@@ -1817,7 +1817,10 @@ float dkSky(vec3 p){float r=uDk[2].y;for(int i=0;i<${DARKN};i++){vec4 a=uDk[3+i*
 THREE.ShaderChunk.bsdfs=THREE.ShaderChunk.bsdfs.replace('pow( dotNH, shininess )',/[?&#]nanpow/.test(location.href)?'( dotNH <= 0.0 && shininess <= 0.0 ? sqrt( dotNH - 1.0 ) : pow( dotNH, shininess ) )':'pow( max( dotNH, 1e-4 ), max( shininess, 1e-3 ) )');
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=/[?&]sherr/.test(location.search);   /* Dec 26 m: asking after every shader made the page wait for each one */renderer.localClippingEnabled=true;
 /* Dec 29 b: Mac and PC browsers draw with the app's own settings (they had 4x multisampling and other leaf edges: another look, and slow). ?msaa: as before */const MSA_=/[?&](msaa|hq)\b/.test(location.search);
-renderer.setPixelRatio(!isTouch&&LOWQ&&!MSA_?Math.min(1.5,Math.max(1,Math.sqrt(3.0e6/(innerWidth*innerHeight)))):Math.min(window.devicePixelRatio||1,TAB_?1.25:isTouch?1.5:LOWQ?1.25:2));
+/* Dec 31 b: DESK. The page was at most 3 million dots and could sink to 0.85 per CSS pixel: a quarter of a Retina screen's sharpness, blurry on anything bigger than a phone. Now it may go up to 6 million
+   (2 per CSS pixel), starts at 3 and climbs while frames stay fast, and never falls below DESK_MIN. ?olddesk */
+const deskPR=()=>Math.min(2,Math.max(1,Math.sqrt(6.2e6/(innerWidth*innerHeight)))),deskAt=mp=>Math.min(1,Math.sqrt(mp*1e6/(innerWidth*innerHeight))/deskPR()),deskMin=()=>Math.min(1,((window.devicePixelRatio||1)>1.4?1.2:1)/deskPR());
+renderer.setPixelRatio(DESK?deskPR():!isTouch&&LOWQ&&!MSA_?Math.min(1.5,Math.max(1,Math.sqrt(3.0e6/(innerWidth*innerHeight)))):Math.min(window.devicePixelRatio||1,TAB_?1.25:isTouch?1.5:LOWQ?1.25:2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;{const r_=renderer.shadowMap.render;renderer.shadowMap.render=function(l,s,c){const m=c.layers.mask;c.layers.enable(6);r_.call(this,l,s,c);c.layers.mask=m;};}renderer.shadowMap.type=THREE.PCFShadowMap;
 $('game').appendChild(renderer.domElement);
@@ -1858,7 +1861,7 @@ const saveL_=0,saveL=()=>{if(LAB)return;try{localStorage.setItem('plw-light-v3',
 
 /* ---------- cinematic post pass: depth fog, ground mist, light bleeding into fog, bloom, grade ---------- */
 /* render scale: desktops with a 1x screen draw at 1.5x for crisper edges; PERF (below) lowers it while frames run slow */
-const SS_MAX=LOWQ?1:((window.devicePixelRatio||1)<1.5?1.5:1);let SS=SS_MAX;
+const SS_MAX=LOWQ?1:((window.devicePixelRatio||1)<1.5?1.5:1);let SS=DESK?Math.max(deskMin(),deskAt(3.2)):SS_MAX;
 const PERF={auto:true,ema:16.7,acc:0,good:0,need:6,refl2:false,sh2:false,min:0,log:[]};
 /* desktop WebGL2: 4x multisampling on the main scene target, so tree and object edges are smooth instead of stair-stepped (FXAA alone left them jagged) */
 const rt=renderer.capabilities.isWebGL2&&MSA_&&!/[?&]nomsaa/.test(location.search)&&!(('ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches)?Object.assign(new THREE.WebGLMultisampleRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat}),{samples:4}):new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat});
@@ -3428,7 +3431,7 @@ const sun=new THREE.DirectionalLight(0xfff2df,0.9);sun.castShadow=true;
 /* Dec 21: shadows fade out softly toward the shadow area's edge (was a hard-edged lit/shadowed region that slid over the ground with you and the sun) */
 try{THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(float getShadow\([\s\S]*?)return shadow;/,'$1{vec2 e_=abs(shadowCoord.xy-0.5)*2.;shadow=mix(shadow,1.,smoothstep(0.62,0.97,max(e_.x,e_.y)));}\n\t\treturn shadow;');}catch(e){}
 const SH=LOWQ?19:24;Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:1,far:80});
-sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(LOWQ?1024:2048,LOWQ?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(LOWQ&&!DESK?1024:2048,LOWQ&&!DESK?1024:2048);sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.03;
 scene.add(sun,sun.target);
 const fireLight=new THREE.PointLight(0xff9a45,1.5,14,1.6);{/* never leaves the scene: hiding a light rebuilds every material */let v=true;Object.defineProperty(fireLight,'visible',{get:()=>true,set(x){v=!!x;if(!v)fireLight.intensity=0;}});}fireLight.position.set(FIRE.x,1.1,FIRE.z);scene.add(fireLight);
 /* Dec 21 j: every lit fire has its own steady light. There was one light for the whole game that jumped to the fire nearest you, so fires changed
@@ -10895,6 +10898,7 @@ function setCamOff(){if(INT.on==='deep'){const v=DEEP&&DEEP.vk||0,p=clamp(camCur
 const CX=WORLD?[-128*WXK,128*WXK]:MAP==='ocean'?[-92,92]:[-12,12],CZ=WORLD?[-128*WXK,128*WXK]:MAP==='ocean'?[-92,92]:[-13,12];
 function snapCam(){if(INT.on)camT.set(player.x,player.y,player.z);else camT.set(clamp(player.x,CX[0],CX[1]),player.y,clamp(player.z,CZ[0],CZ[1]));Object.assign(camCur,camGoal());setCamOff();}
 let camDirty=false,camSaveT=0;
+if(!isTouch)setTimeout(function w(){if(!st.playing)return setTimeout(w,3000);try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER));window.GPUN=n;if(/swiftshader|llvmpipe|software|basic render/i.test(n))toast('This browser draws without your graphics chip, so the game is slow and blurry. Turn on "graphics acceleration" in the browser settings, then restart it.',9);}catch(e){}},9000);
 function camAdj(dyaw,dpitch,dzoom){if(window.DRONE&&DRONE.look(dyaw,dpitch,dzoom))return;if(window.GUN&&GUN.look(dyaw,dpitch,dzoom))return;if(owlCam.on){owlCam.yaw+=dyaw*0.006;owlCam.pitch=clamp(owlCam.pitch-dpitch*0.02,-1.2,0.2);return;}L.camYaw=wrapDeg(L.camYaw-dyaw);L.camPitch=clamp(L.camPitch+dpitch,pitchMin(L.camDist),CAMLIM.camPitch[1]);L.camDist=clamp(L.camDist+dzoom,...CAMLIM.camDist);L.camPitch=Math.max(L.camPitch,pitchMin(L.camDist));camDirty=true;camSaveT=0.6;}
 function resetView(){L.camDist=DEF.camDist;L.camPitch=DEF.camPitch;L.camYaw=DEF.camYaw;camDirty=true;camSaveT=0.3;}
 /* Dec 21 l: tap or click things to use them. A tap picks the usable thing under the finger (anything in `inter`): in reach it is used at once, a little further off
@@ -10956,7 +10960,7 @@ const TAP=(()=>{let on=true;try{on=localStorage.getItem('plw-tapuse')!=='0';}cat
   cv.addEventListener('dblclick',()=>{if(cv._pt==='touch'||performance.now()-TAP.last<900)return;resetView();});
 }
 snapCam();
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();setCamOff();sizeRT();});
+addEventListener('resize',()=>{if(DESK)renderer.setPixelRatio(deskPR());renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();setCamOff();sizeRT();});
 
 /* ---------- simulation ---------- */
 function sim(dt,night){
@@ -11261,7 +11265,14 @@ const ECON=(()=>{const S={L:[],off:/[?&]noecon/.test(location.search),seen:new W
       if(e.r<2.2&&e.t<5001){if(r/Math.max(d,1)<.0065&&d>45&&!dr){if(!e.h){e.h=1;o.layers.disable(0);}}else if(e.h){e.h=0;o.layers.enable(0);}continue;}
       const far=d>32+r*(r>3?5:2.2)+(e.f?-3:0);if(far!==!!e.f){if(o.geometry!==(e.f?e.low:e.full)){e.full=o.geometry;e.low=null;if(!e.full.boundingSphere)e.full.computeBoundingSphere();e.r=e.full.boundingSphere.radius;e.f=0;if(!far)continue;}
         if(far){if(!e.low){if(made||e.t>90000)continue;made=1;e.low=LOWG(e.full,Math.min(120,Math.max(34,Math.round(2*r/.11))),1500);S.low++;}o.geometry=e.low;e.f=1;}else{o.geometry=e.full;e.f=0;}}}};return S;})();window.ECON=ECON;
-function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return;PERF.ema+=(ms-PERF.ema)*0.06;PERF.acc+=ms;if(PERF.acc<1000)return;PERF.acc=0;
+/* Dec 31 b: on a computer. Slow frames are often the processor's fault, and then fewer dots only blur the picture. So: first shadows every other frame; then one step down in sharpness, and three
+   seconds later a look at whether it helped. If not, the sharpness comes back and stays for two minutes. Under 40 fps counts as slow */
+function perfDesk(){const P=PERF,mn=P.ema>45||P.low?(P.low=1)&&Math.min(deskMin(),1/deskPR()):deskMin(),set=(v,w)=>{SS=Math.round(clamp(v,mn,1)*100)/100;sizeRT();P.log.push([+(T).toFixed(1),SS,w,+P.ema.toFixed(1)]);if(P.log.length>40)P.log.shift();P.wait=3;};
+  if((P.wait=(P.wait||0)-1)>0)return;if((P.lock=(P.lock||0)-1)<0)P.lock=0;
+  if(P.try){const t=P.try;P.try=null;if(P.ema>t.ms*.93){set(t.ss,'back');P.lock=120;return;}}
+  if(P.ema>25){P.good=0;if(!P.sh2){P.sh2=true;P.log.push([+(T).toFixed(1),SS,'shadows 1/2',+P.ema.toFixed(1)]);P.wait=3;}else if(!P.lock&&SS>mn+.01){P.try={ms:P.ema,ss:SS};P.need=Math.min(90,P.need*2);set(SS-(P.ema>38?.2:.1),'down');}}
+  else if(P.ema<18.5&&++P.good>=P.need){P.good=0;if(SS<.99){P.need=Math.max(5,P.need*.8);set(SS+.1,'up');}else if(P.sh2)P.sh2=false;}}
+function perfTick(ms){if(!PERF.auto||document.hidden||ms>250||!st.playing)return;PERF.ema+=(ms-PERF.ema)*0.06;PERF.acc+=ms;if(PERF.acc<1000)return;PERF.acc=0;if(DESK){perfDesk();return;}
   if(!PERF.min)PERF.min=Math.max(0.3,(CLEAR?.85:.62)/renderer.getPixelRatio());const step=v=>{SS=Math.round(v*100)/100;sizeRT();PERF.log.push([+(T).toFixed(1),SS,PERF.refl2?1:0,+PERF.ema.toFixed(1)]);if(PERF.log.length>40)PERF.log.shift();};
   if(PERF.ema>20.8){PERF.good=0;if(SS>PERF.min+0.01&&(LOWQ||PERF.ema>33&&PERF.refl2&&PERF.sh2)){   /* desktop: halve mirror and shadow updates first; render scale only drops below today's sharpness under 30 fps */
     step(Math.max(PERF.min,SS-(PERF.ema>33?0.25:0.12)));PERF.need=Math.min(40,PERF.need*2);}else if(!PERF.refl2){PERF.refl2=true;step(SS);}else if(!PERF.sh2){PERF.sh2=true;step(SS);}PERF.ema=17.5;}
