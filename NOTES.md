@@ -1306,3 +1306,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - `WSHY` in watcherTick (world map, not when playing the Watcher): one roaming Watcher, a second at times at night; 21-31 m away, minD 14, visits 12-26 s, 4-8 min apart by day, 2-5 min at night; 1 visit in 14 comes to 12-17 m. When scared it leaves. Village and caves as before.
 - Test work/gm.js (gm1, gm2). The Java part is only compiled by GitHub: the real capture is not tested on a device.
 - Local APK: /home/claude/apk/old.apk must come from a GitHub build that has the new MainActivity.
+
+## Dec 31 g: story file and asset list (plan only, no game change)
+- `LORE.md`: world, Watchers + ship, five marks, bad dreams, places and clues, voice-over for a new game (3 versions), open questions. Bring it up when the owner wants to record the voice-over.
+- Asset list PDF + 31 pictures were sent in chat (Blender scripts only in the workspace: /home/claude/con lib.py, cre.py, pl.py, pdf.py). Owner makes the models in Hi3D.
+- Owner's new enemy: alien lizard, `Hi3D_Untitled_allparts_20261231_183806.glb` in his Downloads (802k triangles, no bones). Needs the same treatment as tools/blender/dweller.py.
+- Owner: loves the face on the mountain; more kinds of nature is better. NOTHING of this is built before he says so; first step would be the Root Crypt.
