@@ -1347,3 +1347,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Two ladders (S.ship.lad), one per half. Sea cut-out (`uHull`) follows the two halves, open in the gap. On cutting the decks away, what stands on them is hidden too. The galleon piece of galleonkit is no longer drawn.
 - WALKG: when wedged, `home` is used only if you are on the model.
 - No creatures on the wreck yet (idea: Lantern Jaw in the gap).
+
+## Jan 1 e: a wood on the foot, night moths
+- `footGarden` (STORY.land): looks down on the foot with a raycaster, plants spruce / windswept tree / maple, ferns, bushes, flowers (S.fgm, name FOOTWOOD). HI.get('grovekit'|'plantkit', name): the `_lite` pieces are not kept after loading.
+- `MOTH` (after RUN): models/mothkit (owner's night_moth, pack.py), wings flap in the vertex shader (uF). Dry nights from day 2: come - drink (fire -0.007 fuel/s, light dims) - flee. They do no damage. Dev button "Call the night moths". ?nomoth.
+- Owner's models not used yet: shell_back (peaceful, lakes), engine (belongs to the Watchers' secret, still under his review). Lantern Jaw / Diver could also live at the wreck.
