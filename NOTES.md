@@ -1314,3 +1314,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Owner: loves the face on the mountain; more kinds of nature is better. NOTHING of this is built before he says so; first step would be the Root Crypt.
 - Decided: new enemy = **Night Runner**; voice-over = the giant himself, first person, elder (LORE.md chapter 9). The Watchers' secret is still under review.
 - Dec 31 evening: owner makes the models himself: my clean pictures -> Gemini (style picture: his Night Runner / face) -> Hi3D or Tripo -> his Downloads, file named like the item. Prompts: `tools/gemini_prompts.txt`. Building (Night Runner too) waits until the models are there, then everything together. I make: spiderlings, root curtain, webs, dream jars, small plants.
+
+## Dec 31 h: prepared on the side (NOT in the game yet)
+- **Night Runner**: models/runner.glb (28 k / 5.2 k triangles, 29 bones in the extras `rig`) + runner_color/normal/glow.webp; tools/blender/runner: nr.py low -> rig.py -> glb.py; `body.js` = RBODY(rig,H): make / plant / pose (paws planted on the real ground, prowl, gallop, leap, jaw, look, tail). test.html + t.py = test page. Removed from his model: a loose fifth claw and two loose tentacle pieces (Hi3D leftovers). Still to do: mind (hunts by sound), hits, HAVEN, bold(), sounds, places.
+- **Shipwreck**: owner wants no new model. tools/blender/concepts/wreck.py tears his galleon in two at the hole (y=-1.6), adds ribs and splinters; POSE = how the halves lie. Game part still to do: export, and the walkable decks/hold/chests of `ship()` must follow the two tilted halves.
+- concepts/: lib, cre, pl (pictures with plants), clean (pictures for Gemini).

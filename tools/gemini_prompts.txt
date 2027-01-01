@@ -84,7 +84,7 @@ tide_mother_tentacle
   one single thick tentacle, completely straight and upright, wide at the bottom and pointed at the top, two rows
   of pale suckers, armour plates on the back, small glowing teal spots. Clean flat cut at the bottom.
 
-NOT NEEDED: spiderlings (I make them from your Dweller) the Night Runner (done) and the dream jars (glass, I make those).
+NOT NEEDED: spiderlings (I make them from your Dweller) the Night Runner (done) the dream jars and the shipwreck (I break your galleon in Blender).
 
 ==================================================
 BUILDINGS AND THINGS - ITEM LINES
@@ -136,14 +136,6 @@ giant_foot
   the foot of a colossal stone giant, broken off above the ankle, five clear toes with worn nails, ankle bone and
   tendons visible, deep cracks. It looks like a small mountain. Moss on the upper side only. No sand, no water.
 
-wreck_front
-  the front half of a wooden galleon wreck, hull torn open at the back so the broken ribs, planks and inner decks
-  are visible, bowsprit, one broken mast, torn sails. Old wet wood instead of stone.
-
-wreck_back
-  the back half of the same galleon, hull torn open at the front, captain's cabin with broken windows, steering
-  wheel, one broken mast. Old wet wood instead of stone.
-
 dream_engine_cage
   an alien engine: a six-sided base with two steps and six curved dark metal arms that meet at the top like a
   flower. Empty in the middle. Dark brushed metal with thin glowing teal lines, no stone.
@@ -158,5 +150,5 @@ refuge_shelter
 
 IF IT ALL DOESN'T FIT INTO TONIGHT, MAKE THESE FIRST
   1 stone_watcher   2 crypt_gate_frame + door   3 tomb   4 spider_eggs   5 brood_mother   6 root_pillar
-  7 giant_foot      8 wreck_front + back        9 lantern_jaw   10 pale_swimmer
+  7 giant_foot      8 lantern_jaw   9 pale_swimmer
   (1 to 6 = the whole Root Crypt is complete.)
