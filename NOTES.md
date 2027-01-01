@@ -1327,3 +1327,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - `RUN.mow` cuts plants out of the shaft every 1.2-2.5 s while you are near (plants near you are laid out as you come). Dev button "Go to a Night Runner". ?norun.
 - In RBODY the clock is `d.ck` (d.t belongs to the mind).
 - The giant's foot stood on its back (rotateX -90): now on its sole, 1.45 x, toes toward the shore.
+
+## Jan 1 b: the Root Crypt, second build (first adventure)
+- Owner's 19 models: thinned/baked by tools/blender/props/prop.py + bake.sh. In the crypt: root_pillar, crypt_arch (his unnamed_0022), crypt_door, tomb, memory_wall, spider_eggs (props/pack.py -> models/cryptprops*), stone_watcher with bones (props/rigx.py + joints.json -> models/stonewatch*). Hall: tools/blender/cryptgen.py -> crypt0 (props are in the bake as shadow casters; crypt/resoft.py = tone step), crypt/stonetile.py -> stonetile.webp (world-space stone detail in the shader).
+- `CRY` (inside HALLS, `HALLS.cry`): shared light `crL` for hall, props and creatures (8 fixed lights + your flashlight cone or torch); `crF` = things between camera and you turn into dots. Play order: curtain, eggs (torch burns them), spiderlings (waveA), lever in the side room, door sinks, Stone Watchers wake (flashlight on them = frozen; otherwise they come and put your light out), lamp on the tomb (first of five marks, `st.marks` 1, giant's first line), Brood Mother in the hall (abdomen = double), brood silk (`st.rel` 4: Night Runners hear you .68x).
+- st.hl: 64 lamp taken, 128 Brood Mother dead. With the lamp: Dwellers fear the torch 2.2x, Stone Watchers bow.
+- Entry waits until all crypt pictures are there (`CRY.pn`). ECON's far cull hid the pillars for a while after entering: crypt things carry `noTag`.
+- The tomb's face is darkened in the shader by place (`hq`), two small eyes on top.
