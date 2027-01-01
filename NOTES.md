@@ -1341,3 +1341,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Pale Swimmers (3, LOWQ 2): swim - stalk - peek (0.95 s warning) - lunge - land (slow, soft) - back. Lantern Jaw: only its lamp above the water, `SPOT` beside the bridges. Bell Diver: walks through the pool (`gy`), grab 10-13, bullets only make him kneel for 9 s. `D.bell`: any bell drives swimmers away for 10 s; a right note makes him listen, a wrong one brings him; the full tune sends him home.
 - st.dv 1 = Diver home, st.rel 8 = lamp glass (flashlight 27 m instead of 17, 1.35x), st.marks 8 = hand (chopping 1.45x), st.drD = day a swimmer was beaten (back after two days).
 - Camera in the temple like in the crypt.
+
+## Jan 1 d: the galleon torn in two
+- tools/blender/concepts/wreckgame.py (needs wreck.py, lib, cre, pl; kit picture = galleonkit) -> models/wreckkit.glb (wreck, wreck_far, no own picture); walkgen.py `wreck` with two added boxes (plank bridge and the platform in the gap; the planks are drawn in `ship()`); `HALF` / `W3` / `tilt` in `ship()` take every chest, lamp, crate and ladder from the whole ship to where its half lies now. New pose = new /tmp/wreck_pose.json numbers in HALF + new walkgrid.
+- Two ladders (S.ship.lad), one per half. Sea cut-out (`uHull`) follows the two halves, open in the gap. On cutting the decks away, what stands on them is hidden too. The galleon piece of galleonkit is no longer drawn.
+- WALKG: when wedged, `home` is used only if you are on the model.
+- No creatures on the wreck yet (idea: Lantern Jaw in the gap).
