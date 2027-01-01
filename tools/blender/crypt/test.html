@@ -1,0 +1,9 @@
+<body style="margin:0;background:#9aa"><script src="/home/claude/threejs/build/three.min.js"></script><script src="/home/claude/threejs/examples/js/loaders/GLTFLoader.js"></script><script src="x.js"></script><script>
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1600,1000);document.body.appendChild(R.domElement);R.shadowMap.enabled=true;R.setClearColor(0xb4babb);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(24,1.6,.1,200);S.add(new THREE.HemisphereLight(0xe8f0ff,0x666655,.9));const su=new THREE.DirectionalLight(0xfff2dd,1.1);su.position.set(6,12,5);su.castShadow=true;su.shadow.camera.left=su.shadow.camera.bottom=-14;su.shadow.camera.right=su.shadow.camera.top=14;su.shadow.mapSize.set(2048,2048);S.add(su);
+window.H=(x,z)=>window.FLAT?0:Math.sin(x*.5)*.18+Math.sin(z*.35)*.3;
+function DEQ(g){const q=g.userData.q,M={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv'};for(const k in q){const a=g.attributes[M[k]],e=q[k],w=e.length/2,o=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let c=0;c<w;c++)o[i*w+c]=a.array[i*a.itemSize+c]*e[w+c]+e[c];g.setAttribute(M[k],new THREE.BufferAttribute(o,w));}return g;}
+const tl=new THREE.TextureLoader(),T=u=>{const t=tl.load('out/'+u);t.flipY=false;t.anisotropy=4;return t;};
+window.LD=(u)=>new Promise(r=>new THREE.GLTFLoader().load(u,g=>{const A={};g.scene.traverse(o=>{if(o.isMesh)A[o.name]=o.geometry;});r(A);}));Promise.all([LD('out/cryptkit.glb'),LD('out/dweller.glb')]).then(([A,D])=>{window.A=A;DEQ(D.dweller);window.D=D;Object.assign(window,{S,C,R,T});setTimeout(()=>window.OK=1,1200);});
+window.cell=(i,nx,ny,fn)=>{const w=1600/nx,h=1000/ny,x=(i%nx)*w,y=1000-h-Math.floor(i/nx)*h;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);R.setScissorTest(true);C.aspect=w/h;C.updateProjectionMatrix();fn();R.render(S,C);};
+</script>
