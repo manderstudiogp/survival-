@@ -1321,3 +1321,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - concepts/: lib, cre, pl (pictures with plants), clean (pictures for Gemini).
 - **Crypt parts** (not in the game yet): models/cryptkit.glb + cryptkit_color.webp (see-through: webs, leaves) + cryptkit_glow.webp, models/spiderling_color.webp (pale skin for the Dweller model, scale .6-1); made by tools/blender/crypt/kit.py. Parts: web_corner / web_orb / web_ceiling (1 m), beam, strand_0..4 (top at 0, hang down, bend them by height), jar, jar_glass, dream_tree, dream_storm, dream_summer.
 - Owner on the Night Runner movement: "looks surprisingly awesome" -> keep as it is.
+
+## Jan 1 a: Night Runners in the game, the foot stands
+- `RUN` (after DWELL in index.html, body = RBODY from tools/blender/runner/body.js): about ten glowing holes (`RUN.H`, up to three within 130 m of camp), 1-2 runners each, at most 3 out at once (2 in LOWQ). Night only, or if you are loud right at a hole by day. No eyes: `listen()` = how loud you are in metres (still 0, walk 7.5, run 25, shot 70, chopping 22, rain takes off up to 45 %). States: hole, rise, listen, prowl, seek, roar, hunt, leap, bite, away, skid, pace (fire, roof, old glow), lost, home, sink. 8-12 energy a hit, 5.5 points of life, head x1.9.
+- `RUN.mow` cuts plants out of the shaft every 1.2-2.5 s while you are near (plants near you are laid out as you come). Dev button "Go to a Night Runner". ?norun.
+- In RBODY the clock is `d.ck` (d.t belongs to the mind).
+- The giant's foot stood on its back (rotateX -90): now on its sole, 1.45 x, toes toward the shore.

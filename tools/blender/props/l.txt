@@ -1,0 +1,19 @@
+stone_watcher|Hooded Stone Golem
+unnamed_0022|Hi3D-2027-01-01
+crypt_door|Rune Stone Slab
+tomb|Sarcophagus
+spider_eggs|Spider Egg Sac
+root_pillar|Tree-Stone Pedestal
+lantern_jaw|Anglerfish
+aquatic|Deep Sea Aquatic
+night_moth|Glowing Moth
+shell_back|Spiny Crab
+eel|Deep Sea Eel
+memory_wall|Ritual Wall
+temple_gate|Marine Shrine
+bell|Bronze Bell
+bell_arm|Curved Rune
+king|Stone King
+engine|Portal Arch
+anchor|Ship Anchor
+diver|Diver Suit
