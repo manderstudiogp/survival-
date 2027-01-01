@@ -1359,3 +1359,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Dead runner: real limp body, `RBODY.limp0 / limp` (points with the bone lengths, ground contact). Before, the death roll was added again every frame, so the body spun.
 - DEEP: calling the canoe set `ride`, which made every place in the caves solid for 4 s (walk on the lake, then fall in). Only your own ride does that now. `rescue`: outside the walkable cells for .35 s = back to the nearer landing place. The wolf rides in the bow.
 - RVX: where a river runs into a lake or pond it lies 4.5 cm above the still water, thins out over 2 m, is not drawn past that (discard) and is painted after the lake (renderOrder 3, pools 2).
+
+## Jan 1 g: the wolf's stick, animals no longer snap
+- The pink block (`w.band`, collar of the old box wolf, fixed to the host) is now a stick (`petStick`, stickGeo) hanging on the jaw bone; `band.visible` still marks the pet.
+- Animal glitches (QR, steer, wildWorld): joints bend round (`L.bs`, `L.rb`) instead of flipping; a lifted foot never comes up into the hip on a slope (the main cause of whipping legs); feet have a top speed; body never sunk below the ground it stands on (`S.gs`); turning has acceleration (`a.rv`); a leap turns first, then springs (`a.leap.t<0`); clip and gait phase stay together after a leap; fleeing deer keep their own line (no random shake per frame); lost herd followers run after the leader, and are moved only when out of view.
+- Measured over 6 herds on slopes: worst joint jump per frame 110 cm -> 40 cm (normal gallop is about 15-25), visible teleports 4 -> 0.

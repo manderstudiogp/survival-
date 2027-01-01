@@ -3530,7 +3530,7 @@ function makeWolf(i,x0,z0){const q=quad({W:0.34,H:0.4,L:0.95,leg:0.42,lt:0.09,bo
   const sn=mesh(G.box,P.earth);sn.scale.set(0.12,0.1,0.18);sn.position.set(0,-0.03,0.3);q.head.add(sn);
   for(const s of[-1,1]){const e=mesh(G.cone4,P.shale);e.scale.set(0.06,0.14,0.05);e.position.set(s*0.08,0.18,0.04);q.head.add(e);}
   const tail=mesh(G.box,P.shale);tail.scale.set(0.08,0.08,0.45);tail.rotation.x=0.6;tail.position.set(0,0.58,-0.62);q.g.add(tail);
-  const band=mesh(G.box,P.pumpkin);band.scale.set(0.36,0.11,0.17);band.position.set(0,0.72,0.42);band.visible=false;q.g.add(band);
+  const band=mesh(G.box,P.pumpkin);band.scale.set(0.001,0.001,0.001);band.position.set(0,0.72,0.42);band.visible=false;q.g.add(band);
   q.tail=tail;q.band=band;return addAnimal('wolf',q,x0,z0,{idx:i,rad:0.35,lv:'rim',sit:0});}
 const wolves=DEN?[0,1,2].map(i=>makeWolf(i,DEN.x+i*1.2-1,DEN.z+(i%2))):[makeWolf(0,0,-60)];
 if(!DEN){wolves[0].role='away';wolves[0].g.visible=false;}
@@ -6718,6 +6718,9 @@ function setOwlCam(on){if(on===owlCam.on)return;owlCam.on=on;if(on){owl.R.root.g
 function treeNear(x,z,r){for(const q of trees)if(q.alive!==false&&hyp(q.x-x,q.z-z)<r)return true;return !!(typeof WTREES!=='undefined'&&WTREES&&WTREES.items&&WTREES.items.some(q=>hyp(q.x-x,q.z-z)<r));}
 /* Dec 26 v: ACT. Something the hiker does with his hands for a moment: ACT.play('pet'|'readmap'|'stretch', seconds, face x, face z). Walking off ends it */
 const ACT={k:null,t:0,d:0,play(k,d,x,z){this.k=k;this.t=0;this.d=d||2;if(x!==undefined)player.rot=Math.atan2(x-player.x,z-player.z);},stop(){this.k=null;}};window.ACT=ACT;
+/* Jan 1 g: your wolf carries a stick in its mouth. It hangs on the jaw bone itself, so it goes where the head goes: walking, sitting, curled up, in the van */
+function petStick(e){const b=e.a.band,j=e.C.rig.bones.jaw||e.C.rig.bones.head;if(!j)return;b.userData.in=1;b.geometry=stickGeo;b.material=mat(0x6b4a2f);b.castShadow=true;j.add(b);
+  b.scale.setScalar(.68);b.position.set(.03,-.062,.125);b.rotation.set(.1,.12,.06);}
 function upd3D(dt){if(ACT.k){ACT.t+=dt;if(ACT.t>ACT.d||player.moving>0.05||player.climb||player.pose||(car&&car.occupied))ACT.k=null;}
   for(const e of CH3D){if(e.a&&(e.a.dead||(e.crit&&!e.a.g.visible)))continue;   /* a shot animal is a carcass: its pose is left to GUN.corpseTick */
     const R=e.C.rig,clips=e.C.clips,has=n=>!!clips[n];let want='idle',x,z;
@@ -6726,10 +6729,10 @@ function upd3D(dt){if(ACT.k){ACT.t+=dt;if(ACT.t>ACT.d||player.moving>0.05||playe
       else if(CLIMBOVER&&(player.scr||0)>0.35&&has('scramble'))want='scramble';
       else if(player.moving>0)want=player.moving>1.2?'run':'walk';}
     else{const a=e.a;x=a.x;z=a.z;
-      if((a.petT||0)>0&&has('sit')){a.petT-=dt;want='sit';a.spd=0;}else if(a.clip&&has(a.clip))want=a.clip;else if(a.leap)want=has('leap')?'leap':'run';
+      if((a.petT||0)>0&&has('sit')){a.petT-=dt;want='sit';a.spd=0;}else if(a.clip&&has(a.clip))want=a.clip;else if(a.leap&&!(a.leap.t<0))want=has('leap')?'leap':'run';else if(a.leap)want=Math.abs(a.leap.dr)>.35?'walk':'alert';
       else if(e.kind==='bear'&&(a.state==='rear'||a.rear>0.3))want='rear';
       else if(e.kind==='bear'&&a.paw)want='swipe';
-      else if(a.spd>(e.crit?1.9:3.3))want='run';else if(a.spd>0.15)want='walk';
+      else if(a.spd>(e.crit?1.9:R.cur==='run'?2.5:3.3))want='run';else if(a.spd>0.15)want='walk';
       else if((a.sit||0)>0.5){want=has('sit')?'sit':'idle';/* sitting by you for a while: a scratch, a yawn, and at last it curls up */if(has('curl')&&!a.ride){e.st=(e.st||0)+dt;const u=e.st%46;if(u>24)want='curl';else if(u>15&&u<20)want='scratch';else if(u>9&&u<12)want='yawn';}}
       else if(a.headDown)want=has('graze')?'graze':has('eat')?'eat':'idle';
       else if(a.state==='alert'||a.watch)want='alert';
@@ -6752,7 +6755,7 @@ function upd3D(dt){if(ACT.k){ACT.t+=dt;if(ACT.t>ACT.d||player.moving>0.05||playe
         const lg=B.flL?B.flL.position.length():0.2;B.base.position.y-=2*lg*(1-Math.cos(th))+c*0.02;
         if(B.neck)B.neck.rotation.x+=c*0.38;if(B.head)B.head.rotation.x-=c*0.16;if(B.tail1)B.tail1.rotation.x-=c*0.45;
         if(B.earL)B.earL.rotation.x-=c*0.55;if(B.earR)B.earR.rotation.x-=c*0.55;}
-      a.turnV*=Math.exp(-4*dt);a.look=(a.look||0)*Math.exp(-3*dt);}if(e.a&&QRIG)QR.apply(e,dt);if(e.a&&e.a.fl&&window.HUNT)HUNT.flinch(e,dt);if(e.kind==='hiker'&&HRIG)HR.apply(e,dt);}
+      a.turnV*=Math.exp(-4*dt);a.look=(a.look||0)*Math.exp(-3*dt);}if(e.a&&QRIG)QR.apply(e,dt);if(e.kind==='wolf'&&e.a.band&&!e.a.band.userData.in)petStick(e);if(e.a&&e.a.fl&&window.HUNT)HUNT.flinch(e,dt);if(e.kind==='hiker'&&HRIG)HR.apply(e,dt);}
 }
 
 /* ---------- planted-paw leg rig for the four-legged animals (deer, wolf, bear) ----------
@@ -6795,7 +6798,7 @@ const QR=(()=>{
       const pu=up.getWorldPosition(V()),pk=lo.getWorldPosition(V());
       legs.push({n,hind:n[0]==='h',up,lo,tip:lo.worldToLocal(tw.clone()),home:V().set(tw.x,0,tw.z),sole:Math.max(0,tw.y),len:pu.distanceTo(pk)+pk.distanceTo(tw),
         ft:B[n+'F']||null,fl:B[n+'F']&&tips[n+'F']?Math.max(.03,Math.hypot(tips[n+'F'][2]-t[2],0)*e.k*host.scale.x):0,st:0,fp:0,
-        plant:V(),from:V(),to:V(),cur:V(),swing:false,lift:0,err:0,sY:0,toY:undefined,bend:1});}
+        plant:V(),from:V(),to:V(),cur:V(),swing:false,lift:0,err:0,sY:0,toY:undefined,rb:(()=>{const q=tw.clone().sub(pu).normalize(),p=pk.clone().sub(pu);p.addScaledVector(q,-p.dot(q));return p.z<0?-1:1;})(),bs:undefined});}
     const hc=B.pelvis.getWorldPosition(V()).y;
     host.position.copy(sp);host.rotation.copy(sr);R.layers=sv;R.update(0);host.updateMatrixWorld(true);
     const sc=e.k*host.scale.x,cw=e.C.clips.walk&&e.C.clips.walk.loco,cr=e.C.clips.run&&e.C.clips.run.loco;
@@ -6803,51 +6806,52 @@ const QR=(()=>{
       vW:(cw?cw.speed:1.2)*sc,sW:(cw?cw.stride:1.2)*sc,vR:(cr?cr.speed:5)*sc,sR:(cr?cr.stride:2.6)*sc,
       air:e.kind==='deer'?1:/wolf|fox/.test(e.kind)?.55:0,w:0,px:e.a.x,pz:e.a.z,rot:host.rotation.y,vx:0,vz:0,turn:0,phase:0,gp:0,by:null,pitch:0,lastY:null,tY:0,tVY:0,tP:0,tVP:0,ear:0,earT:3,earS:0,look:0,reset:true};}
   const homeW=(L,x,z,h,out)=>{const c=Math.cos(h),s=Math.sin(h);return out.set(x+L.home.x*c+L.home.z*s,0,z-L.home.x*s+L.home.z*c);};
-  function reset(S,x,z,h,G){for(const L of S.legs){homeW(L,x,z,h,L.plant);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.swing=false;L.u=0;L.lift=0;L.toY=undefined;L.cyc=undefined;}S.by=null;S.reset=false;}
+  function reset(S,x,z,h,G){for(const L of S.legs){homeW(L,x,z,h,L.plant);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.swing=false;L.u=0;L.lift=0;L.toY=undefined;L.cyc=undefined;}S.by=null;S.gs=undefined;S.reset=false;}
   /* footstep planning (the raccoon's gaitStep). Walking: a phase clock per leg starts each step. Standing: one leg at a time
      steps back under the body only if it is clearly out of place, then all four stay still (no endless settling). */
-  const start=(L,dur)=>{L.swing=true;L.u=0;L.dur=Math.max(0.08,dur);L.from.copy(L.plant);};
+  const start=(L,dur,spd)=>{L.swing=true;L.u=0;L.dur=Math.max(0.1,dur,L.err/(3.2+1.6*(spd||0)));L.from.copy(L.plant);};
   function gait(S,x,z,h,dt,spd,G,g0){
     const gp=S.gp=cl((spd-S.vW*1.1)/Math.max(0.1,(S.vR-S.vW)*0.8),0,1),duty=lrp(0.62,S.air?0.31:0.4,gp);
     const stride=Math.min(lrp(S.sW,S.sR,gp),(S.air?1.16:1.1)*S.len/duty),moving=spd>0.12,f=moving?Math.max(0.9,spd/stride):0;
     S.phase+=f*dt;let nSw=0;
     for(const L of S.legs){homeW(L,x,z,h,w1);L.err=Math.hypot(L.plant.x-w1.x,L.plant.z-w1.z);if(L.swing)nSw++;}
     if(moving){for(const L of S.legs){{const q=S.phase+lrp(OFFW[L.n],OFFR[L.n],gp);L.st=cl((q-Math.floor(q))/duty,0,1);}if(L.swing||nSw>=(S.air&&gp>.5?4:2))continue;const q=S.phase+lrp(OFFW[L.n],OFFR[L.n],gp),c=Math.floor(q);
-        if(q-c>=duty&&L.cyc!==c){L.cyc=c;start(L,(1-duty)/f);nSw++;}}}
+        if(q-c>=duty&&L.cyc!==c){L.cyc=c;start(L,(1-duty)/f,spd);nSw++;}}}
     else{for(const L of S.legs)L.st=.3;if(!nSw){let best=null;for(const L of S.legs){const need=L.err>0.12*S.len||(Math.abs(S.turn)>0.3&&L.err>0.05*S.len);if(need&&(!best||L.err>best.err))best=L;}
       if(best)start(best,0.2+0.12*S.len);}}
     const lo=g0-0.45*S.len,hi=g0+0.9*S.len;
     for(const L of S.legs){
-      if(L.swing){L.u=Math.min(1,L.u+dt/L.dur);const u=L.u,tRem=(1-u)*L.dur,stance=moving?duty/f:0,cx=x+S.vx*tRem,cz=z+S.vz*tRem;
+      if(L.swing){L.ox=L.cur.x;L.oy=L.cur.y;L.oz=L.cur.z;L.u=Math.min(1,L.u+dt/L.dur);const u=L.u,tRem=(1-u)*L.dur,stance=moving?duty/f:0,cx=x+S.vx*tRem,cz=z+S.vz*tRem;
         homeW(L,cx,cz,h+S.turn*tRem,L.to);L.to.x+=S.vx*stance*0.5;L.to.z+=S.vz*stance*0.5;
         let gy=G(L.to.x,L.to.z);
-        if(gy<lo||gy>hi)for(let k=1;k<=5;k++){const t=1-k/6,px=cx+(L.to.x-cx)*t,pz=cz+(L.to.z-cz)*t,y=G(px,pz);if(y>=lo&&y<=hi){L.to.x=px;L.to.z=pz;gy=y;break;}}   /* never reach over a drop or into a wall */
+        if(gy<lo||gy>hi)for(let k=1;k<=5;k++){const t=1-k/6,px=cx+(L.to.x-cx)*t,pz=cz+(L.to.z-cz)*t,y=G(px,pz);if(y>=lo&&y<=hi){L.to.x=px;L.to.z=pz;gy=y;break;}}gy=cl(gy,lo,hi);   /* never reach over a drop or into a wall */
         L.toY=(L.toY===undefined||Math.abs(gy-L.toY)>0.5*S.len)?gy:dmp(L.toY,gy,18,dt);L.to.y=L.toY;
         const e=u*u*u*(u*(u*6-15)+10);L.cur.lerpVectors(L.from,L.to,e);L.sY=L.cur.y;L.lift=Math.pow(Math.sin(Math.PI*u),0.85);
         L.cur.y+=(lrp(S.air?0.13:0.10,0.22,gp)*S.len*(moving?1:0.5)+Math.max(0,L.to.y-L.from.y)*0.6)*L.lift;
-        if(u>=1){L.swing=false;L.plant.set(L.to.x,0,L.to.z);L.plant.y=G(L.plant.x,L.plant.z);L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;L.toY=undefined;}}
-      else{L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;}}}
+        {const mx=(3.6+3.2*spd)*dt,ddx=L.cur.x-L.ox,ddz=L.cur.z-L.oz,ddy=L.cur.y-L.oy,dm=Math.hypot(ddx,ddy,ddz);if(dm>mx){const q=mx/dm;L.cur.x=L.ox+ddx*q;L.cur.z=L.oz+ddz*q;L.cur.y=L.oy+ddy*q;if(u>=1){L.u=.99;continue;}}}   /* a foot has a top speed */
+        if(u>=1){L.swing=false;L.plant.copy(L.to);L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;L.toY=undefined;}}
+      else{L.plant.y=dmp(L.plant.y,cl(G(L.plant.x,L.plant.z),lo,hi),14,dt);L.cur.copy(L.plant);L.sY=L.plant.y;L.lift=0;}}}
   function apply(e,dt){const a=e.a,host=a.g;if(!host.visible||dt<=0)return;
     let S=e.qr;if(S===undefined)S=e.qr=a.qr=init(e);if(!S)return;
     const R=e.C.rig,B=R.bones,lv=a.lv||'rim',G=(x,z)=>heightAt(x,z,lv),h=host.rotation.y,idt=1/dt;
     const okClip=ST.on&&!a.leap&&!!LOCO[R.cur]&&(a.rear||0)<0.2&&(a.sit||0)<0.3&&(a.crouch||0)<0.3;
     const jump=Math.hypot(a.x-S.px,a.z-S.pz)>Math.max(1.5,S.len*2);
-    if(jump||(!okClip&&S.w<0.02))S.reset=true;
+    if(jump||(!okClip&&S.w<0.02)||(a.leap&&!(a.leap.t<0)&&S.w<.3))S.reset=true;
     S.w=dmp(S.w,okClip?1:0,okClip?5:8,dt);
     const vx=jump?0:(a.x-S.px)*idt,vz=jump?0:(a.z-S.pz)*idt;S.vx=dmp(S.vx,vx,12,dt);S.vz=dmp(S.vz,vz,12,dt);const spd=Math.hypot(S.vx,S.vz);
     S.turn=dmp(S.turn,jump?0:wrapA(h-S.rot)*idt,8,dt);S.px=a.x;S.pz=a.z;S.rot=h;
     if(S.reset)reset(S,a.x,a.z,h,G);
-    const g0=G(a.x,a.z);gait(S,a.x,a.z,h,dt,spd,G,g0);
+    const g0=G(a.x,a.z);S.gs=S.gs===undefined?g0:cl(dmp(S.gs,g0,16,dt),g0-.5*S.len,g0+.5*S.len);gait(S,a.x,a.z,h,dt,spd,G,g0);
     /* body: height and pitch from where the paws stand (front paws first on a step up); never so high a planted leg can't reach */
     const Ls=S.legs,hy=(Ls[0].sY+Ls[1].sY)/2,fy=(Ls[2].sY+Ls[3].sY)/2,minY=Math.min(Ls[0].sY,Ls[1].sY,Ls[2].sY,Ls[3].sY);
     const tgtY=Math.min(Math.max((fy+hy)/2,g0-0.3*S.len),minY+0.12*S.len),tgtP=cl(-Math.atan2(fy-hy,Math.max(0.1,S.zf-S.zh)),-0.4,0.4);
-    if(S.by===null)S.by=tgtY;S.by=dmp(S.by,tgtY,10,dt);S.pitch=dmp(S.pitch,tgtP,9,dt);
+    if(S.by===null)S.by=tgtY;S.by=dmp(S.by,tgtY,10+spd*1.6,dt);S.by=cl(S.by,S.gs-.2*S.len,S.gs+.5*S.len);S.pitch=dmp(S.pitch,tgtP,9,dt);
     /* Dec 30: the body lives: a small rise twice a step at the walk; at the gallop it flies between the push of the hind legs and the landing on the front ones, nose up, then nose down */
     const gp_=S.gp*Math.min(1,spd),pu=(c,b)=>{const d=wrapA((S.phase-c)*6.2832)/6.2832/b;return Math.abs(d)<1?.5+.5*Math.cos(Math.PI*d):0;},mv_=Math.min(1,spd*1.2),bob=(.012*Math.sin(S.phase*12.566)*mv_*(1-gp_)+(S.air?gp_*S.air*(.20*pu(.38,.21)+.05*pu(.9,.12)-.05*pu(.65,.2)):gp_*.05*Math.sin(S.phase*6.2832)))*S.len;
-    if(spd>.12&&S.w>.3&&!a.leap)R.phase=S.phase+(S.gp>.5?.12:0);
+    if(a.leap)S.phase=R.phase;else if(spd>.12&&S.w>.3)R.phase=S.phase+.12*cl((S.gp-.25)/.5,0,1);
     const w=S.w,th=(S.pitch-gp_*(S.air?.11:.05)*Math.cos((S.phase-.36)*6.2832))*w,sn=Math.sin(th);   /* pitch about the hips, not the feet */
-    host.rotation.x=th;host.position.set(a.x-Math.sin(h)*S.hc*sn,lrp(g0,S.by,w)+bob*w+S.hc*(1-Math.cos(th)),a.z-Math.cos(h)*S.hc*sn);
-    if(a.leap){host.position.y=a.leap.y;host.rotation.x=a.leap.p||0;}
+    host.rotation.x=th;host.position.set(a.x-Math.sin(h)*S.hc*sn,lrp(S.gs,S.by,w)+bob*w+S.hc*(1-Math.cos(th)),a.z-Math.cos(h)*S.hc*sn);
+    S.lp=dmp(S.lp||0,a.leap?a.leap.p||0:0,a.leap?13:11,dt);if(a.leap&&!(a.leap.t<0))host.position.y=a.leap.y;host.rotation.x+=S.lp;
     /* head, tail, ears */
     if(B.neck)B.neck.rotation.x-=th*0.55;   /* head stays steadier than the body on slopes */
     let want=0;if(a!==LABCTL){const dx=player.x-a.x,dz=player.z-a.z;if(a.state==='alert'||a.watch||dx*dx+dz*dz<36)want=cl(wrapA(Math.atan2(dx,dz)-h),-1,1);}
@@ -6861,11 +6865,13 @@ const QR=(()=>{
     host.updateMatrixWorld(true);
     /* legs: two-bone IK to the planned paw spots, bending the way the clip bends them */
     if(w>0.001){fw.set(Math.sin(h),0,Math.cos(h));let err=0;
-      for(const L of Ls){L.up.getWorldPosition(iA);L.lo.getWorldPosition(iB);iC.copy(L.tip).applyMatrix4(L.lo.matrixWorld);
-        iDir.subVectors(iC,iA).normalize();pl.subVectors(iB,iA);pl.addScaledVector(iDir,-pl.dot(iDir));const k=pl.dot(fw);if(Math.abs(k)>0.03*L.len)L.bend=k>0?1:-1;
-        pl.copy(fw).multiplyScalar(L.bend).addScaledVector(UPv,0.1);
-        let push=0;if(L.ft){const mv=Math.min(1,spd*1.4);push=L.swing?0:lrp(.55,.95,S.gp)*Math.pow(cl((L.st-.55)/.45,0,1),1.4)*mv;}
+      for(const L of Ls){L.up.getWorldPosition(iA);L.lo.getWorldPosition(iB);let push=0;if(L.ft){const mv=Math.min(1,spd*1.4);push=L.swing?0:lrp(.55,.95,S.gp)*Math.pow(cl((L.st-.55)/.45,0,1),1.4)*mv;}
         iE.set(L.cur.x,L.cur.y+L.sole,L.cur.z);if(push>0){iE.y+=Math.sin(push)*L.fl*.85;const f_=L.fl*(1-Math.cos(push))+.3*L.fl*push;iE.x+=fw.x*f_;iE.z+=fw.z*f_;}
+        {const hz=Math.hypot(iE.x-iA.x,iE.z-iA.z),dm=.5*L.len,lw=iA.y-Math.sqrt(Math.max(.03*L.len*L.len,dm*dm-hz*hz));if(iE.y>lw)iE.y=lw;}   /* uphill a lifted foot never comes up into the hip (the leg whipped round there) */
+        /* the joint bends forward while the leg swings and the way it was built while it carries weight; it rolls round between the two, never flips.
+           "forward" is measured across the leg itself, so a leg stretched far ahead or behind keeps its bend too */
+        {const bw=L.swing&&L.u>.08&&L.u<.72?1:L.rb;L.bs=L.bs===undefined?bw:dmp(L.bs,bw,15,dt);const f_=(1-L.bs)*1.5708,sd=L.n[1]==='l'?1:-1,sx=fw.z,sz=-fw.x;
+          iDir.subVectors(iE,iA).normalize();pl.set(iDir.y*sz,iDir.z*sx-iDir.x*sz,-iDir.y*sx).normalize().multiplyScalar(Math.cos(f_));pl.x+=sx*sd*Math.sin(f_);pl.z+=sz*sd*Math.sin(f_);}
         ik2(L,iE,pl,w);
         /* the hoof or paw: flat on the ground while it carries weight, heel up as it pushes off, folded back while it swings, toes up just before it lands */
         if(L.ft){const G1=G(L.cur.x+fw.x*.1,L.cur.z+fw.z*.1),G2=G(L.cur.x-fw.x*.1,L.cur.z-fw.z*.1),gs=cl(-Math.atan2(G1-G2,.2),-.45,.45);let tg;if(L.swing){const u=L.u||0;tg=gs*u+(u<.55?1.15*Math.sin(Math.min(1,u/.42)*Math.PI*.5)*(1-Math.pow(u/.55,3)*.6):.5*(1-(u-.55)/.30))*(lrp(.75,1.15,S.gp))-(u>.72?.22*Math.sin((u-.72)/.28*Math.PI):0);if(u>.85)tg=Math.min(tg,gs+.05);}else tg=gs+push;
@@ -9325,15 +9331,17 @@ function aBlocked(x,z,r,lv){if(!walkable(x,z,LIM-0.3,lv||'rim'))return true;if(W
    slow down through sharp turns and loop round for reversals. turnV / look drive the spine bend. */
 const TURN={deer:4.2,wolf:2.4,bear:1.6,fox:4.6,raccoon:3.4};
 const angD=(b,a)=>((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
-function steer(a,goal,dt,k){const d=angD(goal,a.rot),mx=(TURN[a.kind]||3)*k*dt,st_=clamp(d,-mx,mx);a.rot+=st_;
+function steer(a,goal,dt,k){const d=angD(goal,a.rot),mx=(TURN[a.kind]||3)*k,idt=Math.min(dt,.05);if(T-(a.rvT||-9)>.2)a.rv=0;a.rvT=T;
+  a.rv=(a.rv||0)+(clamp(d*7,-mx,mx)-(a.rv||0))*(1-Math.exp(-11*idt));let st_=a.rv*dt;if(Math.abs(st_)>Math.abs(d)&&st_*d>0)st_=d;a.rot+=st_;   /* Jan 1 g: a turn speeds up and slows down, it never snaps */
   a.turnV=(a.turnV||0)+(st_/Math.max(dt,1e-4)-(a.turnV||0))*Math.min(1,dt*8);a.look=d;return d;}
 /* Look Lab (QRIG): an animal keeps the way round it chose for a moment instead of flip-flopping each frame; cornered (e.g. on a
    cliff edge) it settles for a moment, or a deer leaps down if there is somewhere to land */
 function tryLeap(a,want){const lv=a.lv||'rim',y0=heightAt(a.x,a.z,lv);
   for(const da of[0,0.45,-0.45,0.9,-0.9,1.4,-1.4,2,-2,2.6,-2.6,3.14])for(const d of[1.6,2.2,2.8,3.4,4.2]){const ang=want+da,x=a.x+Math.sin(ang)*d,z=a.z+Math.cos(ang)*d,y1=heightAt(x,z,lv),drop=y0-y1;
-    if(drop>-0.3&&drop<5.5&&!aBlocked(x,z,a.rad,a.lv)&&!inWater(x,z)){const dur=0.45+0.1*d+0.08*Math.sqrt(Math.max(0,drop));a.rot=ang;
-      a.leap={x0:a.x,z0:a.z,y0,x1:x,z1:z,y1,y:y0,p:0,t:0,dur,hh:0.3+0.12*d,v:d/dur};return true;}}return false;}
-function leapTick(a,dt){const L=a.leap;L.t+=dt/L.dur;const u=Math.min(1,L.t);a.x=L.x0+(L.x1-L.x0)*u;a.z=L.z0+(L.z1-L.z0)*u;
+    if(drop>-0.3&&drop<5.5&&!aBlocked(x,z,a.rad,a.lv)&&!inWater(x,z)){const dur=0.45+0.1*d+0.08*Math.sqrt(Math.max(0,drop));
+      a.leap={r0:a.rot,dr:angD(ang,a.rot),x0:a.x,z0:a.z,y0,x1:x,z1:z,y1,y:y0,p:0,t:-Math.min(.75,Math.abs(angD(ang,a.rot))*.22)/dur,dur,hh:0.3+0.12*d,v:d/dur};return true;}}return false;}
+function leapTick(a,dt){const L=a.leap;if(L.t<0){const t0=L.tt||(L.tt=L.t);L.t=Math.min(0,L.t+dt/L.dur);const q=1-L.t/t0;a.rot=L.r0+L.dr*q*q*(3-2*q);L.y=heightAt(a.x,a.z,a.lv||'rim');L.p=0;a.spd=0;return;}   /* it turns first, then springs */
+  a.rot=L.r0+L.dr;L.t+=dt/L.dur;const u=Math.min(1,L.t);a.x=L.x0+(L.x1-L.x0)*u;a.z=L.z0+(L.z1-L.z0)*u;
   const y=L.y0+(L.y1-L.y0)*u+L.hh*4*u*(1-u);L.p=clamp(-(L.hh*4*(1-2*u)+(L.y1-L.y0))/Math.max(0.5,Math.hypot(L.x1-L.x0,L.z1-L.z0))*0.6,-0.5,0.5);L.y=y;a.spd=L.v;
   if(u>=1){a.leap=null;a.restT=0.3;a.spd=0;}}
 /* a deer pinned in a corner (a cliff edge, rocks) used to shuffle and twitch on the spot: if it has been trying to move for a
@@ -9473,7 +9481,7 @@ function wildWorld(dt,night){if(!WORLD)return;const px=player.x,pz=player.z,inCa
     /* the nearest threat to the leader */
     let th=null,td=1e9;for(const q of threats){const d=hyp(L.x-q[0],L.z-q[1]);if(d<td){td=d;th=q;}}
     if(th&&td<th[2]&&H.mode!=='flee'){H.mode='flee';H.t=rr(4.5,6.5);H.fx=th[0];H.fz=th[1];}
-    if(H.mode==='flee'){H.m.forEach(d=>{amove(d,d.x-H.fx+rr(-.4,.4),d.z-H.fz+rr(-.4,.4),d.dk==='fawn'?4.6:4.9,dt);d.state='flee';});
+    if(H.mode==='flee'){H.m.forEach(d=>{{const fa=Math.atan2(d.x-H.fx,d.z-H.fz)+Math.sin((d.ox||0)*3.1+(d.oz||0)*1.7)*.22;amove(d,Math.sin(fa),Math.cos(fa),d.dk==='fawn'?4.6:4.9,dt);}d.state='flee';});
       if(H.t<=0){H.mode='walk';const sp=wildSpot(L.x,L.z,15,30,25);if(sp){H.tx=sp[0];H.tz=sp[1];H.hx=sp[0];H.hz=sp[1];}H.t=25;}continue;}
     if(th&&td<th[3]){H.m.forEach(d=>{face(d,th[0],th[1],dt);d.state='alert';d.spd=0;});continue;}
     /* stay clear of camps: if inside one's reach + 20 m, walk out */
@@ -9486,7 +9494,7 @@ function wildWorld(dt,night){if(!WORLD)return;const px=player.x,pz=player.z,inCa
     const dx=H.tx-L.x,dz=H.tz-L.z;if(dx*dx+dz*dz<1||H.t<=0||!amove(L,dx,dz,H.mode==='out'?1.6:1.0,dt)){H.mode='graze';H.t=rr(8,18);continue;}
     const s_=Math.sin(L.rot),c_=Math.cos(L.rot);
     H.m.slice(1).forEach(d=>{const tx=L.x+c_*d.ox+s_*d.oz,tz=L.z-s_*d.ox+c_*d.oz,ddx=tx-d.x,ddz=tz-d.z,dd=hyp(ddx,ddz);
-      if(dd>12){d.x=L.x-s_*1.4;d.z=L.z-c_*1.4;}else if(dd>0.4)amove(d,ddx,ddz,clamp(dd*1.1,0.5,2.6),dt);else face(d,d.x+s_,d.z+c_,dt);});}
+      if(dd>12&&wildHid(d.x,d.z)&&wildHid(L.x-s_*1.4,L.z-c_*1.4)){d.x=L.x-s_*1.4;d.z=L.z-c_*1.4;}else if(dd>(d.spd>.1?.25:.9))amove(d,ddx,ddz,clamp(dd*.9,0.5,dd>9?4.4:2.4),dt);else face(d,d.x+s_,d.z+c_,dt);});}
   /* ---- wolf pack ---- */
   const P=WILD.pack,C=camps(),atCamp=C.some(c=>hyp(px-c[0],pz-c[1])<c[2]+3),dCamp=C.length?Math.min(...C.map(c=>hyp(px-c[0],pz-c[1])-c[2])):999;
   const petNear=!!(pet&&pet.role==='pet'&&pet.cmd!=='camp'&&hyp(pet.x-px,pet.z-pz)<14);
