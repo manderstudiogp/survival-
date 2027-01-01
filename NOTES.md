@@ -1334,3 +1334,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - st.hl: 64 lamp taken, 128 Brood Mother dead. With the lamp: Dwellers fear the torch 2.2x, Stone Watchers bow.
 - Entry waits until all crypt pictures are there (`CRY.pn`). ECON's far cull hid the pillars for a while after entering: crypt things carry `noTag`.
 - The tomb's face is darkened in the shader by place (`hq`), two small eyes on top.
+
+## Jan 1 c: the Drowned Temple, second build
+- Hall: tools/blender/templegen.py (uses cryptgen.py) -> temple0 (hallkit1 is no longer used); resoft step with /tmp/hallT.npy. Owner's temple_gate, king, bell, bell_arm, anchor, eel in models/templeprops*; swimmer (his "aquatic", paler: props/pale.py), lanternjaw, diver with bones from props/rigx.py.
+- `DRO` (inside HALLS after CRY, `HALLS.dro`): uses CRY.pl (your light), CRY.lit, CRY.skin, CRY.hall; the eight light places are swapped on entering (`CRY.U_.cP/cC`).
+- Pale Swimmers (3, LOWQ 2): swim - stalk - peek (0.95 s warning) - lunge - land (slow, soft) - back. Lantern Jaw: only its lamp above the water, `SPOT` beside the bridges. Bell Diver: walks through the pool (`gy`), grab 10-13, bullets only make him kneel for 9 s. `D.bell`: any bell drives swimmers away for 10 s; a right note makes him listen, a wrong one brings him; the full tune sends him home.
+- st.dv 1 = Diver home, st.rel 8 = lamp glass (flashlight 27 m instead of 17, 1.35x), st.marks 8 = hand (chopping 1.45x), st.drD = day a swimmer was beaten (back after two days).
+- Camera in the temple like in the crypt.
