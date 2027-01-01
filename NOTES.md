@@ -1352,3 +1352,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - `footGarden` (STORY.land): looks down on the foot with a raycaster, plants spruce / windswept tree / maple, ferns, bushes, flowers (S.fgm, name FOOTWOOD). HI.get('grovekit'|'plantkit', name): the `_lite` pieces are not kept after loading.
 - `MOTH` (after RUN): models/mothkit (owner's night_moth, pack.py), wings flap in the vertex shader (uF). Dry nights from day 2: come - drink (fire -0.007 fuel/s, light dims) - flee. They do no damage. Dev button "Call the night moths". ?nomoth.
 - Owner's models not used yet: shell_back (peaceful, lakes), engine (belongs to the Watchers' secret, still under his review). Lantern Jaw / Diver could also live at the wreck.
+
+## Jan 1 f: first feedback on the night build
+- Dev: "Go to the Root Crypt / Drowned Temple / Shipwreck / Caves / Village" stand directly under the spawn button in the map box; the map box scrolls when it is taller than the screen.
+- Night Runners: 3.6 HP (was 5.5), bigger hit spots, 4.9 m/s (6.0), a hit makes them stumble, never more than two out, only one attacks at a time (`circle`, `S.atk`), 6-9 energy.
+- Dead runner: real limp body, `RBODY.limp0 / limp` (points with the bone lengths, ground contact). Before, the death roll was added again every frame, so the body spun.
+- DEEP: calling the canoe set `ride`, which made every place in the caves solid for 4 s (walk on the lake, then fall in). Only your own ride does that now. `rescue`: outside the walkable cells for .35 s = back to the nearer landing place. The wolf rides in the bow.
+- RVX: where a river runs into a lake or pond it lies 4.5 cm above the still water, thins out over 2 m, is not drawn past that (discard) and is painted after the lake (renderOrder 3, pools 2).
