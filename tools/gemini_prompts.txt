@@ -1,0 +1,162 @@
+PAPER TRAILS - GEMINI PROMPTS (then Hi3D or Tripo)
+
+HOW TO DO IT
+1. Gemini: upload TWO pictures. First the item picture, second a style picture from the folder "0_style".
+   Creatures: STYLE_night_runner.png.  Buildings and things: STYLE_face.png.
+2. Paste the matching MASTER prompt and put the item line from below in the place marked [ITEM].
+3. Check the result: one object, whole body visible, nothing cut off, nothing on the floor, no shadow.
+   If a base or plants come back, answer: "Remove the ground and everything that is not part of the object."
+4. Hi3D or Tripo: picture -> 3D, highest detail, with textures. Download as GLB.
+5. Name the file like the item (for example stone_watcher.glb) and leave it in Downloads.
+   I do the rest: fewer triangles, bones, movement, glow, plants, water.
+
+==================================================
+MASTER PROMPT - CREATURES
+==================================================
+Picture 1 shows the design and pose. Picture 2 shows the style and quality I want. Redesign the creature from
+picture 1 as a finished, highly detailed video game monster with the same skin, materials and level of detail
+as picture 2: wet black-teal armour plates, real anatomy, muscles and joints, fine skin texture, bone-coloured
+spikes and claws, a few glowing pale teal spots. Keep the silhouette and idea of picture 1, improve everything
+else. The creature is: [ITEM]
+Show one single creature, whole body in frame with space around it, three-quarter front view from slightly
+above, neutral pose, legs, arms, fins and wings apart from the body and not overlapping. Even soft studio light,
+plain light grey background. No ground, no base, no shadow on the floor, no water, no plants around it, no text,
+no blur, no glow haze.
+
+==================================================
+MASTER PROMPT - BUILDINGS AND THINGS
+==================================================
+Picture 1 shows the design. Picture 2 shows the style and quality I want. Redesign the object from picture 1 as
+a finished, highly detailed video game asset in the look of picture 2: ancient weathered stone, real cracks,
+chipped edges, moss only in the gaps, a few thin glowing pale teal carvings. Keep the shape and idea of
+picture 1, improve everything else. The object is: [ITEM]
+Show one single object, all of it in frame with space around it, three-quarter front view from slightly above.
+Even soft studio light, plain light grey background. No ground, no base, no loose plants, no shadow on the
+floor, no water, no text, no blur, no glow haze.
+
+==================================================
+CREATURES - ITEM LINES
+==================================================
+stone_watcher
+  a small lamp keeper from another world who turned to stone long ago, now three metres tall and stooped, long
+  heavy arms with huge hands, a stone hood and a robe of stone folds down to the ground, two round glowing teal
+  eyes deep in the hood, root-like spines on the back. Everything is cracked grey stone instead of black armour.
+
+brood_mother
+  a giant spider queen, black thorny legs spread wide, an enormous swollen abdomen with see-through glowing teal
+  egg sacs, a crown of long bone spikes on the head, strong fangs.
+
+night_moth
+  a giant moth that drinks light, tattered leathery wings fully open and flat, a large glowing teal eye pattern
+  on each wing, feathered antennae, small armoured body, hooked legs. Show it from above so both wings are seen.
+
+pale_swimmer
+  a thin pale fish-like hunter stretched out while swimming, long arms forward with webbed clawed hands, high
+  torn back fin, eel tail, small glowing eyes, a wide mouth with needle teeth. Skin is pale grey-teal, not black.
+
+lantern_jaw
+  a huge deep-sea anglerfish, massive open jaw with long uneven bone teeth, torn fins, several small glowing
+  eyes, and on its forehead a long stalk with an old brass lantern with warm orange light hanging from it.
+
+bell_diver
+  a drowned deep-sea diver, old round brass helmet with glowing teal windows, torn rotten canvas suit, leather
+  belt with lead weights, iron boots, black clawed alien hands coming out of the sleeves, thin tentacles growing
+  out of the collar, barnacles. Arms slightly away from the body, hands empty.
+
+diver_anchor
+  (use the BUILDINGS prompt) a short heavy rusty ship anchor with a piece of thick chain, used as a weapon,
+  barnacles, no stone, only iron. Lay it straight.
+
+ribbon_eel_straight
+  a very long ribbon eel, body completely straight from head to tail, a torn see-through fin along the whole
+  back, long thin feelers on the head, needle teeth, small glowing spots along the side. Side view.
+
+shell_back
+  a giant crab, its shell looks like an old mossy boulder with bone spikes and a few mushrooms, one big and one
+  smaller claw, glowing eyes on short stalks, dark armoured legs spread apart.
+
+tide_mother_head
+  only the head of a colossal sea queen, no body and no arms: long noble skull, many glowing teal eyes in two
+  rows, wide mouth with bone teeth, a tall crown of long curved bone spikes, hanging feelers under the jaw.
+  Clean flat cut at the neck.
+
+tide_mother_tentacle
+  one single thick tentacle, completely straight and upright, wide at the bottom and pointed at the top, two rows
+  of pale suckers, armour plates on the back, small glowing teal spots. Clean flat cut at the bottom.
+
+NOT NEEDED: spiderlings (I make them from your Dweller) the Night Runner (done) and the dream jars (glass, I make those).
+
+==================================================
+BUILDINGS AND THINGS - ITEM LINES
+==================================================
+crypt_gate_frame
+  a round stone arch held by thick twisted tree roots that grow over it and into the ground. The opening is
+  empty, you can see through it.
+
+crypt_gate_door
+  only the door: one tall flat stone slab with a big round ring carved in the middle and thin glowing lines.
+  Straight front view.
+
+root_pillar
+  a pillar made of six thick tree roots twisted around each other, wide at the foot and wide at the top, a flat
+  stone plate on top. Mostly old wood, little stone.
+
+tomb
+  a stone tomb. On the lid lies a carved hooded figure with round eyes, sleeping, both hands on its chest holding
+  a place for a lamp. Carved border, cracks.
+
+spider_eggs
+  a cluster of about twelve pale see-through alien eggs of different sizes, stuck together, dark shapes inside,
+  soft teal glow. No stone, no web.
+
+memory_wall
+  a straight wall of big old stone blocks with five round carved medallions in a row: a foot, a knee, a hand, a
+  sleeping face, and a small hooded figure holding a lamp. Straight front view.
+
+temple_gate
+  an old sea temple gateway with four columns on two round steps, a big stone seashell with a pearl on top,
+  salt marks and barnacles. The openings are empty.
+
+bell
+  only the bell: one big old bronze bell with green patina, two engraved glowing rings, a strong iron loop on top
+  and a clapper inside.
+
+bell_arm
+  one single tall curved stone arm like a whale bone, standing upright, thick at the bottom, thinner at the top.
+  (I turn it around for the second side and hang the bell between them.)
+
+drowned_king
+  a stone statue of a giant sleeping king sitting on a throne, bronze crown, long beard like seaweed, both hands
+  open in his lap as if he holds a ball. Nothing in the hands.
+
+pearl_shell
+  a giant open seashell, pearl colours inside, rough and dark outside. Empty, no pearl.
+
+giant_foot
+  the foot of a colossal stone giant, broken off above the ankle, five clear toes with worn nails, ankle bone and
+  tendons visible, deep cracks. It looks like a small mountain. Moss on the upper side only. No sand, no water.
+
+wreck_front
+  the front half of a wooden galleon wreck, hull torn open at the back so the broken ribs, planks and inner decks
+  are visible, bowsprit, one broken mast, torn sails. Old wet wood instead of stone.
+
+wreck_back
+  the back half of the same galleon, hull torn open at the front, captain's cabin with broken windows, steering
+  wheel, one broken mast. Old wet wood instead of stone.
+
+dream_engine_cage
+  an alien engine: a six-sided base with two steps and six curved dark metal arms that meet at the top like a
+  flower. Empty in the middle. Dark brushed metal with thin glowing teal lines, no stone.
+
+trail_lamp
+  an old curved stone lamp post on a square stone foot, with a small brass lantern hanging from the tip, warm
+  orange light inside.
+
+refuge_shelter
+  a cosy small shelter of thick bent branches and old canvas, open at the front, rope, patches. Wood and cloth,
+  no stone.
+
+IF IT ALL DOESN'T FIT INTO TONIGHT, MAKE THESE FIRST
+  1 stone_watcher   2 crypt_gate_frame + door   3 tomb   4 spider_eggs   5 brood_mother   6 root_pillar
+  7 giant_foot      8 wreck_front + back        9 lantern_jaw   10 pale_swimmer
+  (1 to 6 = the whole Root Crypt is complete.)

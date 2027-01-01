@@ -1313,3 +1313,4 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Owner's new enemy: alien lizard, `Hi3D_Untitled_allparts_20261231_183806.glb` in his Downloads (802k triangles, no bones). Needs the same treatment as tools/blender/dweller.py.
 - Owner: loves the face on the mountain; more kinds of nature is better. NOTHING of this is built before he says so; first step would be the Root Crypt.
 - Decided: new enemy = **Night Runner**; voice-over = the giant himself, first person, elder (LORE.md chapter 9). The Watchers' secret is still under review.
+- Dec 31 evening: owner makes the models himself: my clean pictures -> Gemini (style picture: his Night Runner / face) -> Hi3D or Tripo -> his Downloads, file named like the item. Prompts: `tools/gemini_prompts.txt`. Building (Night Runner too) waits until the models are there, then everything together. I make: spiderlings, root curtain, webs, dream jars, small plants.
