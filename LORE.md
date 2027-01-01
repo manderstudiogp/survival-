@@ -40,7 +40,7 @@ They are counting: every few hundred years somebody new arrives, and they need t
 **The first Watcher.** He sat down by the giant's door and would not leave. Whoever keeps watch too long
 becomes part of the island. He turned to stone, with his lamp still in his hand. Others followed him.
 
-**Their secret (big turn, mark 4).** They could have woken him long ago. They never told anyone, for two reasons:
+**Their secret (big turn, mark 4). UNDER REVIEW by the owner.** They could have woken him long ago. They never told anyone, for two reasons:
 - If he wakes, everything he dreamed may go out like a lamp.
 - After so many years they no longer know whether they still come from the sky, or whether he now dreams them too.
 
@@ -71,7 +71,7 @@ can go on playing after either one.
 
 ## 5. The bad dreams
 - **Spiderlings / Dwellers / Brood Mother**: the oldest bad dream, of something walking on him while he can't move.
-- **Alien lizard** (the owner's own model, Dec 31). Name ideas: *Ridgeback*, *Night Runner*, *The Hound*.
+- **Night Runner** (AGREED name; the owner's own alien lizard model, Dec 31).
   The dream of being chased. It has no eyes: it hears running. Walk or stand still and it loses you. Hunts in
   twos from mark 2; a big pale one can be a boss.
 - **Night moths**: the dream of light going out. They come to lamps and fires and drink them.
@@ -87,7 +87,7 @@ Something you can see from far away -> trouble on the way -> a place to rest -> 
 | place | seen from afar | problem on the way | reward | clue |
 |---|---|---|---|---|
 | Root Crypt | roots glowing at night | spiderlings, Stone Watchers | Lamp mark, Ember Stone | wall of five marks |
-| Lighthouse | its light | lizards in the forest, cold wind | a refuge you can build up | from the top you see the Foot |
+| Lighthouse | its light | Night Runners in the forest, cold wind | a refuge you can build up | from the top you see the Foot |
 | Foot Island | trees on giant toes | the crossing, Ribbon Eel | Foot mark, tide-pool garden | broken ankle chain with the ship's sign |
 | Galleon | lamps burning on a wreck | Lantern Jaw, Bell Diver | loot, captain's log | the log draws three bells |
 | Drowned Temple | bell sound over the water | Pale Swimmers | Hand mark, Moon Shard | the king looks toward the knee |
@@ -111,36 +111,40 @@ Stones*, *of the Other Giant* (a second heartbeat, far out at sea). Story never 
   hearing"; "Gone to watch the mountain sleep"; one redwood per year he has slept.
 
 ## 9. VOICE-OVER for a new game
-Read slowly, close to the microphone, almost a whisper. Leave a real pause at every (pause).
+**DECIDED (Dec 31): the giant speaks, first person, as an elder.** Very old, warm, slow, half asleep. He is
+not scary. He talks like a grandfather who wakes up for a moment in his chair. Deep voice, close to the
+microphone, almost a whisper. Leave a real pause at every (pause).
 
-### Version A – about 60 seconds (recommended)
-> You have had this dream before. (pause)
-> An island. Tall red trees. A light that somebody keeps burning. (pause)
-> They say a giant lay down here, long before there were maps.
-> The moss grew over him. Then the forest. Then the rain came, and stayed a while. (pause)
-> He isn't dead. Listen. (pause, one heartbeat)
-> Everything you see here, he is dreaming.
-> The warm days are his. So are the dark ones. (pause)
-> Somebody has been looking after him. They won't come close. Not yet.
-> So be kind to the place. Take what you need. Keep a fire going.
-> And when the ground moves a little at night, don't be afraid. (pause)
-> He is only turning over. (pause)
-> Welcome to Paper Trails.
+### Version A, about 60 seconds (recommended)
+> Mm. (pause) Small steps. (pause)
+> Somebody is walking on me. (pause)
+> Don't be afraid, little one. I have been lying here a long time.
+> I was tired, and the sea was quiet. So I lay down.
+> The moss came first. Then the trees. I never minded the trees. (pause)
+> I sleep now. And when I sleep, I dream.
+> The warm mornings are mine. The deer. The snow. (pause)
+> The other things are mine too. The ones that run at night.
+> I am sorry about those. An old man can't choose his dreams. (pause)
+> So keep a fire going. Take what you need.
+> And be good to this place. I feel more than you think. (pause)
+> I have forgotten some things. My hand. My feet. My own name.
+> If you find them (pause) bring them to me. (pause, one heartbeat)
+> Now go on. It's getting light. (pause)
+> I'll dream you a good day.
 
-Pictures: fog over the redwoods / lighthouse / the hand in the lake / moss and ferns very close / black screen
-for the heartbeat / sunrise light on the tree tips / something with teal spots moving between trees / a Watcher
-far away who turns and goes / your hiker lighting the first fire / the face on the mountain.
+Pictures: black screen, one heartbeat / the hiker's boots in moss / fog over the redwoods / the sea / ferns and
+roots very close / deer, then snow / teal spots moving fast between trees (Night Runner) / the first campfire /
+the hand in the lake, the foot in the sea / sunrise light on the tree tips / the face on the mountain, title.
 
-### Version B – about 25 seconds
-> You kept dreaming of an island. (pause)
-> Now you are standing on it. (pause)
-> Under the trees, something very old is asleep. All of this is his dream: the good days, and the bad nights.
-> (pause, one heartbeat)
-> Keep your fire lit. And try not to wake him.
+### Version B, about 25 seconds
+> Small steps. (pause) Somebody is walking on me.
+> Stay, little one. All of this is my dream: the good days, and the bad nights. (pause)
+> I have forgotten who I was. Maybe you will find it. (pause, one heartbeat)
+> Keep your fire lit.
 
-### Version C – the giant himself, for the very end or a trailer
+### Version C, trailer, about 10 seconds
 > I have been asleep so long that I forgot my feet. (pause)
-> Someone is walking on me. Small steps. (pause)
+> Somebody is walking on me. (pause)
 > Stay. I will dream you a summer.
 
 ### One line after each mark
@@ -150,10 +154,7 @@ far away who turns and goes / your hiker lighting the first fire / the face on t
 4. Knee: "I knelt, so that they could climb up."
 5. Face: "I had a name. Don't tell me yet."
 
-Alternative: the voice is the last hiker, reading from a notebook. Warmer and less mysterious.
-
 ## 10. Open questions for the owner
-1. Who speaks: an unknown voice, the giant, or the last hiker?
-2. Is the Watchers' secret right (afraid that everything goes out if he wakes)?
-3. Name of the alien lizard.
-4. Which mark gives which upgrade.
+1. The Watchers' secret (chapter 3): he is still REVIEWING it. Don't build on it yet.
+2. Which mark gives which upgrade.
+Decided Dec 31: the giant is the voice (elder, first person); the alien lizard is called **Night Runner**.

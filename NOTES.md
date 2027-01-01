@@ -1312,3 +1312,4 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Asset list PDF + 31 pictures were sent in chat (Blender scripts only in the workspace: /home/claude/con lib.py, cre.py, pl.py, pdf.py). Owner makes the models in Hi3D.
 - Owner's new enemy: alien lizard, `Hi3D_Untitled_allparts_20261231_183806.glb` in his Downloads (802k triangles, no bones). Needs the same treatment as tools/blender/dweller.py.
 - Owner: loves the face on the mountain; more kinds of nature is better. NOTHING of this is built before he says so; first step would be the Root Crypt.
+- Decided: new enemy = **Night Runner**; voice-over = the giant himself, first person, elder (LORE.md chapter 9). The Watchers' secret is still under review.
