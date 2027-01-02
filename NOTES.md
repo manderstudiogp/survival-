@@ -1509,3 +1509,4 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 2 g
 - Leafy bushes are closed on top (seen from above they were rings).
 - Open for the bug session: sometimes three lumpy bushes of an old kind stand by the shrine near (-3, -30); a far tree picture seen from very close looks like a square (only when the lens is far from you, in tests).
+- Film trees now also cover the circle round the hiker (RP), not only round the lens: from the high view the far side had old trees. Cave doors (mouth, hatch, roots) are mossy stone.
