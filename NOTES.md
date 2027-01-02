@@ -1455,3 +1455,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - AIR also runs in INT cave / crypt / deep / temple (airC = on, floor height): thin dust, low mist over the floor, flashlight cone and fires; no sun, no bugs.
 - Watchers' cave (`inM`, light painted into the corners): rock relief on the painted light, deeper contrast. Deep caves (`rockMat`): the surface bends the light of flashlight and lantern (bump from ground_rock.jpg).
 - Not looked at in pictures: crypt and temple with the new air.
+
+## Jan 1 y: the film trailhead (test, one place)
+- Owner wants the Gemini look; agreed: build ONE trailhead, he compares, then it spreads. Place: the signpost at (-61.2, 36), about 65 m west-southwest of camp. Dev menu: "Go to the film trailhead".
+- FILM (tools/film_src.js): conifers within S.R (34 m) of S.at dissolve into trees with real boughs (3 kinds, made in the game from bent cards) when you are near; the forest tree keeps its shadow, collider, far picture (setO writes aHd, it.fk). models/bough.webp + bough_n.webp: tools/blender/filmbough.py + filmpack.py (every needle and leaf modelled, 2 x 2 tiles: pine, pine, maple, birch). ?nofilmtrees off, ?filmtrees everywhere (test only).
+- The set: models/filmkit.glb (tools/blender/filmkit.py): boulders with cracks, mossy log, bare branches, leaf piles, stones, snow caps that grow with the snow (uv.x = thickness). uv.x light, uv.y moss / leaf colour.
+- SPRAYS use the maple and birch boughs now (leafcards.webp is gone).
+- Software frame test: boughs about +16 %, set +4 %. Counts go down when PERF.ema is high.
