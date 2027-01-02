@@ -1541,3 +1541,6 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 
 ## Jan 2 p
 - Plant kit ferns drawn by FILM as fronds (fernG, code 7); mosskit moss_* are soft tufts (MSG).
+
+## Jan 2 q
+- Wendigo bone is ivory by day; FILM.rocks also on phones; clover, moss and blades hide when st.snow > .34 (SNHIM).
