@@ -1529,3 +1529,6 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 2 l
 - SMOOTHL: ground faces that meet at a soft angle share light and colour (?facets: as before). Cliff edges stay sharp.
 - Alpenglow keeps the texture of what it lights.
+
+## Jan 2 m
+- Gorge walls (S.gmat) use STONEG and RELIEF. Day fog thinner (fogDensity .0165, mist .10).
