@@ -1496,3 +1496,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 2 d
 - Middle distance: tree pictures take over at impR-5 for the kinds FILM grows (no lumpy middle models); FILM CAP 22/270 (phone 6/104).
 - Steep stone shows through snow (`snowMul` on the ground and STONEM). Night: more mist, moonlight and fill (AIR.P).
+
+## Jan 2 e
+- Light in the mist is capped (`acc/=1+1.9*lum`): the Wendigo's eye beams and the flashlight no longer burn out the picture on snow; less teal veil (airT, airA, AIR.P). Flashlight a third weaker on snow.
+- Pale and turquoise facets high up are stone (STONEG). FILM makes its other tree kinds ready in quiet moments (`wm`).
