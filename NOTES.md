@@ -1500,3 +1500,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 2 e
 - Light in the mist is capped (`acc/=1+1.9*lum`): the Wendigo's eye beams and the flashlight no longer burn out the picture on snow; less teal veil (airT, airA, AIR.P). Flashlight a third weaker on snow.
 - Pale and turquoise facets high up are stone (STONEG). FILM makes its other tree kinds ready in quiet moments (`wm`).
+
+## Jan 2 f
+- FILM, SPRAYS and AIR were off wherever `player.level` is 'low' (all lowlands, out of doors): now only `INT.on` switches them off.
+- Plant kit bushes: 609 lumpy ones are left out of the merged mesh (`window.BUSHQ`, `geo.userData.fb`) and drawn by FILM as leafy bushes round you.
+- Paths: finer grain, more leaves.

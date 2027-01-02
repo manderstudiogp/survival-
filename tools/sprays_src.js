@@ -23,7 +23,7 @@ const SPRAYS=(()=>{const S={on:!/[?&]nosprays/.test(location.search)&&!LITE&&!!W
   const slot=(geo,name,pine,crown,m0)=>{let k=K.get(geo);if(k!==undefined)return k;const g=build(geo,name,pine,crown);k=null;if(g){const im=new THREE.InstancedMesh(g,mat(m0),CAP);im.frustumCulled=false;im.castShadow=false;im.receiveShadow=true;im.name='SPRAYS';im.userData.noTag=1;im.setColorAt(0,col.setRGB(1,1,1));im.count=0;scene.add(im);k={im,sig:''};}K.set(geo,k);return k;};
   const ok=t=>t&&t.geo&&t.mat&&t.mat.map&&(t.cat==='leaf'||t.cat==='conifer'||t.cat==='autumn'||t.cat==='snowy')&&(!t.own||t.pine)&&!(window.FILM&&FILM.on&&FILM.SPEC[t.name]);let byG=null,mk=0;
   S.tick=dt=>{for(const[,k]of K)if(k&&k.L){const A=k.im.geometry.attributes.aHd;let c=0;k.L.forEach((it,i)=>{const a=it.im&&it.im.geometry.attributes.aHd,h=a?a.array[it.n]:0;if(A.array[i]!==h){A.array[i]=h;c=1;}});if(c)A.needsUpdate=true;}
-    if((T-=dt)>0)return;T=.3;const out=!INT.on&&(player.level||'rim')==='rim',cx=S.at?S.at[0]:camera.position.x,cz=S.at?S.at[1]:camera.position.z,L=[];
+    if((T-=dt)>0)return;T=.3;const out=!INT.on,cx=S.at?S.at[0]:camera.position.x,cz=S.at?S.at[1]:camera.position.z,L=[];
     if(out){if(!byG||!byG.size){byG=new Map();for(const v of WTREES.items||[]){const t=v.v&&v.v.t;if(ok(t)&&!byG.has(t.geo))byG.set(t.geo,t);}}
       for(const it of WTREES.items){if(it.gone||it.nt||!it.im)continue;const dx=it.x-cx,dz=it.z-cz;const Rt=it.rw?RM*1.7:RM;if(Math.abs(dx)>Rt||Math.abs(dz)>Rt)continue;const D=dx*dx+dz*dz;if(D>Rt*Rt||!ok(it.v.t))continue;L.push([D,it,it.v.t]);}
       for(const q of trees){if(q.state!=='up'||!q.mesh.visible)continue;const dx=q.x-cx,dz=q.z-cz,D=dx*dx+dz*dz;if(D>RM*RM)continue;const t=byG.get(q.mesh.geometry);if(t)L.push([D,q,t]);}
