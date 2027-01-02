@@ -1462,3 +1462,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - The set: models/filmkit.glb (tools/blender/filmkit.py): boulders with cracks, mossy log, bare branches, leaf piles, stones, snow caps that grow with the snow (uv.x = thickness). uv.x light, uv.y moss / leaf colour.
 - SPRAYS use the maple and birch boughs now (leafcards.webp is gone).
 - Software frame test: boughs about +16 %, set +4 %. Counts go down when PERF.ema is high.
+
+## Jan 1 z: the new pines are the forest
+- Owner: "keep going". FILM now covers every conifer kind (SPEC: reach, start, gap, droop, tint per kind): 22 full + up to 150 light ones within 46 m, phone 6 + 80 within 38 m (no normal picture); fewer when PERF is slow. Colours: the same sums as AUTUMN (psOf / tint), so near and far agree, seasons too.
+- Far pictures re-made from these trees: FILM.shot(name,S,px) in the page -> tools/blender/filmimp.py (answers of the test page are cut at 400 000 characters: webp, not png).
+- Camp trees and trees being chopped (`trees`): film tree hangs on the mesh (FILM.CT), falls with it; alpha shadow. Tested: convert, chop, fall, gone.
+- SPRAYS leave conifers to FILM.
+- Tests: FILM.cam=[x,z,dirx,dirz] when CAMX moves the lens. Rough cost in software: phone +35 %, to be checked on the real phone.
