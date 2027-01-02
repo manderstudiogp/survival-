@@ -1538,3 +1538,6 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 
 ## Jan 2 o
 - Campfires: wider pool, and the night grade keeps and warms colour round warm lights (wf in the post shader).
+
+## Jan 2 p
+- Plant kit ferns drawn by FILM as fronds (fernG, code 7); mosskit moss_* are soft tufts (MSG).
