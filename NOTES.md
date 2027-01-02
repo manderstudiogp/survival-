@@ -1521,3 +1521,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Fallen leaves (DRESS leaves_* and mosskit leaf_*: LFG) have real maple, oak and birch outlines; mosskit blade_* are many thin blades (BLG).
 - models/grass_cards.png redone (3 x the blades, half as wide); grass stands taller and is deeper green from above.
 - wildkit ivy leaves are five-lobed near you (wildkit.py heart).
+
+## Jan 2 k
+- FILM.rocks(): HI_rv_rock/_slab take film boulder shapes and stone, HI_salal/_moss become leafy shrubs (computers; runs now and then because the kit puts them out as you walk).
+- Clover (CLG) and plain stones (G.dod) have natural shapes; bushes have their own material (bb) with more snow; tufts vanish earlier under snow.
