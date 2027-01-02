@@ -8706,11 +8706,11 @@ window.GUN=(()=>{
   /* Dec 31: one crosshair, always in the middle. While you aim the mouse is caught (pointer lock) and only turns the view, so cursor, crosshair and bullet can't drift apart. Where a browser
      won't catch it, the cursor is hidden, its movement turns the view, and it keeps turning at the edge of the window */
   const NM=()=>window.PLWMouse&&!G.noCap?window.PLWMouse:null;
-  function grab(b){G.mAim=true;G.mx=undefined;G.eT=0;if(window.PTRDROP)PTRDROP();const N=NM();if(N){try{if(N.grab(b||0)){G.nat=1;G.capT=0;G.capOn=false;return;}}catch(e){console.warn('mouse',e);}G.noCap=true;}try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+  function grab(b){G.mAim=true;G.mx=undefined;G.eT=0;G.freeN=0;if(window.PTRDROP)PTRDROP();const N=NM();if(N){try{if(N.grab(b||0)){G.nat=1;G.capT=0;G.capOn=false;return;}}catch(e){console.warn('mouse',e);}G.noCap=true;}try{const p=cv.requestPointerLock&&cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   function mouseTick(dt){const on=(G.aiming||G.touchAim)&&G.drawn;if((G.aiming||G.touchAim)&&document.body.classList.contains('menuOpen'))G.aiming=G.touchAim=G.trig=false;if(!on&&G.mAim){G.mAim=false;if(document.pointerLockElement===cv)document.exitPointerLock();if(G.nat){G.nat=0;try{window.PLWMouse.drop();}catch(e){}}}if(on&&G.mAim&&G.nat)native(dt);
     const c=G.mAim&&on;if(c!==G.mc){G.mc=c;document.body.classList.toggle('gunMouse',c);}
     /* no way to hold the cursor: near an edge the view goes on turning, but only while the mouse is really being moved (it fades out within a second) */
-    if(c&&!G.lk&&!G.nat&&G.eT>0&&G.aimK>.5){G.eT-=dt;const k=Math.min(1,G.eT/.6)*G.fovNow/38;L_yaw(80*dt*k*G.ex);G.pitch=clamp(G.pitch-.7*dt*k*G.ey,-.95,.9);}
+    if(c&&(!G.lk||G.freeN>=3)&&!G.nat&&G.eT>0&&G.aimK>.5){G.eT-=dt;const k=Math.min(1,G.eT/.6)*G.fovNow/38;L_yaw(80*dt*k*G.ex);G.pitch=clamp(G.pitch-.7*dt*k*G.ey,-.95,.9);}
     /* the turn toward what you pointed at, spread over a few frames */
     if(G.tw[0]||G.tw[1]){const k=1-Math.exp(-24*dt);twist(k);}
     /* the muzzle climbs with each shot and settles again by itself */
@@ -8722,9 +8722,13 @@ window.GUN=(()=>{
     if(on){G.capOn=true;G.capT=0;}else{G.capT+=dt;if(G.capOn&&G.capT>.25){G.aiming=G.touchAim=G.trig=false;return;}/* taken away (notifications, another app) */if(!G.capOn&&G.capT>.9){G.nat=0;G.noCap=true;return;}/* this device won't */}
     turnBy(clamp(+q[1]||0,-400,400),clamp(+q[2]||0,-400,400));const w=+q[3]||0;if(w&&SCOPED())zoomBy(Math.exp(clamp(w,-4,4)*.16));
     for(const a of (q[4]||'').match(/[du][02]/g)||[]){if(a==='d0'){tapFire();G.trig=true;}else if(a==='u0')G.trig=false;else if(a==='d2')rDown();else rUp();}}
-  addEventListener('mousemove',e=>{if(G.lk&&G.mAim&&(G.aiming||G.touchAim))turnBy(clamp(e.movementX||0,-160,160),clamp(e.movementY||0,-160,160));},{passive:true});
+  /* Jan 1 k: Android browsers say "caught" but send movements that are far too big (they count the screen's own fine pixels, in bursts): one small push of the mouse spun the view right round and up into the sky.
+     So: fine pixels are turned back into normal ones, no mouse is allowed to be faster than a quick hand, a lone jump after a pause is thrown away, and if the cursor is really still walking about, its own path is used */
+  const ANDR=/Android/i.test(navigator.userAgent),MD=ANDR?Math.max(1,window.devicePixelRatio||1):1;let mT=0,mBud=0;
+  function calm(X,Y,t){const g=t-mT,l=Math.hypot(X,Y);mT=t;if(!(l>0))return null;mBud=Math.min(ANDR?70:170,mBud+Math.max(0,Math.min(g,80))*(ANDR?2.2:5));if(g>180){mBud=ANDR?26:90;if(l>(ANDR?45:140))return null;}const k=Math.min(1,mBud/l);mBud-=l*k;return [X*k,Y*k];}G.calm=calm;
+  addEventListener('mousemove',e=>{if(!(G.lk&&G.mAim&&!G.nat&&(G.aiming||G.touchAim)))return;if(G.freeN>=3)return;const q=calm((e.movementX||0)/MD,(e.movementY||0)/MD,e.timeStamp||performance.now());if(q)turnBy(q[0],q[1]);},{passive:true});
   /* cursor not held: how far it really went since its last place; coming back into the window elsewhere is not a movement */
-  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x0=G.mx,y0=G.my;G.mx=e.clientX;G.my=e.clientY;if(!(G.aiming||G.touchAim)||G.lk||G.nat)return;if(!G.mAim){if(NM()&&x0!==undefined&&hyp(G.mx-x0,G.my-y0)>0)grab(e.buttons);return;}
+  addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const x0=G.mx,y0=G.my;G.mx=e.clientX;G.my=e.clientY;if(!(G.aiming||G.touchAim)||G.nat)return;if(G.lk){/* caught for real = it stands still */if(ANDR&&x0!==undefined&&(G.mx!==x0||G.my!==y0))G.freeN=(G.freeN||0)+1;if(!(G.freeN>=3))return;}if(!G.mAim){if(NM()&&x0!==undefined&&hyp(G.mx-x0,G.my-y0)>0)grab(e.buttons);return;}
     if(x0!==undefined)turnBy(clamp(G.mx-x0,-200,200),clamp(G.my-y0,-200,200));const m=Math.max(12,innerWidth*.025);G.ex=G.mx<m?-1:G.mx>innerWidth-m?1:0;G.ey=G.my<m?-1:G.my>innerHeight-m?1:0;G.eT=G.ex||G.ey?1:0;},{passive:true,capture:true});
   const gone=()=>{G.mx=undefined;G.eT=Math.min(G.eT||0,.35);};document.documentElement.addEventListener('mouseleave',gone);document.addEventListener('pointerout',e=>{if(e.pointerType==='mouse'&&!e.relatedTarget)gone();});
   document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===cv;if(G.lk&&!l&&G.mAim&&!G.nat){G.aiming=G.touchAim=G.trig=false;}G.lk=l;if(l&&!G.mAim)document.exitPointerLock();});
