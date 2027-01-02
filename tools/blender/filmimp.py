@@ -14,6 +14,12 @@ def put(A,im,i,T,n):
 names=json.load(open(M+'/treeimp_meta.json'))['names'];A=np.asarray(Image.open(M+'/treeimp.webp').convert('RGBA')).copy()
 for n in names:
     if n in I:put(A,I[n],names.index(n),256,n)
-Image.fromarray(A).save(M+'/treeimp.webp',quality=86,alpha_quality=92,method=6,exact=True);B=np.asarray(Image.open(M+'/groveimp.webp').convert('RGBA')).copy()
-for n,i in(('g_spruce',7),('g_spruce8',8)):put(B,I[n],i,192,n)
-Image.fromarray(B).save(M+'/groveimp.webp',quality=86,alpha_quality=92,method=6,exact=True);Image.fromarray(A).resize((1536,864)).save('/tmp/t.png');b=Image.new('RGB',(1536,864),(70,95,120));t=Image.open('/tmp/t.png');b.paste(t,(0,0),t);b.save('/tmp/co.jpg')
+Image.fromarray(A).save(M+'/treeimp.webp',quality=86,alpha_quality=92,method=6,exact=True);LN=['maple','oak','birch','birch_twin','young','elder']
+if 'maple' in I:
+    D=np.asarray(Image.open(M+'/leafimp.webp').convert('RGBA')).copy()
+    for n in LN:put(D,I[n],LN.index(n),192,n)
+    Image.fromarray(D).save(M+'/leafimp.webp',quality=88,alpha_quality=93,method=6,exact=True)
+if 'g_spruce' in I:B=np.asarray(Image.open(M+'/groveimp.webp').convert('RGBA')).copy()
+if 'g_spruce' in I:
+    for n,i in(('g_spruce',7),('g_spruce8',8)):put(B,I[n],i,192,n)
+    Image.fromarray(B).save(M+'/groveimp.webp',quality=86,alpha_quality=92,method=6,exact=True);Image.fromarray(A).resize((1536,864)).save('/tmp/t.png');b=Image.new('RGB',(1536,864),(70,95,120));t=Image.open('/tmp/t.png');b.paste(t,(0,0),t);b.save('/tmp/co.jpg')

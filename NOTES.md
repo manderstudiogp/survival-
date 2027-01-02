@@ -1474,3 +1474,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - FILM.plan(): 121 places (4 trailheads, all signposts, every 17-30 m of trail): boulders (30 big, 150 smaller), 34 logs, branches, stones, 1550 leaf piles. Same places every time (own random row). Rules in `free`: 1.15 m beside the cleared path, not near roads, bridges, water, houses, doors (`inter`), camp (17 m), colliders, steep ground. Boulders and logs are solid (WORLDM.addC).
 - Only what is near is drawn (leaves, branches 34 m, phone 22 m; rocks 95 m), the lists are refilled every 3 m walked.
 - Wendigo, second pass: colour baked again from the owner's 5 M triangle original at 4096, normal and glow at 2048 (tools/blender/wendigo/hi4.py, mk4.py, wood.py; islands are filled outwards by the real layout). Only touch devices halve them now.
+
+## Jan 2 a: leaf trees and bushes with real branches
+- FILM covers maple, oak, elder, birch, birch_twin, young, aspen_gold too (`leafT`: trunk, limbs, forks, 95-215 leafy boughs over a round crown with lobes, never bare; birch bark with dashes). leafimp.webp and the aspen in treeimp.webp re-made from them (same covered area as before). Redwoods (r_*) and camp trees of other kinds keep SPRAYS.
+- 496 bushes (bushG, same boughs) in twos and threes at the film places. Not solid.
+- setColorAt on an InstancedMesh with count 0 makes an empty colour list (black): set it before count=0.
+- For the bug afternoon (owner, Jan 2): speed on the phone and Mac with the new trees; now and then a black strip by the bridge at the film trailhead in test pictures (river bank?); crypt and temple with cave air not looked at; aiming on the Android browser link.
