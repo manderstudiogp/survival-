@@ -1487,3 +1487,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Snow is a dusting on trees (`userData.snowMul` in snowify), leaves keep their colour.
 - Snow caps (signs, boulders, logs) never showed before: shader error `uv` declared twice. The shader check must look at LINK_STATUS (work/badgl.txt), `diagnostics` stays empty.
 - Trail signs: old wood posts and arrows with snow caps. Wendigo 3.35 m (was 2.9).
+
+## Jan 2 c: real stone and a floor of leaves
+- `STONEG` (glsl) paints steep ground as layered stone with water streaks and moss; `STONEM(material)` does the same for big rocks of flat facets (the 4 crags, FILM.hill, and land()).
+- models/leaffloor.webp (tools/blender/leaffloor.py): seamless fallen leaves, laid by the ground shader by density noise; some stay on top of snow, none on steep faces, sand, spring or summer.
+- Autumn colours deeper (rust, burnt orange); the same numbers in leafC, LEAFP and FILM LC.
