@@ -1438,3 +1438,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 1 u: real leaves and needles on the near trees, brighter days
 - SPRAYS (tools/sprays_src.js, models/leafcards.webp from tools/blender/leafcards.py): cards of folded-paper leaves (maple, oak, birch, elder) and needle boughs grown out of each tree kind's own surface, colour read from the tree's picture at the same spot, same wind and dissolve (aHd copied). Nearest 22 trees within 38 m, phone 7 within 22 m with half the sprays. Shrinks with distance, nothing pops. ?nosprays. Tests: SPRAYS.at=[x,z] when CAMX moves the lens (the tick uses the game's own camera).
 - Day grade (airH): +72% light with soft highlights, +20% colour, warm sun against cool shade.
+
+## Jan 1 v: day grade tuned, sprays follow the machine's speed
+- Day (airH): +55% light, soft highlight curve from .50, a little contrast, +13% colour. Checked forest, trail, coast.
+- SPRAYS: LIM / RM follow PERF.ema: fast computer at full sharpness 40 trees / 54 m, normal 22 / 38 m, slow 10 / 28 m; phone 7 / 22 m, slow 3 / 17 m.
+- Open: owl, eagle and small birds still have the old bodies (feather down for the owl was tried, could not be checked in a picture, left out). Not tested on a real phone or Mac.
