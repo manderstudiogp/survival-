@@ -1480,3 +1480,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - 496 bushes (bushG, same boughs) in twos and threes at the film places. Not solid.
 - setColorAt on an InstancedMesh with count 0 makes an empty colour list (black): set it before count=0.
 - For the bug afternoon (owner, Jan 2): speed on the phone and Mac with the new trees; now and then a black strip by the bridge at the film trailhead in test pictures (river bank?); crypt and temple with cave air not looked at; aiming on the Android browser link.
+
+## Jan 2 b: closer to the film picture
+- Redwoods: his trunks stay, the leaf lumps are cut away near you (`aHd` >= 2, `aCr` < -5 in AUTUMN) and FILM grows real hanging boughs (`bigT`, `r_*` in SPEC). Far pictures retaken (models/redimp.webp). Cinnamon bark with moss.
+- Leaves: models/bough.webp leaf tiles have 3 x more, smaller leaves; blue channel = one number per leaf (own shade for each leaf). Boughs turn a little to show their leaves (`aSd`). Far pictures retaken.
+- Snow is a dusting on trees (`userData.snowMul` in snowify), leaves keep their colour.
+- Snow caps (signs, boulders, logs) never showed before: shader error `uv` declared twice. The shader check must look at LINK_STATUS (work/badgl.txt), `diagnostics` stays empty.
+- Trail signs: old wood posts and arrows with snow caps. Wendigo 3.35 m (was 2.9).

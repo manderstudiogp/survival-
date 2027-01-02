@@ -112,6 +112,61 @@ def stones(name,seed,n):
         r=.75*rng.random()**.6;a=rng.uniform(0,6.28);X=X*S+np.array([math.cos(a)*r,math.sin(a)*r,S[2]*.45]);b=len(V);V+=[tuple(x) for x in X];F+=[tuple(v.index+b for v in f.verts) for f in bm.faces]
     o=mesh(V,F);P,N,I=arr(o);put(name,P,N,np.c_[np.clip(.5+P[:,2]*5,.5,1),np.array([noise.noise(Vector(p)*3)*.5+.2 for p in P]).clip(0,1)],I)
 stones('stones_a',3,11)
+# old signposts: a hewn post and a split plank that points to +x (words stand at +-.042 from the middle, as on the first ones)
+def plank(name,seed,pts,th,nx,ny,tris,snow,rough=.006):
+    # pts: outline in x,z (z up); a grid cut by it, thick, grooves along the grain, cracks at the ends
+    rng=random.Random(seed);from matplotlib.path import Path
+    P=Path(pts);x0,x1=min(p[0] for p in pts),max(p[0] for p in pts);z0,z1=min(p[1] for p in pts),max(p[1] for p in pts);X=np.linspace(x0,x1,nx);Z=np.linspace(z0,z1,ny);V=[];F=[];ID={}
+    E=np.array(pts+[pts[0]]);
+    def edge(x,z):
+        d=9.
+        for a,b in zip(E[:-1],E[1:]):t=np.clip(np.dot([x-a[0],z-a[1]],b-a)/max(np.dot(b-a,b-a),1e-9),0,1);q=a+(b-a)*t;d=min(d,math.hypot(x-q[0],z-q[1]))
+        return d
+    for sd in(0,1):
+        for j,z in enumerate(Z):
+            for i,x in enumerate(X):
+                ins=P.contains_point((x,z),radius=1e-6);d=edge(x,z);xx,zz=x,z
+                if not ins:
+                    b=None
+                    for a_,b_ in zip(E[:-1],E[1:]):t=np.clip(np.dot([x-a_[0],z-a_[1]],b_-a_)/max(np.dot(b_-a_,b_-a_),1e-9),0,1);q=a_+(b_-a_)*t;k=math.hypot(x-q[0],z-q[1]);b=(k,q) if b is None or k<b[0] else b
+                    xx,zz=b[1];d=0
+                r=th*(1-.55*math.exp(-d*d/(.012**2)))-abs(noise.noise(Vector((xx*2.2+seed,zz*26,sd*5.))))*rough;e=min(xx-x0,x1-xx);cr=noise.noise(Vector((xx*1.1,zz*11+seed*3,7.)));
+                if abs(cr)<.045 and e<.22:r-=.018*(1-e/.22)
+                w=.004*noise.noise(Vector((xx*9,zz*9,sd)));ID[sd,j,i]=len(V);V.append((xx+w,(r if sd==0 else -r),zz+w))
+    for sd in(0,1):
+        for j in range(ny-1):
+            for i in range(nx-1):
+                q=(ID[sd,j,i],ID[sd,j,i+1],ID[sd,j+1,i+1],ID[sd,j+1,i]);F.append(q if sd==1 else q[::-1])
+    rim=[(0,i) for i in range(nx)]+[(j,nx-1) for j in range(1,ny)]+[(ny-1,i) for i in range(nx-2,-1,-1)]+[(j,0) for j in range(ny-2,0,-1)]
+    for a_,b_ in zip(rim,rim[1:]+rim[:1]):F.append((ID[0,a_[0],a_[1]],ID[0,b_[0],b_[1]],ID[1,b_[0],b_[1]],ID[1,a_[0],a_[1]]))
+    o=mesh(V,F);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0015);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=1e-5);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free();dec(o,tris);P2,N,I=arr(o);a=ao(P2,N,I,R=.08);put(name,P2,N,np.c_[np.clip(a*1.1,.3,1),np.clip((N[:,2]-.4)*.9+noise_(P2)*.5,0,1)],I)
+    if snow:
+        # a soft ridge of snow along the upper edge
+        n=26;xs=np.linspace(x0+.05,x1-.07,n);W=[];G_=[];T=[]
+        for i,x in enumerate(xs):
+            top=max([z for z in np.linspace(z0,z1,80) if P.contains_point((x,z))] or [z1]);h=.045*(1-abs(i/(n-1)*2-1)**6)*(.8+.35*noise.noise(Vector((x*6,seed,0))))
+            for k in range(7):t=k/6*math.pi;c=math.cos(t);q=math.sin(t);W.append((x,c*(th+.012),top-.012+q*h));T.append(q*h)
+        for i in range(n-1):
+            for k in range(6):a=i*7+k;G_.append((a,a+1,a+8,a+7))
+        o=mesh(W,G_);P3,N3,I3=arr(o);fl=N3[:,2].mean()<0;I3=np.concatenate([I3[:,[0,1,2]],I3[:,[0,2,3]]]);put(name+'_snow',P3,-N3 if fl else N3,np.c_[T,np.zeros(len(T))],I3[:,::-1] if fl else I3)
+noise_=lambda P:np.array([noise.noise(Vector(p)*6) for p in P])
+plank('sign_arrow',3,[(-.33,-.105),(-.30,-.02),(-.34,.03),(-.31,.118),(.30,.128),(.70,.120),(.735,.155),(.905,.0),(.735,-.150),(.70,-.118),(.10,-.128)],.037,72,18,820,1)
+def post():
+    V=[];F=[];NR,NS=34,20;rng=random.Random(9);top=1.98
+    for i in range(NR+1):
+        t=i/NR;z=-.25+t*(top+.25);r=.082*(1-.10*t)+.02*math.exp(-max(z,0)*9)
+        for k in range(NS):a=k/NS*6.28319;c,s=math.cos(a),math.sin(a);m=max(abs(c),abs(s));rr_=r*(.55/m+.45*1.06)*(1+.06*noise.noise(Vector((c*2.,s*2.,z*.8))))-abs(noise.noise(Vector((c*7,s*7,z*.9))))*.010;zz=z+(.0 if i<NR else .05*(c*.5+.2));V.append((c*rr_,s*rr_,zz))
+    for i in range(NR):
+        for k in range(NS):a=i*NS+k;b=i*NS+(k+1)%NS;F.append((a,b,b+NS,a+NS))
+    F.append(tuple(range(NR*NS,NR*NS+NS)));o=mesh(V,F);dec(o,900);P,N,I=arr(o);put('sign_post',P,N,np.c_[np.clip(.55+P[:,2]*.8,.5,1),np.clip(.9-P[:,2]*2.2+noise_(P)*.5,0,1)*.9],I)
+    W=[];T=[];G=[];n=9;m=14
+    for i in range(n):
+        q=i/(n-1)*math.pi/2
+        for k in range(m):a=k/m*6.28319;r=.108*math.cos(q)*(1+.08*math.sin(a*3));h=.10*math.sin(q);W.append((math.cos(a)*r,math.sin(a)*r,top-.005+h+(.05*(math.cos(a)*.5+.2)*math.cos(q))));T.append(h+.01)
+    for i in range(n-1):
+        for k in range(m):a=i*m+k;b=i*m+(k+1)%m;G.append((a,b,b+m,a+m))
+    o=mesh(W,G);P,N,I=arr(o);I=np.concatenate([I[:,[0,1,2]],I[:,[0,2,3]]]);put('sign_post_snow',P,N,np.c_[T,np.zeros(len(T))],I)
+post()
 # glb (y up)
 buf=b'';acc=[];bv=[];ms=[];nd=[]
 def add(a,t):

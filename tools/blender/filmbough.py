@@ -45,6 +45,7 @@ def mat(kind,wood=0):
     else:
         e=nt.nodes.new('ShaderNodeEmission');nt.links.new(e.outputs[0],o.inputs[0])
         if kind=='wood':e.inputs[0].default_value=(wood,wood,wood,1)
+        elif kind=='hue':g=nt.nodes.new('ShaderNodeNewGeometry');nt.links.new(g.outputs['Random Per Island'],e.inputs[0])
         else:
             g=nt.nodes.new('ShaderNodeNewGeometry');v=nt.nodes.new('ShaderNodeVectorMath');v.operation='MULTIPLY_ADD';v.inputs[1].default_value=(.5,.5,.5);v.inputs[2].default_value=(.5,.5,.5);nt.links.new(g.outputs['Normal'],v.inputs[0]);nt.links.new(v.outputs[0],e.inputs[0])
     return m
@@ -77,25 +78,26 @@ def pine(seed,n,full):
 OAK=[(0,.02),(.10,.10),(.2,.17),(.28,.13),(.4,.26),(.5,.17),(.62,.27),(.72,.16),(.84,.18),(.94,.08),(1,0)]
 MAP=[(0,.02),(.08,.18),(.16,.40),(.26,.26),(.36,.50),(.46,.30),(.58,.42),(.66,.20),(.82,.16),(1,0)]
 BIR=[(0,.02),(.12,.22),(.30,.33),(.5,.29),(.75,.14),(1,0)]
-def leafy(seed,sh,l,n):
-    rng=random.Random(seed);m=M();A=path(Vector((0,.015,0)),Vector((0,1,.1)),.78,10,.35,rng,.10);m.tube(A,.011,.0035,1);T=[(A,.25)]
-    for i in range(7):
-        t=.16+.75*i/7;p,d=along(A,t);sg=1 if i%2 else -1;B=path(p,d*.8+d.cross(UP)*sg,(.40*(1-t)+.13)*rng.uniform(.85,1.1),6,.4,rng,.14);m.tube(B,.006,.002,1,5);T.append((B,.15))
-        for j in range(2):q,e=along(B,.4+.3*j);C=path(q,e+e.cross(UP)*(1 if j else -1)*.9,.13,4,.3,rng,.12);m.tube(C,.0035,.0015,1,4);T.append((C,.1))
+def leafy(seed,sh,l,n):   # Jan 2: three times as many, smaller leaves on finer twigs (they read as leaves, not as paint strokes)
+    rng=random.Random(seed);m=M();A=path(Vector((0,.015,0)),Vector((0,1,.1)),.80,10,.35,rng,.10);m.tube(A,.010,.003,1);T=[]
+    for i in range(10):
+        t=.12+.82*i/10;p,d=along(A,t);sg=1 if i%2 else -1;B=path(p,d*.8+d.cross(UP)*sg,(.43*(1-t)+.12)*rng.uniform(.85,1.1),6,.4,rng,.14);m.tube(B,.0055,.0018,1,5);T.append((B,.25))
+        for j in range(4):q,e=along(B,.25+.2*j);C=path(q,e*.9+e.cross(UP)*(1 if j%2 else -1)*.9,.15*rng.uniform(.7,1.1),4,.3,rng,.14);m.tube(C,.0028,.0012,1,4);T.append((C,.15));T.append((C,.3))
+    for k in range(3):q,e=along(A,.9);C=path(q,e+e.cross(UP)*(k-1)*.7,.14,4,.3,rng,.12);m.tube(C,.0028,.0012,1,4);T.append((C,.1));T.append((C,.1))
     for i in range(n):
-        B,t0=rng.choice(T);t=t0+(1-t0)*rng.random()**.7;p,d=along(B,t);sd=d.cross(UP).normalized()*rng.choice((1,-1));q=(d*rng.uniform(.3,1.1)+sd*rng.uniform(.2,1.1)+UP*rng.uniform(-.35,.45)).normalized();st=rng.uniform(.01,.03);z=UP*rng.uniform(-.01,.05)
-        nn=(UP+Vector((rng.uniform(-.6,.6),rng.uniform(-.6,.6),0))).normalized();a=p+q*st+z;e=a+q*l
+        B,t0=rng.choice(T);t=t0+(1-t0)*rng.random()**.6;p,d=along(B,t);sd=d.cross(UP).normalized()*rng.choice((1,-1));q=(d*rng.uniform(.3,1.1)+sd*rng.uniform(.2,1.1)+UP*rng.uniform(-.45,.35)).normalized();st=rng.uniform(.006,.022);z=UP*rng.uniform(-.04,.05)
+        nn=(UP+Vector((rng.uniform(-.75,.75),rng.uniform(-.75,.75),0))).normalized();a=p+q*st+z;L_=l*rng.choice((.7,.85,1,1,1.15));e=a+q*L_
         if abs(e.x)>.485 or not .01<e.y<.985:continue
-        m.leaf(a,q,nn,l*rng.uniform(.72,1.1),0,sh)
+        m.strip(p,(a-p).normalized(),nn,(a-p).length,.0011,1,0,((0,1),(1,.7)));m.leaf(a,q,nn,L_,0,sh)
     return m
 def shots(name,m):
     lit=[mat('lit'),mat('lit',1)];o=m.obj(lit);W.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1)
-    for kind,ms in(('lit',lit),('wood',[mat('wood',0.),mat('wood',1.)]),('nor',[mat('nor')]*2)):
+    for kind,ms in(('lit',lit),('wood',[mat('wood',0.),mat('wood',1.)]),('nor',[mat('nor')]*2),('hue',[mat('hue')]*2)):
         for i,q in enumerate(ms):o.data.materials[i]=q
         W.node_tree.nodes['Background'].inputs[1].default_value=.55 if kind=='lit' else 0;sun.hide_render=kind!='lit';S.cycles.samples=40 if kind=='lit' else 12
         S.render.filepath=OUT+name+'_'+kind+'.png';bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(o)
 if __name__=='__main__':
     import time;t=time.time()
-    for n,f in(('pineA',lambda:pine(3,20,1.)),('pineB',lambda:pine(8,15,1.12)),('maple',lambda:leafy(5,MAP,.155,95)),('birch',lambda:leafy(9,BIR,.105,170))):
+    for n,f in(('pineA',lambda:pine(3,20,1.)),('pineB',lambda:pine(8,15,1.12)),('maple',lambda:leafy(5,MAP,.088,330)),('birch',lambda:leafy(9,BIR,.064,520))):
         m=f();print(n,len(m.f),'faces',flush=True);shots(n,m);print(n,round(time.time()-t),'s',flush=True)
