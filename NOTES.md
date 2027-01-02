@@ -1505,3 +1505,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - FILM, SPRAYS and AIR were off wherever `player.level` is 'low' (all lowlands, out of doors): now only `INT.on` switches them off.
 - Plant kit bushes: 609 lumpy ones are left out of the merged mesh (`window.BUSHQ`, `geo.userData.fb`) and drawn by FILM as leafy bushes round you.
 - Paths: finer grain, more leaves.
+
+## Jan 2 g
+- Leafy bushes are closed on top (seen from above they were rings).
+- Open for the bug session: sometimes three lumpy bushes of an old kind stand by the shrine near (-3, -30); a far tree picture seen from very close looks like a square (only when the lens is far from you, in tests).
