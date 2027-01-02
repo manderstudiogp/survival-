@@ -1428,3 +1428,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Night grade `airG` in postMat: stronger moon side and edge, deeper shade, warm colours only keep their warmth where light falls on them, soft film curve. Careful: that curve must not see values above 1 (fire turned green).
 - `AIRBUGS`: small glowing lights round you at night.
 - Tests: work/start2.sh (VN=moon|camp|dusk|dawn|noon|snowy) opens one place in a page that stays open, sv.sh FILE.js runs blocks in it. One place per start: two places run out of memory here.
+
+## Jan 1 t: real surfaces, the Wendigo in wood and bone, its own light
+- RELIEF(sh,o) (tools/relief_src.js, models/relief.webp from tools/blender/relief.py: R rock, G earth, B bark, A fine): triplanar height bump + darker hollows on trunks, rocks (RELK table), steep ground, earth and paths. One-tap version on touch devices. ?norelief.
+- Wendigo: wendigo_color.webp remade from metal grey to wood, bone and moss (tools/blender/wendigo/wood.py), bark relief in bind pose (vBP), teal glow. AIR.wen(d,k,dt): eye beams, breath, curls in the mist, light on what stands near, all inside the AIR shader (airE/airEd/airU/airT), no new light in the scene.
+- Night foreground lifted: AIR.P.amb 1.9, grade .56. Day: airH = highlights keep colour, +30% brightness.
+- Grass no longer lies pale on paths: the soil colour at its root is darkened to match the ground; phone grass (no shadows) is dimmer by day.
