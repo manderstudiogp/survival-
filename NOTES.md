@@ -1450,3 +1450,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Owl: BEAST.fuzz feathers + amber eyes on the `eyes` bone (blinks). The lens's near plane is ~1.4 m: take animal pictures from 2 m with a small fov (CAMX[6]).
 - Small birds and the eagle left as they are: never closer than 5-15 m to the lens.
 - Tests with snow: window.LAB_NOSNOW=0; W.scrub=true; W.season=false; set st.snow every step.
+
+## Jan 1 x: film light and real rock in the caves
+- AIR also runs in INT cave / crypt / deep / temple (airC = on, floor height): thin dust, low mist over the floor, flashlight cone and fires; no sun, no bugs.
+- Watchers' cave (`inM`, light painted into the corners): rock relief on the painted light, deeper contrast. Deep caves (`rockMat`): the surface bends the light of flashlight and lantern (bump from ground_rock.jpg).
+- Not looked at in pictures: crypt and temple with the new air.
