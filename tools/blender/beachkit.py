@@ -221,6 +221,35 @@ def _skiff(P):
 def _skiffc(P,N):
     a=.48;c_,s=np.cos(a),np.sin(a);y=c_*(P[:,1]-.42)-s*P[:,2];c,g=woodcol(P,N,(1,0,0),22,.6);pl=np.floor((y+.5)/.115);c=c*hx(0xd9b690)*1.1*(.88+.22*(np.abs(np.sin(pl*7.7))))[:,None];gp=np.clip(1-np.abs(((y+.5)/.115)%1-.02)*14,0,1);c*=(1-.6*gp)[:,None];pt=(np.clip(fbm(P,2.,5)*3+.6,0,1)*(np.abs(N@V(0,-s*0+c_*0,1))>.25)*(y<.27))[:,None];c=c*(1-pt*.62)+hx(0x4f7f86)*pt*.62*(.85+.3*n3(P,20,2)[:,None]);return mosscap(c,P,N,23,-.15),g*.7-gp*.6
 PIECES['skiff']=((_skiff,_skiffc,.010),(-1.95,-.35,-1.15),(1.95,1.25,1.15),.021,1500,300,1.5)
+# ---- for the wreck's sides (backs at z=0, they look to +z, tops at y=0 for what hangs)
+def _barn(P):
+    r=np.random.default_rng(13);d=(np.linalg.norm((P-V(0,0,-.05))/V(.40,.30,.085),axis=-1)-1)*.085
+    for k in range(46):
+        a=r.uniform(0,6.28);l=r.uniform(0,1)**.6;c=V(np.cos(a)*l*.37,np.sin(a)*l*.27,0);h=.028+.035*r.uniform(0,1)*(1.2-l);w=.022+.020*r.uniform(0,1);z=P[...,2]-.01;q=np.hypot(P[...,0]-c[0],P[...,1]-c[1]);co=np.maximum(q-w*(1-.55*np.clip(z/h,0,1)),z-h);co=np.maximum(co,-(np.maximum(q-w*.30,h*.45-z)));d=np.minimum(d,np.maximum(co,-z-.03))
+    return d
+def _barnc(P,N):
+    b=(.5+n3(P,14,3))[:,None].clip(0,1);c=hx(0xcfc6b2)*(1-b)+hx(0xece6d8)*b;lo=np.clip((.018-P[:,2])/.02,0,1)[:,None];c=c*(1-lo*.8)+hx(0x3d3a34)*lo*.8;m=np.clip(n3(P,6,8)*3-.6,0,1)[:,None]*lo;return c*(1-m)+hx(0x55632e)*m,n3(P,60,2)*.2
+PIECES['barn']=((_barn,_barnc,.003),(-.44,-.34,-.03),(.44,.34,.12),.0085,560,90,.7)
+def _weed(P):
+    r=np.random.default_rng(17);d=None
+    for k in range(13):
+        x=-.62+k*.103+r.uniform(-.03,.03);L=r.uniform(.5,1.5);z=.03+.03*(k%3);pts=[V(x+.05*np.sin(i*.9+k),-L*i/6,z+.03*np.sin(i*1.3+k*2)) for i in range(7)];w=r.uniform(.028,.050);q=path(P*V(1,1,2.2),[p*V(1,1,2.2) for p in pts],[w*.5,w,w*1.05,w,w*.9,w*.6,.008]);d=q if d is None else np.minimum(d,q)
+        if k%3==0:d=np.minimum(d,np.linalg.norm(P-pts[3]-V(.03,0,.02),axis=-1)-.030)
+    return d+.006*n3(P,20,4)
+PIECES['weed']=((_weed,PIECES['kelp_0'][0][1],.004),(-.78,-1.62,-.06),(.78,.08,.22),.0165,620,110,.8)
+def _ropes(P):
+    d=None
+    for k,(a,b,sag,z) in enumerate(((-1.25,.25,.75,.05),(-.35,1.25,.95,.10),(-1.1,1.1,.35,.02))):
+        pts=[V(a+(b-a)*t,-.05-sag*(1-(2*t-1)**2)+(.03 if k==2 else 0),z+.05*np.sin(t*9)) for t in np.linspace(0,1,13)];q=path(P,pts,[.026]*13);d=q if d is None else np.minimum(d,q)
+    for x,L in((-1.2,1.3),(1.15,.9),(.3,.5)):d=np.minimum(d,path(P,[V(x,0,.05),V(x+.04,-L*.5,.08),V(x-.03,-L,.05)],[.026,.025,.030]));d=np.minimum(d,np.linalg.norm(P-V(x-.03,-L,.05),axis=-1)-.055)
+    a=np.arctan2(P[...,1],P[...,2]);return d-.004*np.sin(P[...,0]*150+P[...,1]*150)
+PIECES['ropes']=((_ropes,lambda P,N:(lambda b,g:((hx(0x9a8256)*(1-b)+hx(0x6a5a38)*b)*(1-.35*g[:,None]),g*.6))((.5+n3(P,5,2))[:,None].clip(0,1),np.clip(.5+.5*np.sin(P[:,0]*150+P[:,1]*150),0,1)),.002),(-1.35,-1.45,-.06),(1.35,.1,.24),.0175,760,140,.9)
+def _brk(P):
+    d=None
+    for k,(y,L,w,a,b) in enumerate(((0,1.5,.12,.05,.10),(-.25,1.05,.115,-.06,.22),(-.50,1.3,.12,.10,.05))):
+        q,Q=box(P,(0,y,.10),(L/2,w,.026),(0,b,a));e=L/2-.16+.20*fbm(np.stack([P[...,1]*13,P[...,2]*9,P[...,0]*0+k],-1),1.,k+2,2);q=np.maximum(q,Q[...,0]-e);d=q if d is None else np.minimum(d,q)
+    q,_=box(P,(-.45,-.25,.05),(.055,.44,.05));return np.minimum(d,q)+.006*fbm(P*V(1,4,4),3,3,2)
+PIECES['brk']=((_brk,PIECES['planks_0'][0][1],.008),(-.9,-.78,-.05),(.9,.25,.36),.0155,460,110,.9)
 # ---- build
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.samples=12;S.cycles.device='CPU';S.render.bake.margin=6;S.render.bake.use_selected_to_active=True
 S.world=bpy.data.worlds.new('w')
@@ -237,7 +266,7 @@ for nm,((f,cf,dp),lo,hi,res,tris,far,dens) in PIECES.items():
     o=mk(nm+'_hi',H,F);o.data.polygons.foreach_set('use_smooth',[True]*len(F));at=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT');at.data.foreach_set('color',np.c_[np.clip(C,0,1)**2.2,np.ones(len(C))].ravel());HI_[nm]=o
     l=mk(nm,Vv,F);bpy.context.view_layer.objects.active=l;bpy.ops.object.select_all(action='DESELECT');l.select_set(True)
     m=l.modifiers.new('d','DECIMATE');m.ratio=min(1,tris/len(F));bpy.ops.object.modifier_apply(modifier='d')
-    bm=bmesh.new();bm.from_mesh(l.data);z=min(v.co.z for v in bm.verts);zl=-.10 if z<-.14 else -9;bmesh.ops.delete(bm,geom=[q for q in bm.faces if all(v.co.z<zl for v in q.verts)],context='FACES');bm.to_mesh(l.data);bm.free()
+    bm=bmesh.new();bm.from_mesh(l.data);z=min(v.co.z for v in bm.verts);zl=-.10 if z<-.14 and nm not in('barn','weed','ropes','brk') else -9;bmesh.ops.delete(bm,geom=[q for q in bm.faces if all(v.co.z<zl for v in q.verts)],context='FACES');bm.to_mesh(l.data);bm.free()
     bpy.ops.object.shade_smooth_by_angle(angle=.9);bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.002,scale_to_bounds=False);bpy.ops.object.mode_set(mode='OBJECT')
     l['dens']=dens;LOW.append(l);print(nm,len(F),'->',len(l.data.polygons),flush=True)
 # one picture: islands scaled by size and by how close you look

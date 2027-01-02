@@ -1399,3 +1399,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - The old code-drawn debris at the cliff foot (plain red / yellow blocks) is not drawn; coastkit stones stand there (`C.TOE`). ?oldtoe.
 - Grass, leaf litter (DRESS) and grass cards keep off the sand. Dev: "Go to the ... Beach".
 - Aim in Android browsers: no pointer lock at all any more (`grab`), the cursor's own path turns the view, screen edges keep turning. Owner said it was still broken "on the HTML link through Claude" after Jan 1 k.
+
+## Jan 1 n: the wreck up close, the lighthouse rock
+- `WOODEN(m,upY)` in PLACES.ship(): planks, butt joints, nails, grain, knots, grey dry wood on top, weed and barnacles near the water, drawn in the hull's shader from her own measures (fades out 16-46 m). Skips sails and weed heaps (green against red). Brighter in the shade (`uAmbK*(1.55+1.25*sky)`).
+- BEACH `hull()`: barnacle patches, hanging weed, ropes, broken planks (beachkit barn / weed / ropes / brk) put on her sides by rays. The tide hollow is narrower, a sand bank lies under the bow (it hung over the water).
+- `rockSkin(O)`: the lighthouse rock carved with the cliffs' relief (was a barrel with round stones). ?oldrock.
