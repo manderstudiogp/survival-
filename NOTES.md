@@ -1516,3 +1516,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Snow: drifts and grain in snowify and on the FILM caps. GRAINM: fine relief on all plain coloured facets (matV, mat()).
 - STONEG sets gSt_ (also pale high ground); grass and earth pictures reach up slopes; BOUL boulders use STONEM (instancing supported).
 - Puddles drape over the ground with soft wet edges. No leaf floor on sand.
+
+## Jan 2 j
+- Fallen leaves (DRESS leaves_* and mosskit leaf_*: LFG) have real maple, oak and birch outlines; mosskit blade_* are many thin blades (BLG).
+- models/grass_cards.png redone (3 x the blades, half as wide); grass stands taller and is deeper green from above.
+- wildkit ivy leaves are five-lobed near you (wildkit.py heart).

@@ -10,18 +10,19 @@ o = nt.nodes.new('ShaderNodeOutputMaterial'); e = nt.nodes.new('ShaderNodeEmissi
 a.attribute_name = 'shade'; nt.links.new(a.outputs['Color'], e.inputs['Color']); nt.links.new(e.outputs[0], o.inputs[0])
 
 # clumps: (seed, blades, height, spread of tips, width, droop)
-CL = [(3, 78, 0.95, 0.32, 0.0205, 0.35), (8, 88, 0.76, 0.34, 0.0190, 0.55), (21, 70, 0.97, 0.29, 0.0225, 0.25), (34, 84, 0.86, 0.35, 0.0185, 0.65)]
+# Jan 2: three times the blades, half as wide, more of them bent over (they read as leeks before)
+CL = [(3, 240, 0.97, 0.40, 0.0100, 0.40), (8, 260, 0.80, 0.44, 0.0094, 0.62), (21, 230, 0.97, 0.36, 0.0104, 0.32), (34, 250, 0.88, 0.46, 0.0092, 0.75)]
 N = 12
 for ci, (seed, n, H, sp, wid, droop) in enumerate(CL):
     R = random.Random(seed); V, F, C = [], [], []
     for b in range(n):
         d = b / (n - 1)                       # 0 back .. 1 front
         x0 = R.uniform(-1, 1) * 0.27 * R.uniform(0.6, 1)
-        h = H * (1 - 0.48 * d) * R.uniform(0.78, 1.0) * (1 - 0.55 * abs(x0) / 0.3 * 0.6)
+        h = H * (1 - 0.48 * d) * R.uniform(0.55, 1.0) * (1 - 0.55 * abs(x0) / 0.3 * 0.6)
         lean = x0 * 1.1 + R.uniform(-1, 1) * sp * 0.5
         tip = x0 + lean; tip = 0.44 * math.tanh(tip / 0.44); w = wid * R.uniform(0.75, 1.3) * (0.85 + 0.3 * d)
         dr = droop * abs(tip - x0) * R.uniform(0.6, 1.2)
-        tone = 0.80 + 0.30 * d + R.uniform(-0.13, 0.13); y = -d * 0.6 - R.random() * 0.01
+        tone = 0.74 + 0.34 * d + R.uniform(-0.22, 0.24); y = -d * 0.6 - R.random() * 0.01
         side = 1 if R.random() < 0.72 else -1     # which half of the fold catches the light
         c = []
         for i in range(N + 1):
@@ -46,7 +47,7 @@ for ci, (seed, n, H, sp, wid, droop) in enumerate(CL):
     me.materials.append(mat); ob = bpy.data.objects.new('clump%d' % ci, me); ob.location.x = ci; S.collection.objects.link(ob)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); S.collection.objects.link(cam); S.camera = cam
 cam.data.type = 'ORTHO'; cam.data.ortho_scale = 4; cam.location = (1.5, -5, 0.495); cam.rotation_euler = (math.pi / 2, 0, 0)
-S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = False; S.cycles.max_bounces = 0
+S.render.engine = 'CYCLES'; S.cycles.samples = 48; S.cycles.use_denoising = False; S.cycles.max_bounces = 0
 S.render.resolution_x, S.render.resolution_y = 2048, 512; S.render.film_transparent = True; S.view_settings.view_transform = 'Raw'
 S.render.image_settings.file_format = 'PNG'; S.render.image_settings.color_mode = 'RGBA'; S.render.filepath = tmp
 bpy.ops.render.render(write_still=True)

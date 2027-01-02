@@ -5,9 +5,9 @@ w_heath_0-1, w_berry, w_stone_0-2 boulders with moss, w_pine_0-1 bent mountain p
 src=open(__file__.replace('wildkit','naturekit')).read();exec(src.split("BARK,DARK,WOOD,MOSS=")[0].replace("0x74863e,0x637a36,0x84934a","0x5f6f34,0x51602d,0x6d7a3a"));TAIL=src[src.index("bb=b'';bv=[]"):].replace('naturekit.glb','wildkit.glb')
 R=np.random.default_rng(828);U=lambda a,b:float(R.uniform(a,b));pk=lambda L:hx(L[int(R.integers(len(L)))])
 GR=(0x76823c,0x67753a,0x8a8c42,0x9a9448);DG=(0x4c6034,0x5a6e38,0x3f5530,0x6b7c3e);STRAW=(0xc9ad62,0xb99a55,0xd4bd78,0xa79a50);RUST=(0xb5532a,0xc9772f,0x93402a,0xd08a3a);RED=(0xa8342a,0xc24a2e,0x8c2c2c);MO=(0x5f6f34,0x51602d,0x74803c,0x84934a);BK=hx(0x6d5743);DK=hx(0x4d3d31);WD=hx(0xc9a374);STN=(0x8f8577,0xa19481,0x7b7268)
-GEN={}
+GEN={};FARNOW=[0]
 def both(name,f):
-    GEN[name]=type(f)(f.__code__,dict(globals()),name,f.__defaults__,f.__closure__);st=R.bit_generator.state;f(M(name),1);R.bit_generator.state=st;f(M(name+'_far'),0)
+    GEN[name]=type(f)(f.__code__,dict(globals()),name,f.__defaults__,f.__closure__);st=R.bit_generator.state;FARNOW[0]=0;f(M(name),1);R.bit_generator.state=st;FARNOW[0]=1;f(M(name+'_far'),0)
 def blade(m,p,a,h,w,lean,col,seg=3,tip=None):
     """a folded blade: bends over, a crease down the middle, lighter to the tip"""
     p=np.asarray(p,float);d=V(np.cos(a),0,np.sin(a));s=V(-d[2],0,d[0])*w/2;q0=(p-s,p+s);col=np.asarray(col);tip=col*1.25 if tip is None else np.asarray(tip)
@@ -28,6 +28,12 @@ def frond(m,p,a,L,lift,col,n,tip,wide=.30):
 def heart(m,p,nrm,up,s,col):
     """an ivy leaf lying on a surface: five points, folded along the middle"""
     p=np.asarray(p,float);nrm=np.asarray(nrm,float)/np.linalg.norm(nrm);up=np.asarray(up,float);up=up-nrm*np.dot(up,nrm);up/=np.linalg.norm(up)+1e-9;sd=np.cross(up,nrm);o=p-nrm*2;q=lambda x,y,z=0:p+sd*x*s+up*y*s+nrm*(z*s+.02);col=np.asarray(col)
+    if m.P is not None and not FARNOW[0]:   # Jan 2: near ones have the real five-lobed outline, each half in shades from rib to edge
+        O=[(0,-.66,.10),(.13,-.34,.12),(.22,-.16,.15),(.50,-.10,.22),(.33,.12,.17),(.46,.38,.22),(.22,.36,.13),(.10,.54,.09),(0,.40,.05)]
+        for sg,k in((-1,.84),(1,1.07)):
+            for i in range(len(O)-1):
+                A,B=O[i],O[i+1];c=(0,.02,.03);m.tri(q(*c),q(sg*A[0],A[1],A[2]),q(sg*B[0],B[1],B[2]),col*k*(.90+.20*((i*7+3)%5)/4),o)
+        return
     m.tri(q(0,.42,.05),q(-.42,.18,.20),q(0,-.62,.10),col*.84,o);m.tri(q(0,.42,.05),q(0,-.62,.10),q(.42,.18,.20),col*1.08,o);m.tri(q(0,.42,.05),q(-.26,.52,.14),q(-.42,.18,.20),col*.76,o);m.tri(q(0,.42,.05),q(.42,.18,.20),q(.26,.52,.14),col*.98,o)
 def flower(m,c,r,n,col,eye,tilt=.25,ca=None):
     c=np.asarray(c,float);a0=U(0,6);ax=V(np.cos(a0),0,np.sin(a0))*tilt
