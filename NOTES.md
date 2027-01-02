@@ -1390,3 +1390,12 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Horizon: haze over the open sea is darker than the sky's haze (`seaY`, `fgc` in the post pass, same factors in seaMat).
 - `FARMT`: models/farland.json from tools/blender/farland.py (height fields worn by water, cut down in Blender): 4 ranges, 3 islands, woods = cards with treeimp.webp, sea stacks with six sides. ?nofar.
 - Watchers: visits every 1-2 min at night (half that at camp), 2-4 min by day, 15-25 m away (was 21-31 m, 2-8 min).
+
+## Jan 1 m: four beaches (owner: flat, natural, reachable beaches for lore, camps and sea creatures)
+- `BCH` (before `let MTS`): beaches 'wreck', 'long' (= Whale Beach), 'east', 'west', all at river mouths. `at(x,z)` = {b,s along,e metres seaward of the old shore,E reach there,W 0..1,d metres inland of the water line}, `h(x,z)` sand height (-99 none), `camp` = free flat places [x,z,r,name], `zone`. `init(C)` early (numbers only), `apply()` just before the sea is built: heights go into GH/SG/WK and `hAt` (= max(hAt0, sand)). The layout code never sees it: NET / TREES hashes unchanged.
+- `BCH.PATHS`: two slopes cut into the ground (gully to the wreck, west beach), called at the end of `grade()`; `swap(-1/+1)` hides them while the woods are laid out. Every beach camp can be reached on foot (work/be6.js = flood test).
+- `SAND`: the visible sand (own shader: dry / damp, ripples and pebbles from models/sand.webp (tools/blender/sandtex.py), weed line, swash film on SURF's clock: four copies of that formula now: SURF shader, SURF.tick, SAND shader).
+- `BEACH` + models/beachkit (tools/blender/beachkit.py: distance fields -> dense mesh -> Blender decimate -> Cycles bake): logs, root, sticks, rocks with barnacles, pools, stones, stars, shells, kelp, float, barrel, planks, crate, anchor, cannon, whale ribs, skiff. Barrels, crates and boats can be searched once.
+- The old code-drawn debris at the cliff foot (plain red / yellow blocks) is not drawn; coastkit stones stand there (`C.TOE`). ?oldtoe.
+- Grass, leaf litter (DRESS) and grass cards keep off the sand. Dev: "Go to the ... Beach".
+- Aim in Android browsers: no pointer lock at all any more (`grab`), the cursor's own path turns the view, screen edges keep turning. Owner said it was still broken "on the HTML link through Claude" after Jan 1 k.
