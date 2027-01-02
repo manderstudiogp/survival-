@@ -1434,3 +1434,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Wendigo: wendigo_color.webp remade from metal grey to wood, bone and moss (tools/blender/wendigo/wood.py), bark relief in bind pose (vBP), teal glow. AIR.wen(d,k,dt): eye beams, breath, curls in the mist, light on what stands near, all inside the AIR shader (airE/airEd/airU/airT), no new light in the scene.
 - Night foreground lifted: AIR.P.amb 1.9, grade .56. Day: airH = highlights keep colour, +30% brightness.
 - Grass no longer lies pale on paths: the soil colour at its root is darkened to match the ground; phone grass (no shadows) is dimmer by day.
+
+## Jan 1 u: real leaves and needles on the near trees, brighter days
+- SPRAYS (tools/sprays_src.js, models/leafcards.webp from tools/blender/leafcards.py): cards of folded-paper leaves (maple, oak, birch, elder) and needle boughs grown out of each tree kind's own surface, colour read from the tree's picture at the same spot, same wind and dissolve (aHd copied). Nearest 22 trees within 38 m, phone 7 within 22 m with half the sprays. Shrinks with distance, nothing pops. ?nosprays. Tests: SPRAYS.at=[x,z] when CAMX moves the lens (the tick uses the game's own camera).
+- Day grade (airH): +72% light with soft highlights, +20% colour, warm sun against cool shade.
