@@ -1544,3 +1544,6 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 
 ## Jan 2 q
 - Wendigo bone is ivory by day; FILM.rocks also on phones; clover, moss and blades hide when st.snow > .34 (SNHIM).
+
+## Jan 2 r
+- DRESS leaves out clover, moss, blades, sprigs and small leaves while snowy; G.ico has an uneven shape.
