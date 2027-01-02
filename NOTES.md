@@ -1510,3 +1510,9 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Leafy bushes are closed on top (seen from above they were rings).
 - Open for the bug session: sometimes three lumpy bushes of an old kind stand by the shrine near (-3, -30); a far tree picture seen from very close looks like a square (only when the lens is far from you, in tests).
 - Film trees now also cover the circle round the hiker (RP), not only round the lens: from the high view the far side had old trees. Cave doors (mouth, hatch, roots) are mossy stone.
+
+## Jan 2 i
+- Night: orange leaves keep their colour (wk), clearer shafts (bm), shade under trees never black.
+- Snow: drifts and grain in snowify and on the FILM caps. GRAINM: fine relief on all plain coloured facets (matV, mat()).
+- STONEG sets gSt_ (also pale high ground); grass and earth pictures reach up slopes; BOUL boulders use STONEM (instancing supported).
+- Puddles drape over the ground with soft wet edges. No leaf floor on sand.
