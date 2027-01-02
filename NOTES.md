@@ -1492,3 +1492,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - `STONEG` (glsl) paints steep ground as layered stone with water streaks and moss; `STONEM(material)` does the same for big rocks of flat facets (the 4 crags, FILM.hill, and land()).
 - models/leaffloor.webp (tools/blender/leaffloor.py): seamless fallen leaves, laid by the ground shader by density noise; some stay on top of snow, none on steep faces, sand, spring or summer.
 - Autumn colours deeper (rust, burnt orange); the same numbers in leafC, LEAFP and FILM LC.
+
+## Jan 2 d
+- Middle distance: tree pictures take over at impR-5 for the kinds FILM grows (no lumpy middle models); FILM CAP 22/270 (phone 6/104).
+- Steep stone shows through snow (`snowMul` on the ground and STONEM). Night: more mist, moonlight and fill (AIR.P).
