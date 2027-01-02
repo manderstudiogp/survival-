@@ -1525,3 +1525,7 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 ## Jan 2 k
 - FILM.rocks(): HI_rv_rock/_slab take film boulder shapes and stone, HI_salal/_moss become leafy shrubs (computers; runs now and then because the kit puts them out as you walk).
 - Clover (CLG) and plain stones (G.dod) have natural shapes; bushes have their own material (bb) with more snow; tufts vanish earlier under snow.
+
+## Jan 2 l
+- SMOOTHL: ground faces that meet at a soft angle share light and colour (?facets: as before). Cliff edges stay sharp.
+- Alpenglow keeps the texture of what it lights.

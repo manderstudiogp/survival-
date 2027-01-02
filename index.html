@@ -1982,7 +1982,7 @@ void main(){
     float nl=smoothstep(-.15,.85,dot(N,agD)),rim=pow(1.-max(dot(N,V),0.),2.)*smoothstep(-.3,.5,dot(N,agD)),k=agK*(1.-room)*(1.-texture2D(tColor,vUv).a<.05?1.:.3);
     float L0=dot(col,vec3(.3,.59,.11));vec3 al=clamp(col/max(L0,.02),0.,2.);al=mix(vec3(1.),al,.55);
     col=mix(col,col*vec3(.80,.88,1.12),k*(1.-up)*.6*smoothstep(-1.,5.,agS));
-    col=mix(col,al*agC*(.10+.62*nl+.22*rim)*(.55+1.1*min(L0,.6)),k*up*(.22+.62*nl));}
+    col=mix(col,al*agC*(.10+.62*nl+.22*rim)*(.12+2.7*min(L0,.55)),k*up*(.16+.50*nl));}
   col*=exposure;
   float em=1.-texture2D(tColor,vUv).a;   /* glowing water marks itself in alpha so it shines through the fog */
   vec3 fgc=fogColor*fogExpo;if(hzFix>.01&&(d>0.99999||wp.y<seaY+1.)){float hy=normalize(wp-camWorld[3].xyz).y;fgc*=mix(vec3(1.),mix(vec3(.40,.50,.56),vec3(.74,.83,.88),smoothstep(-.030,.003,hy)),hzFix*(1.-smoothstep(.03,.08,fogDensity))*(1.-smoothstep(.004,.016,hy)));}
@@ -2401,7 +2401,8 @@ if(WORLD){const W_=WORLD_,WS=W_.WS;W_.old(0);if(W_.grade)try{W_.grade();}catch(e
   /* the coast band below takes over within a few metres of the shore and out to sea: drop those triangles here */
   {const C=W_.C,keep=[];for(let i=0;i<pa.length;i+=9){if(Math.max(C.cdAt(pa[i],pa[i+2]),C.cdAt(pa[i+3],pa[i+5]),C.cdAt(pa[i+6],pa[i+8]))>=C.BAND-1&&!RVX.hide(pa,i))keep.push(i);}
     const f=a=>{const o=new Float32Array(keep.length*9);keep.forEach((i,n)=>o.set(a.subarray(i,i+9),n*9));return o;};
-    for(const k of['position','color','normal'])gnd.setAttribute(k,new THREE.BufferAttribute(f(gnd.attributes[k].array),3));}
+    for(const k of['position','color','normal'])gnd.setAttribute(k,new THREE.BufferAttribute(f(gnd.attributes[k].array),3));
+    if(!/[?&]facets/.test(location.search))SMOOTHL(gnd,.60,.70);}
   const groundMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:0,specular:0});
   /* ground detail (mountain map): four 2.5 m tiles baked in Blender (grass, moss, forest litter, dirt: thousands of blades, leaves, needles and
      pebbles rendered from above, seamless) multiply the ground's own colours up close; which tile shows follows the colour already there
@@ -3029,6 +3030,12 @@ const TNG='float tH(vec2 p){p=floor(p+.5);p-=289.*floor(p/289.+.0005);float a=(3
 /* the same stone for other big rocks made of flat coloured facets */
 const STONEM=(m,k)=>{m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vStW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\n vStW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\n vStW=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');sh.fragmentShader='float gSt_=0.;\nvarying vec3 vStW;\n'+TNG+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 c=vColor.rgb;float sN_=abs(normalize(cross(dFdx(vStW),dFdy(vStW))).y);'+STONEG('vStW','min(sN_,.66)','c',k||'.85')+'}\n/*SNOWLAST*/');RELIEF(sh,{pos:'vStW',ch:'vec4(1.,0.,0.,0.)',sc:'.26',amp:'.045',alb:'.9',far:80});};m.customProgramCacheKey=()=>'stoneM'+(k||'');m.userData.snowMul=STSN;return m;},STSN='smoothstep(.34,.74,abs(vSnN.y)+.34*(nz-.5))';
 let LFT=null;const LEAFT=()=>{if(!LFT){LFT=new THREE.TextureLoader().load('models/leaffloor.webp');LFT.wrapS=LFT.wrapT=THREE.RepeatWrapping;LFT.encoding=THREE.LinearEncoding;LFT.premultiplyAlpha=false;LFT.anisotropy=isTouch?2:8;}return LFT;};
+function SMOOTHL(g,cr,ck){const P=g.attributes.position.array,N=g.attributes.normal.array,C=g.attributes.color&&g.attributes.color.array,n=P.length/3,H=new Map(),nx=new Int32Array(n).fill(-1),FN=new Float32Array(n/3*4);
+  for(let t=0;t<n;t+=3){const o=t*3,ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=Math.hypot(x,y,z)||1;if(x*N[o]+y*N[o+1]+z*N[o+2]<0){x=-x;y=-y;z=-z;}const k=t/3*4;FN[k]=x/l;FN[k+1]=y/l;FN[k+2]=z/l;FN[k+3]=Math.min(l,8);}
+  for(let i=0;i<n;i++){const k=((Math.round(P[i*3]*40)+20000)*40000+Math.round(P[i*3+2]*40)+20000)*8192+(Math.round(P[i*3+1]*40)&8191),h=H.get(k);if(h!==undefined)nx[i]=h;H.set(k,i);}
+  const N2=new Float32Array(N.length),C2=C&&new Float32Array(C.length);for(const h of H.values())for(let i=h;i>=0;i=nx[i]){const a=(i/3|0)*4;let x=0,y=0,z=0,r=0,g_=0,b=0,w=0;for(let j=h;j>=0;j=nx[j]){const q=(j/3|0)*4,d=FN[a]*FN[q]+FN[a+1]*FN[q+1]+FN[a+2]*FN[q+2];if(d<cr)continue;const s=FN[q+3]*Math.min(1,(d-cr)*5);x+=FN[q]*s;y+=FN[q+1]*s;z+=FN[q+2]*s;if(C){r+=C[j*3]*s;g_+=C[j*3+1]*s;b+=C[j*3+2]*s;}w+=s;}
+    const l=Math.hypot(x,y,z)||1;N2[i*3]=x/l;N2[i*3+1]=y/l;N2[i*3+2]=z/l;if(C&&w>0){C2[i*3]=C[i*3]+(r/w-C[i*3])*ck;C2[i*3+1]=C[i*3+1]+(g_/w-C[i*3+1])*ck;C2[i*3+2]=C[i*3+2]+(b/w-C[i*3+2])*ck;}else if(C){C2[i*3]=C[i*3];C2[i*3+1]=C[i*3+1];C2[i*3+2]=C[i*3+2];}}
+  N.set(N2);if(C)C.set(C2);}
 const RELIEF=(sh,o)=>{if(!RELON||sh.fragmentShader.indexOf('tRel')>=0)return;sh.uniforms.tRel={value:relTex()};const lite=isTouch&&!/[?&]hqfur/.test(location.search),S_=(uv,w)=>lite?`rH.x+=${w}*dot(texture2DGradEXT(tRel,rp.${uv},ax_.${uv},ay_.${uv}),rC);`:
     `rH+=${w}*vec3(dot(texture2DGradEXT(tRel,rp.${uv},ax_.${uv},ay_.${uv}),rC),dot(texture2DGradEXT(tRel,rp.${uv}+ax_.${uv},ax_.${uv},ay_.${uv}),rC),dot(texture2DGradEXT(tRel,rp.${uv}+ay_.${uv},ax_.${uv},ay_.${uv}),rC));`;
   sh.fragmentShader='uniform sampler2D tRel;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`{float rd=length(vViewPosition),rf=(1.-smoothstep(${(o.far*.3).toFixed(1)},${o.far.toFixed(1)},rd));vec3 rw=${o.pos};float rS=${o.sc};vec4 rC=${o.ch};${o.pre||''}rf*=${o.mask||'1.'};
