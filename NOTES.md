@@ -1443,3 +1443,10 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Day (airH): +55% light, soft highlight curve from .50, a little contrast, +13% colour. Checked forest, trail, coast.
 - SPRAYS: LIM / RM follow PERF.ema: fast computer at full sharpness 40 trees / 54 m, normal 22 / 38 m, slow 10 / 28 m; phone 7 / 22 m, slow 3 / 17 m.
 - Open: owl, eagle and small birds still have the old bodies (feather down for the owl was tried, could not be checked in a picture, left out). Not tested on a real phone or Mac.
+
+## Jan 1 w: snow is white again, the owl has feathers
+- Snow on the ground was mixed in BEFORE the ground's own colour steps, which multiplied it green/brown. It goes on last now (marker /*SNOWLAST*/ in groundMat, used by the snow step). RELIEF fades under snow (SNK / snK_).
+- Day grade: airS (snow amount) keeps sunlit snow white with a breath of warmth, blue in the shade.
+- Owl: BEAST.fuzz feathers + amber eyes on the `eyes` bone (blinks). The lens's near plane is ~1.4 m: take animal pictures from 2 m with a small fov (CAMX[6]).
+- Small birds and the eagle left as they are: never closer than 5-15 m to the lens.
+- Tests with snow: window.LAB_NOSNOW=0; W.scrub=true; W.season=false; set st.snow every step.
