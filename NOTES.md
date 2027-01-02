@@ -1469,3 +1469,8 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 - Camp trees and trees being chopped (`trees`): film tree hangs on the mesh (FILM.CT), falls with it; alpha shadow. Tested: convert, chop, fall, gone.
 - SPRAYS leave conifers to FILM.
 - Tests: FILM.cam=[x,z,dirx,dirz] when CAMX moves the lens. Rough cost in software: phone +35 %, to be checked on the real phone.
+
+## Jan 1 zz: film sets along the trails
+- FILM.plan(): 121 places (4 trailheads, all signposts, every 17-30 m of trail): boulders (30 big, 150 smaller), 34 logs, branches, stones, 1550 leaf piles. Same places every time (own random row). Rules in `free`: 1.15 m beside the cleared path, not near roads, bridges, water, houses, doors (`inter`), camp (17 m), colliders, steep ground. Boulders and logs are solid (WORLDM.addC).
+- Only what is near is drawn (leaves, branches 34 m, phone 22 m; rocks 95 m), the lists are refilled every 3 m walked.
+- Wendigo, second pass: colour baked again from the owner's 5 M triangle original at 4096, normal and glow at 2048 (tools/blender/wendigo/hi4.py, mk4.py, wood.py; islands are filled outwards by the real layout). Only touch devices halve them now.
