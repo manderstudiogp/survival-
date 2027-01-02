@@ -1535,3 +1535,6 @@ Owner's videos: Android foldable, APK, real mouse. "Mouse still drifts, crosshai
 
 ## Jan 2 n
 - GRAINW: merged kit pieces (bridges, stairs, ledges) get wood grain on brown and red, fine stone elsewhere.
+
+## Jan 2 o
+- Campfires: wider pool, and the night grade keeps and warms colour round warm lights (wf in the post shader).
